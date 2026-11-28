@@ -27,15 +27,15 @@ struct configurable_hmin_t: options::conditional_callable<configurable_hmin_t, O
             if constexpr (options::complete_mask<Mask>) {
                 const auto& condition = opts[options::condition_key];
                 if constexpr (Mask::has_alternative)
-                    return horizontal_min_<Abi::isa, Value>(ustorage(x.__storage().storage()),
-                        ustorage(condition.mask().__storage().storage()),
-                        ustorage(condition.alternative().__storage().storage()));
+                    return horizontal_min_<Abi::isa, Value>(ustorage(meta::front(x)),
+                        ustorage(meta::front(condition.mask())),
+                        ustorage(meta::front(condition.alternative())));
                 else
-                    return horizontal_min_<Abi::isa, Value>(ustorage(x.__storage().storage()),
-                        ustorage(condition.mask().__storage().storage()));
+                    return horizontal_min_<Abi::isa, Value>(ustorage(meta::front(x)),
+                        ustorage(meta::front(condition.mask())));
             }
             else {
-                return horizontal_min_<Abi::isa, Value>(ustorage(x.__storage().storage()));
+                return horizontal_min_<Abi::isa, Value>(ustorage(meta::front(x)));
             }
         }
         else {
@@ -51,16 +51,16 @@ struct configurable_hmin_t: options::conditional_callable<configurable_hmin_t, O
                 if constexpr (Mask::has_alternative) {
                     const auto& alternative = condition.alternative();
                     r = condition.mask()[std::integral_constant<sizetype, 0>{}] ? x[std::integral_constant<sizetype, 0>{}] : alternative[std::integral_constant<sizetype, 0>{}];
-                    x.__for_each_chunk(chunk_op, condition.mask().__storage().storage(), alternative.__storage().storage());
+                    meta::for_each(chunk_op, x, condition.mask(), alternative);
                 }
                 else {
                     r = condition.mask()[std::integral_constant<sizetype, 0>{}] ? x[std::integral_constant<sizetype, 0>{}] : 0;
-                    x.__for_each_chunk(chunk_op, condition.mask().__storage().storage());
+                    meta::for_each(chunk_op, x, condition.mask());
                 }
             }
             else {
                 r = x[std::integral_constant<sizetype, 0>{}];
-                x.__for_each_chunk(chunk_op);
+                meta::for_each(chunk_op, x);
             }
 
             return r;

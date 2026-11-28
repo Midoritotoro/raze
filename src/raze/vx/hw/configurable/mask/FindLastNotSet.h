@@ -43,10 +43,10 @@ struct configurable_find_last_not_set_t: options::conditional_callable<configura
         if constexpr (options::complete_mask<Mask>) {
             static_assert(!Mask::has_alternative, "Not supported. ");
             auto condition = opts[options::condition_key];
-            x.__for_each_chunk_all_of_reverse(chunk_op, condition.mask().__storage().storage());
+            static_cast<void>(meta::all_of_reversed(chunk_op, x, condition.mask()));
         }
         else {
-            x.__for_each_chunk_all_of_reverse(chunk_op);
+            static_cast<void>(meta::all_of_reversed(chunk_op, x));
         }
 
         return index;

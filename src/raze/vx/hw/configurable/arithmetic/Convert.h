@@ -5,9 +5,6 @@
 #include <src/raze/utility/UninitializedTag.h>
 #include <src/raze/vx/Concepts.h>
 #include <src/raze/vx/Storage.h>
-#include <src/raze/vx/storage/Node.h>
-#include <src/raze/vx/storage/Size.h>
-#include <tuple>
 #include <utility>
 #include <type_traits>
 #include <bit>
@@ -51,27 +48,21 @@ inline constexpr auto saturated = raze::options::flag(saturated_mode{});
 struct saturated_option : raze::options::exact_option<saturated> {};
 
 template <class R>
-struct reg_count { static constexpr sizetype value = 1; };
-
-template <class... Ts>
-struct reg_count<std::tuple<Ts...>> { static constexpr sizetype value = sizeof...(Ts); };
-
-template <class H, class T>
-struct reg_count<simd_tuple_node<H, T>> {
-    static constexpr sizetype value = 1 + reg_count<std::remove_cvref_t<T>>::value;
+struct reg_count {
+    static constexpr sizetype value = 1;
 };
 
-template <>
-struct reg_count<simd_tuple_nil> { static constexpr sizetype value = 0; };
+template <meta::tuple_like R>
+struct reg_count<R> {
+    static constexpr sizetype value = meta::size_v<R>;
+};
 
 template <class R>
 inline constexpr sizetype reg_count_v = reg_count<std::remove_cvref_t<R>>::value;
 
 template <sizetype Idx, class V>
 raze_always_inline auto get_src_chunk(const V& x) noexcept {
-    using RawV = std::remove_cvref_t<V>;
-    auto& chunk = const_cast<RawV&>(x).template __get<Idx>();
-    return ustorage(chunk);
+    return ustorage(meta::get<Idx>(x));
 }
 
 template <sizetype Idx, class V, class To>
@@ -104,22 +95,18 @@ consteval bool chunk_size_matches() {
     using OutRegs = deduce_convert_return_type<Abi::isa, Value, To, InChunk>;
 
     auto slot_size = [] <sizetype K> () constexpr {
-        return sizeof(std::remove_cvref_t<decltype(ustorage(std::declval<Result&>().template __get<K>()))>);
+        return sizeof(std::remove_cvref_t<decltype(ustorage(meta::get<K>(std::declval<Result&>())))>);
     };
 
-    if constexpr (vx::is_std_tuple_v<OutRegs>) {
-        return [=] <sizetype... Ks> (std::index_sequence<Ks...>) {
-            return ((sizeof(std::tuple_element_t<Ks, OutRegs>) ==
-                slot_size.template operator() < offset + Ks > ()) && ...);
-        }(std::make_index_sequence<std::tuple_size_v<OutRegs>>{});
+    if constexpr (meta::tuple_like<OutRegs>) {
+        return [=] <sizetype ... Ks> (std::index_sequence<Ks...>) {
+            return ((sizeof(meta::element_t<Ks, OutRegs>) ==
+                slot_size.template operator()<offset + Ks>()) && ...);
+        }(std::make_index_sequence<meta::size_v<OutRegs>>{});
     }
-    else if constexpr (is_simd_tuple<OutRegs>::value) {
-        return [=] <sizetype... Ks> (std::index_sequence<Ks...>) {
-            return ((sizeof(simd_tuple_element_t<Ks, OutRegs>) ==
-                slot_size.template operator() < offset + Ks > ()) && ...);
-        }(std::make_index_sequence<simd_tuple_size<OutRegs>::value>{});
+    else {
+        return sizeof(OutRegs) == slot_size.template operator()<offset>();
     }
-    else return sizeof(OutRegs) == slot_size.template operator() < offset > ();
 }
 
 template <class V, class Result>
@@ -192,25 +179,25 @@ struct configurable_convert_t {
             }
             else if constexpr (sizeof(From) == sizeof(T)) {
                 ResultMask res(uninitialized);
-                res.__for_each_chunk([] <class DstChunk, class SrcChunk> (DstChunk& dst, const SrcChunk& src) raze_always_inline_lambda {
+                meta::for_each([] <class DstChunk, class SrcChunk> (DstChunk& dst, const SrcChunk& src) raze_always_inline_lambda {
                     dst = src.data();
-                }, x.__storage().storage());
+                }, res, x);
                 return res;
             }
             else if constexpr (M::__chunks_count() == 1 && ResultMask::__chunks_count() == 1) {
                 ResultMask res(uninitialized);
-                const auto src_raw = ustorage(x.__storage().storage());
+                const auto src_raw = ustorage(meta::front(x));
                 using SrcRaw = std::remove_cvref_t<decltype(src_raw)>;
-                using DstRaw = std::remove_cvref_t<decltype(ustorage(res.__storage().storage()))>;
+                using DstRaw = std::remove_cvref_t<decltype(ustorage(meta::front(res)))>;
 
                 if constexpr (std::is_integral_v<SrcRaw> && std::is_integral_v<DstRaw>) {
-                    res.__storage().storage() = static_cast<DstRaw>(src_raw);
+                    meta::front(res) = static_cast<DstRaw>(src_raw);
                 }
                 else if constexpr (std::is_integral_v<DstRaw>) {
-                    res.__storage().storage() = static_cast<DstRaw>(to_mask_<Abi::isa, From>(src_raw));
+                    meta::front(res) = static_cast<DstRaw>(to_mask_<Abi::isa, From>(src_raw));
                 }
                 else if constexpr (intrin_type<DstRaw>) {
-                    res.__storage().storage() = to_vector_<Abi::isa, DstRaw, T>(to_mask_<Abi::isa, From>(src_raw));
+                    meta::front(res) = to_vector_<Abi::isa, DstRaw, T>(to_mask_<Abi::isa, From>(src_raw));
                 }
                 else {
                     for (i32 i = 0; i < static_cast<i32>(Abi::size); ++i)

@@ -67,12 +67,12 @@ struct configurable_abs_t: raze::options::conditional_callable<configurable_abs_
             const auto mask = condition.mask();
 
             if constexpr (Mask::has_alternative)
-                r.__for_each_chunk(chunk_op, mask.__storage().storage(), condition.alternative().__storage().storage());
+                meta::for_each(chunk_op, r, mask, condition.alternative());
             else
-                r.__for_each_chunk(chunk_op, mask.__storage().storage());
+                meta::for_each(chunk_op, r, mask);
         }
         else {
-            r.__for_each_chunk(chunk_op);
+            meta::for_each(chunk_op, r);
         }
 
         return r;

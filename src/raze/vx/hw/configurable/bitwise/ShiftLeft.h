@@ -23,8 +23,8 @@ struct configurable_shl_t: options::conditional_callable<configurable_shl_t, Opt
         using Abi = typename V::abi_type;
         using Value = typename V::value_type;
 
-        auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&&... args) raze_always_inline_lambda {
-            chunk = left_shift_<Abi::isa, Value>(ustorage(chunk), ustorage<Args>(args)...);
+        auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
+            chunk = left_shift_<Abi::isa, Value>(ustorage(chunk), shift, ustorage<Args>(args)...);
         };
 
         V r = x;
@@ -33,12 +33,12 @@ struct configurable_shl_t: options::conditional_callable<configurable_shl_t, Opt
             auto condition = opts[options::condition_key];
 
             if constexpr (Mask::has_alternative)
-                r.__for_each_chunk(chunk_op, shift, condition.mask().__storage().storage(), condition.alternative().__storage().storage());
+                meta::for_each(chunk_op, r, condition.mask(), condition.alternative());
             else
-                r.__for_each_chunk(chunk_op, shift, condition.mask().__storage().storage());
+                meta::for_each(chunk_op, r, condition.mask());
         }
         else {
-            r.__for_each_chunk(chunk_op, shift);
+            meta::for_each(chunk_op, r);
         }
 
         return r;

@@ -32,10 +32,10 @@ struct configurable_first_n_t : options::conditional_callable<configurable_first
 
         if constexpr (M::__chunks_count() == 1) {
             const auto clamped = n <= 0 ? u32(0) : static_cast<u32>(n);
-            x.__for_each_chunk([clamped] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
+            meta::for_each([clamped] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
                 using StorageType = std::remove_cvref_t<decltype(ustorage(chunk))>;
                 chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(clamped);
-            });
+            }, x);
         }
         else {
             i32 remaining = n;
@@ -54,7 +54,7 @@ struct configurable_first_n_t : options::conditional_callable<configurable_first
                 }
             };
 
-            x.__for_each_chunk(chunk_op);
+            meta::for_each(chunk_op, x);
         }
 
         return x;

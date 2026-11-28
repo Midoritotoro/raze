@@ -60,9 +60,9 @@ raze_always_inline pattern_vector_t<Pattern> reverse_native_size_(const pattern_
 	using V = pattern_vector_t<Pattern>;
 
 	V result = x;
-	result.__for_each_chunk([&] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
+	meta::for_each([&] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
 		chunk = reverse_native_<abi_t<V>::isa, typename V::value_type>(ustorage(chunk), p);
-	});
+	}, result);
 
 	return result;
 }
@@ -78,8 +78,8 @@ raze_always_inline pattern_vector_t<Pattern> reverse_(pattern_vector_t<Pattern> 
 	else if constexpr (trivially_chunk_swappable<V>) {
 		[&] <sizetype... Indices> (std::integer_sequence<sizetype, Indices...>) raze_always_inline_lambda {
 			([&](auto i) raze_always_inline_lambda {
-				auto& c1 = x.template __get<i>();
-				auto& c2 = x.template __get<V::__chunks_count() - i - 1>();
+				auto& c1 = meta::get<i.value>(x);
+				auto& c2 = meta::get<V::__chunks_count() - i.value - 1>(x);
 
 				auto c1_in = ustorage(c1);
 				auto c2_in = ustorage(c2);

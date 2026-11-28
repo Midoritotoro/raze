@@ -91,12 +91,12 @@ raze_always_inline pattern_vector_t<Pattern> splat_(const pattern_vector_t<Patte
 	using V = pattern_vector_t<Pattern>;
 
 	if constexpr (native<V>) {
-		using Ret = decltype(splat_native_<abi_t<V>::isa, typename V::value_type>(ustorage(x.template __get<0>()), p.template at<0>()));
+		using Ret = decltype(splat_native_<abi_t<V>::isa, typename V::value_type>(ustorage(meta::get<0>(x)), p.template at<0>()));
 
 		if constexpr (!std::is_void_v<Ret>) {
 			auto r = x;
 
-			auto& storage = r.template __get<0>();
+			auto& storage = meta::get<0>(r);
 			storage = splat_native_<abi_t<V>::isa, typename V::value_type>(ustorage(storage), p.template at<0>());
 
 			return r;

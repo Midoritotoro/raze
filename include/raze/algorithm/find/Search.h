@@ -321,8 +321,8 @@ struct search_t : Traits, dispatchable<search_t<Traits>> {
                 if (vx::any_of(combined)) {
                     sizetype chunk_base = 0;
 
-                    const bool found = combined.__for_each_chunk_any_of(
-                        [&]<class Chunk>(const Chunk& chunk) raze_always_inline_lambda -> bool {
+                    const bool found = meta::any_of(
+                        [&] <class Chunk> (const Chunk& chunk) raze_always_inline_lambda -> bool {
                             auto bits = vx::to_mask_<isa, value_type>(vx::ustorage(chunk));
 
                             while (bits != 0) {
@@ -341,7 +341,7 @@ struct search_t : Traits, dispatchable<search_t<Traits>> {
 
                             chunk_base += Chunk::size;
                             return false;
-                        });
+                        }, combined);
 
                     if (found) return false;
                 }

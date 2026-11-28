@@ -32,8 +32,10 @@ struct configurable_rem_t : raze::options::conditional_callable<configurable_rem
         using Value = typename V::value_type;
         using Abi = typename V::abi_type;
 
-        auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&&... args) raze_always_inline_lambda {
-            chunk = rem_<Abi::isa, Value>(ustorage(chunk), ustorage(std::forward<Args>(args))...);
+        const auto divisor = static_cast<Value>(y);
+
+        auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
+            chunk = rem_<Abi::isa, Value>(ustorage(chunk), divisor, ustorage(std::forward<Args>(args))...);
         };
 
         V r = x;
@@ -42,12 +44,12 @@ struct configurable_rem_t : raze::options::conditional_callable<configurable_rem
             auto condition = opts[options::condition_key];
 
             if constexpr (Mask::has_alternative)
-                r.__for_each_chunk(chunk_op, static_cast<Value>(y), condition.mask().__storage().storage(), condition.alternative().__storage().storage());
+                meta::for_each(chunk_op, r, condition.mask(), condition.alternative());
             else
-                r.__for_each_chunk(chunk_op, static_cast<Value>(y), condition.mask().__storage().storage());
+                meta::for_each(chunk_op, r, condition.mask());
         }
         else {
-            r.__for_each_chunk(chunk_op, static_cast<Value>(y));
+            meta::for_each(chunk_op, r);
         }
 
         return r;
@@ -59,7 +61,7 @@ struct configurable_rem_t : raze::options::conditional_callable<configurable_rem
         using Value = typename V::value_type;
         using Abi = typename V::abi_type;
 
-        auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&&... args) raze_always_inline_lambda {
+        auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
             chunk = rem_<Abi::isa, Value>(ustorage(chunk), ustorage(std::forward<Args>(args))...);
         };
 
@@ -69,12 +71,12 @@ struct configurable_rem_t : raze::options::conditional_callable<configurable_rem
             auto condition = opts[options::condition_key];
 
             if constexpr (Mask::has_alternative)
-                r.__for_each_chunk(chunk_op, y.__storage().storage(), condition.mask().__storage().storage(), condition.alternative().__storage().storage());
+                meta::for_each(chunk_op, r, y, condition.mask(), condition.alternative());
             else
-                r.__for_each_chunk(chunk_op, y.__storage().storage(), condition.mask().__storage().storage());
+                meta::for_each(chunk_op, r, y, condition.mask());
         }
         else {
-            r.__for_each_chunk(chunk_op, y.__storage().storage());
+            meta::for_each(chunk_op, r, y);
         }
 
         return r;

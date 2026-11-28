@@ -396,8 +396,8 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
                 if (vx::any_of(combined)) {
                     sizetype chunk_base = Tag::size();
 
-                    const bool found = combined.__for_each_chunk_any_of_reverse(
-                        [&]<class Chunk>(const Chunk& chunk) raze_always_inline_lambda -> bool {
+                    const bool found = meta::any_of_reversed(
+                        [&] <class Chunk> (const Chunk& chunk) raze_always_inline_lambda -> bool {
                             chunk_base -= Chunk::size;
                             auto bits = vx::to_mask_<isa, value_type>(vx::ustorage(chunk));
 
@@ -424,7 +424,7 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
                             }
 
                             return false;
-                        });
+                        }, combined);
 
                     if (found) return false;
                 }

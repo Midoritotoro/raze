@@ -39,12 +39,12 @@ struct configurable_find_first_not_set_t: options::conditional_callable<configur
                 static_assert(!Mask::has_alternative, "Not supported. ");
                 const auto& condition = opts[options::condition_key];
                 return find_first_not_set_<Abi::isa, M::size(), Value, is_unsafe>(
-                    ustorage(x.__storage().storage()),
-                    ustorage(condition.mask().__storage().storage()));
+                    ustorage(meta::front(x)),
+                    ustorage(meta::front(condition.mask())));
             }
             else {
                 return find_first_not_set_<Abi::isa, M::size(), Value, is_unsafe>(
-                    ustorage(x.__storage().storage()));
+                    ustorage(meta::front(x)));
             }
         }
         else {
@@ -59,10 +59,10 @@ struct configurable_find_first_not_set_t: options::conditional_callable<configur
             if constexpr (options::complete_mask<Mask>) {
                 static_assert(!Mask::has_alternative, "Not supported. ");
                 const auto& condition = opts[options::condition_key];
-                x.__for_each_chunk_all_of(chunk_op, condition.mask().__storage().storage());
+                static_cast<void>(meta::all_of(chunk_op, x, condition.mask()));
             }
             else {
-                x.__for_each_chunk_all_of(chunk_op);
+                static_cast<void>(meta::all_of(chunk_op, x));
             }
 
             return index;

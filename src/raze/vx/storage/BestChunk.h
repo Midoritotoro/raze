@@ -1,6 +1,6 @@
 #pragma once 
 
-#include <src/raze/vx/storage/Size.h>
+#include <src/raze/vx/storage/ElementWise.h>
 #include <src/raze/vx/hw/x86/access/Insert.h>
 #include <src/raze/vx/hw/x86/access/Extract.h>
 #include <raze/vx/Abi.h>
@@ -83,19 +83,19 @@ struct best_chunk {
         vector_wrapper<T, Abi, length, intrin>, scalar_wrapper<T, Abi>>;
 };
 
-template <class T, class Abi, i32 Remaining>
+template <class T, class Abi, i32 Remaining, class ... Acc>
 struct build_tuple {
     using chunk_type = typename best_chunk<T, Abi, Remaining>::type;
 
     static constexpr auto chunk_elems = sizeof(chunk_type) / sizeof(T);
     static constexpr auto next = (Remaining > chunk_elems) ? (Remaining - chunk_elems) : 0;
-    
-    using type = simd_tuple_node<chunk_type, typename build_tuple<T, Abi, next>::type>;
+
+    using type = typename build_tuple<T, Abi, next, Acc..., chunk_type>::type;
 };
 
-template <class T, class Abi> 
-struct build_tuple<T, Abi, 0> {
-    using type = simd_tuple_nil; 
+template <class T, class Abi, class ... Acc>
+struct build_tuple<T, Abi, 0, Acc...> {
+    using type = meta::tuple<Acc...>;
 };
 
 template <class T, class Abi>

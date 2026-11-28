@@ -45,12 +45,12 @@ struct configurable_and_t: options::conditional_callable<configurable_and_t, Opt
             auto condition = opts[options::condition_key];
 
             if constexpr (Mask::has_alternative)
-                r.__for_each_chunk(chunk_op, y.__storage().storage(), condition.mask().__storage().storage(), condition.alternative().__storage().storage());
+                meta::for_each(chunk_op, r, y, condition.mask(), condition.alternative());
             else
-                r.__for_each_chunk(chunk_op, y.__storage().storage(), condition.mask().__storage().storage());
+                meta::for_each(chunk_op, r, y, condition.mask());
         }
         else {
-            r.__for_each_chunk(chunk_op, y.__storage().storage());
+            meta::for_each(chunk_op, r, y);
         }
 
         return r;

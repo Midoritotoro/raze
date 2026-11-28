@@ -33,12 +33,12 @@ struct configurable_hsum_t: options::conditional_callable<configurable_hsum_t, O
             auto condition = opts[options::condition_key];
 
             if constexpr (Mask::has_alternative)
-                x.__for_each_chunk(chunk_op, condition.mask().__storage().storage(), condition.alternative().__storage().storage());
+                meta::for_each(chunk_op, x, condition.mask(), condition.alternative());
             else
-                x.__for_each_chunk(chunk_op, condition.mask().__storage().storage());
+                meta::for_each(chunk_op, x, condition.mask());
         }
         else {
-            x.__for_each_chunk(chunk_op);
+            meta::for_each(chunk_op, x);
         }
 
         return r;

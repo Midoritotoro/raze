@@ -60,14 +60,14 @@ struct configurable_fnma_t: options::conditional_callable<configurable_fnma_t, O
             auto condition = opts[options::condition_key];
 
             if constexpr (Mask::has_alternative)
-                r.__for_each_chunk(chunk_op, y.__storage().storage(), z.__storage().storage(), 
-                    condition.mask().__storage().storage(), condition.alternative().__storage().storage());
+                meta::for_each(chunk_op, r, y, z, 
+                    condition.mask(), condition.alternative());
             else
-                r.__for_each_chunk(chunk_op, y.__storage().storage(), z.__storage().storage(),
-                    condition.mask().__storage().storage());
+                meta::for_each(chunk_op, r, y, z,
+                    condition.mask());
         }
         else {
-            r.__for_each_chunk(chunk_op, y.__storage().storage(), z.__storage().storage());
+            meta::for_each(chunk_op, r, y, z);
         }
 
         return r;

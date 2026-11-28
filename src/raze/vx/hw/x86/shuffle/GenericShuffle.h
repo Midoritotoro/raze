@@ -693,7 +693,7 @@ raze_always_inline auto generic_shuffle_native_size_(const pattern_vector_t<Patt
 	using V = pattern_vector_t<Pattern>;
 	V result = x;
 
-	auto& storage = result.template __get<0>();
+	auto& storage = meta::get<0>(result);
 	using Ret = decltype(generic_shuffle_native_<abi_t<V>::isa, typename V::value_type>(ustorage(storage), p));
 
 	if constexpr (is_fallback<Ret>) {
@@ -714,8 +714,8 @@ template <simd_type V, index_simd_type Index>
 raze_always_inline auto generic_shuffle_native_size_(const V& x, const Index& idx) noexcept {
 	V result = x;
 
-	auto& storage = result.template __get<0>();
-	auto idx_native = ustorage(idx.template __get<0>());
+	auto& storage = meta::get<0>(result);
+	auto idx_native = ustorage(meta::get<0>(idx));
 	
 	using Ret = decltype(generic_shuffle_native_<abi_t<V>::isa, typename V::value_type>(ustorage(storage), idx_native));
 
@@ -737,8 +737,8 @@ raze_always_inline auto generic_shuffle_(const pattern_vector_t<Pattern>& x, Pat
 	else if constexpr (native<V>) return generic_shuffle_native_size_(x, p);
 	else if constexpr (!has_any_scalar_chunks<V> && V::__chunks_count() == 2 && trivially_chunk_swappable<V>) {
 #if defined (raze_cpp_clang) || defined(raze_cpp_gnu)
-		auto& storage1 = x.template __get<0>();
-		auto& storage2 = x.template __get<1>();
+		const auto& storage1 = meta::get<0>(x);
+		const auto& storage2 = meta::get<1>(x);
 
 		auto vec = Pattern::builtin_shufflevector(ustorage(storage1), ustorage(storage2));
 		alignas(sizeof(V)) typename V::value_type arr[V::size()];
@@ -746,20 +746,20 @@ raze_always_inline auto generic_shuffle_(const pattern_vector_t<Pattern>& x, Pat
 		return raze::vx::load<V>[raze::vx::aligned](arr);
 #else
 		V dup_1;
-		dup_1.template __get<0>() = x.template __get<0>();
-		dup_1.template __get<1>() = x.template __get<0>();
+		meta::get<0>(dup_1) = meta::get<0>(x);
+		meta::get<1>(dup_1) = meta::get<0>(x);
 
 		V dup_2;
-		dup_2.template __get<0>() = x.template __get<1>();
-		dup_2.template __get<1>() = x.template __get<1>();
+		meta::get<0>(dup_2) = meta::get<1>(x);
+		meta::get<1>(dup_2) = meta::get<1>(x);
 
 		static constexpr auto new_p = p.split();
 		constexpr auto half_size = V::size() / 2;
 
 		[&] <sizetype... Indices> (std::integer_sequence<sizetype, Indices...>) raze_always_inline_lambda {
 			([&](auto i) raze_always_inline_lambda {
-				auto& c1 = dup_1.template __get<i>();
-				auto& c2 = dup_2.template __get<i>();
+				auto& c1 = meta::get<i.value>(dup_1);
+				auto& c2 = meta::get<i.value>(dup_2);
 
 				auto c1_in = ustorage(c1);
 				auto c2_in = ustorage(c2);

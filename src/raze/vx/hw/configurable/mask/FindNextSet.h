@@ -34,7 +34,7 @@ struct configurable_find_next_set_t : raze::options::conditional_callable<config
         i32 shift = from < 0 ? 0u : u32(from + 1);
 
         if constexpr (M::__chunks_count() == 1) {
-            const auto& chunk = x.__storage().storage();
+            const auto& chunk = meta::front(x);
             if (shift >= i32(M::size()))
                 return i32(M::size());
             return find_next_set_<Abi::isa, M::size(), Value, is_unsafe>(ustorage(chunk), shift);
@@ -58,7 +58,7 @@ struct configurable_find_next_set_t : raze::options::conditional_callable<config
                 return true;
             };
 
-            x.__for_each_chunk_all_of(chunk_op);
+            static_cast<void>(meta::all_of(chunk_op, x));
             return index;
         }
     }

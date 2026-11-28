@@ -64,7 +64,7 @@ struct best_mask_chunk {
     using type = mask_wrapper<T, Abi, elements_count, MaskIntrin>;
 };
 
-template <class T, class Abi, i32 Remaining>
+template <class T, class Abi, i32 Remaining, class ... Acc>
 struct build_mask_tuple {
     using chunk_info = best_mask_chunk<T, Abi, Remaining>;
     using chunk = typename chunk_info::type;
@@ -72,12 +72,12 @@ struct build_mask_tuple {
     static constexpr auto elems = chunk_info::elements_count;
     static constexpr auto next = (Remaining > elems) ? Remaining - elems : 0;
 
-    using type = simd_tuple_node<chunk, typename build_mask_tuple<T, Abi, next>::type>;
+    using type = typename build_mask_tuple<T, Abi, next, Acc..., chunk>::type;
 };
 
-template <class T, class Abi>
-struct build_mask_tuple<T, Abi, 0> {
-    using type = simd_tuple_nil;
+template <class T, class Abi, class ... Acc>
+struct build_mask_tuple<T, Abi, 0, Acc...> {
+    using type = meta::tuple<Acc...>;
 };
 
 template <class T, class Abi>

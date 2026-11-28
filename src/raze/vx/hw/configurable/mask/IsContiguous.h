@@ -34,16 +34,16 @@ struct configurable_is_contiguous_t: options::conditional_callable<configurable_
         using Abi = typename M::abi_type;
 
         if constexpr (M::is_native() || M::size() == 1) {
-            return x.__for_each_chunk_any_of([&] <class Chunk> (const Chunk& chunk) raze_always_inline_lambda {
+            return meta::any_of([&] <class Chunk> (const Chunk& chunk) raze_always_inline_lambda {
                 return is_contiguous_<Abi::isa, Chunk::size, Value>(ustorage(chunk), n, k);
-            });
+            }, x);
         }
         else if constexpr (M::__chunks_count() == 2) {
-            auto ch1 = x.template __get<0>();
-            auto ch2 = x.template __get<1>();
+            const auto& ch1 = meta::get<0>(x);
+            const auto& ch2 = meta::get<1>(x);
 
-            using Ch1 = decltype(ch1);
-            using Ch2 = decltype(ch2);
+            using Ch1 = std::remove_cvref_t<decltype(ch1)>;
+            using Ch2 = std::remove_cvref_t<decltype(ch2)>;
 
             if (k <= static_cast<i32>(Ch1::size))
                 return is_contiguous_<Abi::isa, Ch1::size, Value>(ustorage(ch1), n, k);
@@ -53,28 +53,25 @@ struct configurable_is_contiguous_t: options::conditional_callable<configurable_
                 is_contiguous_<Abi::isa, Ch2::size, Value>(ustorage(ch2), 0, k - static_cast<i32>(Ch1::size));
         }
         else {
-            return [&] <sizetype ... I> (std::integer_sequence<size_t, I...>) raze_always_inline_lambda {
-                return ([&] (auto i) raze_always_inline_lambda {
-                    auto ch = x.template __get<i>();
-                    constexpr auto size = decltype(ch)::size;
+            return meta::all_of([&] <class Chunk> (const Chunk& ch) raze_always_inline_lambda {
+                constexpr auto size = Chunk::size;
 
-                    if (n >= size) {
-                        n -= size;
-                        k -= size;
-                        return true;
-                    }
-
-                    if (k <= 0) return true;
-                    
-                    const auto end = k < size ? k : size;
-                    const auto r = is_contiguous_<Abi::isa, size, Value>(ustorage(ch), n, end);
-
-                    n = 0;
+                if (n >= size) {
+                    n -= size;
                     k -= size;
+                    return true;
+                }
 
-                    return r;
-                }(std::integral_constant<sizetype, I>{}) && ...);
-            }(std::make_integer_sequence<sizetype, M::__chunks_count()>{});
+                if (k <= 0) return true;
+
+                const auto end = k < size ? k : size;
+                const auto r = is_contiguous_<Abi::isa, size, Value>(ustorage(ch), n, end);
+
+                n = 0;
+                k -= size;
+
+                return r;
+            }, x);
         }
     }
 };

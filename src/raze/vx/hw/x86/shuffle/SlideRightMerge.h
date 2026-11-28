@@ -144,9 +144,9 @@ raze_always_inline V slide_right_merge_(const V& x, const V& y, std::integral_co
     else if constexpr (native<V>) {
         auto r = x;
 
-        auto& storage = r.template __get<0>();
-        storage = slide_right_merge_native_<Abi::isa, T>(ustorage(x.template __get<0>()),
-            ustorage(y.template __get<0>()), slide);
+        auto& storage = meta::get<0>(r);
+        storage = slide_right_merge_native_<Abi::isa, T>(ustorage(meta::get<0>(x)),
+            ustorage(meta::get<0>(y)), slide);
 
         return r;
     }

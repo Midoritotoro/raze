@@ -33,10 +33,10 @@ struct configurable_is_not_finite_t : options::conditional_callable<configurable
 
         if constexpr (options::complete_mask<Mask>) {
             auto condition = opts[options::condition_key];
-            r.__for_each_chunk(chunk_op, x.__storage().storage(), condition.mask().__storage().storage());
+            meta::for_each(chunk_op, r, x, condition.mask());
         }
         else {
-            r.__for_each_chunk(chunk_op, x.__storage().storage());
+            meta::for_each(chunk_op, r, x);
         }
 
         return r;

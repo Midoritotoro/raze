@@ -37,10 +37,10 @@ struct configurable_none_of_t: options::conditional_callable<configurable_none_o
             static_assert(!Mask::has_alternative, "Not supported. ");
 
             auto condition = opts[options::condition_key];
-            return x.__for_each_chunk_all_of(chunk_op, condition.mask().__storage().storage());
+            return meta::all_of(chunk_op, x, condition.mask());
         }
         else {
-            return x.__for_each_chunk_all_of(chunk_op);
+            return meta::all_of(chunk_op, x);
         }
     }
 };

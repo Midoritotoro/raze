@@ -36,33 +36,33 @@ struct configurable_store_t : raze::options::conditional_callable<configurable_s
             const auto& mask = condition.mask();
 
             if constexpr (Mask::has_alternative)
-                return x.__for_each_chunk([] <class Chunk, class MaskChunk, class SourceChunk> (
-                    Chunk& chunk, const MaskChunk& mchunk, const SourceChunk& src_chunk, auto& memory) raze_always_inline_lambda
+                meta::for_each([&mem] <class Chunk, class MaskChunk, class SourceChunk> (
+                    const Chunk& chunk, const MaskChunk& mchunk, const SourceChunk& src_chunk) raze_always_inline_lambda
                 {
-                    if constexpr (Options::contains(aligned)) store_(memory, select_<Abi::isa, Value>(ustorage(chunk),
+                    if constexpr (Options::contains(aligned)) store_(mem, select_<Abi::isa, Value>(ustorage(chunk),
                         ustorage(src_chunk), ustorage(mchunk)), aligned_policy{});
-                    else store_(memory, select_<Abi::isa, Value>(ustorage(chunk),
+                    else store_(mem, select_<Abi::isa, Value>(ustorage(chunk),
                         ustorage(src_chunk), ustorage(mchunk)));
 
-                    algorithm::advance_bytes(memory, sizeof(Value) * Chunk::size);
-                }, mask.__storage().storage(), condition.alternative().__storage().storage(), mem);
+                    algorithm::advance_bytes(mem, sizeof(Value) * Chunk::size);
+                }, x, mask, condition.alternative());
             else
-                return x.__for_each_chunk([] <class Chunk, class MaskChunk> (
-                    Chunk& chunk, const MaskChunk& mchunk, auto& memory) raze_always_inline_lambda
+                meta::for_each([&mem] <class Chunk, class MaskChunk> (
+                    const Chunk& chunk, const MaskChunk& mchunk) raze_always_inline_lambda
                 {
-                    if constexpr (Options::contains(aligned)) store_<Abi::isa, Value, is_safe>(memory, ustorage(mchunk), ustorage(chunk), aligned_policy{});
-                    else store_<Abi::isa, Value, is_safe>(memory, ustorage(mchunk), ustorage(chunk));
+                    if constexpr (Options::contains(aligned)) store_<Abi::isa, Value, is_safe>(mem, ustorage(mchunk), ustorage(chunk), aligned_policy{});
+                    else store_<Abi::isa, Value, is_safe>(mem, ustorage(mchunk), ustorage(chunk));
 
-                    algorithm::advance_bytes(memory, sizeof(Value) * Chunk::size);
-                }, mask.__storage().storage(), mem);
+                    algorithm::advance_bytes(mem, sizeof(Value) * Chunk::size);
+                }, x, mask);
         }
         else {
-            return x.__for_each_chunk([] <class Chunk> (Chunk& chunk, auto& memory) raze_always_inline_lambda {
-                if constexpr (Options::contains(aligned)) store_(memory, ustorage(chunk), aligned_policy{});
-                else store_(memory, ustorage(chunk));
+            meta::for_each([&mem] <class Chunk> (const Chunk& chunk) raze_always_inline_lambda {
+                if constexpr (Options::contains(aligned)) store_(mem, ustorage(chunk), aligned_policy{});
+                else store_(mem, ustorage(chunk));
 
-                algorithm::advance_bytes(memory, sizeof(Value) * Chunk::size);
-            }, mem);
+                algorithm::advance_bytes(mem, sizeof(Value) * Chunk::size);
+            }, x);
         }
     }
 };

@@ -140,8 +140,8 @@ raze_always_inline pattern_vector_t<Pattern> slide_right_(const pattern_vector_t
     else if constexpr (native<V>) {
         auto r = x;
 
-        auto& storage = r.template __get<0>();
-        storage = slide_right_native_(ustorage(x.template __get<0>()), p);
+        auto& storage = meta::get<0>(r);
+        storage = slide_right_native_(ustorage(meta::get<0>(x)), p);
 
         return r;
     }
@@ -163,7 +163,7 @@ raze_always_inline V slide_right_(const V& x, i32 sh) noexcept {
     {
         constexpr auto isa = select_isa();
 
-        using Intrin = decltype(ustorage(x.template __get<0>()));
+        using Intrin = decltype(ustorage(meta::get<0>(x)));
         using RetSlide = decltype(make_pshufb_slide_right_idx_<isa, Value>(Intrin{}, sh));
         using IdxType = typename RetSlide::index_type;
 
@@ -172,7 +172,7 @@ raze_always_inline V slide_right_(const V& x, i32 sh) noexcept {
         if constexpr (is_fallback<Ret>) return slide_right_fallback_(x, sh);
         else {
             auto r = x;
-            auto& storage = r.template __get<0>();
+            auto& storage = meta::get<0>(r);
 
             const auto slide_indices = make_pshufb_slide_right_idx_<isa, Value>(ustorage(storage), sh);
             using IndexType = typename decltype(slide_indices)::index_type;

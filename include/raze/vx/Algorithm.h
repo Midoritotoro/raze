@@ -72,9 +72,9 @@ public:
 
     raze_always_inline void count(const mask_type& mask) noexcept {
         if constexpr (std::integral<storage_type>) _storage += count_set(mask);
-        else _storage.__for_each_chunk([&] <class Chunk, class Chunk2> (Chunk& chunk, const Chunk2& ch2) raze_always_inline_lambda {
+        else meta::for_each([&] <class Chunk, class Chunk2> (Chunk& chunk, const Chunk2& ch2) raze_always_inline_lambda {
             chunk = sub_<abi_t<V>::isa, index_type>(ustorage(chunk), ustorage(ch2));
-        }, mask.__storage().storage());
+        }, _storage, mask);
     }
 
     raze_always_inline auto result() const noexcept {

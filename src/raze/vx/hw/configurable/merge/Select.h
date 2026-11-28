@@ -25,11 +25,11 @@ struct configurable_select_t: options::conditional_callable<configurable_select_
         using Abi = typename V::abi_type;
 
         V r = if_true;
-        r.__for_each_chunk([] <class Chunk, class AltChunk, class MaskChunk> (
+        meta::for_each([] <class Chunk, class AltChunk, class MaskChunk> (
             Chunk& chunk, const AltChunk& alt_chunk, const MaskChunk& mask_chunk) raze_always_inline_lambda
         {
             chunk = select_<Abi::isa, Value>(ustorage(chunk), ustorage(alt_chunk), ustorage(mask_chunk));
-        }, if_false.__storage().storage(), mask.__storage().storage());
+        }, r, if_false, mask);
         return r;
     }
 
@@ -41,11 +41,11 @@ struct configurable_select_t: options::conditional_callable<configurable_select_
         using Abi = typename V::abi_type;
 
         V r = if_true;
-        r.__for_each_chunk([] <class Chunk, class MaskChunk> (
+        meta::for_each([] <class Chunk, class MaskChunk> (
             Chunk& chunk, const MaskChunk& mask_chunk) raze_always_inline_lambda
         {
             chunk = select_<Abi::isa, Value>(ustorage(chunk), ustorage(mask_chunk));
-        }, mask.__storage().storage());
+        }, r, mask);
         return r;
     }
 
@@ -65,9 +65,9 @@ struct configurable_select_t: options::conditional_callable<configurable_select_
             const auto& condition = opts[options::condition_key];
 
             if constexpr (Mask::has_alternative)
-                r.__for_each_chunk(chunk_op, condition.alternative().__storage().storage(), condition.mask().__storage().storage());
+                meta::for_each(chunk_op, r, condition.alternative(), condition.mask());
             else
-                r.__for_each_chunk(chunk_op, condition.mask().__storage().storage());
+                meta::for_each(chunk_op, r, condition.mask());
         }
         
         return r;

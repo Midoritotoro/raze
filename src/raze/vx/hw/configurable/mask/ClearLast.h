@@ -33,7 +33,7 @@ struct configurable_clear_last_t : options::conditional_callable<configurable_cl
         constexpr auto is_unsafe = Options::contains(not_null) && M::__chunks_count() == 1;
 
         M r = x;
-        r.__for_each_chunk_any_of_reverse([&] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
+        static_cast<void>(meta::any_of_reversed([&] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
             if constexpr (is_unsafe) {
                 chunk = clear_last_<Abi::isa, Value, Chunk::size, is_unsafe>(ustorage(chunk));
                 return true;
@@ -45,7 +45,7 @@ struct configurable_clear_last_t : options::conditional_callable<configurable_cl
                 }
                 else return false;
             }
-        });
+        }, r));
 
         return r;
     }

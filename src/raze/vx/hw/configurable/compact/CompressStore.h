@@ -49,7 +49,7 @@ struct configurable_compress_store_t : options::conditional_callable<configurabl
 
         bool first_chunk = true;
 
-        x.__for_each_chunk([&] (const auto& chunk, const auto& mask_chunk) raze_always_inline_lambda {
+        meta::for_each([&] (const auto& chunk, const auto& mask_chunk) raze_always_inline_lambda {
             auto mem = std::to_address(it);
 
             if constexpr (Options::contains(aligned)) {
@@ -69,7 +69,7 @@ struct configurable_compress_store_t : options::conditional_callable<configurabl
             }
 
             traits::seek_iter(it, mem);
-        }, mask.__storage().storage());
+        }, x, mask);
 
         return it;
     }

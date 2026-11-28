@@ -15,9 +15,33 @@ __RAZE_META_NAMESPACE_BEGIN
  * @return `true` if all elements satisfy `pred` (vacuously `true` for empty tuples).
  */
 template <tuple_like T, class Pred>
-raze_nodiscard constexpr bool all_of(T&& t, Pred&& pred) {
+raze_nodiscard raze_always_inline constexpr bool all_of(T&& t, Pred&& pred) {
     return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
         return (static_cast<bool>(__invoke(pred, __adl_get<Is>(std::forward<T>(t)))) && ...);
+    }(std::make_index_sequence<size_v<T>>{});
+}
+
+/**
+ * @ingroup raze_meta_tuple_query
+ * @brief Checks whether `pred(get<I>(t), get<I>(ts)...)` evaluates to `true` across one or more equal-size tuples (left-to-right, short-circuiting).
+ * @tparam Pred Predicate callable accepting `(member_t<I, T>, member_t<I, Ts>...)`.
+ * @tparam T First `tuple_like` type.
+ * @tparam Ts Additional `tuple_like` types with the same size as `T`.
+ * @param pred Predicate invoked on corresponding elements.
+ * @param t First tuple-like object.
+ * @param ts Additional tuple-like objects.
+ * @return `true` if all index positions satisfy `pred` (vacuously `true` for empty tuples).
+ */
+template <class Pred, tuple_like T, tuple_like ... Ts>
+    requires (!tuple_like<Pred> && same_size_tuples<T, Ts...>)
+raze_nodiscard raze_always_inline constexpr bool all_of(Pred&& pred, T&& t, Ts&& ... ts) {
+    auto step = [&] <sizetype I> () raze_always_inline_lambda -> bool {
+        return static_cast<bool>(__invoke(
+            pred, __adl_get<I>(std::forward<T>(t)), __adl_get<I>(std::forward<Ts>(ts))...));
+    };
+
+    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
+        return (step.template operator()<Is>() && ...);
     }(std::make_index_sequence<size_v<T>>{});
 }
 
@@ -29,7 +53,7 @@ raze_nodiscard constexpr bool all_of(T&& t, Pred&& pred) {
  * @return `true` if all elements evaluate to `true` (vacuously `true` for empty tuples).
  */
 template <tuple_like T>
-raze_nodiscard constexpr bool all_of(T&& t) {
+raze_nodiscard raze_always_inline constexpr bool all_of(T&& t) {
     return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
         return (static_cast<bool>(__adl_get<Is>(std::forward<T>(t))) && ...);
     }(std::make_index_sequence<size_v<T>>{});
@@ -45,7 +69,7 @@ raze_nodiscard constexpr bool all_of(T&& t) {
  * @return `true` if all elements satisfy `pred` (vacuously `true` for empty tuples).
  */
 template <tuple_like T, class Pred>
-raze_nodiscard constexpr bool all_of_reversed(T&& t, Pred&& pred) {
+raze_nodiscard raze_always_inline constexpr bool all_of_reversed(T&& t, Pred&& pred) {
     constexpr sizetype n = size_v<T>;
 
     if constexpr (n == 0) {
@@ -60,13 +84,45 @@ raze_nodiscard constexpr bool all_of_reversed(T&& t, Pred&& pred) {
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @brief Checks whether `pred(get<I>(t), get<I>(ts)...)` evaluates to `true` across equal-size tuples in reverse order (short-circuiting).
+ * @tparam Pred Predicate callable accepting `(member_t<I, T>, member_t<I, Ts>...)`.
+ * @tparam T First `tuple_like` type.
+ * @tparam Ts Additional `tuple_like` types with the same size as `T`.
+ * @param pred Predicate invoked from `size_v<T> - 1` down to `0`.
+ * @param t First tuple-like object.
+ * @param ts Additional tuple-like objects.
+ * @return `true` if all index positions satisfy `pred` (vacuously `true` for empty tuples).
+ */
+template <class Pred, tuple_like T, tuple_like ... Ts>
+    requires (!tuple_like<Pred> && same_size_tuples<T, Ts...>)
+raze_nodiscard raze_always_inline constexpr bool all_of_reversed(Pred&& pred, T&& t, Ts&& ... ts) {
+    constexpr sizetype n = size_v<T>;
+
+    if constexpr (n == 0) {
+        return true;
+    }
+    else {
+        auto step = [&] <sizetype I> () raze_always_inline_lambda -> bool {
+            return static_cast<bool>(__invoke(
+                pred, __adl_get<n - 1 - I>(std::forward<T>(t)),
+                __adl_get<n - 1 - I>(std::forward<Ts>(ts))...));
+        };
+
+        return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
+            return (step.template operator()<Is>() && ...);
+        }(std::make_index_sequence<n>{});
+    }
+}
+
+/**
+ * @ingroup raze_meta_tuple_query
  * @brief Checks whether every element of `t` is truthy, evaluating in reverse order (short-circuiting).
  * @tparam T A `tuple_like` type.
  * @param t Source tuple-like object.
  * @return `true` if all elements evaluate to `true` (vacuously `true` for empty tuples).
  */
 template <tuple_like T>
-raze_nodiscard constexpr bool all_of_reversed(T&& t) {
+raze_nodiscard raze_always_inline constexpr bool all_of_reversed(T&& t) {
     constexpr sizetype n = size_v<T>;
 
     if constexpr (n == 0) {
@@ -89,9 +145,33 @@ raze_nodiscard constexpr bool all_of_reversed(T&& t) {
  * @return `true` if any element satisfies `pred` (`false` for empty tuples).
  */
 template <tuple_like T, class Pred>
-raze_nodiscard constexpr bool any_of(T&& t, Pred&& pred) {
+raze_nodiscard raze_always_inline constexpr bool any_of(T&& t, Pred&& pred) {
     return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
         return (static_cast<bool>(__invoke(pred, __adl_get<Is>(std::forward<T>(t)))) || ...);
+    }(std::make_index_sequence<size_v<T>>{});
+}
+
+/**
+ * @ingroup raze_meta_tuple_query
+ * @brief Checks whether `pred(get<I>(t), get<I>(ts)...)` evaluates to `true` for at least one index across equal-size tuples (left-to-right, short-circuiting).
+ * @tparam Pred Predicate callable accepting `(member_t<I, T>, member_t<I, Ts>...)`.
+ * @tparam T First `tuple_like` type.
+ * @tparam Ts Additional `tuple_like` types with the same size as `T`.
+ * @param pred Predicate invoked on corresponding elements.
+ * @param t First tuple-like object.
+ * @param ts Additional tuple-like objects.
+ * @return `true` if any index position satisfies `pred` (`false` for empty tuples).
+ */
+template <class Pred, tuple_like T, tuple_like ... Ts>
+    requires (!tuple_like<Pred> && same_size_tuples<T, Ts...>)
+raze_nodiscard raze_always_inline constexpr bool any_of(Pred&& pred, T&& t, Ts&& ... ts) {
+    auto step = [&] <sizetype I> () raze_always_inline_lambda -> bool {
+        return static_cast<bool>(__invoke(
+            pred, __adl_get<I>(std::forward<T>(t)), __adl_get<I>(std::forward<Ts>(ts))...));
+    };
+
+    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
+        return (step.template operator()<Is>() || ...);
     }(std::make_index_sequence<size_v<T>>{});
 }
 
@@ -103,7 +183,7 @@ raze_nodiscard constexpr bool any_of(T&& t, Pred&& pred) {
  * @return `true` if any element evaluates to `true` (`false` for empty tuples).
  */
 template <tuple_like T>
-raze_nodiscard constexpr bool any_of(T&& t) {
+raze_nodiscard raze_always_inline constexpr bool any_of(T&& t) {
     return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
         return (static_cast<bool>(__adl_get<Is>(std::forward<T>(t))) || ...);
     }(std::make_index_sequence<size_v<T>>{});
@@ -119,7 +199,7 @@ raze_nodiscard constexpr bool any_of(T&& t) {
  * @return `true` if any element satisfies `pred` (`false` for empty tuples).
  */
 template <tuple_like T, class Pred>
-raze_nodiscard constexpr bool any_of_reversed(T&& t, Pred&& pred) {
+raze_nodiscard raze_always_inline constexpr bool any_of_reversed(T&& t, Pred&& pred) {
     constexpr sizetype n = size_v<T>;
 
     if constexpr (n == 0) {
@@ -134,13 +214,45 @@ raze_nodiscard constexpr bool any_of_reversed(T&& t, Pred&& pred) {
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @brief Checks whether `pred(get<I>(t), get<I>(ts)...)` evaluates to `true` for at least one index in reverse order (short-circuiting).
+ * @tparam Pred Predicate callable accepting `(member_t<I, T>, member_t<I, Ts>...)`.
+ * @tparam T First `tuple_like` type.
+ * @tparam Ts Additional `tuple_like` types with the same size as `T`.
+ * @param pred Predicate invoked from `size_v<T> - 1` down to `0`.
+ * @param t First tuple-like object.
+ * @param ts Additional tuple-like objects.
+ * @return `true` if any index position satisfies `pred` (`false` for empty tuples).
+ */
+template <class Pred, tuple_like T, tuple_like ... Ts>
+    requires (!tuple_like<Pred> && same_size_tuples<T, Ts...>)
+raze_nodiscard raze_always_inline constexpr bool any_of_reversed(Pred&& pred, T&& t, Ts&& ... ts) {
+    constexpr sizetype n = size_v<T>;
+
+    if constexpr (n == 0) {
+        return false;
+    }
+    else {
+        auto step = [&] <sizetype I> () raze_always_inline_lambda -> bool {
+            return static_cast<bool>(__invoke(
+                pred, __adl_get<n - 1 - I>(std::forward<T>(t)),
+                __adl_get<n - 1 - I>(std::forward<Ts>(ts))...));
+        };
+
+        return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
+            return (step.template operator()<Is>() || ...);
+        }(std::make_index_sequence<n>{});
+    }
+}
+
+/**
+ * @ingroup raze_meta_tuple_query
  * @brief Checks whether at least one element of `t` is truthy, evaluating in reverse order (short-circuiting).
  * @tparam T A `tuple_like` type.
  * @param t Source tuple-like object.
  * @return `true` if any element evaluates to `true` (`false` for empty tuples).
  */
 template <tuple_like T>
-raze_nodiscard constexpr bool any_of_reversed(T&& t) {
+raze_nodiscard raze_always_inline constexpr bool any_of_reversed(T&& t) {
     constexpr sizetype n = size_v<T>;
 
     if constexpr (n == 0) {
@@ -163,8 +275,25 @@ raze_nodiscard constexpr bool any_of_reversed(T&& t) {
  * @return `true` if `!any_of(t, pred)`.
  */
 template <tuple_like T, class Pred>
-raze_nodiscard constexpr bool none_of(T&& t, Pred&& pred) {
+raze_nodiscard raze_always_inline constexpr bool none_of(T&& t, Pred&& pred) {
     return !meta::any_of(std::forward<T>(t), std::forward<Pred>(pred));
+}
+
+/**
+ * @ingroup raze_meta_tuple_query
+ * @brief Checks whether no index position across equal-size tuples satisfies `pred` (left-to-right, short-circuiting).
+ * @tparam Pred Predicate callable accepting `(member_t<I, T>, member_t<I, Ts>...)`.
+ * @tparam T First `tuple_like` type.
+ * @tparam Ts Additional `tuple_like` types with the same size as `T`.
+ * @param pred Predicate invoked on corresponding elements.
+ * @param t First tuple-like object.
+ * @param ts Additional tuple-like objects.
+ * @return `true` if `!any_of(pred, t, ts...)`.
+ */
+template <class Pred, tuple_like T, tuple_like ... Ts>
+    requires (!tuple_like<Pred> && same_size_tuples<T, Ts...>)
+raze_nodiscard raze_always_inline constexpr bool none_of(Pred&& pred, T&& t, Ts&& ... ts) {
+    return !meta::any_of(std::forward<Pred>(pred), std::forward<T>(t), std::forward<Ts>(ts)...);
 }
 
 /**
@@ -175,7 +304,7 @@ raze_nodiscard constexpr bool none_of(T&& t, Pred&& pred) {
  * @return `true` if `!any_of(t)`.
  */
 template <tuple_like T>
-raze_nodiscard constexpr bool none_of(T&& t) {
+raze_nodiscard raze_always_inline constexpr bool none_of(T&& t) {
     return !meta::any_of(std::forward<T>(t));
 }
 
@@ -189,8 +318,25 @@ raze_nodiscard constexpr bool none_of(T&& t) {
  * @return `true` if `!any_of_reversed(t, pred)`.
  */
 template <tuple_like T, class Pred>
-raze_nodiscard constexpr bool none_of_reversed(T&& t, Pred&& pred) {
+raze_nodiscard raze_always_inline constexpr bool none_of_reversed(T&& t, Pred&& pred) {
     return !meta::any_of_reversed(std::forward<T>(t), std::forward<Pred>(pred));
+}
+
+/**
+ * @ingroup raze_meta_tuple_query
+ * @brief Checks whether no index position across equal-size tuples satisfies `pred`, evaluating in reverse order (short-circuiting).
+ * @tparam Pred Predicate callable accepting `(member_t<I, T>, member_t<I, Ts>...)`.
+ * @tparam T First `tuple_like` type.
+ * @tparam Ts Additional `tuple_like` types with the same size as `T`.
+ * @param pred Predicate invoked from right to left.
+ * @param t First tuple-like object.
+ * @param ts Additional tuple-like objects.
+ * @return `true` if `!any_of_reversed(pred, t, ts...)`.
+ */
+template <class Pred, tuple_like T, tuple_like ... Ts>
+    requires (!tuple_like<Pred> && same_size_tuples<T, Ts...>)
+raze_nodiscard raze_always_inline constexpr bool none_of_reversed(Pred&& pred, T&& t, Ts&& ... ts) {
+    return !meta::any_of_reversed(std::forward<Pred>(pred), std::forward<T>(t), std::forward<Ts>(ts)...);
 }
 
 /**
@@ -201,7 +347,7 @@ raze_nodiscard constexpr bool none_of_reversed(T&& t, Pred&& pred) {
  * @return `true` if `!any_of_reversed(t)`.
  */
 template <tuple_like T>
-raze_nodiscard constexpr bool none_of_reversed(T&& t) {
+raze_nodiscard raze_always_inline constexpr bool none_of_reversed(T&& t) {
     return !meta::any_of_reversed(std::forward<T>(t));
 }
 

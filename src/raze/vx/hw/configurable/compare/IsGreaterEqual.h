@@ -48,10 +48,10 @@ struct configurable_is_greater_equal_t: options::conditional_callable<configurab
 
         if constexpr (options::complete_mask<Mask>) {
             auto condition = opts[options::condition_key];
-            r.__for_each_chunk(chunk_op, x.__storage().storage(), y.__storage().storage(), condition.mask().__storage().storage());
+            meta::for_each(chunk_op, r, x, y, condition.mask());
         }
         else {
-            r.__for_each_chunk(chunk_op, x.__storage().storage(), y.__storage().storage());
+            meta::for_each(chunk_op, r, x, y);
         }
 
         return r;

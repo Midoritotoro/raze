@@ -17,7 +17,7 @@ __RAZE_META_NAMESPACE_BEGIN
  */
 template <class F, tuple_like T, tuple_like ... Ts>
     requires (same_size_tuples<T, Ts...>)
-constexpr void for_each(F&& f, T&& t, Ts&& ... ts) {
+raze_always_inline constexpr void for_each(F&& f, T&& t, Ts&& ... ts) {
     if constexpr (size_v<T> > 0) {
         auto step = [&] <sizetype I> () raze_always_inline_lambda {
             static_cast<void>(__invoke(
@@ -42,7 +42,7 @@ constexpr void for_each(F&& f, T&& t, Ts&& ... ts) {
  */
 template <class F, tuple_like T, tuple_like ... Ts>
     requires (same_size_tuples<T, Ts...>)
-constexpr void for_each_reversed(F&& f, T&& t, Ts&& ... ts) {
+raze_always_inline constexpr void for_each_reversed(F&& f, T&& t, Ts&& ... ts) {
     constexpr sizetype n = size_v<T>;
 
     if constexpr (n > 0) {
@@ -70,7 +70,7 @@ constexpr void for_each_reversed(F&& f, T&& t, Ts&& ... ts) {
  */
 template <class F, tuple_like T, tuple_like ... Ts>
     requires (same_size_tuples<T, Ts...>)
-constexpr void for_each_index(F&& f, T&& t, Ts&& ... ts) {
+raze_always_inline constexpr void for_each_index(F&& f, T&& t, Ts&& ... ts) {
     if constexpr (size_v<T> > 0) {
         auto step = [&] <sizetype I> () raze_always_inline_lambda {
             static_cast<void>(__invoke(
@@ -96,7 +96,7 @@ constexpr void for_each_index(F&& f, T&& t, Ts&& ... ts) {
  */
 template <class F, tuple_like T, tuple_like ... Ts>
     requires (same_size_tuples<T, Ts...>)
-constexpr void for_each_index_reversed(F&& f, T&& t, Ts&& ... ts) {
+raze_always_inline constexpr void for_each_index_reversed(F&& f, T&& t, Ts&& ... ts) {
     constexpr sizetype n = size_v<T>;
 
     if constexpr (n > 0) {
@@ -125,7 +125,7 @@ constexpr void for_each_index_reversed(F&& f, T&& t, Ts&& ... ts) {
  * @param t Source tuple-like object.
  */
 template <class F, tuple_like T>
-constexpr void adjacent_for_each(F&& f, T&& t) {
+raze_always_inline constexpr void adjacent_for_each(F&& f, T&& t) {
     constexpr sizetype n = size_v<T>;
 
     if constexpr (n >= 2) {
@@ -148,7 +148,7 @@ constexpr void adjacent_for_each(F&& f, T&& t) {
  * @param t Source tuple-like object.
  */
 template <class F, tuple_like T>
-constexpr void adjacent_for_each_reversed(F&& f, T&& t) {
+raze_always_inline constexpr void adjacent_for_each_reversed(F&& f, T&& t) {
     constexpr sizetype n = size_v<T>;
 
     if constexpr (n >= 2) {

@@ -1,5 +1,6 @@
 ﻿#pragma once 
 
+#include <src/raze/vx/Storage.h>
 #include <src/raze/vx/hw/x86/mask/operations/MaskBroadcast.h>
 #include <src/raze/vx/hw/x86/mask/operations/LoadMask.h>
 #include <src/raze/vx/hw/x86/mask/operations/StoreMask.h>
@@ -10,7 +11,6 @@
 #include <src/raze/traits/IteratorCheck.h>
 #include <src/raze/vx/reference/SimdMaskReference.h>
 #include <src/raze/utility/UninitializedTag.h>
-#include <src/raze/vx/Storage.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -50,7 +50,7 @@ __RAZE_VX_NAMESPACE_BEGIN
  * - `reference_type`             — proxy reference used by mutable `operator[]`.
 */
 template <class T, class Abi>
-class simd_mask {
+class simd_mask : public mask_storage<T, Abi> {
 	static_assert(traits::is_vector_type_supported_v<T>);
 public:
 	using storage_type = mask_storage<T, Abi>;
@@ -60,9 +60,9 @@ public:
 	using abi_type = Abi;
 
 	raze_always_inline simd_mask() noexcept {
-		_storage.__for_each_chunk([] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
+		meta::for_each([] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
 			chunk = mask_zero_<abi_type::isa, typename Chunk::unwrapped_type>();
-		});
+		}, static_cast<storage_type&>(*this));
 	}
 
 	simd_mask(const simd_mask&) = default;
@@ -80,9 +80,9 @@ public:
 	 * @param v  Value broadcast to all lanes.
 	*/
 	raze_no_stack_protector raze_always_inline explicit simd_mask(bool v) noexcept {
-		_storage.__for_each_chunk([v] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
+		meta::for_each([v] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
 			chunk = mask_broadcast_<abi_type::isa, Chunk::size, typename Chunk::unwrapped_type, value_type>(v);
-		});
+		}, static_cast<storage_type&>(*this));
 	}
 
 	/**
@@ -124,10 +124,10 @@ public:
 		if constexpr (sizeof(Value) == 1 && std::contiguous_iterator<Unwrapped> && sizeof(T) == 1) {
 			auto current = reinterpret_cast<const bool*>(std::to_address(it));
 
-			__for_each_chunk([&] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
+			meta::for_each([&] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
 				chunk = load_mask_<abi_type::isa, Chunk::size, typename Chunk::unwrapped_type, value_type>(current, policy);
 				algorithm::advance_bytes(current, Chunk::size * sizeof(value_type));
-			});
+			}, static_cast<storage_type&>(*this));
 		}
 		else {
 			for (auto i = 0; i < size(); ++i)
@@ -153,10 +153,10 @@ public:
 		if constexpr (sizeof(Value) == 1 && std::contiguous_iterator<Unwrapped> && sizeof(T) == 1) {
 			auto current = reinterpret_cast<bool*>(std::to_address(out));
 
-			__for_each_chunk([&current, policy] <class Chunk> (const Chunk& chunk) raze_always_inline_lambda {
+			meta::for_each([&current, policy] <class Chunk> (const Chunk& chunk) raze_always_inline_lambda {
 				store_mask_<abi_type::isa, Chunk::size, value_type>(current, chunk.data(), policy);
 				algorithm::advance_bytes(current, Chunk::size * sizeof(value_type));
-			});
+			}, static_cast<const storage_type&>(*this));
 		}
 		else {
 			for (auto i = 0; i < size(); ++i)
@@ -329,14 +329,6 @@ public:
 		return !(x != y);
 	}
 
-	raze_nodiscard raze_always_inline const storage_type& __storage() const noexcept {
-		return _storage;
-	}
-
-	raze_nodiscard raze_always_inline storage_type& __storage() noexcept {
-		return _storage;
-	}
-
 	raze_nodiscard raze_always_inline static constexpr bool is_native() noexcept {
 		return storage_type::is_native();
 	}
@@ -345,83 +337,27 @@ public:
 		return storage_type::chunks_count();
 	}
 
-	template <sizetype I>
-	raze_always_inline auto __get() const noexcept {
-		return raze::vx::get<I>(_storage.storage());
-	}
-
-	template <class F, class ... Args>
-	raze_always_inline void __for_each_chunk(F&& f, Args&& ... args) noexcept {
-		_storage.__for_each_chunk(std::forward<F>(f), std::forward<Args>(args)...);
-	}
-
-	template <class F, class ... Args>
-	raze_always_inline void __for_each_chunk_reverse(F&& f, Args&& ... args) noexcept {
-		_storage.__for_each_chunk_reverse(std::forward<F>(f), std::forward<Args>(args)...);
-	}
-
-	template <class F, class ... Args>
-	raze_always_inline void __for_each_chunk(F&& f, Args&& ... args) const noexcept {
-		_storage.__for_each_chunk(std::forward<F>(f), std::forward<Args>(args)...);
-	}
-	
-	template <class F, class ... Args>
-	raze_always_inline void __for_each_chunk_reverse(F&& f, Args&& ... args) const noexcept {
-		_storage.__for_each_chunk_reverse(std::forward<F>(f), std::forward<Args>(args)...);
-	}
-
-	template <class F, class ... Args>
-	raze_always_inline bool __for_each_chunk_any_of(F&& f, Args&& ... args) noexcept {
-		return _storage.__for_each_chunk_any_of(std::forward<F>(f), std::forward<Args>(args)...);
-	}
-
-	template <class F, class ... Args>
-	raze_always_inline bool __for_each_chunk_any_of_reverse(F&& f, Args&& ... args) noexcept {
-		return _storage.__for_each_chunk_any_of_reverse(std::forward<F>(f), std::forward<Args>(args)...);
-	}
-
-	template <class F, class ... Args>
-	raze_always_inline bool __for_each_chunk_any_of(F&& f, Args&& ... args) const noexcept {
-		return _storage.__for_each_chunk_any_of(std::forward<F>(f), std::forward<Args>(args)...);
-	}
-
-	template <class F, class ... Args>
-	raze_always_inline bool __for_each_chunk_any_of_reverse(F&& f, Args&& ... args) const noexcept {
-		return _storage.__for_each_chunk_any_of_reverse(std::forward<F>(f), std::forward<Args>(args)...);
-	}
-
-	template <class F, class ... Args>
-	raze_always_inline bool __for_each_chunk_all_of(F&& f, Args&& ... args) noexcept {
-		return _storage.__for_each_chunk_all_of(std::forward<F>(f), std::forward<Args>(args)...);
-	}
-
-	template <class F, class ... Args>
-	raze_always_inline bool __for_each_chunk_all_of_reverse(F&& f, Args&& ... args) noexcept {
-		return _storage.__for_each_chunk_all_of_reverse(std::forward<F>(f), std::forward<Args>(args)...);
-	}
-
-	template <class F, class ... Args>
-	raze_always_inline bool __for_each_chunk_all_of(F&& f, Args&& ... args) const noexcept {
-		return _storage.__for_each_chunk_all_of(std::forward<F>(f), std::forward<Args>(args)...);
-	}
-
-	template <class F, class ... Args>
-	raze_always_inline bool __for_each_chunk_all_of_reverse(F&& f, Args&& ... args) const noexcept {
-		return _storage.__for_each_chunk_all_of_reverse(std::forward<F>(f), std::forward<Args>(args)...);
-	}
-
 	raze_always_inline void __insert(i32 i, bool v) noexcept {
-		_storage.insert(i, v);
-    }
+		storage_type::insert(i, v);
+	}
 
-    raze_nodiscard raze_always_inline bool __extract(i32 i) const noexcept {
-		return _storage.extract(i);
-    }
-private:
-	storage_type _storage;
+	raze_nodiscard raze_always_inline bool __extract(i32 i) const noexcept {
+		return storage_type::extract(i);
+	}
 };
 
 __RAZE_VX_NAMESPACE_END
+
+template <class T, class Abi>
+struct std::tuple_size<raze::vx::simd_mask<T, Abi>> :
+    std::tuple_size<typename raze::vx::simd_mask<T, Abi>::storage_type>
+{};
+
+template <std::size_t I, class T, class Abi>
+    requires (I < raze::vx::simd_mask<T, Abi>::__chunks_count())
+struct std::tuple_element<I, raze::vx::simd_mask<T, Abi>> :
+    std::tuple_element<I, typename raze::vx::simd_mask<T, Abi>::storage_type>
+{};
 
 /**
  * @page mask_semantics Mask semantics in `raze::vx`

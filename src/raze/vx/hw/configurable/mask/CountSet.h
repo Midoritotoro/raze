@@ -38,10 +38,10 @@ struct configurable_count_set_t: options::conditional_callable<configurable_coun
         if constexpr (options::complete_mask<Mask>) {
             static_assert(!Mask::has_alternative, "Not supported. ");
             auto condition = opts[options::condition_key];
-            x.__for_each_chunk(chunk_op, condition.mask().__storage().storage());
+            meta::for_each(chunk_op, x, condition.mask());
         }
         else {
-            x.__for_each_chunk(chunk_op);
+            meta::for_each(chunk_op, x);
         }
 
         return count;

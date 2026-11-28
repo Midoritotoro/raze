@@ -1,7 +1,6 @@
 #pragma once
 
-#include <src/raze/vx/storage/Node.h>
-#include <src/raze/vx/storage/Size.h>
+#include <raze/meta/Tuple.h>
 #include <src/raze/vx/hw/x86/memory/Load.h>
 #include <src/raze/vx/hw/x86/memory/Store.h>
 #include <src/raze/vx/hw/x86/arithmetic/VerticalMax.h>
@@ -32,7 +31,7 @@ consteval auto deduce_convert_return_type_() {
             }
             else {
                 using V128 = traits::deduce_simd_vector_type<To, 128>;
-                return simd_tuple_repeat<V128, 2>{};
+                return meta::repeat_tuple_t<V128, 2>{};
             }
         }
         else if constexpr (total_bytes <= 64) {
@@ -41,18 +40,18 @@ consteval auto deduce_convert_return_type_() {
             }
             else if constexpr (has_avx<ISA>) {
                 using V256 = traits::deduce_simd_vector_type<To, 256>;
-                return simd_tuple_repeat<V256, 2>{};
+                return meta::repeat_tuple_t<V256, 2>{};
             }
             else {
                 using V128 = traits::deduce_simd_vector_type<To, 128>;
-                return simd_tuple_repeat<V128, 4>{};
+                return meta::repeat_tuple_t<V128, 4>{};
             }
         }
         else {
             constexpr sizetype chunk_size = has_avx512f<ISA> ? 64 : (has_avx<ISA> ? 32 : 16);
             constexpr sizetype num_chunks = total_bytes / chunk_size;
             using V_ = traits::deduce_simd_vector_type<To, chunk_size * 8>;
-            return simd_tuple_repeat<V_, num_chunks>{};
+            return meta::repeat_tuple_t<V_, num_chunks>{};
         }
     }
 }
@@ -73,7 +72,7 @@ raze_always_inline auto pack_or_tuple(Part p0, Part p1) noexcept {
         else return _mm512_inserti64x4(as<__m512i>(p0), p1, 1);
     }
     else {
-        return simd_tuple_make(p0, p1);
+        return meta::make_tuple(p0, p1);
     }
 }
 
@@ -97,11 +96,11 @@ raze_always_inline auto pack_or_tuple(Part p0, Part p1, Part p2, Part p3) noexce
         }
     }
     else if constexpr (has_avx<ISA> && sizeof(Part) == 16) {
-        if constexpr (std::same_as<Part, __m128>) return simd_tuple_make(_mm256_insertf128_ps(as<__m256>(p0), p1, 1), _mm256_insertf128_ps(as<__m256>(p2), p3, 1));
-        else if constexpr (std::same_as<Part, __m128d>) return simd_tuple_make(_mm256_insertf128_pd(as<__m256d>(p0), p1, 1), _mm256_insertf128_pd(as<__m256d>(p2), p3, 1));
-        else return simd_tuple_make(_mm256_insertf128_si256(as<__m256i>(p0), p1, 1), _mm256_insertf128_si256(as<__m256i>(p2), p3, 1));
+        if constexpr (std::same_as<Part, __m128>) return meta::make_tuple(_mm256_insertf128_ps(as<__m256>(p0), p1, 1), _mm256_insertf128_ps(as<__m256>(p2), p3, 1));
+        else if constexpr (std::same_as<Part, __m128d>) return meta::make_tuple(_mm256_insertf128_pd(as<__m256d>(p0), p1, 1), _mm256_insertf128_pd(as<__m256d>(p2), p3, 1));
+        else return meta::make_tuple(_mm256_insertf128_si256(as<__m256i>(p0), p1, 1), _mm256_insertf128_si256(as<__m256i>(p2), p3, 1));
     }
-    else return simd_tuple_make(p0, p1, p2, p3);
+    else return meta::make_tuple(p0, p1, p2, p3);
 }
 
 template <bool Saturated, class To, class From>
@@ -112,11 +111,11 @@ raze_always_inline To scalar_narrow_(From v) noexcept {
 
 template <arch::ISA ISA, class Target, class To, sizetype N>
 raze_always_inline Target load_target_from_buffer_(const To* buf) noexcept {
-    if constexpr (is_simd_tuple<std::remove_cvref_t<Target>>::value) {
+    if constexpr (meta::is_tuple_v<Target>) {
         return [] <sizetype... Is> (const To * b, std::index_sequence<Is...>) raze_always_inline_lambda {
-            using FirstChunk = simd_tuple_element_t<0, Target>;
-            return simd_tuple_make(load_<ISA, simd_tuple_element_t<Is, Target>>(b + Is * (sizeof(FirstChunk) / sizeof(To)))...);
-        }(buf, std::make_index_sequence<simd_tuple_size<std::remove_cvref_t<Target>>::value>{});
+            using FirstChunk = meta::element_t<0, Target>;
+            return meta::make_tuple(load_<ISA, meta::element_t<Is, Target>>(b + Is * (sizeof(FirstChunk) / sizeof(To)))...);
+        }(buf, std::make_index_sequence<meta::size_v<Target>>{});
     }
     else return load_<ISA, Target>(buf);
 }
@@ -139,14 +138,14 @@ raze_always_inline deduce_convert_return_type<ISA, From, To, V> scalar_fallback_
 template <arch::ISA ISA, class V, class Recurse>
 raze_always_inline auto split_and_recurse_(V x, Recurse&& recurse) noexcept {
     if constexpr (sizeof(V) == 32) {
-        if constexpr (std::same_as<V, __m256d>)  return simd_tuple_cat(as_simd_tuple(recurse(as<__m128d>(x))), as_simd_tuple(recurse(_mm256_extractf128_pd(x, 1))));
-        else if constexpr (std::same_as<V, __m256>) return simd_tuple_cat(as_simd_tuple(recurse(as<__m128>(x))), as_simd_tuple(recurse(_mm256_extractf128_ps(x, 1))));
-        else return simd_tuple_cat(as_simd_tuple(recurse(as<__m128i>(x))), as_simd_tuple(recurse(_mm256_extractf128_si256(x, 1))));
+        if constexpr (std::same_as<V, __m256d>)  return meta::cat(meta::as_tuple(recurse(as<__m128d>(x))), meta::as_tuple(recurse(_mm256_extractf128_pd(x, 1))));
+        else if constexpr (std::same_as<V, __m256>) return meta::cat(meta::as_tuple(recurse(as<__m128>(x))), meta::as_tuple(recurse(_mm256_extractf128_ps(x, 1))));
+        else return meta::cat(meta::as_tuple(recurse(as<__m128i>(x))), meta::as_tuple(recurse(_mm256_extractf128_si256(x, 1))));
     }
     else if constexpr (sizeof(V) == 64) {
-        if constexpr (std::same_as<V, __m512d>) return simd_tuple_cat(as_simd_tuple(recurse(as<__m256d>(x))), as_simd_tuple(recurse(_mm512_extractf64x4_pd(x, 1))));
-        else if constexpr (std::same_as<V, __m512>) return simd_tuple_cat(as_simd_tuple(recurse(as<__m256>(x))), as_simd_tuple(recurse(as<__m256>(_mm512_extractf64x4_pd(as<__m512d>(x), 1)))));
-        else return simd_tuple_cat(as_simd_tuple(recurse(as<__m256i>(x))), as_simd_tuple(recurse(_mm512_extracti64x4_epi64(x, 1))));
+        if constexpr (std::same_as<V, __m512d>) return meta::cat(meta::as_tuple(recurse(as<__m256d>(x))), meta::as_tuple(recurse(_mm512_extractf64x4_pd(x, 1))));
+        else if constexpr (std::same_as<V, __m512>) return meta::cat(meta::as_tuple(recurse(as<__m256>(x))), meta::as_tuple(recurse(as<__m256>(_mm512_extractf64x4_pd(as<__m512d>(x), 1)))));
+        else return meta::cat(meta::as_tuple(recurse(as<__m256i>(x))), meta::as_tuple(recurse(_mm512_extracti64x4_epi64(x, 1))));
     }
 }
 
@@ -246,10 +245,10 @@ convert_static_cast_semantics_(V x) noexcept {
                     auto x3 = _mm512_extracti32x4_epi32(x, 3);
 
                     if constexpr (frm_sgn) 
-                        return simd_tuple_make(_mm512_cvtepi8_epi16(_mm256_inserti128_si256(as<__m256i>(x0), x1, 1)),
+                        return meta::make_tuple(_mm512_cvtepi8_epi16(_mm256_inserti128_si256(as<__m256i>(x0), x1, 1)),
                             _mm512_cvtepi8_epi16(_mm256_inserti128_si256(as<__m256i>(x2), x3, 1)));
                     else 
-                        return simd_tuple_make(_mm512_cvtepu8_epi16(_mm256_inserti128_si256(as<__m256i>(x0), x1, 1)),
+                        return meta::make_tuple(_mm512_cvtepu8_epi16(_mm256_inserti128_si256(as<__m256i>(x0), x1, 1)),
                             _mm512_cvtepu8_epi16(_mm256_inserti128_si256(as<__m256i>(x2), x3, 1)));
                 }
                 else return scalar_fallback_convert_<ISA, false, From, To>(x);
@@ -261,8 +260,8 @@ convert_static_cast_semantics_(V x) noexcept {
                         else return _mm512_cvtepu8_epi32(x);
                     }
                     else if constexpr (has_avx2_v) {
-                        if constexpr (frm_sgn) return simd_tuple_make(_mm256_cvtepi8_epi32(x), _mm256_cvtepi8_epi32(_mm_srli_si128(x, 8)));
-                        else return simd_tuple_make(_mm256_cvtepu8_epi32(x), _mm256_cvtepu8_epi32(_mm_srli_si128(x, 8)));
+                        if constexpr (frm_sgn) return meta::make_tuple(_mm256_cvtepi8_epi32(x), _mm256_cvtepi8_epi32(_mm_srli_si128(x, 8)));
+                        else return meta::make_tuple(_mm256_cvtepu8_epi32(x), _mm256_cvtepu8_epi32(_mm_srli_si128(x, 8)));
                     }
                     else if constexpr (has_avx<ISA> && has_s41) {
                         __m128i e0, e1, e2, e3;
@@ -280,14 +279,14 @@ convert_static_cast_semantics_(V x) noexcept {
                             e3 = _mm_cvtepu8_epi32(_mm_srli_si128(x, 12));
                         }
 
-                        return simd_tuple_make(_mm256_insertf128_si256(as<__m256i>(e0), e1, 1), _mm256_insertf128_si256(as<__m256i>(e2), e3, 1));
+                        return meta::make_tuple(_mm256_insertf128_si256(as<__m256i>(e0), e1, 1), _mm256_insertf128_si256(as<__m256i>(e2), e3, 1));
                     }
                     else if constexpr (has_s41) {
                         if constexpr (frm_sgn) 
-                            return simd_tuple_make(_mm_cvtepi8_epi32(x), _mm_cvtepi8_epi32(_mm_srli_si128(x, 4)),
+                            return meta::make_tuple(_mm_cvtepi8_epi32(x), _mm_cvtepi8_epi32(_mm_srli_si128(x, 4)),
                                 _mm_cvtepi8_epi32(_mm_srli_si128(x, 8)), _mm_cvtepi8_epi32(_mm_srli_si128(x, 12)));
                         else 
-                            return simd_tuple_make(_mm_cvtepu8_epi32(x), _mm_cvtepu8_epi32(_mm_srli_si128(x, 4)),
+                            return meta::make_tuple(_mm_cvtepu8_epi32(x), _mm_cvtepu8_epi32(_mm_srli_si128(x, 4)),
                                 _mm_cvtepu8_epi32(_mm_srli_si128(x, 8)), _mm_cvtepu8_epi32(_mm_srli_si128(x, 12)));
                     }
                     else {
@@ -303,27 +302,27 @@ convert_static_cast_semantics_(V x) noexcept {
                         }
 
                         if constexpr (frm_sgn) 
-                            return simd_tuple_make(_mm_srai_epi32(_mm_unpacklo_epi16(lo16, lo16), 16),
+                            return meta::make_tuple(_mm_srai_epi32(_mm_unpacklo_epi16(lo16, lo16), 16),
                                 _mm_srai_epi32(_mm_unpackhi_epi16(lo16, lo16), 16),
                                 _mm_srai_epi32(_mm_unpacklo_epi16(hi16, hi16), 16),
                                 _mm_srai_epi32(_mm_unpackhi_epi16(hi16, hi16), 16));
                         else
-                            return simd_tuple_make(_mm_unpacklo_epi16(lo16, _mm_setzero_si128()), _mm_unpackhi_epi16(lo16, _mm_setzero_si128()),
+                            return meta::make_tuple(_mm_unpacklo_epi16(lo16, _mm_setzero_si128()), _mm_unpackhi_epi16(lo16, _mm_setzero_si128()),
                                 _mm_unpacklo_epi16(hi16, _mm_setzero_si128()), _mm_unpackhi_epi16(hi16, _mm_setzero_si128()));
                     }
                 }
                 else if constexpr (sizeof(R) == 128 && has_zmm) {
                     if constexpr (frm_sgn) 
-                        return simd_tuple_make(_mm512_cvtepi8_epi32(as<__m128i>(x)), _mm512_cvtepi8_epi32(_mm256_extracti128_si256(x, 1)));
+                        return meta::make_tuple(_mm512_cvtepi8_epi32(as<__m128i>(x)), _mm512_cvtepi8_epi32(_mm256_extracti128_si256(x, 1)));
                     else 
-                        return simd_tuple_make(_mm512_cvtepu8_epi32(as<__m128i>(x)),  _mm512_cvtepu8_epi32(_mm256_extracti128_si256(x, 1)));
+                        return meta::make_tuple(_mm512_cvtepu8_epi32(as<__m128i>(x)),  _mm512_cvtepu8_epi32(_mm256_extracti128_si256(x, 1)));
                 }
                 else if constexpr (sizeof(R) == 128 && has_avx2_v) {
                     if constexpr (frm_sgn) 
-                        return simd_tuple_make(_mm256_cvtepi8_epi32(as<__m128i>(x)), _mm256_cvtepi8_epi32(_mm_srli_si128(as<__m128i>(x), 8)),
+                        return meta::make_tuple(_mm256_cvtepi8_epi32(as<__m128i>(x)), _mm256_cvtepi8_epi32(_mm_srli_si128(as<__m128i>(x), 8)),
                             _mm256_cvtepi8_epi32(_mm256_extracti128_si256(x, 1)), _mm256_cvtepi8_epi32(_mm_srli_si128(_mm256_extracti128_si256(x, 1), 8)));
                     else 
-                        return simd_tuple_make(_mm256_cvtepu8_epi32(as<__m128i>(x)), _mm256_cvtepu8_epi32(_mm_srli_si128(as<__m128i>(x), 8)),
+                        return meta::make_tuple(_mm256_cvtepu8_epi32(as<__m128i>(x)), _mm256_cvtepu8_epi32(_mm_srli_si128(as<__m128i>(x), 8)),
                             _mm256_cvtepu8_epi32(_mm256_extracti128_si256(x, 1)), _mm256_cvtepu8_epi32(_mm_srli_si128(_mm256_extracti128_si256(x, 1), 8)));
                 }
                 else return scalar_fallback_convert_<ISA, false, From, To>(x);
@@ -338,8 +337,8 @@ convert_static_cast_semantics_(V x) noexcept {
                     auto lo32 = as<__m256i>(e32);
                     auto hi32 = _mm512_extracti64x4_epi64(e32, 1);
 
-                    if constexpr (frm_sgn) return simd_tuple_make(_mm512_cvtepi32_epi64(lo32), _mm512_cvtepi32_epi64(hi32));
-                    else return simd_tuple_make(_mm512_cvtepu32_epi64(lo32), _mm512_cvtepu32_epi64(hi32));
+                    if constexpr (frm_sgn) return meta::make_tuple(_mm512_cvtepi32_epi64(lo32), _mm512_cvtepi32_epi64(hi32));
+                    else return meta::make_tuple(_mm512_cvtepu32_epi64(lo32), _mm512_cvtepu32_epi64(hi32));
                 }
                 else if constexpr (sizeof(R) == 128 && has_avx2_v) {
                     __m256i lo32, hi32;
@@ -354,10 +353,10 @@ convert_static_cast_semantics_(V x) noexcept {
                     }
 
                     if constexpr (frm_sgn) 
-                        return simd_tuple_make(_mm256_cvtepi32_epi64(as<__m128i>(lo32)), _mm256_cvtepi32_epi64(_mm256_extracti128_si256(lo32, 1)), 
+                        return meta::make_tuple(_mm256_cvtepi32_epi64(as<__m128i>(lo32)), _mm256_cvtepi32_epi64(_mm256_extracti128_si256(lo32, 1)), 
                             _mm256_cvtepi32_epi64(as<__m128i>(hi32)), _mm256_cvtepi32_epi64(_mm256_extracti128_si256(hi32, 1)));
                     else 
-                        return simd_tuple_make(_mm256_cvtepu32_epi64(as<__m128i>(lo32)), _mm256_cvtepu32_epi64(_mm256_extracti128_si256(lo32, 1)),
+                        return meta::make_tuple(_mm256_cvtepu32_epi64(as<__m128i>(lo32)), _mm256_cvtepu32_epi64(_mm256_extracti128_si256(lo32, 1)),
                             _mm256_cvtepu32_epi64(as<__m128i>(hi32)), _mm256_cvtepu32_epi64(_mm256_extracti128_si256(hi32, 1)));
                 }
                 else return scalar_fallback_convert_<ISA, false, From, To>(x);
@@ -389,8 +388,8 @@ convert_static_cast_semantics_(V x) noexcept {
                         else return _mm512_cvtepu16_epi32(x);
                     }
                     else if constexpr (has_avx2_v) {
-                        if constexpr (frm_sgn) return simd_tuple_make(_mm256_cvtepi16_epi32(as<__m128i>(x)), _mm256_cvtepi16_epi32(_mm256_extracti128_si256(x, 1)));
-                        else return simd_tuple_make(_mm256_cvtepu16_epi32(as<__m128i>(x)), _mm256_cvtepu16_epi32(_mm256_extracti128_si256(x, 1)));
+                        if constexpr (frm_sgn) return meta::make_tuple(_mm256_cvtepi16_epi32(as<__m128i>(x)), _mm256_cvtepi16_epi32(_mm256_extracti128_si256(x, 1)));
+                        else return meta::make_tuple(_mm256_cvtepu16_epi32(as<__m128i>(x)), _mm256_cvtepu16_epi32(_mm256_extracti128_si256(x, 1)));
                     }
                     else return scalar_fallback_convert_<ISA, false, From, To>(x);
                 }
@@ -409,16 +408,16 @@ convert_static_cast_semantics_(V x) noexcept {
                     return _mm256_insertf128_si256(as<__m256i>(e0), e1, 1);
                 }
                 else if constexpr (x_to_y && has_s41) {
-                    if constexpr (frm_sgn) return simd_tuple_make(_mm_cvtepi16_epi32(x), _mm_cvtepi16_epi32(_mm_srli_si128(x, 8)));
-                    else return simd_tuple_make(_mm_cvtepu16_epi32(x), _mm_cvtepu16_epi32(_mm_srli_si128(x, 8)));
+                    if constexpr (frm_sgn) return meta::make_tuple(_mm_cvtepi16_epi32(x), _mm_cvtepi16_epi32(_mm_srli_si128(x, 8)));
+                    else return meta::make_tuple(_mm_cvtepu16_epi32(x), _mm_cvtepu16_epi32(_mm_srli_si128(x, 8)));
                 }
                 else if constexpr (x_to_y) {
-                    if constexpr (frm_sgn) return simd_tuple_make(_mm_srai_epi32(_mm_unpacklo_epi16(x, x), 16), _mm_srai_epi32(_mm_unpackhi_epi16(x, x), 16));
-                    else return simd_tuple_make(_mm_unpacklo_epi16(x, _mm_setzero_si128()), _mm_unpackhi_epi16(x, _mm_setzero_si128()));
+                    if constexpr (frm_sgn) return meta::make_tuple(_mm_srai_epi32(_mm_unpacklo_epi16(x, x), 16), _mm_srai_epi32(_mm_unpackhi_epi16(x, x), 16));
+                    else return meta::make_tuple(_mm_unpacklo_epi16(x, _mm_setzero_si128()), _mm_unpackhi_epi16(x, _mm_setzero_si128()));
                 }
                 else if constexpr (sizeof(R) == 128 && has_zmm) {
-                    if constexpr (frm_sgn) return simd_tuple_make(_mm512_cvtepi16_epi32(as<__m256i>(x)), _mm512_cvtepi16_epi32(_mm512_extracti64x4_epi64(x, 1)));
-                    else return simd_tuple_make(_mm512_cvtepu16_epi32(as<__m256i>(x)), _mm512_cvtepu16_epi32(_mm512_extracti64x4_epi64(x, 1)));
+                    if constexpr (frm_sgn) return meta::make_tuple(_mm512_cvtepi16_epi32(as<__m256i>(x)), _mm512_cvtepi16_epi32(_mm512_extracti64x4_epi64(x, 1)));
+                    else return meta::make_tuple(_mm512_cvtepu16_epi32(as<__m256i>(x)), _mm512_cvtepu16_epi32(_mm512_extracti64x4_epi64(x, 1)));
                 }
                 else return scalar_fallback_convert_<ISA, false, From, To>(x);
             }
@@ -434,8 +433,8 @@ convert_static_cast_semantics_(V x) noexcept {
                         if constexpr (frm_sgn) w32 = _mm256_cvtepi16_epi32(x);
                         else w32 = _mm256_cvtepu16_epi32(x);
                         
-                        if constexpr (frm_sgn) return simd_tuple_make(_mm256_cvtepi32_epi64(as<__m128i>(w32)), _mm256_cvtepi32_epi64(_mm256_extracti128_si256(w32, 1)));
-                        else return simd_tuple_make(_mm256_cvtepu32_epi64(as<__m128i>(w32)), _mm256_cvtepu32_epi64(_mm256_extracti128_si256(w32, 1)));
+                        if constexpr (frm_sgn) return meta::make_tuple(_mm256_cvtepi32_epi64(as<__m128i>(w32)), _mm256_cvtepi32_epi64(_mm256_extracti128_si256(w32, 1)));
+                        else return meta::make_tuple(_mm256_cvtepu32_epi64(as<__m128i>(w32)), _mm256_cvtepu32_epi64(_mm256_extracti128_si256(w32, 1)));
                     }
                     else if constexpr (has_avx<ISA> && has_s41) {
                         __m128i w0, w1;
@@ -463,7 +462,7 @@ convert_static_cast_semantics_(V x) noexcept {
                             q3 = _mm_cvtepu32_epi64(_mm_srli_si128(w1, 8));
                         }
 
-                        return simd_tuple_make(_mm256_insertf128_si256(as<__m256i>(q0), q1, 1),
+                        return meta::make_tuple(_mm256_insertf128_si256(as<__m256i>(q0), q1, 1),
                             _mm256_insertf128_si256(as<__m256i>(q2), q3, 1));
                     }
                     else if constexpr (has_s41) {
@@ -479,30 +478,30 @@ convert_static_cast_semantics_(V x) noexcept {
                         }
 
                         if constexpr (frm_sgn) 
-                            return simd_tuple_make(_mm_cvtepi32_epi64(w0), _mm_cvtepi32_epi64(_mm_srli_si128(w0, 8)),
+                            return meta::make_tuple(_mm_cvtepi32_epi64(w0), _mm_cvtepi32_epi64(_mm_srli_si128(w0, 8)),
                                 _mm_cvtepi32_epi64(w1), _mm_cvtepi32_epi64(_mm_srli_si128(w1, 8)));
                         else 
-                            return simd_tuple_make(_mm_cvtepu32_epi64(w0), _mm_cvtepu32_epi64(_mm_srli_si128(w0, 8)),
+                            return meta::make_tuple(_mm_cvtepu32_epi64(w0), _mm_cvtepu32_epi64(_mm_srli_si128(w0, 8)),
                                 _mm_cvtepu32_epi64(w1), _mm_cvtepu32_epi64(_mm_srli_si128(w1, 8)));
                     }
                     else {
                         if constexpr (frm_sgn) {
                             __m128i w0 = _mm_srai_epi32(_mm_unpacklo_epi16(x, x), 16);
                             __m128i w1 = _mm_srai_epi32(_mm_unpackhi_epi16(x, x), 16);
-                            return simd_tuple_make(_mm_unpacklo_epi32(w0, _mm_srai_epi32(w0, 31)), _mm_unpackhi_epi32(w0, _mm_srai_epi32(w0, 31)),
+                            return meta::make_tuple(_mm_unpacklo_epi32(w0, _mm_srai_epi32(w0, 31)), _mm_unpackhi_epi32(w0, _mm_srai_epi32(w0, 31)),
                                 _mm_unpacklo_epi32(w1, _mm_srai_epi32(w1, 31)), _mm_unpackhi_epi32(w1, _mm_srai_epi32(w1, 31)));
                         }
                         else {
                             __m128i w0 = _mm_unpacklo_epi16(x, _mm_setzero_si128());
                             __m128i w1 = _mm_unpackhi_epi16(x, _mm_setzero_si128());
-                            return simd_tuple_make(_mm_unpacklo_epi32(w0, _mm_setzero_si128()), _mm_unpackhi_epi32(w0, _mm_setzero_si128()),
+                            return meta::make_tuple(_mm_unpacklo_epi32(w0, _mm_setzero_si128()), _mm_unpackhi_epi32(w0, _mm_setzero_si128()),
                                 _mm_unpacklo_epi32(w1, _mm_setzero_si128()), _mm_unpackhi_epi32(w1, _mm_setzero_si128()));
                         }
                     }
                 }
                 else if constexpr (sizeof(R) == 128 && has_zmm) {
-                    if constexpr (frm_sgn) return simd_tuple_make(_mm512_cvtepi16_epi64(as<__m128i>(x)), _mm512_cvtepi16_epi64(_mm256_extracti128_si256(x, 1)));
-                    else return simd_tuple_make(_mm512_cvtepu16_epi64(as<__m128i>(x)), _mm512_cvtepu16_epi64(_mm256_extracti128_si256(x, 1)));
+                    if constexpr (frm_sgn) return meta::make_tuple(_mm512_cvtepi16_epi64(as<__m128i>(x)), _mm512_cvtepi16_epi64(_mm256_extracti128_si256(x, 1)));
+                    else return meta::make_tuple(_mm512_cvtepu16_epi64(as<__m128i>(x)), _mm512_cvtepu16_epi64(_mm256_extracti128_si256(x, 1)));
                 }
                 else if constexpr (sizeof(R) == 128 && has_avx2_v) {
                     __m256i w_lo, w_hi;
@@ -516,10 +515,10 @@ convert_static_cast_semantics_(V x) noexcept {
                     }
 
                     if constexpr (frm_sgn) 
-                        return simd_tuple_make(_mm256_cvtepi32_epi64(as<__m128i>(w_lo)), _mm256_cvtepi32_epi64(_mm256_extracti128_si256(w_lo, 1)),
+                        return meta::make_tuple(_mm256_cvtepi32_epi64(as<__m128i>(w_lo)), _mm256_cvtepi32_epi64(_mm256_extracti128_si256(w_lo, 1)),
                             _mm256_cvtepi32_epi64(as<__m128i>(w_hi)), _mm256_cvtepi32_epi64(_mm256_extracti128_si256(w_hi, 1)));
                     else 
-                        return simd_tuple_make(_mm256_cvtepu32_epi64(as<__m128i>(w_lo)), _mm256_cvtepu32_epi64(_mm256_extracti128_si256(w_lo, 1)),
+                        return meta::make_tuple(_mm256_cvtepu32_epi64(as<__m128i>(w_lo)), _mm256_cvtepu32_epi64(_mm256_extracti128_si256(w_lo, 1)),
                             _mm256_cvtepu32_epi64(as<__m128i>(w_hi)), _mm256_cvtepu32_epi64(_mm256_extracti128_si256(w_hi, 1)));
                 }
                 else if constexpr (sizeof(R) == 256 && has_zmm) {
@@ -529,10 +528,10 @@ convert_static_cast_semantics_(V x) noexcept {
                     auto x3 = _mm512_extracti32x4_epi32(x, 3);
 
                     if constexpr (frm_sgn) 
-                        return simd_tuple_make(_mm512_cvtepi16_epi64(x0), _mm512_cvtepi16_epi64(x1),
+                        return meta::make_tuple(_mm512_cvtepi16_epi64(x0), _mm512_cvtepi16_epi64(x1),
                             _mm512_cvtepi16_epi64(x2), _mm512_cvtepi16_epi64(x3));
                     else 
-                        return simd_tuple_make(_mm512_cvtepu16_epi64(x0), _mm512_cvtepu16_epi64(x1),
+                        return meta::make_tuple(_mm512_cvtepu16_epi64(x0), _mm512_cvtepu16_epi64(x1),
                             _mm512_cvtepu16_epi64(x2), _mm512_cvtepu16_epi64(x3));
                 }
                 else return scalar_fallback_convert_<ISA, false, From, To>(x);
@@ -585,8 +584,8 @@ convert_static_cast_semantics_(V x) noexcept {
                         else return _mm512_cvtepu32_epi64(x);
                     }
                     else if constexpr (has_avx2_v) {
-                        if constexpr (frm_sgn) return simd_tuple_make(_mm256_cvtepi32_epi64(as<__m128i>(x)), _mm256_cvtepi32_epi64(_mm256_extracti128_si256(x, 1)));
-                        else return simd_tuple_make(_mm256_cvtepu32_epi64(as<__m128i>(x)), _mm256_cvtepu32_epi64(_mm256_extracti128_si256(x, 1)));
+                        if constexpr (frm_sgn) return meta::make_tuple(_mm256_cvtepi32_epi64(as<__m128i>(x)), _mm256_cvtepi32_epi64(_mm256_extracti128_si256(x, 1)));
+                        else return meta::make_tuple(_mm256_cvtepu32_epi64(as<__m128i>(x)), _mm256_cvtepu32_epi64(_mm256_extracti128_si256(x, 1)));
                     }
                     else return scalar_fallback_convert_<ISA, false, From, To>(x);
                 }
@@ -605,16 +604,16 @@ convert_static_cast_semantics_(V x) noexcept {
                     return _mm256_insertf128_si256(as<__m256i>(e0), e1, 1);
                 }
                 else if constexpr (x_to_y && has_s41) {
-                    if constexpr (frm_sgn) return simd_tuple_make(_mm_cvtepi32_epi64(x), _mm_cvtepi32_epi64(_mm_srli_si128(x, 8)));
-                    else return simd_tuple_make(_mm_cvtepu32_epi64(x), _mm_cvtepu32_epi64(_mm_srli_si128(x, 8)));
+                    if constexpr (frm_sgn) return meta::make_tuple(_mm_cvtepi32_epi64(x), _mm_cvtepi32_epi64(_mm_srli_si128(x, 8)));
+                    else return meta::make_tuple(_mm_cvtepu32_epi64(x), _mm_cvtepu32_epi64(_mm_srli_si128(x, 8)));
                 }
                 else if constexpr (x_to_y) {
-                    if constexpr (frm_sgn) return simd_tuple_make(_mm_unpacklo_epi32(x, _mm_srai_epi32(x, 31)), _mm_unpackhi_epi32(x, _mm_srai_epi32(x, 31)));
-                    else return simd_tuple_make(_mm_unpacklo_epi32(x, _mm_setzero_si128()), _mm_unpackhi_epi32(x, _mm_setzero_si128()));
+                    if constexpr (frm_sgn) return meta::make_tuple(_mm_unpacklo_epi32(x, _mm_srai_epi32(x, 31)), _mm_unpackhi_epi32(x, _mm_srai_epi32(x, 31)));
+                    else return meta::make_tuple(_mm_unpacklo_epi32(x, _mm_setzero_si128()), _mm_unpackhi_epi32(x, _mm_setzero_si128()));
                 }
                 else if constexpr (sizeof(R) == 128 && has_zmm) {
-                    if constexpr (frm_sgn) return simd_tuple_make(_mm512_cvtepi32_epi64(as<__m256i>(x)), _mm512_cvtepi32_epi64(_mm512_extracti64x4_epi64(x, 1)));
-                    else return simd_tuple_make(_mm512_cvtepu32_epi64(as<__m256i>(x)), _mm512_cvtepu32_epi64(_mm512_extracti64x4_epi64(x, 1)));
+                    if constexpr (frm_sgn) return meta::make_tuple(_mm512_cvtepi32_epi64(as<__m256i>(x)), _mm512_cvtepi32_epi64(_mm512_extracti64x4_epi64(x, 1)));
+                    else return meta::make_tuple(_mm512_cvtepu32_epi64(as<__m256i>(x)), _mm512_cvtepu32_epi64(_mm512_extracti64x4_epi64(x, 1)));
                 }
                 else return scalar_fallback_convert_<ISA, false, From, To>(x);
             }
@@ -753,10 +752,10 @@ convert_static_cast_semantics_(V x) noexcept {
                         }
                         else if constexpr (has_avx2_v) {
                             if constexpr (frm_sgn) 
-                                return simd_tuple_make(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(x)),
+                                return meta::make_tuple(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(x)),
                                     _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(x, 8))));
                             else 
-                                return simd_tuple_make(_mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(x)),
+                                return meta::make_tuple(_mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(x)),
                                 _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(_mm_srli_si128(x, 8))));
                         }
                         else if constexpr (has_avx<ISA> && has_s41) {
@@ -775,17 +774,17 @@ convert_static_cast_semantics_(V x) noexcept {
                                 e3 = _mm_cvtepu8_epi32(_mm_srli_si128(x, 12));
                             }
 
-                            return simd_tuple_make(_mm256_insertf128_ps(as<__m256>(_mm_cvtepi32_ps(e0)), _mm_cvtepi32_ps(e1), 1),
+                            return meta::make_tuple(_mm256_insertf128_ps(as<__m256>(_mm_cvtepi32_ps(e0)), _mm_cvtepi32_ps(e1), 1),
                                 _mm256_insertf128_ps(as<__m256>(_mm_cvtepi32_ps(e2)), _mm_cvtepi32_ps(e3), 1));
                         }
                         else if constexpr (has_s41) {
                             if constexpr (frm_sgn) 
-                                return simd_tuple_make(_mm_cvtepi32_ps(_mm_cvtepi8_epi32(x)),
+                                return meta::make_tuple(_mm_cvtepi32_ps(_mm_cvtepi8_epi32(x)),
                                     _mm_cvtepi32_ps(_mm_cvtepi8_epi32(_mm_srli_si128(x, 4))),
                                     _mm_cvtepi32_ps(_mm_cvtepi8_epi32(_mm_srli_si128(x, 8))),
                                     _mm_cvtepi32_ps(_mm_cvtepi8_epi32(_mm_srli_si128(x, 12))));
                             else 
-                                return simd_tuple_make(_mm_cvtepi32_ps(_mm_cvtepu8_epi32(x)),
+                                return meta::make_tuple(_mm_cvtepi32_ps(_mm_cvtepu8_epi32(x)),
                                     _mm_cvtepi32_ps(_mm_cvtepu8_epi32(_mm_srli_si128(x, 4))),
                                     _mm_cvtepi32_ps(_mm_cvtepu8_epi32(_mm_srli_si128(x, 8))),
                                     _mm_cvtepi32_ps(_mm_cvtepu8_epi32(_mm_srli_si128(x, 12))));
@@ -804,12 +803,12 @@ convert_static_cast_semantics_(V x) noexcept {
                             }
 
                             if constexpr (frm_sgn) 
-                                return simd_tuple_make(_mm_cvtepi32_ps(_mm_srai_epi32(_mm_unpacklo_epi16(lo16, lo16), 16)),
+                                return meta::make_tuple(_mm_cvtepi32_ps(_mm_srai_epi32(_mm_unpacklo_epi16(lo16, lo16), 16)),
                                     _mm_cvtepi32_ps(_mm_srai_epi32(_mm_unpackhi_epi16(lo16, lo16), 16)),
                                     _mm_cvtepi32_ps(_mm_srai_epi32(_mm_unpacklo_epi16(hi16, hi16), 16)),
                                     _mm_cvtepi32_ps(_mm_srai_epi32(_mm_unpackhi_epi16(hi16, hi16), 16)));
                             else {
-                                return simd_tuple_make(_mm_cvtepi32_ps(_mm_unpacklo_epi16(lo16, _mm_setzero_si128())),
+                                return meta::make_tuple(_mm_cvtepi32_ps(_mm_unpacklo_epi16(lo16, _mm_setzero_si128())),
                                     _mm_cvtepi32_ps(_mm_unpackhi_epi16(lo16, _mm_setzero_si128())),
                                     _mm_cvtepi32_ps(_mm_unpacklo_epi16(hi16, _mm_setzero_si128())),
                                     _mm_cvtepi32_ps(_mm_unpackhi_epi16(hi16, _mm_setzero_si128())));
@@ -818,21 +817,21 @@ convert_static_cast_semantics_(V x) noexcept {
                     }
                     else if constexpr (sizeof(R) == 128 && has_zmm) {
                         if constexpr (frm_sgn)
-                            return simd_tuple_make(_mm512_cvtepi32_ps(_mm512_cvtepi8_epi32(as<__m128i>(x))),
+                            return meta::make_tuple(_mm512_cvtepi32_ps(_mm512_cvtepi8_epi32(as<__m128i>(x))),
                                 _mm512_cvtepi32_ps(_mm512_cvtepi8_epi32(_mm256_extracti128_si256(x, 1))));
                         else
-                            return simd_tuple_make(_mm512_cvtepi32_ps(_mm512_cvtepu8_epi32(as<__m128i>(x))),
+                            return meta::make_tuple(_mm512_cvtepi32_ps(_mm512_cvtepu8_epi32(as<__m128i>(x))),
                                 _mm512_cvtepi32_ps(_mm512_cvtepu8_epi32(_mm256_extracti128_si256(x, 1))));
                     }
                     else if constexpr (sizeof(R) == 128 && has_avx2_v) {
                         auto hi = _mm256_extracti128_si256(x, 1);
                         if constexpr (frm_sgn) 
-                            return simd_tuple_make(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(as<__m128i>(x))),
+                            return meta::make_tuple(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(as<__m128i>(x))),
                                 _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(as<__m128i>(x), 8))),
                                 _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(hi)),
                                 _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(hi, 8))));
                         else 
-                            return simd_tuple_make(_mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(as<__m128i>(x))),
+                            return meta::make_tuple(_mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(as<__m128i>(x))),
                                 _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(_mm_srli_si128(as<__m128i>(x), 8))),
                                 _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(hi)),
                                 _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(_mm_srli_si128(hi, 8))));
@@ -860,10 +859,10 @@ convert_static_cast_semantics_(V x) noexcept {
                     }
                     else if constexpr (x_to_y && has_s41) {
                         if constexpr (frm_sgn) 
-                            return simd_tuple_make(_mm_cvtepi32_ps(_mm_cvtepi16_epi32(x)),
+                            return meta::make_tuple(_mm_cvtepi32_ps(_mm_cvtepi16_epi32(x)),
                                 _mm_cvtepi32_ps(_mm_cvtepi16_epi32(_mm_srli_si128(x, 8))));
                         else 
-                            return simd_tuple_make(_mm_cvtepi32_ps(_mm_cvtepu16_epi32(x)),
+                            return meta::make_tuple(_mm_cvtepi32_ps(_mm_cvtepu16_epi32(x)),
                                 _mm_cvtepi32_ps(_mm_cvtepu16_epi32(_mm_srli_si128(x, 8))));
                     }
                     else if constexpr (y_to_z) {
@@ -873,20 +872,20 @@ convert_static_cast_semantics_(V x) noexcept {
                         }
                         else if constexpr (has_avx2_v) {
                             if constexpr (frm_sgn) 
-                                return simd_tuple_make(_mm256_cvtepi32_ps(_mm256_cvtepi16_epi32(as<__m128i>(x))),
+                                return meta::make_tuple(_mm256_cvtepi32_ps(_mm256_cvtepi16_epi32(as<__m128i>(x))),
                                     _mm256_cvtepi32_ps(_mm256_cvtepi16_epi32(_mm256_extracti128_si256(x, 1))));
                             else 
-                                return simd_tuple_make(_mm256_cvtepi32_ps(_mm256_cvtepu16_epi32(as<__m128i>(x))),
+                                return meta::make_tuple(_mm256_cvtepi32_ps(_mm256_cvtepu16_epi32(as<__m128i>(x))),
                                     _mm256_cvtepi32_ps(_mm256_cvtepu16_epi32(_mm256_extracti128_si256(x, 1))));
                         }
                         else return scalar_fallback_convert_<ISA, false, From, To>(x);
                     }
                     else if constexpr (x_to_y) {
                         if constexpr (frm_sgn) 
-                            return simd_tuple_make(_mm_cvtepi32_ps(_mm_srai_epi32(_mm_unpacklo_epi16(x, x), 16)),
+                            return meta::make_tuple(_mm_cvtepi32_ps(_mm_srai_epi32(_mm_unpacklo_epi16(x, x), 16)),
                                 _mm_cvtepi32_ps(_mm_srai_epi32(_mm_unpackhi_epi16(x, x), 16)));
                         else
-                            return simd_tuple_make(_mm_cvtepi32_ps(_mm_unpacklo_epi16(x, _mm_setzero_si128())),
+                            return meta::make_tuple(_mm_cvtepi32_ps(_mm_unpacklo_epi16(x, _mm_setzero_si128())),
                                 _mm_cvtepi32_ps(_mm_unpackhi_epi16(x, _mm_setzero_si128())));
                     }
                     else if constexpr (sizeof(R) == 128 && has_zmm) {
@@ -894,10 +893,10 @@ convert_static_cast_semantics_(V x) noexcept {
                         auto hi = _mm512_extracti64x4_epi64(x, 1);
 
                         if constexpr (frm_sgn) 
-                            return simd_tuple_make(_mm512_cvtepi32_ps(_mm512_cvtepi16_epi32(lo)),
+                            return meta::make_tuple(_mm512_cvtepi32_ps(_mm512_cvtepi16_epi32(lo)),
                                 _mm512_cvtepi32_ps(_mm512_cvtepi16_epi32(hi)));
                         else 
-                            return simd_tuple_make(_mm512_cvtepi32_ps(_mm512_cvtepu16_epi32(lo)),
+                            return meta::make_tuple(_mm512_cvtepi32_ps(_mm512_cvtepu16_epi32(lo)),
                                 _mm512_cvtepi32_ps(_mm512_cvtepu16_epi32(hi)));
                     }
                     else return scalar_fallback_convert_<ISA, false, From, To>(x);
@@ -941,7 +940,7 @@ convert_static_cast_semantics_(V x) noexcept {
                         if constexpr (frm_sgn) e32 = _mm512_cvtepi8_epi32(x);
                         else e32 = _mm512_cvtepu8_epi32(x);
 
-                        return simd_tuple_make(_mm512_cvtepi32_pd(as<__m256i>(e32)),
+                        return meta::make_tuple(_mm512_cvtepi32_pd(as<__m256i>(e32)),
                             _mm512_cvtepi32_pd(_mm512_extracti64x4_epi64(e32, 1)));
                     }
                     else if constexpr (sizeof(R) == 128 && has_avx2_v) {
@@ -956,7 +955,7 @@ convert_static_cast_semantics_(V x) noexcept {
                             hi32 = _mm256_cvtepu8_epi32(_mm_srli_si128(x, 8));
                         }
 
-                        return simd_tuple_make(_mm256_cvtepi32_pd(as<__m128i>(lo32)),
+                        return meta::make_tuple(_mm256_cvtepi32_pd(as<__m128i>(lo32)),
                             _mm256_cvtepi32_pd(_mm256_extracti128_si256(lo32, 1)),
                             _mm256_cvtepi32_pd(as<__m128i>(hi32)),
                             _mm256_cvtepi32_pd(_mm256_extracti128_si256(hi32, 1)));
@@ -977,7 +976,7 @@ convert_static_cast_semantics_(V x) noexcept {
                             e3 = _mm_cvtepu8_epi32(_mm_srli_si128(x, 12));
                         }
 
-                        return simd_tuple_make( _mm256_cvtepi32_pd(e0), _mm256_cvtepi32_pd(e1),
+                        return meta::make_tuple( _mm256_cvtepi32_pd(e0), _mm256_cvtepi32_pd(e1),
                             _mm256_cvtepi32_pd(e2), _mm256_cvtepi32_pd(e3));
                     }
                     else if constexpr (sizeof(V) == 16 && sizeof(R) == 128 && has_s41) {
@@ -996,7 +995,7 @@ convert_static_cast_semantics_(V x) noexcept {
                             e3 = _mm_cvtepu8_epi32(_mm_srli_si128(x, 12));
                         }
 
-                        return simd_tuple_make(_mm_cvtepi32_pd(e0), _mm_cvtepi32_pd(_mm_srli_si128(e0, 8)),
+                        return meta::make_tuple(_mm_cvtepi32_pd(e0), _mm_cvtepi32_pd(_mm_srli_si128(e0, 8)),
                             _mm_cvtepi32_pd(e1), _mm_cvtepi32_pd(_mm_srli_si128(e1, 8)),
                             _mm_cvtepi32_pd(e2), _mm_cvtepi32_pd(_mm_srli_si128(e2, 8)),
                             _mm_cvtepi32_pd(e3), _mm_cvtepi32_pd(_mm_srli_si128(e3, 8)));
@@ -1028,7 +1027,7 @@ convert_static_cast_semantics_(V x) noexcept {
                             e3 = _mm_unpackhi_epi16(hi16, _mm_setzero_si128());
                         }
 
-                        return simd_tuple_make(_mm_cvtepi32_pd(e0), _mm_cvtepi32_pd(_mm_srli_si128(e0, 8)),
+                        return meta::make_tuple(_mm_cvtepi32_pd(e0), _mm_cvtepi32_pd(_mm_srli_si128(e0, 8)),
                             _mm_cvtepi32_pd(e1), _mm_cvtepi32_pd(_mm_srli_si128(e1, 8)),
                             _mm_cvtepi32_pd(e2), _mm_cvtepi32_pd(_mm_srli_si128(e2, 8)),
                             _mm_cvtepi32_pd(e3), _mm_cvtepi32_pd(_mm_srli_si128(e3, 8)));
@@ -1047,7 +1046,7 @@ convert_static_cast_semantics_(V x) noexcept {
                             if constexpr (frm_sgn) w32 = _mm256_cvtepi16_epi32(x);
                             else w32 = _mm256_cvtepu16_epi32(x);
 
-                            return simd_tuple_make(_mm256_cvtepi32_pd(as<__m128i>(w32)),
+                            return meta::make_tuple(_mm256_cvtepi32_pd(as<__m128i>(w32)),
                                 _mm256_cvtepi32_pd(_mm256_extracti128_si256(w32, 1)));
                         }
                         else if constexpr (sizeof(V) == 16 && has_avx<ISA> && has_s41) {
@@ -1062,7 +1061,7 @@ convert_static_cast_semantics_(V x) noexcept {
                                 w1 = _mm_cvtepu16_epi32(_mm_srli_si128(x, 8));
                             }
 
-                            return simd_tuple_make(_mm256_cvtepi32_pd(w0), _mm256_cvtepi32_pd(w1));
+                            return meta::make_tuple(_mm256_cvtepi32_pd(w0), _mm256_cvtepi32_pd(w1));
                         }
                         else if constexpr (sizeof(V) == 16 && has_s41) {
                             __m128i w0, w1;
@@ -1076,7 +1075,7 @@ convert_static_cast_semantics_(V x) noexcept {
                                 w1 = _mm_cvtepu16_epi32(_mm_srli_si128(x, 8));
                             }
 
-                            return simd_tuple_make(_mm_cvtepi32_pd(w0), _mm_cvtepi32_pd(_mm_srli_si128(w0, 8)),
+                            return meta::make_tuple(_mm_cvtepi32_pd(w0), _mm_cvtepi32_pd(_mm_srli_si128(w0, 8)),
                                 _mm_cvtepi32_pd(w1), _mm_cvtepi32_pd(_mm_srli_si128(w1, 8)));
                         }
                         else if constexpr (sizeof(V) == 16 && has_sse2<ISA>) {
@@ -1092,7 +1091,7 @@ convert_static_cast_semantics_(V x) noexcept {
                                 w1 = _mm_unpackhi_epi16(x, zero);
                             }
 
-                            return simd_tuple_make(_mm_cvtepi32_pd(w0), _mm_cvtepi32_pd(_mm_srli_si128(w0, 8)),
+                            return meta::make_tuple(_mm_cvtepi32_pd(w0), _mm_cvtepi32_pd(_mm_srli_si128(w0, 8)),
                                 _mm_cvtepi32_pd(w1), _mm_cvtepi32_pd(_mm_srli_si128(w1, 8)));
                         }
                         else return scalar_fallback_convert_<ISA, false, From, To>(x);
@@ -1103,7 +1102,7 @@ convert_static_cast_semantics_(V x) noexcept {
                         if constexpr (frm_sgn) e32 = _mm512_cvtepi16_epi32(x);
                         else e32 = _mm512_cvtepu16_epi32(x);
 
-                        return simd_tuple_make(_mm512_cvtepi32_pd(as<__m256i>(e32)), _mm512_cvtepi32_pd(_mm512_extracti64x4_epi64(e32, 1)));
+                        return meta::make_tuple(_mm512_cvtepi32_pd(as<__m256i>(e32)), _mm512_cvtepi32_pd(_mm512_extracti64x4_epi64(e32, 1)));
                     }
                     else if constexpr (sizeof(R) == 128 && has_avx2_v) {
                         __m256i w_lo, w_hi;
@@ -1120,7 +1119,7 @@ convert_static_cast_semantics_(V x) noexcept {
                             w_hi = _mm256_cvtepu16_epi32(hi);
                         }
 
-                        return simd_tuple_make(_mm256_cvtepi32_pd(as<__m128i>(w_lo)),
+                        return meta::make_tuple(_mm256_cvtepi32_pd(as<__m128i>(w_lo)),
                             _mm256_cvtepi32_pd(_mm256_extracti128_si256(w_lo, 1)),
                             _mm256_cvtepi32_pd(as<__m128i>(w_hi)),
                             _mm256_cvtepi32_pd(_mm256_extracti128_si256(w_hi, 1)));
@@ -1132,16 +1131,16 @@ convert_static_cast_semantics_(V x) noexcept {
                         if constexpr (x_to_y && has_ymm_v) return _mm256_cvtepi32_pd(x);
                         else if constexpr (y_to_z) {
                             if constexpr (has_zmm) return _mm512_cvtepi32_pd(x);
-                            else if constexpr (has_avx2_v) return simd_tuple_make(_mm256_cvtepi32_pd(
+                            else if constexpr (has_avx2_v) return meta::make_tuple(_mm256_cvtepi32_pd(
                                 as<__m128i>(x)), _mm256_cvtepi32_pd(_mm256_extracti128_si256(x, 1)));
                             else return scalar_fallback_convert_<ISA, false, From, To>(x);
                         }
-                        else if constexpr (sizeof(V) == 64 && sizeof(R) == 128 && has_zmm) return simd_tuple_make(_mm512_cvtepi32_pd(
+                        else if constexpr (sizeof(V) == 64 && sizeof(R) == 128 && has_zmm) return meta::make_tuple(_mm512_cvtepi32_pd(
                             as<__m256i>(x)), _mm512_cvtepi32_pd(_mm512_extracti64x4_epi64(x, 1)));
                         else return scalar_fallback_convert_<ISA, false, From, To>(x);
                     }
                     else {
-                        if constexpr (sizeof(V) == 64 && sizeof(R) == 128 && has_zmm) return simd_tuple_make(
+                        if constexpr (sizeof(V) == 64 && sizeof(R) == 128 && has_zmm) return meta::make_tuple(
                             _mm512_cvtepu32_pd(as<__m256i>(x)), _mm512_cvtepu32_pd(_mm512_extracti64x4_epi64(x, 1)));
                         else if constexpr (x_to_y && has_zmm && has_vl) return _mm256_cvtepu32_pd(x);
                         else if constexpr (y_to_z && has_zmm) return _mm512_cvtepu32_pd(x);
@@ -1284,14 +1283,14 @@ convert_saturated_(V x) noexcept {
                     auto x3 = _mm512_extracti32x4_epi32(x, 3);
 
                     if constexpr (sgn_to_unsgn)
-                        return simd_tuple_make(vertical_max_<ISA, int16_t>(_mm512_cvtepi8_epi16(_mm256_inserti128_si256(as<__m256i>(x0), x1, 1)), _mm512_setzero_si512()),
+                        return meta::make_tuple(vertical_max_<ISA, int16_t>(_mm512_cvtepi8_epi16(_mm256_inserti128_si256(as<__m256i>(x0), x1, 1)), _mm512_setzero_si512()),
                             vertical_max_<ISA, int16_t>(_mm512_cvtepi8_epi16(_mm256_inserti128_si256(as<__m256i>(x2), x3, 1)), _mm512_setzero_si512()));
 
                     if constexpr (frm_sgn)
-                        return simd_tuple_make(_mm512_cvtepi8_epi16(_mm256_inserti128_si256(as<__m256i>(x0), x1, 1)),
+                        return meta::make_tuple(_mm512_cvtepi8_epi16(_mm256_inserti128_si256(as<__m256i>(x0), x1, 1)),
                             _mm512_cvtepi8_epi16(_mm256_inserti128_si256(as<__m256i>(x2), x3, 1)));
                     else 
-                        return simd_tuple_make(_mm512_cvtepu8_epi16(_mm256_inserti128_si256(as<__m256i>(x0), x1, 1)),
+                        return meta::make_tuple(_mm512_cvtepu8_epi16(_mm256_inserti128_si256(as<__m256i>(x0), x1, 1)),
                             _mm512_cvtepu8_epi16(_mm256_inserti128_si256(as<__m256i>(x2), x3, 1)));
                 }
                 else return scalar_fallback_convert_<ISA, true, From, To>(x);
@@ -1305,14 +1304,14 @@ convert_saturated_(V x) noexcept {
                     }
                     else if constexpr (has_avx2_v) {
                         if constexpr (sgn_to_unsgn)
-                            return simd_tuple_make(vertical_max_<ISA, int32_t>(_mm256_cvtepi8_epi32(x), _mm256_setzero_si256()),
+                            return meta::make_tuple(vertical_max_<ISA, int32_t>(_mm256_cvtepi8_epi32(x), _mm256_setzero_si256()),
                                 vertical_max_<ISA, int32_t>(_mm256_cvtepi8_epi32(_mm_srli_si128(x, 8)), _mm256_setzero_si256()));
 
                         if constexpr (frm_sgn) 
-                            return simd_tuple_make(_mm256_cvtepi8_epi32(x),
+                            return meta::make_tuple(_mm256_cvtepi8_epi32(x),
                                 _mm256_cvtepi8_epi32(_mm_srli_si128(x, 8)));
                         else 
-                            return simd_tuple_make(_mm256_cvtepu8_epi32(x),
+                            return meta::make_tuple(_mm256_cvtepu8_epi32(x),
                                 _mm256_cvtepu8_epi32(_mm_srli_si128(x, 8)));
                     }
                     else if constexpr (has_avx<ISA> && has_s41) {
@@ -1337,11 +1336,11 @@ convert_saturated_(V x) noexcept {
                             auto m2 = vertical_max_<ISA, int32_t>(e2, _mm_setzero_si128());
                             auto m3 = vertical_max_<ISA, int32_t>(e3, _mm_setzero_si128());
 
-                            return simd_tuple_make(_mm256_insertf128_si256(as<__m256i>(m0), m1, 1),
+                            return meta::make_tuple(_mm256_insertf128_si256(as<__m256i>(m0), m1, 1),
                                 _mm256_insertf128_si256(as<__m256i>(m2), m3, 1));
                         }
 
-                        return simd_tuple_make(_mm256_insertf128_si256(as<__m256i>(e0), e1, 1),
+                        return meta::make_tuple(_mm256_insertf128_si256(as<__m256i>(e0), e1, 1),
                             _mm256_insertf128_si256(as<__m256i>(e2), e3, 1));
                     }
                     else if constexpr (has_s41) {
@@ -1361,12 +1360,12 @@ convert_saturated_(V x) noexcept {
                         }
 
                         if constexpr (sgn_to_unsgn)
-                            return simd_tuple_make(vertical_max_<ISA, int32_t>(e0, _mm_setzero_si128()),
+                            return meta::make_tuple(vertical_max_<ISA, int32_t>(e0, _mm_setzero_si128()),
                                 vertical_max_<ISA, int32_t>(e1, _mm_setzero_si128()),
                                 vertical_max_<ISA, int32_t>(e2, _mm_setzero_si128()),
                                 vertical_max_<ISA, int32_t>(e3, _mm_setzero_si128()));
 
-                        return simd_tuple_make(e0, e1, e2, e3);
+                        return meta::make_tuple(e0, e1, e2, e3);
                     }
                     else {
                         __m128i lo16, hi16;
@@ -1396,12 +1395,12 @@ convert_saturated_(V x) noexcept {
                         }
 
                         if constexpr (sgn_to_unsgn)
-                            return simd_tuple_make(vertical_max_<ISA, int32_t>(e0, _mm_setzero_si128()),
+                            return meta::make_tuple(vertical_max_<ISA, int32_t>(e0, _mm_setzero_si128()),
                                 vertical_max_<ISA, int32_t>(e1, _mm_setzero_si128()),
                                 vertical_max_<ISA, int32_t>(e2, _mm_setzero_si128()),
                                 vertical_max_<ISA, int32_t>(e3, _mm_setzero_si128()));
 
-                        return simd_tuple_make(e0, e1, e2, e3);
+                        return meta::make_tuple(e0, e1, e2, e3);
                     }
                 }
                 else if constexpr (sizeof(R) == 128 && has_zmm) {
@@ -1409,27 +1408,27 @@ convert_saturated_(V x) noexcept {
                     auto hi = _mm256_extracti128_si256(x, 1);
 
                     if constexpr (sgn_to_unsgn)
-                        return simd_tuple_make(vertical_max_<ISA, int32_t>(_mm512_cvtepi8_epi32(lo), _mm512_setzero_si512()),
+                        return meta::make_tuple(vertical_max_<ISA, int32_t>(_mm512_cvtepi8_epi32(lo), _mm512_setzero_si512()),
                             vertical_max_<ISA, int32_t>(_mm512_cvtepi8_epi32(hi), _mm512_setzero_si512()));
 
-                    if constexpr (frm_sgn) return simd_tuple_make(_mm512_cvtepi8_epi32(lo), _mm512_cvtepi8_epi32(hi));
-                    else return simd_tuple_make(_mm512_cvtepu8_epi32(lo), _mm512_cvtepu8_epi32(hi));
+                    if constexpr (frm_sgn) return meta::make_tuple(_mm512_cvtepi8_epi32(lo), _mm512_cvtepi8_epi32(hi));
+                    else return meta::make_tuple(_mm512_cvtepu8_epi32(lo), _mm512_cvtepu8_epi32(hi));
                 }
                 else if constexpr (sizeof(R) == 128 && has_avx2_v) {
                     auto lo = as<__m128i>(x);
                     auto hi = _mm256_extracti128_si256(x, 1);
 
                     if constexpr (sgn_to_unsgn)
-                        return simd_tuple_make(vertical_max_<ISA, int32_t>(_mm256_cvtepi8_epi32(lo), _mm256_setzero_si256()),
+                        return meta::make_tuple(vertical_max_<ISA, int32_t>(_mm256_cvtepi8_epi32(lo), _mm256_setzero_si256()),
                             vertical_max_<ISA, int32_t>(_mm256_cvtepi8_epi32(_mm_srli_si128(lo, 8)), _mm256_setzero_si256()),
                             vertical_max_<ISA, int32_t>(_mm256_cvtepi8_epi32(hi), _mm256_setzero_si256()),
                             vertical_max_<ISA, int32_t>(_mm256_cvtepi8_epi32(_mm_srli_si128(hi, 8)), _mm256_setzero_si256()));
                     
                     if constexpr (frm_sgn) 
-                        return simd_tuple_make(_mm256_cvtepi8_epi32(lo), _mm256_cvtepi8_epi32(_mm_srli_si128(lo, 8)),
+                        return meta::make_tuple(_mm256_cvtepi8_epi32(lo), _mm256_cvtepi8_epi32(_mm_srli_si128(lo, 8)),
                             _mm256_cvtepi8_epi32(hi), _mm256_cvtepi8_epi32(_mm_srli_si128(hi, 8)));
                     else 
-                        return simd_tuple_make(_mm256_cvtepu8_epi32(lo), _mm256_cvtepu8_epi32(_mm_srli_si128(lo, 8)),
+                        return meta::make_tuple(_mm256_cvtepu8_epi32(lo), _mm256_cvtepu8_epi32(_mm_srli_si128(lo, 8)),
                             _mm256_cvtepu8_epi32(hi), _mm256_cvtepu8_epi32(_mm_srli_si128(hi, 8)));
                 }
                 else return scalar_fallback_convert_<ISA, true, From, To>(x);
@@ -1446,9 +1445,9 @@ convert_saturated_(V x) noexcept {
                     auto lo32 = as<__m256i>(e32);
                     auto hi32 = _mm512_extracti64x4_epi64(e32, 1);
 
-                    if constexpr (sgn_to_unsgn) return simd_tuple_make(_mm512_cvtepu32_epi64(lo32), _mm512_cvtepu32_epi64(hi32));
-                    if constexpr (frm_sgn) return simd_tuple_make(_mm512_cvtepi32_epi64(lo32), _mm512_cvtepi32_epi64(hi32));
-                    else return simd_tuple_make(_mm512_cvtepu32_epi64(lo32), _mm512_cvtepu32_epi64(hi32));
+                    if constexpr (sgn_to_unsgn) return meta::make_tuple(_mm512_cvtepu32_epi64(lo32), _mm512_cvtepu32_epi64(hi32));
+                    if constexpr (frm_sgn) return meta::make_tuple(_mm512_cvtepi32_epi64(lo32), _mm512_cvtepi32_epi64(hi32));
+                    else return meta::make_tuple(_mm512_cvtepu32_epi64(lo32), _mm512_cvtepu32_epi64(hi32));
                 }
                 else if constexpr (sizeof(R) == 128 && has_avx2_v) {
                     __m256i lo32, hi32;
@@ -1468,18 +1467,18 @@ convert_saturated_(V x) noexcept {
                     }
 
                     if constexpr (sgn_to_unsgn) 
-                        return simd_tuple_make(_mm256_cvtepu32_epi64(as<__m128i>(lo32)),
+                        return meta::make_tuple(_mm256_cvtepu32_epi64(as<__m128i>(lo32)),
                             _mm256_cvtepu32_epi64(_mm256_extracti128_si256(lo32, 1)),
                             _mm256_cvtepu32_epi64(as<__m128i>(hi32)),
                             _mm256_cvtepu32_epi64(_mm256_extracti128_si256(hi32, 1)));
 
                     if constexpr (frm_sgn) 
-                        return simd_tuple_make(_mm256_cvtepi32_epi64(as<__m128i>(lo32)),
+                        return meta::make_tuple(_mm256_cvtepi32_epi64(as<__m128i>(lo32)),
                             _mm256_cvtepi32_epi64(_mm256_extracti128_si256(lo32, 1)),
                             _mm256_cvtepi32_epi64(as<__m128i>(hi32)),
                             _mm256_cvtepi32_epi64(_mm256_extracti128_si256(hi32, 1)));
                     else 
-                        return simd_tuple_make(_mm256_cvtepu32_epi64(as<__m128i>(lo32)),
+                        return meta::make_tuple(_mm256_cvtepu32_epi64(as<__m128i>(lo32)),
                             _mm256_cvtepu32_epi64(_mm256_extracti128_si256(lo32, 1)),
                             _mm256_cvtepu32_epi64(as<__m128i>(hi32)),
                             _mm256_cvtepu32_epi64(_mm256_extracti128_si256(hi32, 1)));
@@ -1502,11 +1501,11 @@ convert_saturated_(V x) noexcept {
                         auto lo = as<__m128i>(x);
                         auto hi = _mm256_extracti128_si256(x, 1);
                         if constexpr (sgn_to_unsgn) {
-                            return simd_tuple_make(vertical_max_<ISA, int32_t>(_mm256_cvtepi16_epi32(lo), _mm256_setzero_si256()),
+                            return meta::make_tuple(vertical_max_<ISA, int32_t>(_mm256_cvtepi16_epi32(lo), _mm256_setzero_si256()),
                                 vertical_max_<ISA, int32_t>(_mm256_cvtepi16_epi32(hi), _mm256_setzero_si256()));
                         }
-                        if constexpr (frm_sgn) return simd_tuple_make(_mm256_cvtepi16_epi32(lo), _mm256_cvtepi16_epi32(hi));
-                        else return simd_tuple_make(_mm256_cvtepu16_epi32(lo), _mm256_cvtepu16_epi32(hi));
+                        if constexpr (frm_sgn) return meta::make_tuple(_mm256_cvtepi16_epi32(lo), _mm256_cvtepi16_epi32(hi));
+                        else return meta::make_tuple(_mm256_cvtepu16_epi32(lo), _mm256_cvtepu16_epi32(hi));
                     }
                     else return scalar_fallback_convert_<ISA, true, From, To>(x);
                 }
@@ -1530,27 +1529,27 @@ convert_saturated_(V x) noexcept {
                 else if constexpr (x_to_y && has_s41) {
                     auto e0 = _mm_cvtepi16_epi32(x);
                     auto e1 = _mm_cvtepi16_epi32(_mm_srli_si128(x, 8));
-                    if constexpr (sgn_to_unsgn) return simd_tuple_make(vertical_max_<ISA, int32_t>(e0, _mm_setzero_si128()), vertical_max_<ISA, int32_t>(e1, _mm_setzero_si128()));
-                    if constexpr (frm_sgn) return simd_tuple_make(e0, e1);
-                    else return simd_tuple_make(_mm_cvtepu16_epi32(x), _mm_cvtepu16_epi32(_mm_srli_si128(x, 8)));
+                    if constexpr (sgn_to_unsgn) return meta::make_tuple(vertical_max_<ISA, int32_t>(e0, _mm_setzero_si128()), vertical_max_<ISA, int32_t>(e1, _mm_setzero_si128()));
+                    if constexpr (frm_sgn) return meta::make_tuple(e0, e1);
+                    else return meta::make_tuple(_mm_cvtepu16_epi32(x), _mm_cvtepu16_epi32(_mm_srli_si128(x, 8)));
                 }
                 else if constexpr (x_to_y) {
                     if constexpr (frm_sgn) {
                         __m128i e0 = _mm_srai_epi32(_mm_unpacklo_epi16(x, x), 16);
                         __m128i e1 = _mm_srai_epi32(_mm_unpackhi_epi16(x, x), 16);
-                        if constexpr (sgn_to_unsgn) return simd_tuple_make(vertical_max_<ISA, int32_t>(e0, _mm_setzero_si128()), 
+                        if constexpr (sgn_to_unsgn) return meta::make_tuple(vertical_max_<ISA, int32_t>(e0, _mm_setzero_si128()), 
                             vertical_max_<ISA, int32_t>(e1, _mm_setzero_si128()));
-                        return simd_tuple_make(e0, e1);
+                        return meta::make_tuple(e0, e1);
                     }
-                    else return simd_tuple_make(_mm_unpacklo_epi16(x, _mm_setzero_si128()), _mm_unpackhi_epi16(x, _mm_setzero_si128()));
+                    else return meta::make_tuple(_mm_unpacklo_epi16(x, _mm_setzero_si128()), _mm_unpackhi_epi16(x, _mm_setzero_si128()));
                 }
                 else if constexpr (sizeof(R) == 128 && has_zmm) {
                     auto lo = as<__m256i>(x);
                     auto hi = _mm512_extracti64x4_epi64(x, 1);
-                    if constexpr (sgn_to_unsgn) return simd_tuple_make(vertical_max_<ISA, int32_t>(_mm512_cvtepi16_epi32(lo), _mm512_setzero_si512()),
+                    if constexpr (sgn_to_unsgn) return meta::make_tuple(vertical_max_<ISA, int32_t>(_mm512_cvtepi16_epi32(lo), _mm512_setzero_si512()),
                         vertical_max_<ISA, int32_t>(_mm512_cvtepi16_epi32(hi), _mm512_setzero_si512()));
-                    if constexpr (frm_sgn) return simd_tuple_make(_mm512_cvtepi16_epi32(lo), _mm512_cvtepi16_epi32(hi));
-                    else return simd_tuple_make(_mm512_cvtepu16_epi32(lo), _mm512_cvtepu16_epi32(hi));
+                    if constexpr (frm_sgn) return meta::make_tuple(_mm512_cvtepi16_epi32(lo), _mm512_cvtepi16_epi32(hi));
+                    else return meta::make_tuple(_mm512_cvtepu16_epi32(lo), _mm512_cvtepu16_epi32(hi));
                 }
                 else return scalar_fallback_convert_<ISA, true, From, To>(x);
             }
@@ -1572,15 +1571,15 @@ convert_saturated_(V x) noexcept {
 
                         if constexpr (sgn_to_unsgn) {
                             w32 = vertical_max_<ISA, int32_t>(w32, _mm256_setzero_si256());
-                            return simd_tuple_make(_mm256_cvtepu32_epi64(as<__m128i>(w32)),
+                            return meta::make_tuple(_mm256_cvtepu32_epi64(as<__m128i>(w32)),
                                 _mm256_cvtepu32_epi64(_mm256_extracti128_si256(w32, 1)));
                         }
 
                         if constexpr (frm_sgn) 
-                            return simd_tuple_make(_mm256_cvtepi32_epi64(as<__m128i>(w32)),
+                            return meta::make_tuple(_mm256_cvtepi32_epi64(as<__m128i>(w32)),
                                 _mm256_cvtepi32_epi64(_mm256_extracti128_si256(w32, 1)));
                         else 
-                            return simd_tuple_make(_mm256_cvtepu32_epi64(as<__m128i>(w32)),
+                            return meta::make_tuple(_mm256_cvtepu32_epi64(as<__m128i>(w32)),
                                 _mm256_cvtepu32_epi64(_mm256_extracti128_si256(w32, 1)));
                     }
                     else return scalar_fallback_convert_<ISA, true, From, To>(x);
@@ -1589,11 +1588,11 @@ convert_saturated_(V x) noexcept {
                     auto lo = as<__m128i>(x);
                     auto hi = _mm256_extracti128_si256(x, 1);
                     if constexpr (sgn_to_unsgn) {
-                        return simd_tuple_make(vertical_max_<ISA, int64_t>(_mm512_cvtepi16_epi64(lo), _mm512_setzero_si512()),
+                        return meta::make_tuple(vertical_max_<ISA, int64_t>(_mm512_cvtepi16_epi64(lo), _mm512_setzero_si512()),
                             vertical_max_<ISA, int64_t>(_mm512_cvtepi16_epi64(hi), _mm512_setzero_si512()));
                     }
-                    if constexpr (frm_sgn) return simd_tuple_make(_mm512_cvtepi16_epi64(lo), _mm512_cvtepi16_epi64(hi));
-                    else return simd_tuple_make(_mm512_cvtepu16_epi64(lo), _mm512_cvtepu16_epi64(hi));
+                    if constexpr (frm_sgn) return meta::make_tuple(_mm512_cvtepi16_epi64(lo), _mm512_cvtepi16_epi64(hi));
+                    else return meta::make_tuple(_mm512_cvtepu16_epi64(lo), _mm512_cvtepu16_epi64(hi));
                 }
                 else if constexpr (sizeof(R) == 128 && has_avx2_v) {
                     __m256i w_lo, w_hi;
@@ -1610,18 +1609,18 @@ convert_saturated_(V x) noexcept {
                     if constexpr (sgn_to_unsgn) {
                         w_lo = vertical_max_<ISA, int32_t>(w_lo, _mm256_setzero_si256());
                         w_hi = vertical_max_<ISA, int32_t>(w_hi, _mm256_setzero_si256());
-                        return simd_tuple_make(_mm256_cvtepu32_epi64(as<__m128i>(w_lo)),
+                        return meta::make_tuple(_mm256_cvtepu32_epi64(as<__m128i>(w_lo)),
                             _mm256_cvtepu32_epi64(_mm256_extracti128_si256(w_lo, 1)),
                             _mm256_cvtepu32_epi64(as<__m128i>(w_hi)),
                             _mm256_cvtepu32_epi64(_mm256_extracti128_si256(w_hi, 1)));
                     }
                     if constexpr (frm_sgn) 
-                        return simd_tuple_make(_mm256_cvtepi32_epi64(as<__m128i>(w_lo)),
+                        return meta::make_tuple(_mm256_cvtepi32_epi64(as<__m128i>(w_lo)),
                             _mm256_cvtepi32_epi64(_mm256_extracti128_si256(w_lo, 1)),
                             _mm256_cvtepi32_epi64(as<__m128i>(w_hi)),
                             _mm256_cvtepi32_epi64(_mm256_extracti128_si256(w_hi, 1)));
                     else 
-                        return simd_tuple_make(_mm256_cvtepu32_epi64(as<__m128i>(w_lo)),
+                        return meta::make_tuple(_mm256_cvtepu32_epi64(as<__m128i>(w_lo)),
                             _mm256_cvtepu32_epi64(_mm256_extracti128_si256(w_lo, 1)),
                             _mm256_cvtepu32_epi64(as<__m128i>(w_hi)),
                             _mm256_cvtepu32_epi64(_mm256_extracti128_si256(w_hi, 1)));
@@ -1643,11 +1642,11 @@ convert_saturated_(V x) noexcept {
                     else if constexpr (has_avx2_v) {
                         if constexpr (sgn_to_unsgn) {
                             auto cx = vertical_max_<ISA, int32_t>(x, _mm256_setzero_si256());
-                            return simd_tuple_make(_mm256_cvtepu32_epi64(as<__m128i>(cx)),
+                            return meta::make_tuple(_mm256_cvtepu32_epi64(as<__m128i>(cx)),
                                 _mm256_cvtepu32_epi64(_mm256_extracti128_si256(cx, 1)));
                         }
-                        if constexpr (frm_sgn) return simd_tuple_make(_mm256_cvtepi32_epi64(as<__m128i>(x)), _mm256_cvtepi32_epi64(_mm256_extracti128_si256(x, 1)));
-                        else return simd_tuple_make(_mm256_cvtepu32_epi64(as<__m128i>(x)), _mm256_cvtepu32_epi64(_mm256_extracti128_si256(x, 1)));
+                        if constexpr (frm_sgn) return meta::make_tuple(_mm256_cvtepi32_epi64(as<__m128i>(x)), _mm256_cvtepi32_epi64(_mm256_extracti128_si256(x, 1)));
+                        else return meta::make_tuple(_mm256_cvtepu32_epi64(as<__m128i>(x)), _mm256_cvtepu32_epi64(_mm256_extracti128_si256(x, 1)));
                     }
                     else return scalar_fallback_convert_<ISA, true, From, To>(x);
                 }
@@ -1674,24 +1673,24 @@ convert_saturated_(V x) noexcept {
                 else if constexpr (x_to_y && has_s41) {
                     if constexpr (sgn_to_unsgn) {
                         auto cx = vertical_max_<ISA, int32_t>(x, _mm_setzero_si128());
-                        return simd_tuple_make(_mm_cvtepu32_epi64(cx),
+                        return meta::make_tuple(_mm_cvtepu32_epi64(cx),
                             _mm_cvtepu32_epi64(_mm_srli_si128(cx, 8)));
                     }
-                    if constexpr (frm_sgn) return simd_tuple_make(_mm_cvtepi32_epi64(x), _mm_cvtepi32_epi64(_mm_srli_si128(x, 8)));
-                    else return simd_tuple_make(_mm_cvtepu32_epi64(x), _mm_cvtepu32_epi64(_mm_srli_si128(x, 8)));
+                    if constexpr (frm_sgn) return meta::make_tuple(_mm_cvtepi32_epi64(x), _mm_cvtepi32_epi64(_mm_srli_si128(x, 8)));
+                    else return meta::make_tuple(_mm_cvtepu32_epi64(x), _mm_cvtepu32_epi64(_mm_srli_si128(x, 8)));
                 }
                 else if constexpr (x_to_y) {
                     if constexpr (sgn_to_unsgn) {
                         auto cx = vertical_max_<ISA, int32_t>(x, _mm_setzero_si128());
-                        return simd_tuple_make(_mm_unpacklo_epi32(cx, _mm_setzero_si128()),
+                        return meta::make_tuple(_mm_unpacklo_epi32(cx, _mm_setzero_si128()),
                             _mm_unpackhi_epi32(cx, _mm_setzero_si128()));
                     }
                     if constexpr (frm_sgn) {
                         auto s0 = _mm_srai_epi32(x, 31);
-                        return simd_tuple_make(_mm_unpacklo_epi32(x, s0), _mm_unpackhi_epi32(x, s0));
+                        return meta::make_tuple(_mm_unpacklo_epi32(x, s0), _mm_unpackhi_epi32(x, s0));
                     }
                     else {
-                        return simd_tuple_make(_mm_unpacklo_epi32(x, _mm_setzero_si128()),
+                        return meta::make_tuple(_mm_unpacklo_epi32(x, _mm_setzero_si128()),
                             _mm_unpackhi_epi32(x, _mm_setzero_si128()));
                     }
                 }
@@ -1699,10 +1698,10 @@ convert_saturated_(V x) noexcept {
                     auto lo = as<__m256i>(x);
                     auto hi = _mm512_extracti64x4_epi64(x, 1);
                     if constexpr (sgn_to_unsgn)
-                        return simd_tuple_make(_mm512_cvtepu32_epi64(vertical_max_<ISA, int32_t>(lo, _mm256_setzero_si256())),
+                        return meta::make_tuple(_mm512_cvtepu32_epi64(vertical_max_<ISA, int32_t>(lo, _mm256_setzero_si256())),
                             _mm512_cvtepu32_epi64(vertical_max_<ISA, int32_t>(hi, _mm256_setzero_si256())));
-                    if constexpr (frm_sgn) return simd_tuple_make(_mm512_cvtepi32_epi64(lo), _mm512_cvtepi32_epi64(hi));
-                    else return simd_tuple_make(_mm512_cvtepu32_epi64(lo), _mm512_cvtepu32_epi64(hi));
+                    if constexpr (frm_sgn) return meta::make_tuple(_mm512_cvtepi32_epi64(lo), _mm512_cvtepi32_epi64(hi));
+                    else return meta::make_tuple(_mm512_cvtepu32_epi64(lo), _mm512_cvtepu32_epi64(hi));
                 }
                 else return scalar_fallback_convert_<ISA, true, From, To>(x);
             }
@@ -1721,10 +1720,10 @@ convert_saturated_(V x) noexcept {
                         }
                         else if constexpr (has_avx2_v) {
                             if constexpr (frm_sgn) 
-                                return simd_tuple_make(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(x)),
+                                return meta::make_tuple(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(x)),
                                     _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(x, 8))));
                             else 
-                                return simd_tuple_make(_mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(x)),
+                                return meta::make_tuple(_mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(x)),
                                     _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(_mm_srli_si128(x, 8))));
                         }
                         else if constexpr (has_avx<ISA> && has_s41) {
@@ -1743,17 +1742,17 @@ convert_saturated_(V x) noexcept {
                                 e3 = _mm_cvtepu8_epi32(_mm_srli_si128(x, 12));
                             }
 
-                            return simd_tuple_make(_mm256_insertf128_ps(as<__m256>(_mm_cvtepi32_ps(e0)), _mm_cvtepi32_ps(e1), 1),
+                            return meta::make_tuple(_mm256_insertf128_ps(as<__m256>(_mm_cvtepi32_ps(e0)), _mm_cvtepi32_ps(e1), 1),
                                 _mm256_insertf128_ps(as<__m256>(_mm_cvtepi32_ps(e2)), _mm_cvtepi32_ps(e3), 1));
                         }
                         else if constexpr (has_s41) {
                             if constexpr (frm_sgn) 
-                                return simd_tuple_make(_mm_cvtepi32_ps(_mm_cvtepi8_epi32(x)),
+                                return meta::make_tuple(_mm_cvtepi32_ps(_mm_cvtepi8_epi32(x)),
                                     _mm_cvtepi32_ps(_mm_cvtepi8_epi32(_mm_srli_si128(x, 4))),
                                     _mm_cvtepi32_ps(_mm_cvtepi8_epi32(_mm_srli_si128(x, 8))),
                                     _mm_cvtepi32_ps(_mm_cvtepi8_epi32(_mm_srli_si128(x, 12))));
                             else 
-                                return simd_tuple_make(_mm_cvtepi32_ps(_mm_cvtepu8_epi32(x)),
+                                return meta::make_tuple(_mm_cvtepi32_ps(_mm_cvtepu8_epi32(x)),
                                     _mm_cvtepi32_ps(_mm_cvtepu8_epi32(_mm_srli_si128(x, 4))),
                                     _mm_cvtepi32_ps(_mm_cvtepu8_epi32(_mm_srli_si128(x, 8))),
                                     _mm_cvtepi32_ps(_mm_cvtepu8_epi32(_mm_srli_si128(x, 12))));
@@ -1772,12 +1771,12 @@ convert_saturated_(V x) noexcept {
                             }
 
                             if constexpr (frm_sgn) 
-                                return simd_tuple_make(_mm_cvtepi32_ps(_mm_srai_epi32(_mm_unpacklo_epi16(lo16, lo16), 16)),
+                                return meta::make_tuple(_mm_cvtepi32_ps(_mm_srai_epi32(_mm_unpacklo_epi16(lo16, lo16), 16)),
                                     _mm_cvtepi32_ps(_mm_srai_epi32(_mm_unpackhi_epi16(lo16, lo16), 16)),
                                     _mm_cvtepi32_ps(_mm_srai_epi32(_mm_unpacklo_epi16(hi16, hi16), 16)),
                                     _mm_cvtepi32_ps(_mm_srai_epi32(_mm_unpackhi_epi16(hi16, hi16), 16)));
                             else
-                                return simd_tuple_make(_mm_cvtepi32_ps(_mm_unpacklo_epi16(lo16, _mm_setzero_si128())),
+                                return meta::make_tuple(_mm_cvtepi32_ps(_mm_unpacklo_epi16(lo16, _mm_setzero_si128())),
                                     _mm_cvtepi32_ps(_mm_unpackhi_epi16(lo16, _mm_setzero_si128())),
                                     _mm_cvtepi32_ps(_mm_unpacklo_epi16(hi16, _mm_setzero_si128())),
                                     _mm_cvtepi32_ps(_mm_unpackhi_epi16(hi16, _mm_setzero_si128())));
@@ -1788,10 +1787,10 @@ convert_saturated_(V x) noexcept {
                         auto hi = _mm256_extracti128_si256(x, 1);
 
                         if constexpr (frm_sgn) 
-                            return simd_tuple_make(_mm512_cvtepi32_ps(_mm512_cvtepi8_epi32(lo)),
+                            return meta::make_tuple(_mm512_cvtepi32_ps(_mm512_cvtepi8_epi32(lo)),
                                 _mm512_cvtepi32_ps(_mm512_cvtepi8_epi32(hi)));
                         else 
-                            return simd_tuple_make(_mm512_cvtepi32_ps(_mm512_cvtepu8_epi32(lo)),
+                            return meta::make_tuple(_mm512_cvtepi32_ps(_mm512_cvtepu8_epi32(lo)),
                                 _mm512_cvtepi32_ps(_mm512_cvtepu8_epi32(hi)));
                     }
                     else if constexpr (sizeof(R) == 128 && has_avx2_v) {
@@ -1799,12 +1798,12 @@ convert_saturated_(V x) noexcept {
                         auto hi = _mm256_extracti128_si256(x, 1);
 
                         if constexpr (frm_sgn) 
-                            return simd_tuple_make(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(lo)),
+                            return meta::make_tuple(_mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(lo)),
                                 _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(lo, 8))),
                                 _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(hi)),
                                 _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_srli_si128(hi, 8))));
                         else 
-                            return simd_tuple_make(_mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(lo)),
+                            return meta::make_tuple(_mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(lo)),
                                 _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(_mm_srli_si128(lo, 8))),
                                 _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(hi)),
                                 _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(_mm_srli_si128(hi, 8))));
@@ -1832,10 +1831,10 @@ convert_saturated_(V x) noexcept {
                     }
                     else if constexpr (x_to_y && has_s41) {
                         if constexpr (frm_sgn) 
-                            return simd_tuple_make(_mm_cvtepi32_ps(_mm_cvtepi16_epi32(x)),
+                            return meta::make_tuple(_mm_cvtepi32_ps(_mm_cvtepi16_epi32(x)),
                                 _mm_cvtepi32_ps(_mm_cvtepi16_epi32(_mm_srli_si128(x, 8))));
                         else 
-                            return simd_tuple_make(_mm_cvtepi32_ps(_mm_cvtepu16_epi32(x)),
+                            return meta::make_tuple(_mm_cvtepi32_ps(_mm_cvtepu16_epi32(x)),
                                 _mm_cvtepi32_ps(_mm_cvtepu16_epi32(_mm_srli_si128(x, 8))));
                     }
                     else if constexpr (y_to_z) {
@@ -1845,28 +1844,28 @@ convert_saturated_(V x) noexcept {
                         }
                         else if constexpr (has_avx2_v) {
                             if constexpr (frm_sgn)
-                                return simd_tuple_make(_mm256_cvtepi32_ps(_mm256_cvtepi16_epi32(as<__m128i>(x))),
+                                return meta::make_tuple(_mm256_cvtepi32_ps(_mm256_cvtepi16_epi32(as<__m128i>(x))),
                                     _mm256_cvtepi32_ps(_mm256_cvtepi16_epi32(_mm256_extracti128_si256(x, 1))));
                             else 
-                                return simd_tuple_make(_mm256_cvtepi32_ps(_mm256_cvtepu16_epi32(as<__m128i>(x))),
+                                return meta::make_tuple(_mm256_cvtepi32_ps(_mm256_cvtepu16_epi32(as<__m128i>(x))),
                                     _mm256_cvtepi32_ps(_mm256_cvtepu16_epi32(_mm256_extracti128_si256(x, 1))));
                         }
                         else return scalar_fallback_convert_<ISA, true, From, To>(x);
                     }
                     else if constexpr (x_to_y) {
                         if constexpr (frm_sgn) 
-                            return simd_tuple_make(_mm_cvtepi32_ps(_mm_srai_epi32(_mm_unpacklo_epi16(x, x), 16)),
+                            return meta::make_tuple(_mm_cvtepi32_ps(_mm_srai_epi32(_mm_unpacklo_epi16(x, x), 16)),
                                 _mm_cvtepi32_ps(_mm_srai_epi32(_mm_unpackhi_epi16(x, x), 16)));
                         else
-                            return simd_tuple_make(_mm_cvtepi32_ps(_mm_unpacklo_epi16(x, _mm_setzero_si128())),
+                            return meta::make_tuple(_mm_cvtepi32_ps(_mm_unpacklo_epi16(x, _mm_setzero_si128())),
                                 _mm_cvtepi32_ps(_mm_unpackhi_epi16(x, _mm_setzero_si128())));
                     }
                     else if constexpr (sizeof(R) == 128 && has_zmm) {
                         if constexpr (frm_sgn) 
-                            return simd_tuple_make(_mm512_cvtepi32_ps(_mm512_cvtepi16_epi32(as<__m256i>(x))),
+                            return meta::make_tuple(_mm512_cvtepi32_ps(_mm512_cvtepi16_epi32(as<__m256i>(x))),
                                 _mm512_cvtepi32_ps(_mm512_cvtepi16_epi32(_mm512_extracti64x4_epi64(x, 1))));
                         else 
-                            return simd_tuple_make(_mm512_cvtepi32_ps(_mm512_cvtepu16_epi32(as<__m256i>(x))),
+                            return meta::make_tuple(_mm512_cvtepi32_ps(_mm512_cvtepu16_epi32(as<__m256i>(x))),
                                 _mm512_cvtepi32_ps(_mm512_cvtepu16_epi32(_mm512_extracti64x4_epi64(x, 1))));
                     }
                     else return scalar_fallback_convert_<ISA, true, From, To>(x);
@@ -1909,7 +1908,7 @@ convert_saturated_(V x) noexcept {
                         if constexpr (frm_sgn) e32 = _mm512_cvtepi8_epi32(x);
                         else e32 = _mm512_cvtepu8_epi32(x);
 
-                        return simd_tuple_make(_mm512_cvtepi32_pd(as<__m256i>(e32)),
+                        return meta::make_tuple(_mm512_cvtepi32_pd(as<__m256i>(e32)),
                             _mm512_cvtepi32_pd(_mm512_extracti64x4_epi64(e32, 1)));
                     }
                     else if constexpr (sizeof(R) == 128 && has_avx2_v) {
@@ -1924,7 +1923,7 @@ convert_saturated_(V x) noexcept {
                             hi32 = _mm256_cvtepu8_epi32(_mm_srli_si128(x, 8));
                         }
 
-                        return simd_tuple_make(_mm256_cvtepi32_pd(as<__m128i>(lo32)),
+                        return meta::make_tuple(_mm256_cvtepi32_pd(as<__m128i>(lo32)),
                             _mm256_cvtepi32_pd(_mm256_extracti128_si256(lo32, 1)),
                             _mm256_cvtepi32_pd(as<__m128i>(hi32)),
                             _mm256_cvtepi32_pd(_mm256_extracti128_si256(hi32, 1)));
@@ -1945,7 +1944,7 @@ convert_saturated_(V x) noexcept {
                             e3 = _mm_cvtepu8_epi32(_mm_srli_si128(x, 12));
                         }
 
-                        return simd_tuple_make(_mm256_cvtepi32_pd(e0), _mm256_cvtepi32_pd(e1),
+                        return meta::make_tuple(_mm256_cvtepi32_pd(e0), _mm256_cvtepi32_pd(e1),
                             _mm256_cvtepi32_pd(e2), _mm256_cvtepi32_pd(e3));
                     }
                     else if constexpr (sizeof(V) == 16 && sizeof(R) == 128 && has_s41) {
@@ -1964,7 +1963,7 @@ convert_saturated_(V x) noexcept {
                             e3 = _mm_cvtepu8_epi32(_mm_srli_si128(x, 12));
                         }
 
-                        return simd_tuple_make(_mm_cvtepi32_pd(e0), _mm_cvtepi32_pd(_mm_srli_si128(e0, 8)),
+                        return meta::make_tuple(_mm_cvtepi32_pd(e0), _mm_cvtepi32_pd(_mm_srli_si128(e0, 8)),
                             _mm_cvtepi32_pd(e1), _mm_cvtepi32_pd(_mm_srli_si128(e1, 8)),
                             _mm_cvtepi32_pd(e2), _mm_cvtepi32_pd(_mm_srli_si128(e2, 8)),
                             _mm_cvtepi32_pd(e3), _mm_cvtepi32_pd(_mm_srli_si128(e3, 8)));
@@ -1995,7 +1994,7 @@ convert_saturated_(V x) noexcept {
                             e3 = _mm_unpackhi_epi16(hi16, _mm_setzero_si128());
                         }
 
-                        return simd_tuple_make(_mm_cvtepi32_pd(e0), _mm_cvtepi32_pd(_mm_srli_si128(e0, 8)),
+                        return meta::make_tuple(_mm_cvtepi32_pd(e0), _mm_cvtepi32_pd(_mm_srli_si128(e0, 8)),
                             _mm_cvtepi32_pd(e1), _mm_cvtepi32_pd(_mm_srli_si128(e1, 8)),
                             _mm_cvtepi32_pd(e2), _mm_cvtepi32_pd(_mm_srli_si128(e2, 8)),
                             _mm_cvtepi32_pd(e3), _mm_cvtepi32_pd(_mm_srli_si128(e3, 8)));
@@ -2014,7 +2013,7 @@ convert_saturated_(V x) noexcept {
                             if constexpr (frm_sgn) w32 = _mm256_cvtepi16_epi32(x);
                             else w32 = _mm256_cvtepu16_epi32(x);
 
-                            return simd_tuple_make(_mm256_cvtepi32_pd(as<__m128i>(w32)),
+                            return meta::make_tuple(_mm256_cvtepi32_pd(as<__m128i>(w32)),
                                 _mm256_cvtepi32_pd(_mm256_extracti128_si256(w32, 1)));
                         }
                         else if constexpr (sizeof(V) == 16 && has_avx<ISA> && has_s41) {
@@ -2029,7 +2028,7 @@ convert_saturated_(V x) noexcept {
                                 w1 = _mm_cvtepu16_epi32(_mm_srli_si128(x, 8));
                             }
 
-                            return simd_tuple_make(_mm256_cvtepi32_pd(w0), _mm256_cvtepi32_pd(w1));
+                            return meta::make_tuple(_mm256_cvtepi32_pd(w0), _mm256_cvtepi32_pd(w1));
                         }
                         else if constexpr (sizeof(V) == 16 && has_s41) {
                             __m128i w0, w1;
@@ -2043,7 +2042,7 @@ convert_saturated_(V x) noexcept {
                                 w1 = _mm_cvtepu16_epi32(_mm_srli_si128(x, 8));
                             }
 
-                            return simd_tuple_make(_mm_cvtepi32_pd(w0), _mm_cvtepi32_pd(_mm_srli_si128(w0, 8)),
+                            return meta::make_tuple(_mm_cvtepi32_pd(w0), _mm_cvtepi32_pd(_mm_srli_si128(w0, 8)),
                                 _mm_cvtepi32_pd(w1), _mm_cvtepi32_pd(_mm_srli_si128(w1, 8)));
                         }
                         else if constexpr (sizeof(V) == 16 && has_sse2<ISA>) {
@@ -2059,7 +2058,7 @@ convert_saturated_(V x) noexcept {
                                 w1 = _mm_unpackhi_epi16(x, zero);
                             }
 
-                            return simd_tuple_make(_mm_cvtepi32_pd(w0), _mm_cvtepi32_pd(_mm_srli_si128(w0, 8)),
+                            return meta::make_tuple(_mm_cvtepi32_pd(w0), _mm_cvtepi32_pd(_mm_srli_si128(w0, 8)),
                                 _mm_cvtepi32_pd(w1), _mm_cvtepi32_pd(_mm_srli_si128(w1, 8)));
                         }
                         else return scalar_fallback_convert_<ISA, true, From, To>(x);
@@ -2070,7 +2069,7 @@ convert_saturated_(V x) noexcept {
                         if constexpr (frm_sgn) e32 = _mm512_cvtepi16_epi32(x);
                         else e32 = _mm512_cvtepu16_epi32(x);
                         
-                        return simd_tuple_make(_mm512_cvtepi32_pd(as<__m256i>(e32)), _mm512_cvtepi32_pd(_mm512_extracti64x4_epi64(e32, 1)));
+                        return meta::make_tuple(_mm512_cvtepi32_pd(as<__m256i>(e32)), _mm512_cvtepi32_pd(_mm512_extracti64x4_epi64(e32, 1)));
                     }
                     else if constexpr (sizeof(R) == 128 && has_avx2_v) {
                         __m256i w_lo, w_hi;
@@ -2084,7 +2083,7 @@ convert_saturated_(V x) noexcept {
                             w_hi = _mm256_cvtepu16_epi32(_mm256_extracti128_si256(x, 1));
                         }
 
-                        return simd_tuple_make(_mm256_cvtepi32_pd(as<__m128i>(w_lo)), _mm256_cvtepi32_pd(_mm256_extracti128_si256(w_lo, 1)),
+                        return meta::make_tuple(_mm256_cvtepi32_pd(as<__m128i>(w_lo)), _mm256_cvtepi32_pd(_mm256_extracti128_si256(w_lo, 1)),
                             _mm256_cvtepi32_pd(as<__m128i>(w_hi)), _mm256_cvtepi32_pd(_mm256_extracti128_si256(w_hi, 1)));
                     }
                     else return scalar_fallback_convert_<ISA, true, From, To>(x);
@@ -2094,16 +2093,16 @@ convert_saturated_(V x) noexcept {
                         if constexpr (x_to_y && has_ymm_v) return _mm256_cvtepi32_pd(x);
                         else if constexpr (y_to_z) {
                             if constexpr (has_zmm) return _mm512_cvtepi32_pd(x);
-                            else if constexpr (has_avx2_v) return simd_tuple_make(_mm256_cvtepi32_pd(
+                            else if constexpr (has_avx2_v) return meta::make_tuple(_mm256_cvtepi32_pd(
                                 as<__m128i>(x)), _mm256_cvtepi32_pd(_mm256_extracti128_si256(x, 1)));
                             else return scalar_fallback_convert_<ISA, true, From, To>(x);
                         }
-                        else if constexpr (sizeof(V) == 64 && sizeof(R) == 128 && has_zmm) return simd_tuple_make(_mm512_cvtepi32_pd(
+                        else if constexpr (sizeof(V) == 64 && sizeof(R) == 128 && has_zmm) return meta::make_tuple(_mm512_cvtepi32_pd(
                             as<__m256i>(x)), _mm512_cvtepi32_pd(_mm512_extracti64x4_epi64(x, 1)));
                         else return scalar_fallback_convert_<ISA, true, From, To>(x);
                     }
                     else {
-                        if constexpr (sizeof(V) == 64 && sizeof(R) == 128 && has_zmm) return simd_tuple_make(_mm512_cvtepu32_pd(as<__m256i>(x)),
+                        if constexpr (sizeof(V) == 64 && sizeof(R) == 128 && has_zmm) return meta::make_tuple(_mm512_cvtepu32_pd(as<__m256i>(x)),
                             _mm512_cvtepu32_pd(_mm512_extracti64x4_epi64(x, 1)));
                         else if constexpr (x_to_y && has_zmm && has_vl) return _mm256_cvtepu32_pd(x);
                         else if constexpr (y_to_z && has_zmm) return _mm512_cvtepu32_pd(x);

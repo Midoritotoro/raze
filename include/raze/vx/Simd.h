@@ -56,7 +56,7 @@ concept correct_simd_binary_op = simd_type<V> &&
 */
 
 template <class T, class Abi>
-class simd {
+class simd : public vector_storage<T, Abi> {
     static_assert(traits::is_vector_type_supported_v<std::decay_t<T>>, "Unsupported element type. ");
 public:
     static constexpr auto isa = Abi::isa;
@@ -86,9 +86,9 @@ public:
         *this = broadcast<simd>(v);
     }
 
-    raze_no_stack_protector raze_always_inline simd(const storage_type& s) noexcept {
-        _storage = s;
-    }
+    raze_no_stack_protector raze_always_inline simd(const storage_type& s) noexcept :
+        storage_type(s)
+    {}
 
     /**
      * @brief Element-wise left shift.
@@ -391,7 +391,7 @@ public:
      * @return A copy of `*this`.
     */
     raze_always_inline simd operator+() const noexcept {
-        return _storage;
+        return *this;
     }
 
     /**
@@ -489,44 +489,8 @@ public:
         return size();
     }
 
-    raze_nodiscard explicit raze_always_inline operator storage_type() const noexcept {
-        return _storage;
-    }
-
-    raze_nodiscard explicit raze_always_inline operator storage_type& () noexcept {
-        return _storage;
-    }
-
     raze_nodiscard static constexpr bool is_native() noexcept {
         return storage_type::is_native();
-    }
-
-    raze_nodiscard raze_always_inline storage_type __storage() const noexcept {
-        return _storage;
-    }
-
-    raze_nodiscard raze_always_inline storage_type& __storage() noexcept {
-        return _storage;
-    }
-
-    template <class _Function_, class ... _Args_>
-    raze_always_inline void __for_each_chunk(_Function_&& __f, _Args_&& ... __args) noexcept {
-        _storage.__for_each_chunk(std::forward<_Function_>(__f), std::forward<_Args_>(__args)...);
-    }
-
-    template <class _Function_, class ... _Args_>
-    raze_always_inline void __for_each_chunk(_Function_&& __f, _Args_&& ... __args) const noexcept {
-        _storage.__for_each_chunk(std::forward<_Function_>(__f), std::forward<_Args_>(__args)...);
-    }
-
-    template <sizetype I>
-    raze_always_inline auto& __get() noexcept {
-        return raze::vx::get<I>(_storage.storage());
-    }
-
-    template <sizetype I>
-    raze_always_inline const auto __get() const noexcept {
-        return raze::vx::get<I>(_storage.storage());
     }
 
     static constexpr auto __chunks_count() noexcept {
@@ -534,20 +498,19 @@ public:
     }
 private:
     raze_always_inline void __insert(i32 position, value_type value) noexcept {
-        _storage.insert(position, value);
+        storage_type::insert(position, value);
     }
 
     raze_nodiscard raze_always_inline T __extract(i32 i) const noexcept {
-        return _storage.extract(i);
+        return storage_type::extract(i);
     }
 
     template <sizetype I>
     raze_nodiscard raze_always_inline T __extract(std::integral_constant<sizetype, I> i) const noexcept {
-        return _storage.extract(i);
+        return storage_type::extract(i);
     }
 
     friend simd_element_reference<simd>;
-    raze_no_unique_address storage_type _storage;
 };
 
 template <arithmetic_type T, simd_type V>
@@ -557,3 +520,14 @@ template <arithmetic_type T, simd_type V>
 using rebind_simd_lanes_t = simd<T, abi_t<V>>;
 
 __RAZE_VX_NAMESPACE_END
+
+template <class T, class Abi>
+struct std::tuple_size<raze::vx::simd<T, Abi>> :
+    std::tuple_size<typename raze::vx::simd<T, Abi>::storage_type>
+{};
+
+template <std::size_t I, class T, class Abi>
+    requires (I < raze::vx::simd<T, Abi>::__chunks_count())
+struct std::tuple_element<I, raze::vx::simd<T, Abi>> :
+    std::tuple_element<I, typename raze::vx::simd<T, Abi>::storage_type>
+{};

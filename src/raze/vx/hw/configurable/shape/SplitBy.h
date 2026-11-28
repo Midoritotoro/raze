@@ -55,8 +55,8 @@ struct configurable_split_by_t {
                 return [] <sizetype... I> (std::index_sequence<I...>) {
                     return ((split_by_simd_t<ChunksCount, V, I>::__chunks_count() == 1 &&
                         std::same_as<
-                            std::remove_cvref_t<decltype(ustorage(std::declval<const V&>().template __get<I>()))>,
-                            std::remove_cvref_t<decltype(ustorage(std::declval<split_by_simd_t<ChunksCount, V, I>&>().template __get<0>()))>
+                            std::remove_cvref_t<decltype(ustorage(meta::get<I>(std::declval<const V&>())))>,
+                            std::remove_cvref_t<decltype(ustorage(meta::get<0>(std::declval<split_by_simd_t<ChunksCount, V, I>&>())))>
                         >) && ...);
                 }(std::make_index_sequence<ChunksCount>{});
             }
@@ -69,7 +69,7 @@ struct configurable_split_by_t {
             if constexpr (can_direct_chunk_split<ChunksCount, V>()) {
                 const auto get_simd = [&] <class Vec, sizetype Idx> (Vec, std::integral_constant<sizetype, Idx>) raze_always_inline_lambda {
                     Vec vec(uninitialized);
-                    vec.template __get<0>() = ustorage(x.template __get<Idx>());
+                    meta::get<0>(vec) = ustorage(meta::get<Idx>(x));
                     return vec;
                 };
 

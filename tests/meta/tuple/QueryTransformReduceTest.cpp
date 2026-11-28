@@ -43,6 +43,35 @@ RTTS_CASE("raze::meta::tuple.query") {
     bool r4 = any_of_reversed(make_tuple(0, 0, 1, 0), [&] (int x) { ++calls; return x != 0; });
     RTTS_EXPECT(r4 && calls == 2);
 
+    constexpr auto a_q = make_tuple(1, 2, 3, 4);
+    constexpr auto b_q = make_tuple(2, 4, 6, 8);
+    static_assert(all_of([] (int x, int y) { return y == x * 2; }, a_q, b_q));
+    static_assert(all_of_reversed([] (int x, int y) { return y == x * 2; }, a_q, b_q));
+    static_assert(!any_of([] (int x, int y) { return x == y; }, a_q, b_q));
+    static_assert(none_of([] (int x, int y) { return x == y; }, a_q, b_q));
+    static_assert(none_of_reversed([] (int x, int y) { return x == y; }, a_q, b_q));
+    static_assert(all_of([] (int x) { return x % 2 == 0; }, t));
+    static_assert(all_of([] (auto, auto) { return false; }, tuple<>{}, tuple<>{}));
+    static_assert(!any_of([] (auto, auto) { return true; }, tuple<>{}, tuple<>{}));
+    static_assert(all_of_reversed([] (auto, auto) { return false; }, tuple<>{}, tuple<>{}));
+    static_assert(!any_of_reversed([] (auto, auto) { return true; }, tuple<>{}, tuple<>{}));
+
+    calls = 0;
+    bool r5 = all_of([&] (int x, int y) { ++calls; return x < y; }, make_tuple(1, 5, 3), make_tuple(2, 4, 9));
+    RTTS_EXPECT(!r5 && calls == 2);
+
+    calls = 0;
+    bool r6 = all_of_reversed([&] (int x, int y) { ++calls; return x < y; }, make_tuple(1, 5, 3), make_tuple(2, 4, 9));
+    RTTS_EXPECT(!r6 && calls == 2);
+
+    calls = 0;
+    bool r7 = any_of([&] (int x, int y) { ++calls; return x == y; }, make_tuple(1, 5, 3), make_tuple(2, 5, 9));
+    RTTS_EXPECT(r7 && calls == 2);
+
+    calls = 0;
+    bool r8 = any_of_reversed([&] (int x, int y) { ++calls; return x == y; }, make_tuple(1, 5, 3), make_tuple(2, 5, 9));
+    RTTS_EXPECT(r8 && calls == 2);
+
     static_assert(count(make_tuple(true, false, 1, 0, 2.0)) == 3);
     static_assert(count_if(make_tuple(1, 2, 3, 4, 5), [] (int x) { return x > 2; }) == 3);
     static_assert(count(make_tuple(1, 2, 1, 3, 1), 1) == 3);
