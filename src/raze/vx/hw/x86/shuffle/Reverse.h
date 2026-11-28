@@ -79,7 +79,7 @@ raze_always_inline pattern_vector_t<Pattern> reverse_(pattern_vector_t<Pattern> 
 		[&] <sizetype... Indices> (std::integer_sequence<sizetype, Indices...>) raze_always_inline_lambda {
 			([&](auto i) raze_always_inline_lambda {
 				auto& c1 = meta::get<i.value>(x);
-				auto& c2 = meta::get<V::__chunks_count() - i.value - 1>(x);
+				auto& c2 = meta::get<meta::size_v<V> - i.value - 1>(x);
 
 				auto c1_in = ustorage(c1);
 				auto c2_in = ustorage(c2);
@@ -96,7 +96,7 @@ raze_always_inline pattern_vector_t<Pattern> reverse_(pattern_vector_t<Pattern> 
 				c1 = r1;
 				c2 = r2;
 			}(std::integral_constant<sizetype, Indices>{}), ...);
-		}(std::make_integer_sequence<sizetype, V::__chunks_count() / 2>{});
+		}(std::make_integer_sequence<sizetype, meta::size_v<V> / 2>{});
 
 		return x;
 	}

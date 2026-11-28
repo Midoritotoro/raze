@@ -48,12 +48,12 @@ struct configurable_split_by_t {
 
         template <sizetype ChunksCount, simd_type V>
         static consteval bool can_direct_chunk_split() noexcept {
-            if constexpr (ChunksCount != V::__chunks_count()) {
+            if constexpr (ChunksCount != meta::size_v<V>) {
                 return false;
             }
             else {
                 return [] <sizetype... I> (std::index_sequence<I...>) {
-                    return ((split_by_simd_t<ChunksCount, V, I>::__chunks_count() == 1 &&
+                    return ((meta::size_v<split_by_simd_t<ChunksCount, V, I>> == 1 &&
                         std::same_as<
                             std::remove_cvref_t<decltype(ustorage(meta::get<I>(std::declval<const V&>())))>,
                             std::remove_cvref_t<decltype(ustorage(meta::get<0>(std::declval<split_by_simd_t<ChunksCount, V, I>&>())))>

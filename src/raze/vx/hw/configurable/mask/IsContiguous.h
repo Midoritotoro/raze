@@ -38,7 +38,7 @@ struct configurable_is_contiguous_t: options::conditional_callable<configurable_
                 return is_contiguous_<Abi::isa, Chunk::size, Value>(ustorage(chunk), n, k);
             }, x);
         }
-        else if constexpr (M::__chunks_count() == 2) {
+        else if constexpr (meta::size_v<M> == 2) {
             const auto& ch1 = meta::get<0>(x);
             const auto& ch2 = meta::get<1>(x);
 

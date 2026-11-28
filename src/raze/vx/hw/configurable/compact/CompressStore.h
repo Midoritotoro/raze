@@ -53,7 +53,7 @@ struct configurable_compress_store_t : options::conditional_callable<configurabl
             auto mem = std::to_address(it);
 
             if constexpr (Options::contains(aligned)) {
-                if constexpr (T::__chunks_count() == 1) {
+                if constexpr (meta::size_v<T> == 1) {
                     mem = reinterpret_cast<decltype(mem)>(compress_store_<Abi::isa, Value, is_unsafe>(mem, ustorage(chunk), ustorage(mask_chunk), aligned_policy{}));
                 }
                 else if (first_chunk) {

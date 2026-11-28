@@ -30,7 +30,7 @@ struct configurable_first_n_t : options::conditional_callable<configurable_first
 
         M x(uninitialized);
 
-        if constexpr (M::__chunks_count() == 1) {
+        if constexpr (meta::size_v<M> == 1) {
             const auto clamped = n <= 0 ? u32(0) : static_cast<u32>(n);
             meta::for_each([clamped] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
                 using StorageType = std::remove_cvref_t<decltype(ustorage(chunk))>;

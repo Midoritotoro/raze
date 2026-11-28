@@ -151,7 +151,7 @@ template <vx::simd_type Tag>
 consteval bool has_native_vertical_minmax() noexcept {
     using T = typename Tag::value_type;
     constexpr auto ISA = vx::abi_t<Tag>::isa;
-    constexpr auto reg_bytes = sizeof(Tag) / Tag::__chunks_count();
+    constexpr auto reg_bytes = sizeof(Tag) / meta::size_v<Tag>;
 
     if constexpr (std::floating_point<T>) return true;
     else if constexpr (reg_bytes == 64) return sizeof(T) >= 4 || vx::has_avx512bw<ISA>;

@@ -166,7 +166,7 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
             if (mid_len == 0) return true;
 
             using SingleTag = vx::simd<value_type,
-                vx::resize_abi_t<vx::abi_t<Tag>, Tag::size() / Tag::__chunks_count()>>;
+                vx::resize_abi_t<vx::abi_t<Tag>, Tag::size() / meta::size_v<Tag>>>;
             constexpr auto step = static_cast<sizetype>(SingleTag::size());
 
             while (mid_len >= step) {

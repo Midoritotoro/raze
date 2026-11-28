@@ -32,7 +32,7 @@ struct configurable_find_last_not_set_t: options::conditional_callable<configura
         using Abi = typename M::abi_type;
 
         auto index = 0;
-        constexpr auto is_unsafe = Options::contains(not_null) && M::__chunks_count() == 1;
+        constexpr auto is_unsafe = Options::contains(not_null) && meta::size_v<M> == 1;
 
         auto chunk_op = [&] <class Chunk, class ... Args> (const Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
             auto r = find_last_not_set_<Abi::isa, Chunk::size, Value, is_unsafe>(ustorage(chunk), ustorage<Args>(args)...);

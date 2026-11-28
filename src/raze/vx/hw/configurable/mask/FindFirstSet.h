@@ -31,9 +31,9 @@ struct configurable_find_first_set_t: options::conditional_callable<configurable
         using Value = typename M::value_type;
         using Abi = typename M::abi_type;
 
-        constexpr auto is_unsafe = Options::contains(not_null) && M::__chunks_count() == 1;
+        constexpr auto is_unsafe = Options::contains(not_null) && meta::size_v<M> == 1;
 
-        if constexpr (M::__chunks_count() == 1) {
+        if constexpr (meta::size_v<M> == 1) {
             if constexpr (options::complete_mask<Mask>) {
                 static_assert(!Mask::has_alternative, "Not supported. ");
                 const auto& condition = opts[options::condition_key];

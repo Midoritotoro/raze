@@ -30,7 +30,7 @@ struct configurable_clear_last_t : options::conditional_callable<configurable_cl
         using Value = typename M::value_type;
         using Abi = typename M::abi_type;
 
-        constexpr auto is_unsafe = Options::contains(not_null) && M::__chunks_count() == 1;
+        constexpr auto is_unsafe = Options::contains(not_null) && meta::size_v<M> == 1;
 
         M r = x;
         static_cast<void>(meta::any_of_reversed([&] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {

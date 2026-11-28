@@ -23,7 +23,7 @@ struct configurable_hmax_t: options::conditional_callable<configurable_hmax_t, O
         using Value = typename V::value_type;
         using Abi = typename V::abi_type;
 
-        if constexpr (V::__chunks_count() == 1) {
+        if constexpr (meta::size_v<V> == 1) {
             if constexpr (options::complete_mask<Mask>) {
                 const auto& condition = opts[options::condition_key];
                 if constexpr (Mask::has_alternative)

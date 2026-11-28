@@ -81,7 +81,7 @@ consteval sizetype get_chunk_dst_offset() {
 
 template <class V, class To>
 consteval sizetype get_total_dst_regs() {
-    return get_chunk_dst_offset<V::__chunks_count(), V, To>();
+    return get_chunk_dst_offset<meta::size_v<V>, V, To>();
 }
 
 template <sizetype Idx, class V, class Result>
@@ -113,10 +113,10 @@ template <class V, class Result>
 consteval bool check_all_chunk_sizes_match() {
     using To = typename Result::value_type;
 
-    if constexpr (Result::__chunks_count() != get_total_dst_regs<V, To>()) return false;
+    if constexpr (meta::size_v<Result> != get_total_dst_regs<V, To>()) return false;
     else return [] <sizetype... Is> (std::index_sequence<Is...>) {
         return (chunk_size_matches<Is, V, Result>() && ...);
-    }(std::make_index_sequence<V::__chunks_count()>{});
+    }(std::make_index_sequence<meta::size_v<V>>{});
 }
 
 template <bool Saturated, sizetype I, class V, class T, class Dst>
@@ -149,7 +149,7 @@ struct configurable_convert_t {
 
             ResultSimd res(uninitialized);
 
-            constexpr sizetype num_src_chunks = V::__chunks_count();
+            constexpr sizetype num_src_chunks = meta::size_v<V>;
             constexpr auto can_fast_convert = check_all_chunk_sizes_match<V, ResultSimd>();
             constexpr auto is_saturated = Options::contains(saturated);
 
@@ -184,7 +184,7 @@ struct configurable_convert_t {
                 }, res, x);
                 return res;
             }
-            else if constexpr (M::__chunks_count() == 1 && ResultMask::__chunks_count() == 1) {
+            else if constexpr (meta::size_v<M> == 1 && meta::size_v<ResultMask> == 1) {
                 ResultMask res(uninitialized);
                 const auto src_raw = ustorage(meta::front(x));
                 using SrcRaw = std::remove_cvref_t<decltype(src_raw)>;

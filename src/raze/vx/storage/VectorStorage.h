@@ -28,10 +28,6 @@ public:
     raze_nodiscard static constexpr bool is_native() noexcept {
         return use_native;
     }
-
-    raze_nodiscard static constexpr sizetype chunks_count() noexcept {
-        return meta::size_v<tuple_type>;
-    }
 protected:
     raze_always_inline void insert(sizetype i, T v) noexcept {
         raze_debug_assert(i < Abi::size);
@@ -73,7 +69,7 @@ struct std::tuple_size<raze::vx::vector_storage<T, Abi>> :
 {};
 
 template <std::size_t I, class T, class Abi>
-    requires (I < raze::vx::vector_storage<T, Abi>::chunks_count())
+    requires (I < std::tuple_size_v<typename raze::vx::vector_storage<T, Abi>::tuple_type>)
 struct std::tuple_element<I, raze::vx::vector_storage<T, Abi>> :
     std::tuple_element<I, typename raze::vx::vector_storage<T, Abi>::tuple_type>
 {};

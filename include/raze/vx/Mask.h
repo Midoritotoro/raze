@@ -333,10 +333,6 @@ public:
 		return storage_type::is_native();
 	}
 
-	raze_nodiscard raze_always_inline static constexpr auto __chunks_count() noexcept {
-		return storage_type::chunks_count();
-	}
-
 	raze_always_inline void __insert(i32 i, bool v) noexcept {
 		storage_type::insert(i, v);
 	}
@@ -354,7 +350,7 @@ struct std::tuple_size<raze::vx::simd_mask<T, Abi>> :
 {};
 
 template <std::size_t I, class T, class Abi>
-    requires (I < raze::vx::simd_mask<T, Abi>::__chunks_count())
+    requires (I < std::tuple_size_v<typename raze::vx::simd_mask<T, Abi>::storage_type>)
 struct std::tuple_element<I, raze::vx::simd_mask<T, Abi>> :
     std::tuple_element<I, typename raze::vx::simd_mask<T, Abi>::storage_type>
 {};

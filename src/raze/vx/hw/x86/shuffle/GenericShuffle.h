@@ -735,7 +735,7 @@ raze_always_inline auto generic_shuffle_(const pattern_vector_t<Pattern>& x, Pat
 
 	if constexpr (is_identity(p)) return x;
 	else if constexpr (native<V>) return generic_shuffle_native_size_(x, p);
-	else if constexpr (!has_any_scalar_chunks<V> && V::__chunks_count() == 2 && trivially_chunk_swappable<V>) {
+	else if constexpr (!has_any_scalar_chunks<V> && meta::size_v<V> == 2 && trivially_chunk_swappable<V>) {
 #if defined (raze_cpp_clang) || defined(raze_cpp_gnu)
 		const auto& storage1 = meta::get<0>(x);
 		const auto& storage2 = meta::get<1>(x);
@@ -756,34 +756,29 @@ raze_always_inline auto generic_shuffle_(const pattern_vector_t<Pattern>& x, Pat
 		static constexpr auto new_p = p.split();
 		constexpr auto half_size = V::size() / 2;
 
-		[&] <sizetype... Indices> (std::integer_sequence<sizetype, Indices...>) raze_always_inline_lambda {
-			([&](auto i) raze_always_inline_lambda {
-				auto& c1 = meta::get<i.value>(dup_1);
-				auto& c2 = meta::get<i.value>(dup_2);
+		meta::for_each_index([&] (auto i, auto& c1, auto& c2) raze_always_inline_lambda {
+			auto c1_in = ustorage(c1);
+			auto c2_in = ustorage(c2);
 
-				auto c1_in = ustorage(c1);
-				auto c2_in = ustorage(c2);
+			using Chunk1 = std::remove_cvref_t<decltype(c1)>;
+			using Chunk2 = std::remove_cvref_t<decltype(c2)>;
 
-				using Chunk1 = std::remove_cvref_t<decltype(c1)>;
-				using Chunk2 = std::remove_cvref_t<decltype(c2)>;
+			constexpr auto sub_pattern = []() consteval {
+				if constexpr (i == 0) return new_p.first;
+				else return new_p.second;
+			}();
 
-				constexpr auto sub_pattern = []() consteval {
-					if constexpr (i == 0) return new_p.first;
-					else return new_p.second;
-				}();
+			using ModPattern1 = make_shuffle_pattern<typename Chunk1::as_simd,
+				[](sizetype k) { return sub_pattern[k] == shuffle_zero ? shuffle_zero : (sub_pattern[k] % half_size); }>;
+			using ModPattern2 = make_shuffle_pattern<typename Chunk2::as_simd,
+				[](sizetype k) { return sub_pattern[k] == shuffle_zero ? shuffle_zero : (sub_pattern[k] % half_size); }>;
 
-				using ModPattern1 = make_shuffle_pattern<typename Chunk1::as_simd,
-					[](sizetype k) { return sub_pattern[k] == shuffle_zero ? shuffle_zero : (sub_pattern[k] % half_size); }>;
-				using ModPattern2 = make_shuffle_pattern<typename Chunk2::as_simd,
-					[](sizetype k) { return sub_pattern[k] == shuffle_zero ? shuffle_zero : (sub_pattern[k] % half_size); }>;
+			const auto r1 = generic_shuffle_native_<abi_t<V>::isa, typename V::value_type>(c1_in, ModPattern1{});
+			const auto r2 = generic_shuffle_native_<abi_t<V>::isa, typename V::value_type>(c2_in, ModPattern2{});
 
-				const auto r1 = generic_shuffle_native_<abi_t<V>::isa, typename V::value_type>(c1_in, ModPattern1{});
-				const auto r2 = generic_shuffle_native_<abi_t<V>::isa, typename V::value_type>(c2_in, ModPattern2{});
-
-				c1 = unwrap_fallback(r1);
-				c2 = unwrap_fallback(r2);
-			}(std::integral_constant<sizetype, Indices>{}), ...);
-		}(std::make_integer_sequence<sizetype, V::__chunks_count()>{});
+			c1 = unwrap_fallback(r1);
+			c2 = unwrap_fallback(r2);
+		}, dup_1, dup_2);
 
 		const auto mask = p.to_mask([](auto idx) { return idx >= (V::size() / 2); });
 		return vx::select[mask, dup_1](dup_2);

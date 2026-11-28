@@ -30,10 +30,10 @@ struct configurable_find_next_set_t : raze::options::conditional_callable<config
         using Value = typename M::value_type;
         using Abi = typename M::abi_type;
 
-        constexpr auto is_unsafe = Options::contains(not_null) && M::__chunks_count() == 1;
+        constexpr auto is_unsafe = Options::contains(not_null) && meta::size_v<M> == 1;
         i32 shift = from < 0 ? 0u : u32(from + 1);
 
-        if constexpr (M::__chunks_count() == 1) {
+        if constexpr (meta::size_v<M> == 1) {
             const auto& chunk = meta::front(x);
             if (shift >= i32(M::size()))
                 return i32(M::size());
