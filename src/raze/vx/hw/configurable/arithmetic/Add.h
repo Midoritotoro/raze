@@ -2,6 +2,7 @@
 
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 
 #if defined(raze_processor_x86)
 #  include <src/raze/vx/hw/x86/arithmetic/Add.h>
@@ -10,48 +11,10 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <class Options>
-struct configurable_add_t: options::conditional_callable<configurable_add_t, Options> {
-    template <simd_type V>
-    raze_nodiscard raze_always_inline V operator()(const V& x, const V& y) const noexcept {
-        return options::dispatch_call(*this, x, y);
-    }
-
-    template <simd_type V>
-    raze_nodiscard raze_always_inline V operator()(const V& x, typename V::value_type y) const noexcept {
-        return options::dispatch_call(*this, x, V(y));
-    }
-        
-    template <simd_type V>
-    raze_nodiscard raze_always_inline V operator()(typename V::value_type x, const V& y) const noexcept {
-        return options::dispatch_call(*this, V(x), y);
-    }
-
-    template <simd_type V>
-    static raze_always_inline auto deferred_call(auto opts, const V& x, const V& y) noexcept {
-        using Mask = options::fetch_t<options::condition_key, Options>;
-        using Value = typename V::value_type;
-        using Abi = typename V::abi_type;
-
-        V r = x;
-
-        auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            chunk = add_<Abi::isa, Value>(ustorage(chunk), ustorage<Args>(args)...);
-        };
-
-        if constexpr (options::complete_mask<Mask>) {
-            auto condition = opts[options::condition_key];
-
-            if constexpr (Mask::has_alternative)
-                meta::for_each(chunk_op, r, y, condition.mask(), condition.alternative());
-            else
-                meta::for_each(chunk_op, r, y, condition.mask());
-        }
-        else {
-            meta::for_each(chunk_op, r, y);
-        }
-
-        return r;
+struct add_kernel_t {
+    template <arch::ISA ISA, class T, class ... Args>
+    raze_static_operator raze_always_inline auto operator()(Args&& ... args) raze_const_operator noexcept {
+        return add_<ISA, T>(std::forward<Args>(args)...);
     }
 };
 
@@ -92,6 +55,6 @@ struct configurable_add_t: options::conditional_callable<configurable_add_t, Opt
  * ### Return value
  * A vector of type `V` with `r[i] == x[i] + y[i]` for every selected lane.
 */
-constexpr inline auto add = options::functor<configurable_add_t>;
-
+constexpr inline auto add = make_binary_op<add_kernel_t>;
+ 
 __RAZE_VX_NAMESPACE_END

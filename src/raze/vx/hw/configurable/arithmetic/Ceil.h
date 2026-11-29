@@ -9,38 +9,10 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <class Options>
-struct configurable_ceil_t : options::conditional_callable<configurable_ceil_t, Options> {
-    template <floating_point_simd V>
-    raze_nodiscard raze_always_inline V operator()(const V& x) const noexcept {
-        return options::dispatch_call(*this, x);
-    }
-
-    template <floating_point_simd V>
-    static raze_always_inline auto deferred_call(auto opts, const V& x) noexcept {
-        using Mask = options::fetch_t<options::condition_key, Options>;
-        using Value = typename V::value_type;
-        using Abi = typename V::abi_type;
-
-        V r = x;
-
-        auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            chunk = ceil_<Abi::isa, Value>(ustorage(chunk), ustorage<Args>(args)...);
-        };
-
-        if constexpr (options::complete_mask<Mask>) {
-            auto condition = opts[options::condition_key];
-
-            if constexpr (Mask::has_alternative)
-                meta::for_each(chunk_op, r, condition.mask(), condition.alternative());
-            else
-                meta::for_each(chunk_op, r, condition.mask());
-        }
-        else {
-            meta::for_each(chunk_op, r);
-        }
-
-        return r;
+struct ceil_kernel_t {
+    template <arch::ISA ISA, class T, class ... Args>
+    raze_static_operator raze_always_inline auto operator()(Args&& ... args) raze_const_operator noexcept {
+        return ceil_<ISA, T>(std::forward<Args>(args)...);
     }
 };
 
@@ -59,7 +31,7 @@ struct configurable_ceil_t : options::conditional_callable<configurable_ceil_t, 
  * ### Mask semantics
  * Supports the standard forms described in @ref mask_semantics
 */
-constexpr inline auto ceil = options::functor<configurable_ceil_t>;
+constexpr inline auto ceil = make_unary_op<ceil_kernel_t, floating_element>;
 
 __RAZE_VX_NAMESPACE_END
 
