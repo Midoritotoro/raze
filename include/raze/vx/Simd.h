@@ -82,9 +82,9 @@ public:
      *
      * @param v  The scalar value to broadcast into all lanes.
     */
-    raze_no_stack_protector raze_always_inline explicit(false) simd(value_type v) noexcept {
-        *this = broadcast<simd>(v);
-    }
+    raze_no_stack_protector raze_always_inline explicit(false) simd(value_type v) noexcept
+        : simd(broadcast<simd>(v))
+    {}
 
     raze_no_stack_protector raze_always_inline simd(const storage_type& s) noexcept :
         storage_type(s)

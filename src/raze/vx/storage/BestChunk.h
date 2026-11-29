@@ -17,10 +17,10 @@ struct vector_wrapper {
     static constexpr auto size = Elements;
 
     template <intrin_type V2> requires (sizeof(V) == sizeof(V2))
-    vector_wrapper(V2 v) noexcept : _data(as<V>(v))
+        raze_always_inline vector_wrapper(V2 v) noexcept : _data(as<V>(v))
     {}
 
-    vector_wrapper() noexcept = default;
+    raze_always_inline vector_wrapper() noexcept = default;
 
     template <sizetype I, intrin_type V2>
     raze_always_inline void insert(V2 v2) noexcept {
@@ -52,8 +52,8 @@ struct scalar_wrapper {
 
     static constexpr auto size = 1;
 
-    scalar_wrapper(T v) noexcept : _data(v) {}
-    scalar_wrapper() noexcept = default;
+    raze_always_inline scalar_wrapper(T v) noexcept : _data(v) {}
+    raze_always_inline scalar_wrapper() noexcept = default;
 
     raze_nodiscard raze_always_inline unwrapped_type data() const noexcept {
         return _data;

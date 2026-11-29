@@ -5,6 +5,93 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+template <sizetype I, class Pred, class T, class ... Ts>
+raze_always_inline constexpr bool __pred_step(Pred& pred, T&& t, Ts&& ... ts) {
+    return static_cast<bool>(__invoke(
+        pred, __adl_get<I>(std::forward<T>(t)), __adl_get<I>(std::forward<Ts>(ts))...));
+}
+
+template <class Pred, class T, class ... Ts, sizetype ... Is>
+raze_always_inline constexpr bool __all_of_pred_impl(std::index_sequence<Is...>, Pred& pred, T&& t, Ts&& ... ts) {
+    return (__pred_step<Is>(pred, std::forward<T>(t), std::forward<Ts>(ts)...) && ...);
+}
+
+template <class T, sizetype ... Is>
+raze_always_inline constexpr bool __all_of_truthy_impl(std::index_sequence<Is...>, T&& t) {
+    return (static_cast<bool>(__adl_get<Is>(std::forward<T>(t))) && ...);
+}
+
+template <sizetype N, class Pred, class T, class ... Ts, sizetype ... Is>
+raze_always_inline constexpr bool __all_of_rev_pred_impl(std::index_sequence<Is...>, Pred& pred, T&& t, Ts&& ... ts) {
+    return (__pred_step<N - 1 - Is>(pred, std::forward<T>(t), std::forward<Ts>(ts)...) && ...);
+}
+
+template <sizetype N, class T, sizetype ... Is>
+raze_always_inline constexpr bool __all_of_rev_truthy_impl(std::index_sequence<Is...>, T&& t) {
+    return (static_cast<bool>(__adl_get<N - 1 - Is>(std::forward<T>(t))) && ...);
+}
+
+template <class Pred, class T, class ... Ts, sizetype ... Is>
+raze_always_inline constexpr bool __any_of_pred_impl(std::index_sequence<Is...>, Pred& pred, T&& t, Ts&& ... ts) {
+    return (__pred_step<Is>(pred, std::forward<T>(t), std::forward<Ts>(ts)...) || ...);
+}
+
+template <class T, sizetype ... Is>
+raze_always_inline constexpr bool __any_of_truthy_impl(std::index_sequence<Is...>, T&& t) {
+    return (static_cast<bool>(__adl_get<Is>(std::forward<T>(t))) || ...);
+}
+
+template <sizetype N, class Pred, class T, class ... Ts, sizetype ... Is>
+raze_always_inline constexpr bool __any_of_rev_pred_impl(std::index_sequence<Is...>, Pred& pred, T&& t, Ts&& ... ts) {
+    return (__pred_step<N - 1 - Is>(pred, std::forward<T>(t), std::forward<Ts>(ts)...) || ...);
+}
+
+template <sizetype N, class T, sizetype ... Is>
+raze_always_inline constexpr bool __any_of_rev_truthy_impl(std::index_sequence<Is...>, T&& t) {
+    return (static_cast<bool>(__adl_get<N - 1 - Is>(std::forward<T>(t))) || ...);
+}
+
+template <class T, class Pred, sizetype ... Is>
+raze_always_inline constexpr sizetype __count_if_impl(std::index_sequence<Is...>, T&& t, Pred& pred) {
+    return ((static_cast<bool>(__invoke(pred, __adl_get<Is>(std::forward<T>(t))))
+        ? sizetype{ 1 } : sizetype{ 0 }) + ... + sizetype{ 0 });
+}
+
+template <class T, sizetype ... Is>
+raze_always_inline constexpr sizetype __count_truthy_impl(std::index_sequence<Is...>, T&& t) {
+    return ((static_cast<bool>(__adl_get<Is>(std::forward<T>(t)))
+        ? sizetype{ 1 } : sizetype{ 0 }) + ... + sizetype{ 0 });
+}
+
+template <class Value>
+struct __equal_to_val_pred {
+    const Value& _v;
+
+    template <class Elem>
+    raze_always_inline constexpr bool operator()(const Elem& elem) const {
+        if constexpr (requires { { elem == _v } -> std::convertible_to<bool>; })
+            return static_cast<bool>(elem == _v);
+        else
+            return false;
+    }
+};
+
+template <class T, class Pred, sizetype ... Is>
+raze_always_inline constexpr sizetype __find_index_if_impl(std::index_sequence<Is...>, T&& t, Pred& pred) {
+    sizetype result = size_v<T>;
+    static_cast<void>(((static_cast<bool>(__invoke(pred, __adl_get<Is>(std::forward<T>(t))))
+        ? (result = Is, true) : false) || ...));
+    return result;
+}
+
+template <sizetype N, class T, class Pred, sizetype ... Is>
+raze_always_inline constexpr sizetype __find_last_index_if_impl(std::index_sequence<Is...>, T&& t, Pred& pred) {
+    sizetype result = N;
+    static_cast<void>(((static_cast<bool>(__invoke(pred, __adl_get<N - 1 - Is>(std::forward<T>(t))))
+        ? (result = N - 1 - Is, true) : false) || ...));
+    return result;
+}
+
 /**
  * @ingroup raze_meta_tuple_query
  * @brief Checks whether `pred(elem)` evaluates to `true` for every element of `t` (left-to-right, short-circuiting).
@@ -16,9 +103,7 @@ __RAZE_META_NAMESPACE_BEGIN
  */
 template <tuple_like T, class Pred>
 raze_nodiscard raze_always_inline constexpr bool all_of(T&& t, Pred&& pred) {
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return (static_cast<bool>(__invoke(pred, __adl_get<Is>(std::forward<T>(t)))) && ...);
-    }(std::make_index_sequence<size_v<T>>{});
+    return __all_of_pred_impl(std::make_index_sequence<size_v<T>>{}, pred, std::forward<T>(t));
 }
 
 /**
@@ -33,16 +118,10 @@ raze_nodiscard raze_always_inline constexpr bool all_of(T&& t, Pred&& pred) {
  * @return `true` if all index positions satisfy `pred` (vacuously `true` for empty tuples).
  */
 template <class Pred, tuple_like T, tuple_like ... Ts>
-    requires (!tuple_like<Pred> && same_size_tuples<T, Ts...>)
+    requires (!tuple_like<Pred>&& same_size_tuples<T, Ts...>)
 raze_nodiscard raze_always_inline constexpr bool all_of(Pred&& pred, T&& t, Ts&& ... ts) {
-    auto step = [&] <sizetype I> () raze_always_inline_lambda -> bool {
-        return static_cast<bool>(__invoke(
-            pred, __adl_get<I>(std::forward<T>(t)), __adl_get<I>(std::forward<Ts>(ts))...));
-    };
-
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return (step.template operator()<Is>() && ...);
-    }(std::make_index_sequence<size_v<T>>{});
+    return __all_of_pred_impl(std::make_index_sequence<size_v<T>>{}, pred,
+        std::forward<T>(t), std::forward<Ts>(ts)...);
 }
 
 /**
@@ -54,9 +133,7 @@ raze_nodiscard raze_always_inline constexpr bool all_of(Pred&& pred, T&& t, Ts&&
  */
 template <tuple_like T>
 raze_nodiscard raze_always_inline constexpr bool all_of(T&& t) {
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return (static_cast<bool>(__adl_get<Is>(std::forward<T>(t))) && ...);
-    }(std::make_index_sequence<size_v<T>>{});
+    return __all_of_truthy_impl(std::make_index_sequence<size_v<T>>{}, std::forward<T>(t));
 }
 
 /**
@@ -72,14 +149,10 @@ template <tuple_like T, class Pred>
 raze_nodiscard raze_always_inline constexpr bool all_of_reversed(T&& t, Pred&& pred) {
     constexpr sizetype n = size_v<T>;
 
-    if constexpr (n == 0) {
+    if constexpr (n == 0)
         return true;
-    }
-    else {
-        return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-            return (static_cast<bool>(__invoke(pred, __adl_get<n - 1 - Is>(std::forward<T>(t)))) && ...);
-        }(std::make_index_sequence<n>{});
-    }
+    else
+        return __all_of_rev_pred_impl<n>(std::make_index_sequence<n>{}, pred, std::forward<T>(t));
 }
 
 /**
@@ -94,24 +167,15 @@ raze_nodiscard raze_always_inline constexpr bool all_of_reversed(T&& t, Pred&& p
  * @return `true` if all index positions satisfy `pred` (vacuously `true` for empty tuples).
  */
 template <class Pred, tuple_like T, tuple_like ... Ts>
-    requires (!tuple_like<Pred> && same_size_tuples<T, Ts...>)
+    requires (!tuple_like<Pred>&& same_size_tuples<T, Ts...>)
 raze_nodiscard raze_always_inline constexpr bool all_of_reversed(Pred&& pred, T&& t, Ts&& ... ts) {
     constexpr sizetype n = size_v<T>;
 
-    if constexpr (n == 0) {
+    if constexpr (n == 0)
         return true;
-    }
-    else {
-        auto step = [&] <sizetype I> () raze_always_inline_lambda -> bool {
-            return static_cast<bool>(__invoke(
-                pred, __adl_get<n - 1 - I>(std::forward<T>(t)),
-                __adl_get<n - 1 - I>(std::forward<Ts>(ts))...));
-        };
-
-        return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-            return (step.template operator()<Is>() && ...);
-        }(std::make_index_sequence<n>{});
-    }
+    else
+        return __all_of_rev_pred_impl<n>(std::make_index_sequence<n>{}, pred,
+            std::forward<T>(t), std::forward<Ts>(ts)...);
 }
 
 /**
@@ -125,14 +189,10 @@ template <tuple_like T>
 raze_nodiscard raze_always_inline constexpr bool all_of_reversed(T&& t) {
     constexpr sizetype n = size_v<T>;
 
-    if constexpr (n == 0) {
+    if constexpr (n == 0)
         return true;
-    }
-    else {
-        return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-            return (static_cast<bool>(__adl_get<n - 1 - Is>(std::forward<T>(t))) && ...);
-        }(std::make_index_sequence<n>{});
-    }
+    else
+        return __all_of_rev_truthy_impl<n>(std::make_index_sequence<n>{}, std::forward<T>(t));
 }
 
 /**
@@ -146,9 +206,7 @@ raze_nodiscard raze_always_inline constexpr bool all_of_reversed(T&& t) {
  */
 template <tuple_like T, class Pred>
 raze_nodiscard raze_always_inline constexpr bool any_of(T&& t, Pred&& pred) {
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return (static_cast<bool>(__invoke(pred, __adl_get<Is>(std::forward<T>(t)))) || ...);
-    }(std::make_index_sequence<size_v<T>>{});
+    return __any_of_pred_impl(std::make_index_sequence<size_v<T>>{}, pred, std::forward<T>(t));
 }
 
 /**
@@ -163,16 +221,10 @@ raze_nodiscard raze_always_inline constexpr bool any_of(T&& t, Pred&& pred) {
  * @return `true` if any index position satisfies `pred` (`false` for empty tuples).
  */
 template <class Pred, tuple_like T, tuple_like ... Ts>
-    requires (!tuple_like<Pred> && same_size_tuples<T, Ts...>)
+    requires (!tuple_like<Pred>&& same_size_tuples<T, Ts...>)
 raze_nodiscard raze_always_inline constexpr bool any_of(Pred&& pred, T&& t, Ts&& ... ts) {
-    auto step = [&] <sizetype I> () raze_always_inline_lambda -> bool {
-        return static_cast<bool>(__invoke(
-            pred, __adl_get<I>(std::forward<T>(t)), __adl_get<I>(std::forward<Ts>(ts))...));
-    };
-
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return (step.template operator()<Is>() || ...);
-    }(std::make_index_sequence<size_v<T>>{});
+    return __any_of_pred_impl(std::make_index_sequence<size_v<T>>{}, pred,
+        std::forward<T>(t), std::forward<Ts>(ts)...);
 }
 
 /**
@@ -184,9 +236,7 @@ raze_nodiscard raze_always_inline constexpr bool any_of(Pred&& pred, T&& t, Ts&&
  */
 template <tuple_like T>
 raze_nodiscard raze_always_inline constexpr bool any_of(T&& t) {
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return (static_cast<bool>(__adl_get<Is>(std::forward<T>(t))) || ...);
-    }(std::make_index_sequence<size_v<T>>{});
+    return __any_of_truthy_impl(std::make_index_sequence<size_v<T>>{}, std::forward<T>(t));
 }
 
 /**
@@ -202,14 +252,10 @@ template <tuple_like T, class Pred>
 raze_nodiscard raze_always_inline constexpr bool any_of_reversed(T&& t, Pred&& pred) {
     constexpr sizetype n = size_v<T>;
 
-    if constexpr (n == 0) {
+    if constexpr (n == 0)
         return false;
-    }
-    else {
-        return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-            return (static_cast<bool>(__invoke(pred, __adl_get<n - 1 - Is>(std::forward<T>(t)))) || ...);
-        }(std::make_index_sequence<n>{});
-    }
+    else
+        return __any_of_rev_pred_impl<n>(std::make_index_sequence<n>{}, pred, std::forward<T>(t));
 }
 
 /**
@@ -224,24 +270,15 @@ raze_nodiscard raze_always_inline constexpr bool any_of_reversed(T&& t, Pred&& p
  * @return `true` if any index position satisfies `pred` (`false` for empty tuples).
  */
 template <class Pred, tuple_like T, tuple_like ... Ts>
-    requires (!tuple_like<Pred> && same_size_tuples<T, Ts...>)
+    requires (!tuple_like<Pred>&& same_size_tuples<T, Ts...>)
 raze_nodiscard raze_always_inline constexpr bool any_of_reversed(Pred&& pred, T&& t, Ts&& ... ts) {
     constexpr sizetype n = size_v<T>;
 
-    if constexpr (n == 0) {
+    if constexpr (n == 0)
         return false;
-    }
-    else {
-        auto step = [&] <sizetype I> () raze_always_inline_lambda -> bool {
-            return static_cast<bool>(__invoke(
-                pred, __adl_get<n - 1 - I>(std::forward<T>(t)),
-                __adl_get<n - 1 - I>(std::forward<Ts>(ts))...));
-        };
-
-        return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-            return (step.template operator()<Is>() || ...);
-        }(std::make_index_sequence<n>{});
-    }
+    else
+        return __any_of_rev_pred_impl<n>(std::make_index_sequence<n>{}, pred,
+            std::forward<T>(t), std::forward<Ts>(ts)...);
 }
 
 /**
@@ -255,14 +292,10 @@ template <tuple_like T>
 raze_nodiscard raze_always_inline constexpr bool any_of_reversed(T&& t) {
     constexpr sizetype n = size_v<T>;
 
-    if constexpr (n == 0) {
+    if constexpr (n == 0)
         return false;
-    }
-    else {
-        return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-            return (static_cast<bool>(__adl_get<n - 1 - Is>(std::forward<T>(t))) || ...);
-        }(std::make_index_sequence<n>{});
-    }
+    else
+        return __any_of_rev_truthy_impl<n>(std::make_index_sequence<n>{}, std::forward<T>(t));
 }
 
 /**
@@ -291,7 +324,7 @@ raze_nodiscard raze_always_inline constexpr bool none_of(T&& t, Pred&& pred) {
  * @return `true` if `!any_of(pred, t, ts...)`.
  */
 template <class Pred, tuple_like T, tuple_like ... Ts>
-    requires (!tuple_like<Pred> && same_size_tuples<T, Ts...>)
+    requires (!tuple_like<Pred>&& same_size_tuples<T, Ts...>)
 raze_nodiscard raze_always_inline constexpr bool none_of(Pred&& pred, T&& t, Ts&& ... ts) {
     return !meta::any_of(std::forward<Pred>(pred), std::forward<T>(t), std::forward<Ts>(ts)...);
 }
@@ -334,7 +367,7 @@ raze_nodiscard raze_always_inline constexpr bool none_of_reversed(T&& t, Pred&& 
  * @return `true` if `!any_of_reversed(pred, t, ts...)`.
  */
 template <class Pred, tuple_like T, tuple_like ... Ts>
-    requires (!tuple_like<Pred> && same_size_tuples<T, Ts...>)
+    requires (!tuple_like<Pred>&& same_size_tuples<T, Ts...>)
 raze_nodiscard raze_always_inline constexpr bool none_of_reversed(Pred&& pred, T&& t, Ts&& ... ts) {
     return !meta::any_of_reversed(std::forward<Pred>(pred), std::forward<T>(t), std::forward<Ts>(ts)...);
 }
@@ -361,11 +394,8 @@ raze_nodiscard raze_always_inline constexpr bool none_of_reversed(T&& t) {
  * @return Number of matching elements.
  */
 template <tuple_like T, class Pred>
-raze_nodiscard constexpr sizetype count_if(T&& t, Pred&& pred) {
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) -> sizetype {
-        return ((static_cast<bool>(__invoke(pred, __adl_get<Is>(std::forward<T>(t))))
-            ? sizetype{ 1 } : sizetype{ 0 }) + ... + sizetype{ 0 });
-    }(std::make_index_sequence<size_v<T>>{});
+raze_nodiscard raze_always_inline constexpr sizetype count_if(T&& t, Pred&& pred) {
+    return __count_if_impl(std::make_index_sequence<size_v<T>>{}, std::forward<T>(t), pred);
 }
 
 /**
@@ -376,11 +406,8 @@ raze_nodiscard constexpr sizetype count_if(T&& t, Pred&& pred) {
  * @return Number of truthy elements.
  */
 template <tuple_like T>
-raze_nodiscard constexpr sizetype count(T&& t) {
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) -> sizetype {
-        return ((static_cast<bool>(__adl_get<Is>(std::forward<T>(t)))
-            ? sizetype{ 1 } : sizetype{ 0 }) + ... + sizetype{ 0 });
-    }(std::make_index_sequence<size_v<T>>{});
+raze_nodiscard raze_always_inline constexpr sizetype count(T&& t) {
+    return __count_truthy_impl(std::make_index_sequence<size_v<T>>{}, std::forward<T>(t));
 }
 
 /**
@@ -397,13 +424,8 @@ raze_nodiscard constexpr sizetype count(T&& t) {
  * @return Number of elements comparing equal to `v`.
  */
 template <tuple_like T, class Value>
-raze_nodiscard constexpr sizetype count(T&& t, const Value& v) {
-    return meta::count_if(std::forward<T>(t), [&] (const auto& elem) {
-        if constexpr (requires { { elem == v } -> std::convertible_to<bool>; })
-            return static_cast<bool>(elem == v);
-        else
-            return false;
-    });
+raze_nodiscard raze_always_inline constexpr sizetype count(T&& t, const Value& v) {
+    return meta::count_if(std::forward<T>(t), __equal_to_val_pred<Value>{ v });
 }
 
 /**
@@ -416,15 +438,8 @@ raze_nodiscard constexpr sizetype count(T&& t, const Value& v) {
  * @return Index of the first matching element, or `size_v<T>` if none matches.
  */
 template <tuple_like T, class Pred>
-raze_nodiscard constexpr sizetype find_index_if(T&& t, Pred&& pred) {
-    sizetype result = size_v<T>;
-
-    [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        static_cast<void>(((static_cast<bool>(__invoke(pred, __adl_get<Is>(std::forward<T>(t))))
-            ? (result = Is, true) : false) || ...));
-    }(std::make_index_sequence<size_v<T>>{});
-
-    return result;
+raze_nodiscard raze_always_inline constexpr sizetype find_index_if(T&& t, Pred&& pred) {
+    return __find_index_if_impl(std::make_index_sequence<size_v<T>>{}, std::forward<T>(t), pred);
 }
 
 /**
@@ -437,7 +452,7 @@ raze_nodiscard constexpr sizetype find_index_if(T&& t, Pred&& pred) {
  * @return Index of the first matching element, or `size_v<T>` if none matches.
  */
 template <tuple_like T, class Pred>
-raze_nodiscard constexpr sizetype locate(T&& t, Pred&& pred) {
+raze_nodiscard raze_always_inline constexpr sizetype locate(T&& t, Pred&& pred) {
     return meta::find_index_if(std::forward<T>(t), std::forward<Pred>(pred));
 }
 
@@ -451,18 +466,13 @@ raze_nodiscard constexpr sizetype locate(T&& t, Pred&& pred) {
  * @return Index of the last matching element, or `size_v<T>` if none matches.
  */
 template <tuple_like T, class Pred>
-raze_nodiscard constexpr sizetype find_last_index_if(T&& t, Pred&& pred) {
+raze_nodiscard raze_always_inline constexpr sizetype find_last_index_if(T&& t, Pred&& pred) {
     constexpr sizetype n = size_v<T>;
-    sizetype result = n;
 
-    if constexpr (n > 0) {
-        [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-            static_cast<void>(((static_cast<bool>(__invoke(pred, __adl_get<n - 1 - Is>(std::forward<T>(t))))
-                ? (result = n - 1 - Is, true) : false) || ...));
-        }(std::make_index_sequence<n>{});
-    }
-
-    return result;
+    if constexpr (n == 0)
+        return 0;
+    else
+        return __find_last_index_if_impl<n>(std::make_index_sequence<n>{}, std::forward<T>(t), pred);
 }
 
 /**
@@ -475,7 +485,7 @@ raze_nodiscard constexpr sizetype find_last_index_if(T&& t, Pred&& pred) {
  * @return Index of the last matching element, or `size_v<T>` if none matches.
  */
 template <tuple_like T, class Pred>
-raze_nodiscard constexpr sizetype rlocate(T&& t, Pred&& pred) {
+raze_nodiscard raze_always_inline constexpr sizetype rlocate(T&& t, Pred&& pred) {
     return meta::find_last_index_if(std::forward<T>(t), std::forward<Pred>(pred));
 }
 

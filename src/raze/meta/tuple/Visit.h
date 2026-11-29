@@ -4,6 +4,51 @@
 
 
 __RAZE_META_NAMESPACE_BEGIN
+ 
+template <sizetype I, class F, class T, class ... Ts>
+raze_always_inline constexpr void __for_each_step(F& f, T&& t, Ts&& ... ts) {
+    static_cast<void>(__invoke(
+        f, __adl_get<I>(std::forward<T>(t)), __adl_get<I>(std::forward<Ts>(ts))...));
+}
+
+template <sizetype I, class F, class T, class ... Ts>
+raze_always_inline constexpr void __for_each_index_step(F& f, T&& t, Ts&& ... ts) {
+    static_cast<void>(__invoke(
+        f, index<I>, __adl_get<I>(std::forward<T>(t)), __adl_get<I>(std::forward<Ts>(ts))...));
+}
+
+template <class F, class T, class ... Ts, sizetype ... Is>
+raze_always_inline constexpr void __for_each_impl(std::index_sequence<Is...>, F& f, T&& t, Ts&& ... ts) {
+    (__for_each_step<Is>(f, std::forward<T>(t), std::forward<Ts>(ts)...), ...);
+}
+
+template <sizetype N, class F, class T, class ... Ts, sizetype ... Is>
+raze_always_inline constexpr void __for_each_reversed_impl(std::index_sequence<Is...>, F& f, T&& t, Ts&& ... ts) {
+    (__for_each_step<N - 1 - Is>(f, std::forward<T>(t), std::forward<Ts>(ts)...), ...);
+}
+
+template <class F, class T, class ... Ts, sizetype ... Is>
+raze_always_inline constexpr void __for_each_index_impl(std::index_sequence<Is...>, F& f, T&& t, Ts&& ... ts) {
+    (__for_each_index_step<Is>(f, std::forward<T>(t), std::forward<Ts>(ts)...), ...);
+}
+
+template <sizetype N, class F, class T, class ... Ts, sizetype ... Is>
+raze_always_inline constexpr void __for_each_index_reversed_impl(std::index_sequence<Is...>, F& f, T&& t, Ts&& ... ts) {
+    (__for_each_index_step<N - 1 - Is>(f, std::forward<T>(t), std::forward<Ts>(ts)...), ...);
+}
+
+template <class F, class T, sizetype ... Is>
+raze_always_inline constexpr void __adjacent_for_each_impl(std::index_sequence<Is...>, F& f, T&& t) {
+    (static_cast<void>(__invoke(
+        f, __adl_get<Is>(std::forward<T>(t)), __adl_get<Is + 1>(std::forward<T>(t)))), ...);
+}
+
+template <sizetype N, class F, class T, sizetype ... Is>
+raze_always_inline constexpr void __adjacent_for_each_reversed_impl(std::index_sequence<Is...>, F& f, T&& t) {
+    (static_cast<void>(__invoke(
+        f, __adl_get<N - 2 - Is>(std::forward<T>(t)),
+        __adl_get<N - 1 - Is>(std::forward<T>(t)))), ...);
+}
 
 /**
  * @ingroup raze_meta_tuple_visit
@@ -19,14 +64,8 @@ template <class F, tuple_like T, tuple_like ... Ts>
     requires (same_size_tuples<T, Ts...>)
 raze_always_inline constexpr void for_each(F&& f, T&& t, Ts&& ... ts) {
     if constexpr (size_v<T> > 0) {
-        auto step = [&] <sizetype I> () raze_always_inline_lambda {
-            static_cast<void>(__invoke(
-                f, __adl_get<I>(std::forward<T>(t)), __adl_get<I>(std::forward<Ts>(ts))...));
-        };
-
-        [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-            (step.template operator()<Is>(), ...);
-        }(std::make_index_sequence<size_v<T>>{});
+        __for_each_impl(std::make_index_sequence<size_v<T>>{}, f,
+            std::forward<T>(t), std::forward<Ts>(ts)...);
     }
 }
 
@@ -46,15 +85,8 @@ raze_always_inline constexpr void for_each_reversed(F&& f, T&& t, Ts&& ... ts) {
     constexpr sizetype n = size_v<T>;
 
     if constexpr (n > 0) {
-        auto step = [&] <sizetype I> () raze_always_inline_lambda {
-            static_cast<void>(__invoke(
-                f, __adl_get<n - 1 - I>(std::forward<T>(t)),
-                __adl_get<n - 1 - I>(std::forward<Ts>(ts))...));
-        };
-
-        [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-            (step.template operator()<Is>(), ...);
-        }(std::make_index_sequence<n>{});
+        __for_each_reversed_impl<n>(std::make_index_sequence<n>{}, f,
+            std::forward<T>(t), std::forward<Ts>(ts)...);
     }
 }
 
@@ -72,15 +104,8 @@ template <class F, tuple_like T, tuple_like ... Ts>
     requires (same_size_tuples<T, Ts...>)
 raze_always_inline constexpr void for_each_index(F&& f, T&& t, Ts&& ... ts) {
     if constexpr (size_v<T> > 0) {
-        auto step = [&] <sizetype I> () raze_always_inline_lambda {
-            static_cast<void>(__invoke(
-                f, index<I>, __adl_get<I>(std::forward<T>(t)),
-                __adl_get<I>(std::forward<Ts>(ts))...));
-        };
-
-        [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-            (step.template operator()<Is>(), ...);
-        }(std::make_index_sequence<size_v<T>>{});
+        __for_each_index_impl(std::make_index_sequence<size_v<T>>{}, f,
+            std::forward<T>(t), std::forward<Ts>(ts)...);
     }
 }
 
@@ -100,16 +125,8 @@ raze_always_inline constexpr void for_each_index_reversed(F&& f, T&& t, Ts&& ...
     constexpr sizetype n = size_v<T>;
 
     if constexpr (n > 0) {
-        auto step = [&] <sizetype I> () raze_always_inline_lambda {
-            static_cast<void>(__invoke(
-                f, index<n - 1 - I>,
-                __adl_get<n - 1 - I>(std::forward<T>(t)),
-                __adl_get<n - 1 - I>(std::forward<Ts>(ts))...));
-        };
-
-        [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-            (step.template operator()<Is>(), ...);
-        }(std::make_index_sequence<n>{});
+        __for_each_index_reversed_impl<n>(std::make_index_sequence<n>{}, f,
+            std::forward<T>(t), std::forward<Ts>(ts)...);
     }
 }
 
@@ -128,12 +145,8 @@ template <class F, tuple_like T>
 raze_always_inline constexpr void adjacent_for_each(F&& f, T&& t) {
     constexpr sizetype n = size_v<T>;
 
-    if constexpr (n >= 2) {
-        [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-            (static_cast<void>(__invoke(
-                f, __adl_get<Is>(std::forward<T>(t)), __adl_get<Is + 1>(std::forward<T>(t)))), ...);
-        }(std::make_index_sequence<n - 1>{});
-    }
+    if constexpr (n >= 2)
+        __adjacent_for_each_impl(std::make_index_sequence<n - 1>{}, f, std::forward<T>(t));
 }
 
 /**
@@ -151,17 +164,12 @@ template <class F, tuple_like T>
 raze_always_inline constexpr void adjacent_for_each_reversed(F&& f, T&& t) {
     constexpr sizetype n = size_v<T>;
 
-    if constexpr (n >= 2) {
-        [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-            (static_cast<void>(__invoke(
-                f, __adl_get<n - 2 - Is>(std::forward<T>(t)),
-                __adl_get<n - 1 - Is>(std::forward<T>(t)))), ...);
-        }(std::make_index_sequence<n - 1>{});
-    }
+    if constexpr (n >= 2)
+        __adjacent_for_each_reversed_impl<n>(std::make_index_sequence<n - 1>{}, f, std::forward<T>(t));
 }
 
 template <bool PassIndex, sizetype B, sizetype E, class F, class T>
-constexpr decltype(auto) __visit_range(sizetype idx, F&& f, T&& t) {
+raze_always_inline constexpr decltype(auto) __visit_range(sizetype idx, F&& f, T&& t) {
     constexpr sizetype len = E - B;
 
     if constexpr (len == 1) {
@@ -195,7 +203,7 @@ constexpr decltype(auto) __visit_range(sizetype idx, F&& f, T&& t) {
  * @return The result of invoking `f` on the selected element.
  */
 template <class F, non_empty_tuple_like T>
-constexpr decltype(auto) visit_at(sizetype idx, F&& f, T&& t) {
+raze_always_inline constexpr decltype(auto) visit_at(sizetype idx, F&& f, T&& t) {
     if (idx >= size_v<T>)
         std::unreachable();
 
@@ -216,7 +224,7 @@ constexpr decltype(auto) visit_at(sizetype idx, F&& f, T&& t) {
  * @return The result of invoking `f`.
  */
 template <class F, non_empty_tuple_like T>
-constexpr decltype(auto) visit_at_index(sizetype idx, F&& f, T&& t) {
+raze_always_inline constexpr decltype(auto) visit_at_index(sizetype idx, F&& f, T&& t) {
     if (idx >= size_v<T>)
         std::unreachable();
 
@@ -234,7 +242,7 @@ constexpr decltype(auto) visit_at_index(sizetype idx, F&& f, T&& t) {
  * @return `true` if `idx < size_v<T>` and `f` was invoked; `false` otherwise.
  */
 template <class F, tuple_like T>
-constexpr bool try_visit_at(sizetype idx, F&& f, T&& t) {
+raze_always_inline constexpr bool try_visit_at(sizetype idx, F&& f, T&& t) {
     if constexpr (size_v<T> == 0) {
         return false;
     }

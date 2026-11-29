@@ -94,7 +94,7 @@ constexpr raze_always_inline i32 ctz_bits_window(T u) noexcept {
             return static_cast<i32>(_tzcnt_u32(val));
         }
         else {
-            ulong index = 0;
+            ulong index;
             _BitScanForward(&index, val);
             return static_cast<i32>(index);
         }
@@ -105,7 +105,7 @@ constexpr raze_always_inline i32 ctz_bits_window(T u) noexcept {
             return static_cast<i32>(_tzcnt_u32(val));
         }
         else {
-            ulong index = 0;
+            ulong index;
             const auto r = _BitScanForward(&index, val);
             if constexpr (!Unsafe) { if (!r) return 32; }
             return static_cast<i32>(index);
@@ -121,7 +121,7 @@ constexpr raze_always_inline i32 ctz_bits_window(T u) noexcept {
             return static_cast<i32>(_tzcnt_u64(val));
         }
         else {
-            ulong index = 0;
+            ulong index;
             const auto r = _BitScanForward64(&index, val);
             if constexpr (Bits == 64 && !Unsafe) { if (!r) return 64; }
             return static_cast<i32>(index);
@@ -130,7 +130,7 @@ constexpr raze_always_inline i32 ctz_bits_window(T u) noexcept {
         const u32 lo = static_cast<u32>(val);
         if (lo != 0) {
             if constexpr (vx::has_bmi1<ISA>) return static_cast<i32>(_tzcnt_u32(lo));
-            ulong index = 0;
+            ulong index;
             _BitScanForward(&index, lo);
             return static_cast<i32>(index);
         }

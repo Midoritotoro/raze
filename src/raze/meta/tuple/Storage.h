@@ -71,29 +71,69 @@ struct __flat_storage;
 #define __RAZE_TUP_F15(N) __RAZE_TUP_F14(N) __RAZE_TUP_FIELD_##N(T14, _m14)
 #define __RAZE_TUP_F16(N) __RAZE_TUP_F15(N) __RAZE_TUP_FIELD_##N(T15, _m15)
 
-#define __RAZE_TUP_G1  if constexpr (I == 0) return __forward_member<T0, Self>(self._m0);
-#define __RAZE_TUP_G2  __RAZE_TUP_G1  else if constexpr (I == 1)  return __forward_member<T1,  Self>(self._m1);
-#define __RAZE_TUP_G3  __RAZE_TUP_G2  else if constexpr (I == 2)  return __forward_member<T2,  Self>(self._m2);
-#define __RAZE_TUP_G4  __RAZE_TUP_G3  else if constexpr (I == 3)  return __forward_member<T3,  Self>(self._m3);
-#define __RAZE_TUP_G5  __RAZE_TUP_G4  else if constexpr (I == 4)  return __forward_member<T4,  Self>(self._m4);
-#define __RAZE_TUP_G6  __RAZE_TUP_G5  else if constexpr (I == 5)  return __forward_member<T5,  Self>(self._m5);
-#define __RAZE_TUP_G7  __RAZE_TUP_G6  else if constexpr (I == 6)  return __forward_member<T6,  Self>(self._m6);
-#define __RAZE_TUP_G8  __RAZE_TUP_G7  else if constexpr (I == 7)  return __forward_member<T7,  Self>(self._m7);
-#define __RAZE_TUP_G9  __RAZE_TUP_G8  else if constexpr (I == 8)  return __forward_member<T8,  Self>(self._m8);
-#define __RAZE_TUP_G10 __RAZE_TUP_G9  else if constexpr (I == 9)  return __forward_member<T9,  Self>(self._m9);
-#define __RAZE_TUP_G11 __RAZE_TUP_G10 else if constexpr (I == 10) return __forward_member<T10, Self>(self._m10);
-#define __RAZE_TUP_G12 __RAZE_TUP_G11 else if constexpr (I == 11) return __forward_member<T11, Self>(self._m11);
-#define __RAZE_TUP_G13 __RAZE_TUP_G12 else if constexpr (I == 12) return __forward_member<T12, Self>(self._m12);
-#define __RAZE_TUP_G14 __RAZE_TUP_G13 else if constexpr (I == 13) return __forward_member<T13, Self>(self._m13);
-#define __RAZE_TUP_G15 __RAZE_TUP_G14 else if constexpr (I == 14) return __forward_member<T14, Self>(self._m14);
+#define __RAZE_TUP_GL1  if constexpr (I == 0) return (_m0);
+#define __RAZE_TUP_GL2  __RAZE_TUP_GL1  else if constexpr (I == 1)  return (_m1);
+#define __RAZE_TUP_GL3  __RAZE_TUP_GL2  else if constexpr (I == 2)  return (_m2);
+#define __RAZE_TUP_GL4  __RAZE_TUP_GL3  else if constexpr (I == 3)  return (_m3);
+#define __RAZE_TUP_GL5  __RAZE_TUP_GL4  else if constexpr (I == 4)  return (_m4);
+#define __RAZE_TUP_GL6  __RAZE_TUP_GL5  else if constexpr (I == 5)  return (_m5);
+#define __RAZE_TUP_GL7  __RAZE_TUP_GL6  else if constexpr (I == 6)  return (_m6);
+#define __RAZE_TUP_GL8  __RAZE_TUP_GL7  else if constexpr (I == 7)  return (_m7);
+#define __RAZE_TUP_GL9  __RAZE_TUP_GL8  else if constexpr (I == 8)  return (_m8);
+#define __RAZE_TUP_GL10 __RAZE_TUP_GL9  else if constexpr (I == 9)  return (_m9);
+#define __RAZE_TUP_GL11 __RAZE_TUP_GL10 else if constexpr (I == 10) return (_m10);
+#define __RAZE_TUP_GL12 __RAZE_TUP_GL11 else if constexpr (I == 11) return (_m11);
+#define __RAZE_TUP_GL13 __RAZE_TUP_GL12 else if constexpr (I == 12) return (_m12);
+#define __RAZE_TUP_GL14 __RAZE_TUP_GL13 else if constexpr (I == 13) return (_m13);
+#define __RAZE_TUP_GL15 __RAZE_TUP_GL14 else if constexpr (I == 14) return (_m14);
+
+#define __RAZE_TUP_GR1  if constexpr (I == 0) return static_cast<T0&&>(_m0);
+#define __RAZE_TUP_GR2  __RAZE_TUP_GR1  else if constexpr (I == 1)  return static_cast<T1&&>(_m1);
+#define __RAZE_TUP_GR3  __RAZE_TUP_GR2  else if constexpr (I == 2)  return static_cast<T2&&>(_m2);
+#define __RAZE_TUP_GR4  __RAZE_TUP_GR3  else if constexpr (I == 3)  return static_cast<T3&&>(_m3);
+#define __RAZE_TUP_GR5  __RAZE_TUP_GR4  else if constexpr (I == 4)  return static_cast<T4&&>(_m4);
+#define __RAZE_TUP_GR6  __RAZE_TUP_GR5  else if constexpr (I == 5)  return static_cast<T5&&>(_m5);
+#define __RAZE_TUP_GR7  __RAZE_TUP_GR6  else if constexpr (I == 6)  return static_cast<T6&&>(_m6);
+#define __RAZE_TUP_GR8  __RAZE_TUP_GR7  else if constexpr (I == 7)  return static_cast<T7&&>(_m7);
+#define __RAZE_TUP_GR9  __RAZE_TUP_GR8  else if constexpr (I == 8)  return static_cast<T8&&>(_m8);
+#define __RAZE_TUP_GR10 __RAZE_TUP_GR9  else if constexpr (I == 9)  return static_cast<T9&&>(_m9);
+#define __RAZE_TUP_GR11 __RAZE_TUP_GR10 else if constexpr (I == 10) return static_cast<T10&&>(_m10);
+#define __RAZE_TUP_GR12 __RAZE_TUP_GR11 else if constexpr (I == 11) return static_cast<T11&&>(_m11);
+#define __RAZE_TUP_GR13 __RAZE_TUP_GR12 else if constexpr (I == 12) return static_cast<T12&&>(_m12);
+#define __RAZE_TUP_GR14 __RAZE_TUP_GR13 else if constexpr (I == 13) return static_cast<T13&&>(_m13);
+#define __RAZE_TUP_GR15 __RAZE_TUP_GR14 else if constexpr (I == 14) return static_cast<T14&&>(_m14);
+
+#define __RAZE_TUP_GCR1  if constexpr (I == 0) return static_cast<const T0&&>(_m0);
+#define __RAZE_TUP_GCR2  __RAZE_TUP_GCR1  else if constexpr (I == 1)  return static_cast<const T1&&>(_m1);
+#define __RAZE_TUP_GCR3  __RAZE_TUP_GCR2  else if constexpr (I == 2)  return static_cast<const T2&&>(_m2);
+#define __RAZE_TUP_GCR4  __RAZE_TUP_GCR3  else if constexpr (I == 3)  return static_cast<const T3&&>(_m3);
+#define __RAZE_TUP_GCR5  __RAZE_TUP_GCR4  else if constexpr (I == 4)  return static_cast<const T4&&>(_m4);
+#define __RAZE_TUP_GCR6  __RAZE_TUP_GCR5  else if constexpr (I == 5)  return static_cast<const T5&&>(_m5);
+#define __RAZE_TUP_GCR7  __RAZE_TUP_GCR6  else if constexpr (I == 6)  return static_cast<const T6&&>(_m6);
+#define __RAZE_TUP_GCR8  __RAZE_TUP_GCR7  else if constexpr (I == 7)  return static_cast<const T7&&>(_m7);
+#define __RAZE_TUP_GCR9  __RAZE_TUP_GCR8  else if constexpr (I == 8)  return static_cast<const T8&&>(_m8);
+#define __RAZE_TUP_GCR10 __RAZE_TUP_GCR9  else if constexpr (I == 9)  return static_cast<const T9&&>(_m9);
+#define __RAZE_TUP_GCR11 __RAZE_TUP_GCR10 else if constexpr (I == 10) return static_cast<const T10&&>(_m10);
+#define __RAZE_TUP_GCR12 __RAZE_TUP_GCR11 else if constexpr (I == 11) return static_cast<const T11&&>(_m11);
+#define __RAZE_TUP_GCR13 __RAZE_TUP_GCR12 else if constexpr (I == 12) return static_cast<const T12&&>(_m12);
+#define __RAZE_TUP_GCR14 __RAZE_TUP_GCR13 else if constexpr (I == 13) return static_cast<const T13&&>(_m13);
+#define __RAZE_TUP_GCR15 __RAZE_TUP_GCR14 else if constexpr (I == 14) return static_cast<const T14&&>(_m14);
 
 #define __RAZE_TUP_FLAT_SPEC(USE_NUA, N, K, PREV, LAST)                                           \
 template <__RAZE_TUP_TP##K>                                                                       \
 struct __flat_storage<USE_NUA, __RAZE_TUP_TA##K> {                                                \
     __RAZE_TUP_F##K(N)                                                                            \
-    template <sizetype I, class Self>                                                             \
-    raze_always_inline constexpr decltype(auto) get(this Self&& self) noexcept {                  \
-        __RAZE_TUP_G##PREV else return __forward_member<T##LAST, Self>(self._m##LAST);            \
+    template <sizetype I> raze_always_inline constexpr decltype(auto) get() & noexcept {          \
+        __RAZE_TUP_GL##PREV else return (_m##LAST);                                               \
+    }                                                                                             \
+    template <sizetype I> raze_always_inline constexpr decltype(auto) get() const& noexcept {     \
+        __RAZE_TUP_GL##PREV else return (_m##LAST);                                               \
+    }                                                                                             \
+    template <sizetype I> raze_always_inline constexpr decltype(auto) get() && noexcept {         \
+        __RAZE_TUP_GR##PREV else return static_cast<T##LAST&&>(_m##LAST);                         \
+    }                                                                                             \
+    template <sizetype I> raze_always_inline constexpr decltype(auto) get() const&& noexcept {    \
+        __RAZE_TUP_GCR##PREV else return static_cast<const T##LAST&&>(_m##LAST);                  \
     }                                                                                             \
 };
 
@@ -101,10 +141,10 @@ struct __flat_storage<USE_NUA, __RAZE_TUP_TA##K> {                              
 template <class T0>                                                                               \
 struct __flat_storage<USE_NUA, T0> {                                                              \
     __RAZE_TUP_FIELD_##N(T0, _m0)                                                                 \
-    template <sizetype I, class Self>                                                             \
-    raze_always_inline constexpr decltype(auto) get(this Self&& self) noexcept {                  \
-        return __forward_member<T0, Self>(self._m0);                                              \
-    }                                                                                             \
+    template <sizetype I> raze_always_inline constexpr decltype(auto) get() & noexcept { return (_m0); }                      \
+    template <sizetype I> raze_always_inline constexpr decltype(auto) get() const& noexcept { return (_m0); }                 \
+    template <sizetype I> raze_always_inline constexpr decltype(auto) get() && noexcept { return static_cast<T0&&>(_m0); }    \
+    template <sizetype I> raze_always_inline constexpr decltype(auto) get() const&& noexcept { return static_cast<const T0&&>(_m0); } \
 };                                                                                                \
 __RAZE_TUP_FLAT_SPEC(USE_NUA, N, 2,  1,  1)                                                       \
 __RAZE_TUP_FLAT_SPEC(USE_NUA, N, 3,  2,  2)                                                       \
@@ -123,75 +163,10 @@ __RAZE_TUP_FLAT_SPEC(USE_NUA, N, 15, 14, 14)                                    
 __RAZE_TUP_FLAT_SPEC(USE_NUA, N, 16, 15, 15)
 
 __RAZE_TUP_DEFINE_FLAT_FAMILY(false, 0)
-__RAZE_TUP_DEFINE_FLAT_FAMILY(true,  1)
+__RAZE_TUP_DEFINE_FLAT_FAMILY(true, 1)
 
 #undef __RAZE_TUP_DEFINE_FLAT_FAMILY
 #undef __RAZE_TUP_FLAT_SPEC
-#undef __RAZE_TUP_FIELD_0
-#undef __RAZE_TUP_FIELD_1
-#undef __RAZE_TUP_TP1
-#undef __RAZE_TUP_TP2
-#undef __RAZE_TUP_TP3
-#undef __RAZE_TUP_TP4
-#undef __RAZE_TUP_TP5
-#undef __RAZE_TUP_TP6
-#undef __RAZE_TUP_TP7
-#undef __RAZE_TUP_TP8
-#undef __RAZE_TUP_TP9
-#undef __RAZE_TUP_TP10
-#undef __RAZE_TUP_TP11
-#undef __RAZE_TUP_TP12
-#undef __RAZE_TUP_TP13
-#undef __RAZE_TUP_TP14
-#undef __RAZE_TUP_TP15
-#undef __RAZE_TUP_TP16
-#undef __RAZE_TUP_TA1
-#undef __RAZE_TUP_TA2
-#undef __RAZE_TUP_TA3
-#undef __RAZE_TUP_TA4
-#undef __RAZE_TUP_TA5
-#undef __RAZE_TUP_TA6
-#undef __RAZE_TUP_TA7
-#undef __RAZE_TUP_TA8
-#undef __RAZE_TUP_TA9
-#undef __RAZE_TUP_TA10
-#undef __RAZE_TUP_TA11
-#undef __RAZE_TUP_TA12
-#undef __RAZE_TUP_TA13
-#undef __RAZE_TUP_TA14
-#undef __RAZE_TUP_TA15
-#undef __RAZE_TUP_TA16
-#undef __RAZE_TUP_F1
-#undef __RAZE_TUP_F2
-#undef __RAZE_TUP_F3
-#undef __RAZE_TUP_F4
-#undef __RAZE_TUP_F5
-#undef __RAZE_TUP_F6
-#undef __RAZE_TUP_F7
-#undef __RAZE_TUP_F8
-#undef __RAZE_TUP_F9
-#undef __RAZE_TUP_F10
-#undef __RAZE_TUP_F11
-#undef __RAZE_TUP_F12
-#undef __RAZE_TUP_F13
-#undef __RAZE_TUP_F14
-#undef __RAZE_TUP_F15
-#undef __RAZE_TUP_F16
-#undef __RAZE_TUP_G1
-#undef __RAZE_TUP_G2
-#undef __RAZE_TUP_G3
-#undef __RAZE_TUP_G4
-#undef __RAZE_TUP_G5
-#undef __RAZE_TUP_G6
-#undef __RAZE_TUP_G7
-#undef __RAZE_TUP_G8
-#undef __RAZE_TUP_G9
-#undef __RAZE_TUP_G10
-#undef __RAZE_TUP_G11
-#undef __RAZE_TUP_G12
-#undef __RAZE_TUP_G13
-#undef __RAZE_TUP_G14
-#undef __RAZE_TUP_G15
 
 template <sizetype I, class T>
 struct __leaf {
@@ -209,7 +184,7 @@ struct __leaf<I, T&> {
     constexpr __leaf(const __leaf&) noexcept = default;
     constexpr __leaf(__leaf&&) noexcept = default;
 
-    constexpr __leaf& operator=(const __leaf& rhs)
+    constexpr raze_always_inline __leaf& operator=(const __leaf& rhs)
         noexcept(std::is_nothrow_copy_assignable_v<T>)
         requires (std::is_copy_assignable_v<T>)
     {
@@ -217,7 +192,7 @@ struct __leaf<I, T&> {
         return *this;
     }
 
-    constexpr __leaf& operator=(__leaf&& rhs)
+    constexpr raze_always_inline __leaf& operator=(__leaf&& rhs)
         noexcept(std::is_nothrow_copy_assignable_v<T>)
         requires (std::is_copy_assignable_v<T>)
     {
@@ -237,7 +212,7 @@ struct __leaf<I, T&&> {
     constexpr __leaf(const __leaf&) noexcept = default;
     constexpr __leaf(__leaf&&) noexcept = default;
 
-    constexpr __leaf& operator=(const __leaf& rhs)
+    constexpr raze_always_inline __leaf& operator=(const __leaf& rhs)
         noexcept(std::is_nothrow_assignable_v<T&, const T&>)
         requires (std::is_assignable_v<T&, const T&>)
     {
@@ -245,7 +220,7 @@ struct __leaf<I, T&&> {
         return *this;
     }
 
-    constexpr __leaf& operator=(__leaf&& rhs)
+    constexpr raze_always_inline __leaf& operator=(__leaf&& rhs)
         noexcept(std::is_nothrow_assignable_v<T&, T&&>)
         requires (std::is_assignable_v<T&, T&&>)
     {
@@ -295,6 +270,14 @@ consteval auto __select_storage_type() {
 
 template <class ... Ts>
 using __storage_t = typename decltype(__select_storage_type<Ts...>())::type;
+template <class Storage, class ... Ts, sizetype ... Is, class ... Args>
+raze_always_inline constexpr Storage __make_indexed_storage(
+    std::index_sequence<Is...>, Args&& ... args)
+    noexcept((std::is_nothrow_constructible_v<Ts, Args&&> && ...))
+{
+    return Storage{ __leaf<Is, Ts>{ std::forward<Args>(args) }... };
+}
+
 
 template <class ... Ts, class ... Args>
 raze_always_inline constexpr __storage_t<Ts...> __make_storage(Args&& ... args)
@@ -302,17 +285,13 @@ raze_always_inline constexpr __storage_t<Ts...> __make_storage(Args&& ... args)
 {
     using storage_type = __storage_t<Ts...>;
 
-    if constexpr (sizeof...(Ts) == 0) {
+    if constexpr (sizeof...(Ts) == 0)
         return storage_type{};
-    }
-    else if constexpr (requires { storage_type::is_leaf_storage; }) {
-        return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-            return storage_type{ __leaf<Is, Ts>{ std::forward<Args>(args) }... };
-        }(std::index_sequence_for<Ts...>{});
-    }
-    else {
+    else if constexpr (requires { storage_type::is_leaf_storage; })
+        return __make_indexed_storage<storage_type, Ts...>(
+            std::index_sequence_for<Ts...>{}, std::forward<Args>(args)...);
+    else
         return storage_type{ std::forward<Args>(args)... };
-    }
 }
 
 __RAZE_META_NAMESPACE_END

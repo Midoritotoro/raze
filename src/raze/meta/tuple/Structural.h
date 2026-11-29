@@ -5,18 +5,20 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+struct __cat_entry {
+    sizetype ti;
+    sizetype ei;
+};
+
+template <sizetype Total>
+struct __cat_table {
+    __cat_entry data[Total]{};
+};
+
 template <class ... Ts>
 consteval auto __build_cat_table() noexcept {
     constexpr sizetype total = (size_v<Ts> + ... + sizetype{ 0 });
-
-    struct entry {
-        sizetype ti;
-        sizetype ei;
-    };
-
-    struct table {
-        entry data[total];
-    } out{};
+    __cat_table<total> out{};
 
     constexpr sizetype sizes[] = { size_v<Ts>... };
     sizetype pos = 0;
@@ -27,6 +29,19 @@ consteval auto __build_cat_table() noexcept {
     }
 
     return out;
+}
+
+template <auto Tbl, class ... Ts, sizetype ... Is>
+raze_always_inline constexpr auto __cat_impl(std::index_sequence<Is...>, Ts&& ... ts) {
+    using ret_t = tuple<element_t<Tbl.data[Is].ei, __nth_type_t<Tbl.data[Is].ti, Ts...>>...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t,
+        __adl_get<Tbl.data[Is].ei>(__nth_arg<Tbl.data[Is].ti>(std::forward<Ts>(ts)...)))
+}
+
+template <auto Tbl, class ... Ts, sizetype ... Is>
+raze_always_inline constexpr auto __cat_ref_impl(std::index_sequence<Is...>, Ts&& ... ts) noexcept {
+    return meta::forward_as_tuple(
+        __adl_get<Tbl.data[Is].ei>(__nth_arg<Tbl.data[Is].ti>(std::forward<Ts>(ts)...))...);
 }
 
 /**
@@ -42,7 +57,7 @@ consteval auto __build_cat_table() noexcept {
  * @return Concatenated `raze::meta::tuple`.
  */
 template <tuple_like ... Ts>
-raze_nodiscard constexpr auto cat(Ts&& ... ts) {
+raze_nodiscard raze_always_inline constexpr auto cat(Ts&& ... ts) {
     constexpr sizetype total = (size_v<Ts> + ... + sizetype{ 0 });
 
     if constexpr (total == 0) {
@@ -50,16 +65,7 @@ raze_nodiscard constexpr auto cat(Ts&& ... ts) {
     }
     else {
         constexpr auto tbl = __build_cat_table<Ts...>();
-        auto refs = meta::forward_as_tuple(std::forward<Ts>(ts)...);
-
-        return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-            return __build_typed_sequenced<
-                element_t<tbl.data[Is].ei, __nth_type_t<tbl.data[Is].ti, Ts...>>...
-            >([&] (auto k) -> decltype(auto) {
-                constexpr auto e = tbl.data[k.value];
-                return __adl_get<e.ei>(std::move(refs).template get<e.ti>());
-            });
-        }(std::make_index_sequence<total>{});
+        return __cat_impl<tbl>(std::make_index_sequence<total>{}, std::forward<Ts>(ts)...);
     }
 }
 
@@ -79,13 +85,19 @@ raze_nodiscard raze_always_inline constexpr auto cat_ref(Ts&& ... ts) noexcept {
     }
     else {
         constexpr auto tbl = __build_cat_table<Ts...>();
-        auto refs = meta::forward_as_tuple(std::forward<Ts>(ts)...);
-
-        return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-            return meta::forward_as_tuple(
-                __adl_get<tbl.data[Is].ei>(std::move(refs).template get<tbl.data[Is].ti>())...);
-        }(std::make_index_sequence<total>{});
+        return __cat_ref_impl<tbl>(std::make_index_sequence<total>{}, std::forward<Ts>(ts)...);
     }
+}
+
+template <sizetype Begin, class T, sizetype ... Is>
+raze_always_inline constexpr auto __slice_impl(std::index_sequence<Is...>, T&& t) {
+    using ret_t = tuple<element_t<Begin + Is, T>...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t, __adl_get<Begin + Is>(std::forward<T>(t)))
+}
+
+template <sizetype Begin, class T, sizetype ... Is>
+raze_always_inline constexpr auto __slice_ref_impl(std::index_sequence<Is...>, T&& t) noexcept {
+    return meta::forward_as_tuple(__adl_get<Begin + Is>(std::forward<T>(t))...);
 }
 
 /**
@@ -99,12 +111,8 @@ raze_nodiscard raze_always_inline constexpr auto cat_ref(Ts&& ... ts) noexcept {
  */
 template <sizetype Begin, sizetype End, tuple_like T>
     requires (Begin <= End && End <= size_v<T>)
-raze_nodiscard constexpr auto slice(T&& t) {
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return __build_typed_sequenced<element_t<Begin + Is, T>...>([&] (auto i) -> decltype(auto) {
-            return __adl_get<Begin + i.value>(std::forward<T>(t));
-        });
-    }(std::make_index_sequence<End - Begin>{});
+raze_nodiscard raze_always_inline constexpr auto slice(T&& t) {
+    return __slice_impl<Begin>(std::make_index_sequence<End - Begin>{}, std::forward<T>(t));
 }
 
 /**
@@ -119,9 +127,7 @@ raze_nodiscard constexpr auto slice(T&& t) {
 template <sizetype Begin, sizetype End, tuple_like T>
     requires (Begin <= End && End <= size_v<T>)
 raze_nodiscard raze_always_inline constexpr auto slice_ref(T&& t) noexcept {
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return meta::forward_as_tuple(__adl_get<Begin + Is>(std::forward<T>(t))...);
-    }(std::make_index_sequence<End - Begin>{});
+    return __slice_ref_impl<Begin>(std::make_index_sequence<End - Begin>{}, std::forward<T>(t));
 }
 
 /**
@@ -134,7 +140,7 @@ raze_nodiscard raze_always_inline constexpr auto slice_ref(T&& t) noexcept {
  */
 template <sizetype Begin, sizetype End, tuple_like T>
     requires (Begin <= End && End <= size_v<T>)
-raze_nodiscard constexpr auto extract(T&& t, index_t<Begin>, index_t<End>) {
+raze_nodiscard raze_always_inline constexpr auto extract(T&& t, index_t<Begin>, index_t<End>) {
     return meta::slice<Begin, End>(std::forward<T>(t));
 }
 
@@ -147,7 +153,7 @@ raze_nodiscard constexpr auto extract(T&& t, index_t<Begin>, index_t<End>) {
  */
 template <sizetype Begin, tuple_like T>
     requires (Begin <= size_v<T>)
-raze_nodiscard constexpr auto extract(T&& t, index_t<Begin>) {
+raze_nodiscard raze_always_inline constexpr auto extract(T&& t, index_t<Begin>) {
     return meta::slice<Begin, size_v<T>>(std::forward<T>(t));
 }
 
@@ -188,7 +194,7 @@ raze_nodiscard raze_always_inline constexpr auto extract_ref(T&& t, index_t<Begi
  */
 template <sizetype N, tuple_like T>
     requires (N <= size_v<T>)
-raze_nodiscard constexpr auto take(T&& t) {
+raze_nodiscard raze_always_inline constexpr auto take(T&& t) {
     return meta::slice<0, N>(std::forward<T>(t));
 }
 
@@ -201,7 +207,7 @@ raze_nodiscard constexpr auto take(T&& t) {
  */
 template <sizetype N, tuple_like T>
     requires (N <= size_v<T>)
-raze_nodiscard constexpr auto take(T&& t, index_t<N>) {
+raze_nodiscard raze_always_inline constexpr auto take(T&& t, index_t<N>) {
     return meta::slice<0, N>(std::forward<T>(t));
 }
 
@@ -242,7 +248,7 @@ raze_nodiscard raze_always_inline constexpr auto take_ref(T&& t, index_t<N>) noe
  */
 template <sizetype N, tuple_like T>
     requires (N <= size_v<T>)
-raze_nodiscard constexpr auto drop(T&& t) {
+raze_nodiscard raze_always_inline constexpr auto drop(T&& t) {
     return meta::slice<N, size_v<T>>(std::forward<T>(t));
 }
 
@@ -255,7 +261,7 @@ raze_nodiscard constexpr auto drop(T&& t) {
  */
 template <sizetype N, tuple_like T>
     requires (N <= size_v<T>)
-raze_nodiscard constexpr auto drop(T&& t, index_t<N>) {
+raze_nodiscard raze_always_inline constexpr auto drop(T&& t, index_t<N>) {
     return meta::slice<N, size_v<T>>(std::forward<T>(t));
 }
 
@@ -296,7 +302,7 @@ raze_nodiscard raze_always_inline constexpr auto drop_ref(T&& t, index_t<N>) noe
  */
 template <sizetype At, tuple_like T>
     requires (At <= size_v<T>)
-raze_nodiscard constexpr auto split(T&& t) {
+raze_nodiscard raze_always_inline constexpr auto split(T&& t) {
     return meta::make_tuple(
         meta::slice<0, At>(std::forward<T>(t)),
         meta::slice<At, size_v<T>>(std::forward<T>(t)));
@@ -311,7 +317,7 @@ raze_nodiscard constexpr auto split(T&& t) {
  */
 template <sizetype At, tuple_like T>
     requires (At <= size_v<T>)
-raze_nodiscard constexpr auto split(T&& t, index_t<At>) {
+raze_nodiscard raze_always_inline constexpr auto split(T&& t, index_t<At>) {
     return meta::split<At>(std::forward<T>(t));
 }
 
@@ -353,7 +359,7 @@ raze_nodiscard raze_always_inline constexpr auto split_ref(T&& t, index_t<At>) n
  */
 template <tuple_like T>
     requires (size_v<T> % 2 == 0)
-raze_nodiscard constexpr auto split_half(T&& t) {
+raze_nodiscard raze_always_inline constexpr auto split_half(T&& t) {
     return meta::split<size_v<T> / 2>(std::forward<T>(t));
 }
 
@@ -370,6 +376,22 @@ raze_nodiscard raze_always_inline constexpr auto split_half_ref(T&& t) noexcept 
     return meta::split_ref<size_v<T> / 2>(std::forward<T>(t));
 }
 
+template <sizetype K, sizetype N, class T, sizetype ... Is>
+raze_always_inline constexpr auto __chunks_impl(std::index_sequence<Is...>, T&& t) {
+    using ret_t = tuple<decltype(
+        meta::slice<Is * K, ((Is * K + K < N) ? (Is * K + K) : N)>(std::forward<T>(t)))...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t,
+        meta::slice<Is * K, ((Is * K + K < N) ? (Is * K + K) : N)>(std::forward<T>(t)))
+}
+
+template <sizetype K, sizetype N, class T, sizetype ... Is>
+raze_always_inline constexpr auto __chunks_ref_impl(std::index_sequence<Is...>, T&& t) noexcept {
+    using ret_t = tuple<decltype(
+        meta::slice_ref<Is * K, ((Is * K + K < N) ? (Is * K + K) : N)>(std::forward<T>(t)))...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t,
+        meta::slice_ref<Is * K, ((Is * K + K < N) ? (Is * K + K) : N)>(std::forward<T>(t)))
+}
+
 /**
  * @ingroup raze_meta_tuple_structural
  * @brief Partitions `t` into consecutive non-overlapping chunks of up to `K` elements (the last chunk may be shorter).
@@ -380,15 +402,11 @@ raze_nodiscard raze_always_inline constexpr auto split_half_ref(T&& t) noexcept 
  */
 template <sizetype K, non_empty_tuple_like T>
     requires (K > 0)
-raze_nodiscard constexpr auto chunks(T&& t) {
+raze_nodiscard raze_always_inline constexpr auto chunks(T&& t) {
     constexpr sizetype n = size_v<T>;
     constexpr sizetype num_chunks = (n + K - 1) / K;
 
-    return __build_sequenced<num_chunks>([&] (auto c) {
-        constexpr sizetype b = c.value * K;
-        constexpr sizetype e = (b + K < n) ? (b + K) : n;
-        return meta::slice<b, e>(std::forward<T>(t));
-    });
+    return __chunks_impl<K, n>(std::make_index_sequence<num_chunks>{}, std::forward<T>(t));
 }
 
 /**
@@ -400,7 +418,7 @@ raze_nodiscard constexpr auto chunks(T&& t) {
  */
 template <sizetype K, non_empty_tuple_like T>
     requires (K > 0)
-raze_nodiscard constexpr auto chunks(T&& t, index_t<K>) {
+raze_nodiscard raze_always_inline constexpr auto chunks(T&& t, index_t<K>) {
     return meta::chunks<K>(std::forward<T>(t));
 }
 
@@ -418,11 +436,7 @@ raze_nodiscard raze_always_inline constexpr auto chunks_ref(T&& t) noexcept {
     constexpr sizetype n = size_v<T>;
     constexpr sizetype num_chunks = (n + K - 1) / K;
 
-    return __build_sequenced<num_chunks>([&] (auto c) {
-        constexpr sizetype b = c.value * K;
-        constexpr sizetype e = (b + K < n) ? (b + K) : n;
-        return meta::slice_ref<b, e>(std::forward<T>(t));
-    });
+    return __chunks_ref_impl<K, n>(std::make_index_sequence<num_chunks>{}, std::forward<T>(t));
 }
 
 /**
@@ -438,6 +452,18 @@ raze_nodiscard raze_always_inline constexpr auto chunks_ref(T&& t, index_t<K>) n
     return meta::chunks_ref<K>(std::forward<T>(t));
 }
 
+template <sizetype W, class T, sizetype ... Is>
+raze_always_inline constexpr auto __windows_impl(std::index_sequence<Is...>, T& t) {
+    using ret_t = tuple<decltype(meta::slice<Is, Is + W>(t))...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t, meta::slice<Is, Is + W>(t))
+}
+
+template <sizetype W, class T, sizetype ... Is>
+raze_always_inline constexpr auto __windows_ref_impl(std::index_sequence<Is...>, T& t) noexcept {
+    using ret_t = tuple<decltype(meta::slice_ref<Is, Is + W>(t))...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t, meta::slice_ref<Is, Is + W>(t))
+}
+
 /**
  * @ingroup raze_meta_tuple_structural
  * @brief Produces all overlapping contiguous sliding windows of width `W` over `t`.
@@ -451,12 +477,9 @@ raze_nodiscard raze_always_inline constexpr auto chunks_ref(T&& t, index_t<K>) n
  */
 template <sizetype W, tuple_like T>
     requires (W > 0 && W <= size_v<T>)
-raze_nodiscard constexpr auto windows(T&& t) {
+raze_nodiscard raze_always_inline constexpr auto windows(T&& t) {
     constexpr sizetype num_windows = size_v<T> - W + 1;
-
-    return __build_sequenced<num_windows>([&] (auto w) {
-        return meta::slice<w.value, w.value + W>(t);
-    });
+    return __windows_impl<W>(std::make_index_sequence<num_windows>{}, t);
 }
 
 /**
@@ -468,7 +491,7 @@ raze_nodiscard constexpr auto windows(T&& t) {
  */
 template <sizetype W, tuple_like T>
     requires (W > 0 && W <= size_v<T>)
-raze_nodiscard constexpr auto windows(T&& t, index_t<W>) {
+raze_nodiscard raze_always_inline constexpr auto windows(T&& t, index_t<W>) {
     return meta::windows<W>(std::forward<T>(t));
 }
 
@@ -484,10 +507,7 @@ template <sizetype W, tuple_like T>
     requires (W > 0 && W <= size_v<T>)
 raze_nodiscard raze_always_inline constexpr auto windows_ref(T&& t) noexcept {
     constexpr sizetype num_windows = size_v<T> - W + 1;
-
-    return __build_sequenced<num_windows>([&] (auto w) {
-        return meta::slice_ref<w.value, w.value + W>(t);
-    });
+    return __windows_ref_impl<W>(std::make_index_sequence<num_windows>{}, t);
 }
 
 /**
@@ -501,6 +521,17 @@ template <sizetype W, tuple_like T>
     requires (W > 0 && W <= size_v<T>)
 raze_nodiscard raze_always_inline constexpr auto windows_ref(T&& t, index_t<W>) noexcept {
     return meta::windows_ref<W>(std::forward<T>(t));
+}
+
+template <sizetype S, sizetype Offset, class T, sizetype ... Is>
+raze_always_inline constexpr auto __stride_impl(std::index_sequence<Is...>, T&& t) {
+    using ret_t = tuple<element_t<Offset + Is * S, T>...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t, __adl_get<Offset + Is * S>(std::forward<T>(t)))
+}
+
+template <sizetype S, sizetype Offset, class T, sizetype ... Is>
+raze_always_inline constexpr auto __stride_ref_impl(std::index_sequence<Is...>, T&& t) noexcept {
+    return meta::forward_as_tuple(__adl_get<Offset + Is * S>(std::forward<T>(t))...);
 }
 
 /**
@@ -517,15 +548,11 @@ raze_nodiscard raze_always_inline constexpr auto windows_ref(T&& t, index_t<W>) 
  */
 template <sizetype S, sizetype Offset = 0, tuple_like T>
     requires (S > 0)
-raze_nodiscard constexpr auto stride(T&& t) {
+raze_nodiscard raze_always_inline constexpr auto stride(T&& t) {
     constexpr sizetype n = size_v<T>;
     constexpr sizetype count = (Offset < n) ? ((n - Offset + S - 1) / S) : 0;
 
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return __build_typed_sequenced<element_t<Offset + Is * S, T>...>([&] (auto i) -> decltype(auto) {
-            return __adl_get<Offset + i.value * S>(std::forward<T>(t));
-        });
-    }(std::make_index_sequence<count>{});
+    return __stride_impl<S, Offset>(std::make_index_sequence<count>{}, std::forward<T>(t));
 }
 
 /**
@@ -543,9 +570,20 @@ raze_nodiscard raze_always_inline constexpr auto stride_ref(T&& t) noexcept {
     constexpr sizetype n = size_v<T>;
     constexpr sizetype count = (Offset < n) ? ((n - Offset + S - 1) / S) : 0;
 
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return meta::forward_as_tuple(__adl_get<Offset + Is * S>(std::forward<T>(t))...);
-    }(std::make_index_sequence<count>{});
+    return __stride_ref_impl<S, Offset>(std::make_index_sequence<count>{}, std::forward<T>(t));
+}
+
+template <sizetype K, class T0, class ... Ts, sizetype ... Is>
+raze_always_inline constexpr auto __interleave_impl(std::index_sequence<Is...>, T0&& t0, Ts&& ... ts) {
+    using ret_t = tuple<element_t<Is / K, __nth_type_t<Is % K, T0, Ts...>>...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t,
+        __adl_get<Is / K>(__nth_arg<Is % K>(std::forward<T0>(t0), std::forward<Ts>(ts)...)))
+}
+
+template <sizetype K, class T0, class ... Ts, sizetype ... Is>
+raze_always_inline constexpr auto __interleave_ref_impl(std::index_sequence<Is...>, T0&& t0, Ts&& ... ts) noexcept {
+    return meta::forward_as_tuple(
+        __adl_get<Is / K>(__nth_arg<Is % K>(std::forward<T0>(t0), std::forward<Ts>(ts)...))...);
 }
 
 /**
@@ -559,19 +597,13 @@ raze_nodiscard raze_always_inline constexpr auto stride_ref(T&& t) noexcept {
  */
 template <tuple_like T0, tuple_like ... Ts>
     requires (same_size_tuples<T0, Ts...>)
-raze_nodiscard constexpr auto interleave(T0&& t0, Ts&& ... ts) {
+raze_nodiscard raze_always_inline constexpr auto interleave(T0&& t0, Ts&& ... ts) {
     constexpr sizetype k = 1 + sizeof...(Ts);
     constexpr sizetype m = size_v<T0>;
     constexpr sizetype total = k * m;
-    auto refs = meta::forward_as_tuple(std::forward<T0>(t0), std::forward<Ts>(ts)...);
 
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return __build_typed_sequenced<
-            element_t<Is / k, __nth_type_t<Is % k, T0, Ts...>>...
-        >([&] (auto i) -> decltype(auto) {
-            return __adl_get<i.value / k>(std::move(refs).template get<i.value % k>());
-        });
-    }(std::make_index_sequence<total>{});
+    return __interleave_impl<k>(std::make_index_sequence<total>{},
+        std::forward<T0>(t0), std::forward<Ts>(ts)...);
 }
 
 /**
@@ -589,12 +621,21 @@ raze_nodiscard raze_always_inline constexpr auto interleave_ref(T0&& t0, Ts&& ..
     constexpr sizetype k = 1 + sizeof...(Ts);
     constexpr sizetype m = size_v<T0>;
     constexpr sizetype total = k * m;
-    auto refs = meta::forward_as_tuple(std::forward<T0>(t0), std::forward<Ts>(ts)...);
 
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return meta::forward_as_tuple(
-            __adl_get<Is / k>(std::move(refs).template get<Is % k>())...);
-    }(std::make_index_sequence<total>{});
+    return __interleave_ref_impl<k>(std::make_index_sequence<total>{},
+        std::forward<T0>(t0), std::forward<Ts>(ts)...);
+}
+
+template <sizetype K, class T, sizetype ... Is>
+raze_always_inline constexpr auto __deinterleave_impl(std::index_sequence<Is...>, T&& t) {
+    using ret_t = tuple<decltype(meta::stride<K, Is>(std::forward<T>(t)))...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t, meta::stride<K, Is>(std::forward<T>(t)))
+}
+
+template <sizetype K, class T, sizetype ... Is>
+raze_always_inline constexpr auto __deinterleave_ref_impl(std::index_sequence<Is...>, T&& t) noexcept {
+    using ret_t = tuple<decltype(meta::stride_ref<K, Is>(std::forward<T>(t)))...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t, meta::stride_ref<K, Is>(std::forward<T>(t)))
 }
 
 /**
@@ -607,10 +648,8 @@ raze_nodiscard raze_always_inline constexpr auto interleave_ref(T0&& t0, Ts&& ..
  */
 template <sizetype K, tuple_like T>
     requires (K > 0)
-raze_nodiscard constexpr auto deinterleave(T&& t) {
-    return __build_sequenced<K>([&] (auto g) {
-        return meta::stride<K, g.value>(std::forward<T>(t));
-    });
+raze_nodiscard raze_always_inline constexpr auto deinterleave(T&& t) {
+    return __deinterleave_impl<K>(std::make_index_sequence<K>{}, std::forward<T>(t));
 }
 
 /**
@@ -622,7 +661,7 @@ raze_nodiscard constexpr auto deinterleave(T&& t) {
  */
 template <sizetype K, tuple_like T>
     requires (K > 0)
-raze_nodiscard constexpr auto deinterleave(T&& t, index_t<K>) {
+raze_nodiscard raze_always_inline constexpr auto deinterleave(T&& t, index_t<K>) {
     return meta::deinterleave<K>(std::forward<T>(t));
 }
 
@@ -637,9 +676,7 @@ raze_nodiscard constexpr auto deinterleave(T&& t, index_t<K>) {
 template <sizetype K, tuple_like T>
     requires (K > 0)
 raze_nodiscard raze_always_inline constexpr auto deinterleave_ref(T&& t) noexcept {
-    return __build_sequenced<K>([&] (auto g) {
-        return meta::stride_ref<K, g.value>(std::forward<T>(t));
-    });
+    return __deinterleave_ref_impl<K>(std::make_index_sequence<K>{}, std::forward<T>(t));
 }
 
 /**
@@ -655,6 +692,42 @@ raze_nodiscard raze_always_inline constexpr auto deinterleave_ref(T&& t, index_t
     return meta::deinterleave_ref<K>(std::forward<T>(t));
 }
 
+template <class T, class V, sizetype ... Is>
+raze_always_inline constexpr auto __push_front_impl(std::index_sequence<Is...>, T&& t, V&& v) {
+    using ret_t = tuple<std::unwrap_ref_decay_t<V>, element_t<Is, T>...>;
+
+    if constexpr (ret_t::__is_direct_flat) {
+        return ret_t{ std::forward<V>(v), __adl_get<Is>(std::forward<T>(t))... };
+    }
+    else if constexpr (requires { typename ret_t::storage_type::is_leaf_storage; }) {
+        return ret_t{ typename ret_t::storage_type{
+            __leaf<0, std::unwrap_ref_decay_t<V>>{ std::forward<V>(v) },
+            __leaf<Is + 1, element_t<Is, T>>{ __adl_get<Is>(std::forward<T>(t)) }...
+        } };
+    }
+    else {
+        return ret_t{ { std::forward<V>(v), __adl_get<Is>(std::forward<T>(t))... } };
+    }
+}
+
+template <class T, class V, sizetype ... Is>
+raze_always_inline constexpr auto __push_back_impl(std::index_sequence<Is...>, T&& t, V&& v) {
+    using ret_t = tuple<element_t<Is, T>..., std::unwrap_ref_decay_t<V>>;
+
+    if constexpr (ret_t::__is_direct_flat) {
+        return ret_t{ __adl_get<Is>(std::forward<T>(t))..., std::forward<V>(v) };
+    }
+    else if constexpr (requires { typename ret_t::storage_type::is_leaf_storage; }) {
+        return ret_t{ typename ret_t::storage_type{
+            __leaf<Is, element_t<Is, T>>{ __adl_get<Is>(std::forward<T>(t)) }...,
+            __leaf<sizeof...(Is), std::unwrap_ref_decay_t<V>>{ std::forward<V>(v) }
+        } };
+    }
+    else {
+        return ret_t{ { __adl_get<Is>(std::forward<T>(t))..., std::forward<V>(v) } };
+    }
+}
+
 /**
  * @ingroup raze_meta_tuple_structural
  * @brief Prepends `v` to the front of `t` in a single flat pass.
@@ -665,16 +738,9 @@ raze_nodiscard raze_always_inline constexpr auto deinterleave_ref(T&& t, index_t
  * @return `tuple` of size `size_v<T> + 1` with `v` followed by the elements of `t`.
  */
 template <tuple_like T, class V>
-raze_nodiscard constexpr auto push_front(T&& t, V&& v) {
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return __build_typed_sequenced<std::unwrap_ref_decay_t<V>, element_t<Is, T>...>(
-            [&] (auto i) -> decltype(auto) {
-                if constexpr (i.value == 0)
-                    return std::forward<V>(v);
-                else
-                    return __adl_get<i.value - 1>(std::forward<T>(t));
-            });
-    }(std::make_index_sequence<size_v<T>>{});
+raze_nodiscard raze_always_inline constexpr auto push_front(T&& t, V&& v) {
+    return __push_front_impl(std::make_index_sequence<size_v<T>>{},
+        std::forward<T>(t), std::forward<V>(v));
 }
 
 /**
@@ -687,18 +753,9 @@ raze_nodiscard constexpr auto push_front(T&& t, V&& v) {
  * @return `tuple` of size `size_v<T> + 1` with the elements of `t` followed by `v`.
  */
 template <tuple_like T, class V>
-raze_nodiscard constexpr auto push_back(T&& t, V&& v) {
-    constexpr sizetype n = size_v<T>;
-
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return __build_typed_sequenced<element_t<Is, T>..., std::unwrap_ref_decay_t<V>>(
-            [&] (auto i) -> decltype(auto) {
-                if constexpr (i.value == n)
-                    return std::forward<V>(v);
-                else
-                    return __adl_get<i.value>(std::forward<T>(t));
-            });
-    }(std::make_index_sequence<n>{});
+raze_nodiscard raze_always_inline constexpr auto push_back(T&& t, V&& v) {
+    return __push_back_impl(std::make_index_sequence<size_v<T>>{},
+        std::forward<T>(t), std::forward<V>(v));
 }
 
 /**
@@ -709,7 +766,7 @@ raze_nodiscard constexpr auto push_back(T&& t, V&& v) {
  * @return `tuple` containing elements `[1, size_v<T>)`, or `tuple<>{}`.
  */
 template <tuple_like T>
-raze_nodiscard constexpr auto pop_front(T&& t) {
+raze_nodiscard raze_always_inline constexpr auto pop_front(T&& t) {
     if constexpr (size_v<T> == 0)
         return tuple<>{};
     else
@@ -724,7 +781,7 @@ raze_nodiscard constexpr auto pop_front(T&& t) {
  * @return `tuple` containing elements `[0, size_v<T> - 1)`, or `tuple<>{}`.
  */
 template <tuple_like T>
-raze_nodiscard constexpr auto pop_back(T&& t) {
+raze_nodiscard raze_always_inline constexpr auto pop_back(T&& t) {
     if constexpr (size_v<T> == 0)
         return tuple<>{};
     else
@@ -741,6 +798,22 @@ struct __insert_elem_type<Pos, Pos, T, V> {
     using type = std::unwrap_ref_decay_t<V>;
 };
 
+template <sizetype Pos, sizetype I, class T, class V>
+raze_always_inline constexpr decltype(auto) __insert_elem_get(T&& t, V&& v) noexcept {
+    if constexpr (I < Pos)
+        return __adl_get<I>(std::forward<T>(t));
+    else if constexpr (I == Pos)
+        return std::forward<V>(v);
+    else
+        return __adl_get<I - 1>(std::forward<T>(t));
+}
+
+template <sizetype Pos, class T, class V, sizetype ... Is>
+raze_always_inline constexpr auto __insert_at_impl(std::index_sequence<Is...>, T&& t, V&& v) {
+    using ret_t = tuple<typename __insert_elem_type<Pos, Is, T, V>::type...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t, __insert_elem_get<Pos, Is>(std::forward<T>(t), std::forward<V>(v)))
+}
+
 /**
  * @ingroup raze_meta_tuple_structural
  * @brief Inserts `v` at compile-time position `Pos` in a single pass with zero intermediate tuples (move-only safe).
@@ -753,18 +826,9 @@ struct __insert_elem_type<Pos, Pos, T, V> {
  */
 template <sizetype Pos, tuple_like T, class V>
     requires (Pos <= size_v<T>)
-raze_nodiscard constexpr auto insert_at(T&& t, V&& v) {
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return __build_typed_sequenced<typename __insert_elem_type<Pos, Is, T, V>::type...>(
-            [&] (auto i) -> decltype(auto) {
-                if constexpr (i.value < Pos)
-                    return __adl_get<i.value>(std::forward<T>(t));
-                else if constexpr (i.value == Pos)
-                    return std::forward<V>(v);
-                else
-                    return __adl_get<i.value - 1>(std::forward<T>(t));
-            });
-    }(std::make_index_sequence<size_v<T> + 1>{});
+raze_nodiscard raze_always_inline constexpr auto insert_at(T&& t, V&& v) {
+    return __insert_at_impl<Pos>(std::make_index_sequence<size_v<T> + 1>{},
+        std::forward<T>(t), std::forward<V>(v));
 }
 
 /**
@@ -777,8 +841,14 @@ raze_nodiscard constexpr auto insert_at(T&& t, V&& v) {
  */
 template <sizetype Pos, tuple_like T, class V>
     requires (Pos <= size_v<T>)
-raze_nodiscard constexpr auto insert_at(T&& t, index_t<Pos>, V&& v) {
+raze_nodiscard raze_always_inline constexpr auto insert_at(T&& t, index_t<Pos>, V&& v) {
     return meta::insert_at<Pos>(std::forward<T>(t), std::forward<V>(v));
+}
+
+template <sizetype Pos, class T, sizetype ... Is>
+raze_always_inline constexpr auto __erase_at_impl(std::index_sequence<Is...>, T&& t) {
+    using ret_t = tuple<element_t<(Is < Pos) ? Is : (Is + 1), T>...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t, __adl_get<(Is < Pos) ? Is : (Is + 1)>(std::forward<T>(t)))
 }
 
 /**
@@ -791,14 +861,8 @@ raze_nodiscard constexpr auto insert_at(T&& t, index_t<Pos>, V&& v) {
  */
 template <sizetype Pos, tuple_like T>
     requires (Pos < size_v<T>)
-raze_nodiscard constexpr auto erase_at(T&& t) {
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return __build_typed_sequenced<element_t<(Is < Pos) ? Is : (Is + 1), T>...>(
-            [&] (auto i) -> decltype(auto) {
-                constexpr sizetype src = (i.value < Pos) ? i.value : (i.value + 1);
-                return __adl_get<src>(std::forward<T>(t));
-            });
-    }(std::make_index_sequence<size_v<T> - 1>{});
+raze_nodiscard raze_always_inline constexpr auto erase_at(T&& t) {
+    return __erase_at_impl<Pos>(std::make_index_sequence<size_v<T> - 1>{}, std::forward<T>(t));
 }
 
 /**
@@ -810,8 +874,23 @@ raze_nodiscard constexpr auto erase_at(T&& t) {
  */
 template <sizetype Pos, tuple_like T>
     requires (Pos < size_v<T>)
-raze_nodiscard constexpr auto erase_at(T&& t, index_t<Pos>) {
+raze_nodiscard raze_always_inline constexpr auto erase_at(T&& t, index_t<Pos>) {
     return meta::erase_at<Pos>(std::forward<T>(t));
+}
+
+template <sizetype Pos, sizetype I, class T, class V>
+raze_always_inline constexpr decltype(auto) __replace_elem_get(T&& t, V&& v) noexcept {
+    if constexpr (I == Pos)
+        return std::forward<V>(v);
+    else
+        return __adl_get<I>(std::forward<T>(t));
+}
+
+template <sizetype Pos, class T, class V, sizetype ... Is>
+raze_always_inline constexpr auto __replace_at_impl(std::index_sequence<Is...>, T&& t, V&& v) {
+    using ret_t = tuple<std::unwrap_ref_decay_t<decltype(
+        __replace_elem_get<Pos, Is>(std::forward<T>(t), std::forward<V>(v)))>...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t, __replace_elem_get<Pos, Is>(std::forward<T>(t), std::forward<V>(v)))
 }
 
 /**
@@ -826,13 +905,9 @@ raze_nodiscard constexpr auto erase_at(T&& t, index_t<Pos>) {
  */
 template <sizetype Pos, tuple_like T, class V>
     requires (Pos < size_v<T>)
-raze_nodiscard constexpr auto replace_at(T&& t, V&& v) {
-    return __build_sequenced<size_v<T>>([&] (auto i) -> decltype(auto) {
-        if constexpr (i.value == Pos)
-            return std::forward<V>(v);
-        else
-            return __adl_get<i.value>(std::forward<T>(t));
-    });
+raze_nodiscard raze_always_inline constexpr auto replace_at(T&& t, V&& v) {
+    return __replace_at_impl<Pos>(std::make_index_sequence<size_v<T>>{},
+        std::forward<T>(t), std::forward<V>(v));
 }
 
 /**
@@ -845,12 +920,23 @@ raze_nodiscard constexpr auto replace_at(T&& t, V&& v) {
  */
 template <sizetype Pos, tuple_like T, class V>
     requires (Pos < size_v<T>)
-raze_nodiscard constexpr auto replace_at(T&& t, index_t<Pos>, V&& v) {
+raze_nodiscard raze_always_inline constexpr auto replace_at(T&& t, index_t<Pos>, V&& v) {
     return meta::replace_at<Pos>(std::forward<T>(t), std::forward<V>(v));
 }
 
 consteval sizetype __swap_index(sizetype k, sizetype i, sizetype j) noexcept {
     return (k == i) ? j : ((k == j) ? i : k);
+}
+
+template <sizetype I, sizetype J, class T, sizetype ... Is>
+raze_always_inline constexpr auto __swap_at_impl(std::index_sequence<Is...>, T&& t) {
+    using ret_t = tuple<element_t<__swap_index(Is, I, J), T>...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t, __adl_get<__swap_index(Is, I, J)>(std::forward<T>(t)))
+}
+
+template <sizetype I, sizetype J, class T, sizetype ... Is>
+raze_always_inline constexpr auto __swap_at_ref_impl(std::index_sequence<Is...>, T&& t) noexcept {
+    return meta::forward_as_tuple(__adl_get<__swap_index(Is, I, J)>(std::forward<T>(t))...);
 }
 
 /**
@@ -864,12 +950,8 @@ consteval sizetype __swap_index(sizetype k, sizetype i, sizetype j) noexcept {
  */
 template <sizetype I, sizetype J, tuple_like T>
     requires (I < size_v<T> && J < size_v<T>)
-raze_nodiscard constexpr auto swap_at(T&& t) {
-    return [&] <sizetype ... Ks> (std::index_sequence<Ks...>) raze_always_inline_lambda {
-        return __build_typed_sequenced<element_t<__swap_index(Ks, I, J), T>...>([&] (auto k) -> decltype(auto) {
-            return __adl_get<__swap_index(k.value, I, J)>(std::forward<T>(t));
-        });
-    }(std::make_index_sequence<size_v<T>>{});
+raze_nodiscard raze_always_inline constexpr auto swap_at(T&& t) {
+    return __swap_at_impl<I, J>(std::make_index_sequence<size_v<T>>{}, std::forward<T>(t));
 }
 
 /**
@@ -882,7 +964,7 @@ raze_nodiscard constexpr auto swap_at(T&& t) {
  */
 template <sizetype I, sizetype J, tuple_like T>
     requires (I < size_v<T> && J < size_v<T>)
-raze_nodiscard constexpr auto swap_at(T&& t, index_t<I>, index_t<J>) {
+raze_nodiscard raze_always_inline constexpr auto swap_at(T&& t, index_t<I>, index_t<J>) {
     return meta::swap_at<I, J>(std::forward<T>(t));
 }
 
@@ -898,9 +980,7 @@ raze_nodiscard constexpr auto swap_at(T&& t, index_t<I>, index_t<J>) {
 template <sizetype I, sizetype J, tuple_like T>
     requires (I < size_v<T> && J < size_v<T>)
 raze_nodiscard raze_always_inline constexpr auto swap_at_ref(T&& t) noexcept {
-    return [&] <sizetype ... Ks> (std::index_sequence<Ks...>) raze_always_inline_lambda {
-        return meta::forward_as_tuple(__adl_get<__swap_index(Ks, I, J)>(std::forward<T>(t))...);
-    }(std::make_index_sequence<size_v<T>>{});
+    return __swap_at_ref_impl<I, J>(std::make_index_sequence<size_v<T>>{}, std::forward<T>(t));
 }
 
 /**

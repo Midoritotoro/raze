@@ -5,14 +5,22 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+template <sizetype N>
+struct __partition_table {
+    sizetype cut = 0;
+    sizetype idx[N + 1]{};
+};
+
+template <sizetype N>
+struct __index_table {
+    sizetype count = 0;
+    sizetype idx[N + 1]{};
+};
+
 template <template <class> class Pred, tuple_like T>
 consteval auto __build_partition_table() noexcept {
     constexpr sizetype n = size_v<T>;
-
-    struct table {
-        sizetype cut = 0;
-        sizetype idx[n + 1]{};
-    } tbl{};
+    __partition_table<n> tbl{};
 
     [&] <sizetype ... Is> (std::index_sequence<Is...>) {
         sizetype p = 0;
@@ -27,11 +35,7 @@ consteval auto __build_partition_table() noexcept {
 template <tuple_like T>
 consteval auto __build_adjacent_unique_table() noexcept {
     constexpr sizetype n = size_v<T>;
-
-    struct table {
-        sizetype count = 0;
-        sizetype idx[n + 1]{};
-    } tbl{};
+    __index_table<n> tbl{};
 
     if constexpr (n > 0) {
         tbl.idx[tbl.count++] = 0;
@@ -48,11 +52,7 @@ consteval auto __build_adjacent_unique_table() noexcept {
 template <tuple_like T>
 consteval auto __build_dedup_table() noexcept {
     constexpr sizetype n = size_v<T>;
-
-    struct table {
-        sizetype count = 0;
-        sizetype idx[n + 1]{};
-    } tbl{};
+    __index_table<n> tbl{};
 
     auto add_if_new = [&] <sizetype I> () {
         bool dup = false;
@@ -66,10 +66,21 @@ consteval auto __build_dedup_table() noexcept {
     };
 
     [&] <sizetype ... Is> (std::index_sequence<Is...>) {
-        (add_if_new.template operator()<Is>(), ...);
+        (add_if_new.template operator() < Is > (), ...);
     }(std::make_index_sequence<n>{});
 
     return tbl;
+}
+
+template <auto Tbl, sizetype Offset, class T, sizetype ... Is>
+raze_always_inline constexpr auto __filter_take_impl(std::index_sequence<Is...>, T&& t) {
+    using ret_t = tuple<element_t<Tbl.idx[Offset + Is], T>...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t, __adl_get<Tbl.idx[Offset + Is]>(std::forward<T>(t)))
+}
+
+template <auto Tbl, sizetype Offset, class T, sizetype ... Is>
+raze_always_inline constexpr auto __filter_take_ref_impl(std::index_sequence<Is...>, T&& t) noexcept {
+    return meta::forward_as_tuple(__adl_get<Tbl.idx[Offset + Is]>(std::forward<T>(t))...);
 }
 
 /**
@@ -81,14 +92,9 @@ consteval auto __build_dedup_table() noexcept {
  * @return `tuple` containing only the matching elements in their original relative order.
  */
 template <template <class> class Pred, tuple_like T>
-raze_nodiscard constexpr auto filter(T&& t) {
+raze_nodiscard raze_always_inline constexpr auto filter(T&& t) {
     constexpr auto tbl = __build_partition_table<Pred, T>();
-
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return __build_typed_sequenced<element_t<tbl.idx[Is], T>...>([&] (auto i) -> decltype(auto) {
-            return __adl_get<tbl.idx[i.value]>(std::forward<T>(t));
-        });
-    }(std::make_index_sequence<tbl.cut>{});
+    return __filter_take_impl<tbl, 0>(std::make_index_sequence<tbl.cut>{}, std::forward<T>(t));
 }
 
 /**
@@ -102,10 +108,7 @@ raze_nodiscard constexpr auto filter(T&& t) {
 template <template <class> class Pred, tuple_like T>
 raze_nodiscard raze_always_inline constexpr auto filter_ref(T&& t) noexcept {
     constexpr auto tbl = __build_partition_table<Pred, T>();
-
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return meta::forward_as_tuple(__adl_get<tbl.idx[Is]>(std::forward<T>(t))...);
-    }(std::make_index_sequence<tbl.cut>{});
+    return __filter_take_ref_impl<tbl, 0>(std::make_index_sequence<tbl.cut>{}, std::forward<T>(t));
 }
 
 /**
@@ -117,16 +120,11 @@ raze_nodiscard raze_always_inline constexpr auto filter_ref(T&& t) noexcept {
  * @return `tuple` containing only the non-matching elements in their original relative order.
  */
 template <template <class> class Pred, tuple_like T>
-raze_nodiscard constexpr auto filter_not(T&& t) {
+raze_nodiscard raze_always_inline constexpr auto filter_not(T&& t) {
     constexpr auto tbl = __build_partition_table<Pred, T>();
-    constexpr sizetype rest = size_v<T> - tbl.cut;
+    constexpr sizetype rest = size_v<T> -tbl.cut;
 
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return __build_typed_sequenced<element_t<tbl.idx[tbl.cut + Is], T>...>(
-            [&] (auto i) -> decltype(auto) {
-                return __adl_get<tbl.idx[tbl.cut + i.value]>(std::forward<T>(t));
-            });
-    }(std::make_index_sequence<rest>{});
+    return __filter_take_impl<tbl, tbl.cut>(std::make_index_sequence<rest>{}, std::forward<T>(t));
 }
 
 /**
@@ -140,11 +138,9 @@ raze_nodiscard constexpr auto filter_not(T&& t) {
 template <template <class> class Pred, tuple_like T>
 raze_nodiscard raze_always_inline constexpr auto filter_not_ref(T&& t) noexcept {
     constexpr auto tbl = __build_partition_table<Pred, T>();
-    constexpr sizetype rest = size_v<T> - tbl.cut;
+    constexpr sizetype rest = size_v<T> -tbl.cut;
 
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return meta::forward_as_tuple(__adl_get<tbl.idx[tbl.cut + Is]>(std::forward<T>(t))...);
-    }(std::make_index_sequence<rest>{});
+    return __filter_take_ref_impl<tbl, tbl.cut>(std::make_index_sequence<rest>{}, std::forward<T>(t));
 }
 
 /**
@@ -159,19 +155,12 @@ raze_nodiscard raze_always_inline constexpr auto filter_not_ref(T&& t) noexcept 
  * @return 2-element `tuple` of `(matching_tuple, non_matching_tuple)`.
  */
 template <template <class> class Pred, tuple_like T>
-raze_nodiscard constexpr auto partition(T&& t) {
+raze_nodiscard raze_always_inline constexpr auto partition(T&& t) {
     constexpr auto tbl = __build_partition_table<Pred, T>();
 
-    auto take_part = [&] <sizetype Offset, sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return __build_typed_sequenced<element_t<tbl.idx[Offset + Is], T>...>(
-            [&] (auto i) -> decltype(auto) {
-                return __adl_get<tbl.idx[Offset + i.value]>(std::forward<T>(t));
-            });
-    };
-
     return meta::make_tuple(
-        take_part.template operator()<0>(std::make_index_sequence<tbl.cut>{}),
-        take_part.template operator()<tbl.cut>(std::make_index_sequence<size_v<T> - tbl.cut>{}));
+        __filter_take_impl<tbl, 0>(std::make_index_sequence<tbl.cut>{}, std::forward<T>(t)),
+        __filter_take_impl<tbl, tbl.cut>(std::make_index_sequence<size_v<T> -tbl.cut>{}, std::forward<T>(t)));
 }
 
 /**
@@ -182,14 +171,9 @@ raze_nodiscard constexpr auto partition(T&& t) {
  * @return `tuple` with adjacent duplicate types collapsed.
  */
 template <tuple_like T>
-raze_nodiscard constexpr auto unique_types(T&& t) {
+raze_nodiscard raze_always_inline constexpr auto unique_types(T&& t) {
     constexpr auto tbl = __build_adjacent_unique_table<T>();
-
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return __build_typed_sequenced<element_t<tbl.idx[Is], T>...>([&] (auto i) -> decltype(auto) {
-            return __adl_get<tbl.idx[i.value]>(std::forward<T>(t));
-        });
-    }(std::make_index_sequence<tbl.count>{});
+    return __filter_take_impl<tbl, 0>(std::make_index_sequence<tbl.count>{}, std::forward<T>(t));
 }
 
 /**
@@ -200,14 +184,9 @@ raze_nodiscard constexpr auto unique_types(T&& t) {
  * @return `tuple` containing at most one element per distinct type in `T`.
  */
 template <tuple_like T>
-raze_nodiscard constexpr auto dedup_types(T&& t) {
+raze_nodiscard raze_always_inline constexpr auto dedup_types(T&& t) {
     constexpr auto tbl = __build_dedup_table<T>();
-
-    return [&] <sizetype ... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
-        return __build_typed_sequenced<element_t<tbl.idx[Is], T>...>([&] (auto i) -> decltype(auto) {
-            return __adl_get<tbl.idx[i.value]>(std::forward<T>(t));
-        });
-    }(std::make_index_sequence<tbl.count>{});
+    return __filter_take_impl<tbl, 0>(std::make_index_sequence<tbl.count>{}, std::forward<T>(t));
 }
 
-__RAZE_META_NAMESPACE_END
+__RAZE_META_NAMESPACE_END   

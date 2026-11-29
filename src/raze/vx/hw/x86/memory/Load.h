@@ -29,11 +29,9 @@ raze_always_inline V loada_(const void* mem) noexcept {
 
 template <arch::ISA ISA, intrin_or_arithmetic_type V>
 raze_always_inline V loadu_(const void* mem) noexcept {
-    if constexpr (has_sse3<ISA> && sizeof(V) == 16) return as<V>(_mm_lddqu_si128(static_cast<const __m128i*>(mem)));
-    else if constexpr (std::is_same_v<V, __m128i>) return _mm_loadu_si128(static_cast<const __m128i*>(mem));
+    if constexpr (std::is_same_v<V, __m128i>) return _mm_loadu_si128(static_cast<const __m128i*>(mem));
     else if constexpr (std::is_same_v<V, __m128d>) return _mm_loadu_pd(static_cast<const f64*>(mem));
     else if constexpr (std::is_same_v<V, __m128>)  return _mm_loadu_ps(static_cast<const f32*>(mem));
-    else if constexpr (has_avx2<ISA> && sizeof(V) == 32) return as<V>(_mm256_lddqu_si256(static_cast<const __m256i*>(mem)));
     else if constexpr (std::is_same_v<V, __m256i>) return _mm256_loadu_si256(static_cast<const __m256i*>(mem));
     else if constexpr (std::is_same_v<V, __m256d>) return _mm256_loadu_pd(static_cast<const f64*>(mem));
     else if constexpr (std::is_same_v<V, __m256>)  return _mm256_loadu_ps(static_cast<const f32*>(mem));

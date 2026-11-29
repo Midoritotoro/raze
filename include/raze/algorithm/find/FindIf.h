@@ -82,8 +82,6 @@ struct find_if_t : Traits, dispatchable<find_if_t<Traits>> {
 
         template <vectorizable_tag Tag>
         raze_always_inline void operator()(Tag, tail_mask_type auto const& ignore) {
-            if (ignore.tail_bytes() == 0) return;
-
             auto* ptr = std::to_address(_iterator);
             const auto mask = _predicate(_proj(vx::load<Tag>[ignore](ptr)));
 

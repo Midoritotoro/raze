@@ -5,65 +5,52 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
-template <class F, class Acc>
-struct __lfold_box {
-    F& _f;
-    Acc _acc;
-
-    template <class Elem>
-    raze_always_inline constexpr auto operator<<(Elem&& e) && {
-        using res_t = decltype(__invoke(_f, static_cast<Acc&&>(_acc), std::forward<Elem>(e)));
-        return __lfold_box<F, res_t>{ _f, __invoke(_f, static_cast<Acc&&>(_acc), std::forward<Elem>(e)) };
+template <sizetype I, sizetype N, class F, class T, class Acc>
+raze_always_inline constexpr decltype(auto) __fold_left_impl(F& f, T&& t, Acc&& acc) {
+    if constexpr (I + 1 == N) {
+        return __invoke(f, std::forward<Acc>(acc), __adl_get<I>(std::forward<T>(t)));
     }
-};
-
-template <sizetype I, class Elem>
-struct __indexed_elem {
-    Elem&& _e;
-};
-
-template <class F, class Acc>
-struct __lfold_idx_box {
-    F& _f;
-    Acc _acc;
-
-    template <sizetype I, class Elem>
-    raze_always_inline constexpr auto operator<<(__indexed_elem<I, Elem>&& item) && {
-        using res_t = decltype(__invoke(_f, static_cast<Acc&&>(_acc), index<I>, std::forward<Elem>(item._e)));
-        return __lfold_idx_box<F, res_t>{ _f, __invoke(_f, static_cast<Acc&&>(_acc), index<I>, std::forward<Elem>(item._e)) };
+    else {
+        decltype(auto) next = __invoke(f, std::forward<Acc>(acc), __adl_get<I>(std::forward<T>(t)));
+        return __fold_left_impl<I + 1, N>(f, std::forward<T>(t), std::forward<decltype(next)>(next));
     }
-};
+}
 
-template <class F, class Acc>
-struct __rfold_box {
-    F& _f;
-    Acc _acc;
-};
-
-template <class Elem>
-struct __rfold_elem {
-    Elem&& _e;
-
-    template <class F, class Acc>
-    friend raze_always_inline constexpr auto operator>>(__rfold_elem&& lhs, __rfold_box<F, Acc>&& rhs) {
-        using res_t = decltype(__invoke(rhs._f, std::forward<Elem>(lhs._e), static_cast<Acc&&>(rhs._acc)));
-        return __rfold_box<F, res_t>{ rhs._f, __invoke(rhs._f, std::forward<Elem>(lhs._e), static_cast<Acc&&>(rhs._acc)) };
+template <sizetype I, sizetype N, class F, class T, class Acc>
+raze_always_inline constexpr decltype(auto) __fold_left_index_impl(F& f, T&& t, Acc&& acc) {
+    if constexpr (I + 1 == N) {
+        return __invoke(f, std::forward<Acc>(acc), index<I>, __adl_get<I>(std::forward<T>(t)));
     }
-};
-
-template <sizetype I, class Elem>
-struct __rfold_idx_elem {
-    Elem&& _e;
-
-    template <class F, class Acc>
-    friend raze_always_inline constexpr auto operator>>(__rfold_idx_elem&& lhs, __rfold_box<F, Acc>&& rhs) {
-        using res_t = decltype(__invoke(rhs._f, index<I>, std::forward<Elem>(lhs._e), static_cast<Acc&&>(rhs._acc)));
-        return __rfold_box<F, res_t>{ rhs._f, __invoke(rhs._f, index<I>, std::forward<Elem>(lhs._e), static_cast<Acc&&>(rhs._acc)) };
+    else {
+        decltype(auto) next = __invoke(f, std::forward<Acc>(acc), index<I>, __adl_get<I>(std::forward<T>(t)));
+        return __fold_left_index_impl<I + 1, N>(f, std::forward<T>(t), std::forward<decltype(next)>(next));
     }
-};
+}
+
+template <sizetype I, sizetype N, class F, class T, class Init>
+raze_always_inline constexpr decltype(auto) __fold_right_impl(F& f, T&& t, Init&& init) {
+    if constexpr (I + 1 == N) {
+        return __invoke(f, __adl_get<I>(std::forward<T>(t)), std::forward<Init>(init));
+    }
+    else {
+        decltype(auto) tail = __fold_right_impl<I + 1, N>(f, std::forward<T>(t), std::forward<Init>(init));
+        return __invoke(f, __adl_get<I>(std::forward<T>(t)), std::forward<decltype(tail)>(tail));
+    }
+}
+
+template <sizetype I, sizetype N, class F, class T, class Init>
+raze_always_inline constexpr decltype(auto) __fold_right_index_impl(F& f, T&& t, Init&& init) {
+    if constexpr (I + 1 == N) {
+        return __invoke(f, index<I>, __adl_get<I>(std::forward<T>(t)), std::forward<Init>(init));
+    }
+    else {
+        decltype(auto) tail = __fold_right_index_impl<I + 1, N>(f, std::forward<T>(t), std::forward<Init>(init));
+        return __invoke(f, index<I>, __adl_get<I>(std::forward<T>(t)), std::forward<decltype(tail)>(tail));
+    }
+}
 
 template <sizetype B, sizetype E, class Op, class T>
-constexpr decltype(auto) __tree_reduce(Op& op, T&& t) {
+raze_always_inline constexpr decltype(auto) __tree_reduce(Op& op, T&& t) {
     constexpr sizetype len = E - B;
 
     if constexpr (len == 1) {
@@ -81,7 +68,7 @@ constexpr decltype(auto) __tree_reduce(Op& op, T&& t) {
 }
 
 template <sizetype B, sizetype E, class F, class Op, class ... Ts>
-constexpr decltype(auto) __tree_map_reduce(F& f, Op& op, Ts&& ... ts) {
+raze_always_inline constexpr decltype(auto) __tree_map_reduce(F& f, Op& op, Ts&& ... ts) {
     constexpr sizetype len = E - B;
 
     if constexpr (len == 1) {
@@ -101,200 +88,151 @@ constexpr decltype(auto) __tree_map_reduce(F& f, Op& op, Ts&& ... ts) {
 }
 
 template <sizetype I, class Op, class T, class Cur, class ... Acc>
-constexpr auto __inc_scan_l(Op& op, T&& t, Cur&& cur, Acc&& ... acc) {
+raze_always_inline constexpr auto __inc_scan_l(Op& op, T&& t, Cur cur, Acc ... acc) {
     if constexpr (I == size_v<T>) {
-        return meta::make_tuple(std::forward<Acc>(acc)..., std::forward<Cur>(cur));
+        return meta::make_tuple(std::move(acc)..., std::move(cur));
     }
     else {
         auto next = __invoke(op, cur, __adl_get<I>(std::forward<T>(t)));
         return __inc_scan_l<I + 1>(op, std::forward<T>(t), std::move(next),
-            std::forward<Acc>(acc)..., std::forward<Cur>(cur));
+            std::move(acc)..., std::move(cur));
     }
 }
 
 template <sizetype I, class Op, class T, class Cur, class ... Acc>
-constexpr auto __exc_scan_l(Op& op, T&& t, Cur&& cur, Acc&& ... acc) {
+raze_always_inline constexpr auto __exc_scan_l(Op& op, T&& t, Cur cur, Acc ... acc) {
     if constexpr (I + 1 == size_v<T>) {
-        return meta::make_tuple(std::forward<Acc>(acc)..., std::forward<Cur>(cur));
+        return meta::make_tuple(std::move(acc)..., std::move(cur));
     }
     else {
         auto next = __invoke(op, cur, __adl_get<I>(std::forward<T>(t)));
         return __exc_scan_l<I + 1>(op, std::forward<T>(t), std::move(next),
-            std::forward<Acc>(acc)..., std::forward<Cur>(cur));
+            std::move(acc)..., std::move(cur));
     }
 }
 
 template <sizetype I, class Op, class T, class Cur, class ... Acc>
-constexpr auto __inc_scan_r(Op& op, T&& t, Cur&& cur, Acc&& ... acc) {
+raze_always_inline constexpr auto __inc_scan_r(Op& op, T&& t, Cur cur, Acc ... acc) {
     if constexpr (I == 0) {
-        return meta::make_tuple(std::forward<Cur>(cur), std::forward<Acc>(acc)...);
+        return meta::make_tuple(std::move(cur), std::move(acc)...);
     }
     else {
         auto next = __invoke(op, __adl_get<I - 1>(std::forward<T>(t)), cur);
         return __inc_scan_r<I - 1>(op, std::forward<T>(t), std::move(next),
-            std::forward<Cur>(cur), std::forward<Acc>(acc)...);
+            std::move(cur), std::move(acc)...);
     }
 }
 
 template <sizetype I, class Op, class T, class Cur, class ... Acc>
-constexpr auto __exc_scan_r(Op& op, T&& t, Cur&& cur, Acc&& ... acc) {
+raze_always_inline constexpr auto __exc_scan_r(Op& op, T&& t, Cur cur, Acc ... acc) {
     if constexpr (I == 0) {
-        return meta::make_tuple(std::forward<Cur>(cur), std::forward<Acc>(acc)...);
+        return meta::make_tuple(std::move(cur), std::move(acc)...);
     }
     else {
         auto next = __invoke(op, __adl_get<I>(std::forward<T>(t)), cur);
         return __exc_scan_r<I - 1>(op, std::forward<T>(t), std::move(next),
-            std::forward<Cur>(cur), std::forward<Acc>(acc)...);
+            std::move(cur), std::move(acc)...);
     }
 }
 
-/**
- * @ingroup raze_meta_tuple_reduce
- * @brief Left-associative fold over `t` starting from initial accumulator `init`: `f(...f(f(init, t[0]), t[1])..., t[N-1])`.
- *
- * Supports heterogeneous accumulator type changes across steps.
- *
- * @tparam F Binary folding callable `(acc, elem)`.
- * @tparam T A `tuple_like` type.
- * @tparam Init Initial accumulator type.
- * @param f Folding callable.
- * @param t Source tuple-like object.
- * @param init Initial accumulator value (returned forwarded if `size_v<T> == 0`).
- * @return Final accumulated value.
- */
+struct __plus_op {
+    template <class A, class B>
+    raze_always_inline constexpr decltype(auto) operator()(A&& a, B&& b) const {
+        return std::forward<A>(a) + std::forward<B>(b);
+    }
+};
+
+struct __multiplies_op {
+    template <class A, class B>
+    raze_always_inline constexpr decltype(auto) operator()(A&& a, B&& b) const {
+        return std::forward<A>(a) * std::forward<B>(b);
+    }
+};
+
+struct __bit_and_op {
+    template <class A, class B>
+    raze_always_inline constexpr decltype(auto) operator()(A&& a, B&& b) const {
+        return std::forward<A>(a) & std::forward<B>(b);
+    }
+};
+
+struct __bit_or_op {
+    template <class A, class B>
+    raze_always_inline constexpr decltype(auto) operator()(A&& a, B&& b) const {
+        return std::forward<A>(a) | std::forward<B>(b);
+    }
+};
+
+struct __bit_xor_op {
+    template <class A, class B>
+    raze_always_inline constexpr decltype(auto) operator()(A&& a, B&& b) const {
+        return std::forward<A>(a) ^ std::forward<B>(b);
+    }
+};
+
+struct __min_op {
+    template <class A, class B>
+    raze_always_inline constexpr auto operator()(const A& a, const B& b) const {
+        return b < a ? b : a;
+    }
+};
+
+struct __max_op {
+    template <class A, class B>
+    raze_always_inline constexpr auto operator()(const A& a, const B& b) const {
+        return a < b ? b : a;
+    }
+};
+
 template <class F, tuple_like T, class Init>
-raze_nodiscard constexpr decltype(auto) fold_left(F&& f, T&& t, Init&& init) {
-    if constexpr (size_v<T> == 0) {
+raze_nodiscard raze_always_inline constexpr decltype(auto) fold_left(F&& f, T&& t, Init&& init) {
+    if constexpr (size_v<T> == 0)
         return std::forward<Init>(init);
-    }
-    else {
-        return [&] <sizetype ... Is> (std::index_sequence<Is...>) -> decltype(auto) {
-            return (__lfold_box<std::remove_reference_t<F>, Init>{ f, std::forward<Init>(init) }
-                << ... << __adl_get<Is>(std::forward<T>(t)))._acc;
-        }(std::make_index_sequence<size_v<T>>{});
-    }
+    else
+        return __fold_left_impl<0, size_v<T>>(f, std::forward<T>(t), std::forward<Init>(init));
 }
 
-/**
- * @ingroup raze_meta_tuple_reduce
- * @brief Left-associative fold over a non-empty `t` using `t[0]` as the initial accumulator.
- * @tparam F Binary folding callable `(acc, elem)`.
- * @tparam T A `non_empty_tuple_like` type.
- * @param f Folding callable.
- * @param t Source non-empty tuple-like object.
- * @return Final accumulated value (or `get<0>(t)` if `size_v<T> == 1`).
- */
 template <class F, non_empty_tuple_like T>
-raze_nodiscard constexpr decltype(auto) fold_left(F&& f, T&& t) {
-    if constexpr (size_v<T> == 1) {
+raze_nodiscard raze_always_inline constexpr decltype(auto) fold_left(F&& f, T&& t) {
+    if constexpr (size_v<T> == 1)
         return __adl_get<0>(std::forward<T>(t));
-    }
-    else {
-        return [&] <sizetype ... Is> (std::index_sequence<Is...>) -> decltype(auto) {
-            using first_t = member_t<0, T>;
-            return (__lfold_box<std::remove_reference_t<F>, first_t>{ f, __adl_get<0>(std::forward<T>(t)) }
-                << ... << __adl_get<Is + 1>(std::forward<T>(t)))._acc;
-        }(std::make_index_sequence<size_v<T> - 1>{});
-    }
+    else
+        return __fold_left_impl<1, size_v<T>>(f, std::forward<T>(t), __adl_get<0>(std::forward<T>(t)));
 }
 
-/**
- * @ingroup raze_meta_tuple_reduce
- * @brief Indexed left-associative fold invoking `f(acc, index<I>, t[I])` for `I = 0 .. N-1`.
- * @tparam F Ternary folding callable `(acc, index_t<I>, elem)`.
- * @tparam T A `tuple_like` type.
- * @tparam Init Initial accumulator type.
- * @param f Folding callable.
- * @param t Source tuple-like object.
- * @param init Initial accumulator value.
- * @return Final accumulated value.
- */
 template <class F, tuple_like T, class Init>
-raze_nodiscard constexpr decltype(auto) fold_left_index(F&& f, T&& t, Init&& init) {
-    if constexpr (size_v<T> == 0) {
+raze_nodiscard raze_always_inline constexpr decltype(auto) fold_left_index(F&& f, T&& t, Init&& init) {
+    if constexpr (size_v<T> == 0)
         return std::forward<Init>(init);
-    }
-    else {
-        return [&] <sizetype ... Is> (std::index_sequence<Is...>) -> decltype(auto) {
-            return (__lfold_idx_box<std::remove_reference_t<F>, Init>{ f, std::forward<Init>(init) }
-                << ... << __indexed_elem<Is, member_t<Is, T>>{ __adl_get<Is>(std::forward<T>(t)) })._acc;
-        }(std::make_index_sequence<size_v<T>>{});
-    }
+    else
+        return __fold_left_index_impl<0, size_v<T>>(f, std::forward<T>(t), std::forward<Init>(init));
 }
 
-/**
- * @ingroup raze_meta_tuple_reduce
- * @brief Right-associative fold over `t` starting from `init`: `f(t[0], f(t[1], ... f(t[N-1], init)))`.
- * @tparam F Binary folding callable `(elem, acc)`.
- * @tparam T A `tuple_like` type.
- * @tparam Init Initial accumulator type.
- * @param f Folding callable.
- * @param t Source tuple-like object.
- * @param init Initial accumulator value (returned forwarded if `size_v<T> == 0`).
- * @return Final accumulated value.
- */
 template <class F, tuple_like T, class Init>
-raze_nodiscard constexpr decltype(auto) fold_right(F&& f, T&& t, Init&& init) {
-    if constexpr (size_v<T> == 0) {
+raze_nodiscard raze_always_inline constexpr decltype(auto) fold_right(F&& f, T&& t, Init&& init) {
+    if constexpr (size_v<T> == 0)
         return std::forward<Init>(init);
-    }
-    else {
-        return [&] <sizetype ... Is> (std::index_sequence<Is...>) -> decltype(auto) {
-            return (__rfold_elem<member_t<Is, T>>{ __adl_get<Is>(std::forward<T>(t)) }
-                >> ... >> __rfold_box<std::remove_reference_t<F>, Init>{ f, std::forward<Init>(init) })._acc;
-        }(std::make_index_sequence<size_v<T>>{});
-    }
+    else
+        return __fold_right_impl<0, size_v<T>>(f, std::forward<T>(t), std::forward<Init>(init));
 }
 
-/**
- * @ingroup raze_meta_tuple_reduce
- * @brief Right-associative fold over a non-empty `t` using `t[N-1]` as the initial accumulator.
- * @tparam F Binary folding callable `(elem, acc)`.
- * @tparam T A `non_empty_tuple_like` type.
- * @param f Folding callable.
- * @param t Source non-empty tuple-like object.
- * @return Final accumulated value (or `get<0>(t)` if `size_v<T> == 1`).
- */
 template <class F, non_empty_tuple_like T>
-raze_nodiscard constexpr decltype(auto) fold_right(F&& f, T&& t) {
-    if constexpr (size_v<T> == 1) {
+raze_nodiscard raze_always_inline constexpr decltype(auto) fold_right(F&& f, T&& t) {
+    constexpr sizetype n = size_v<T>;
+    if constexpr (n == 1)
         return __adl_get<0>(std::forward<T>(t));
-    }
-    else {
-        constexpr sizetype last = size_v<T> - 1;
-
-        return [&] <sizetype ... Is> (std::index_sequence<Is...>) -> decltype(auto) {
-            using last_t = member_t<last, T>;
-            return (__rfold_elem<member_t<Is, T>>{ __adl_get<Is>(std::forward<T>(t)) }
-                >> ... >> __rfold_box<std::remove_reference_t<F>, last_t>{
-                    f, __adl_get<last>(std::forward<T>(t)) })._acc;
-        }(std::make_index_sequence<last>{});
-    }
+    else
+        return __fold_right_impl<0, n - 1>(f, std::forward<T>(t), __adl_get<n - 1>(std::forward<T>(t)));
 }
 
-/**
- * @ingroup raze_meta_tuple_reduce
- * @brief Indexed right-associative fold invoking `f(index<I>, t[I], acc)` from `I = N-1` down to `0`.
- * @tparam F Ternary folding callable `(index_t<I>, elem, acc)`.
- * @tparam T A `tuple_like` type.
- * @tparam Init Initial accumulator type.
- * @param f Folding callable.
- * @param t Source tuple-like object.
- * @param init Initial accumulator value.
- * @return Final accumulated value.
- */
 template <class F, tuple_like T, class Init>
-raze_nodiscard constexpr decltype(auto) fold_right_index(F&& f, T&& t, Init&& init) {
-    if constexpr (size_v<T> == 0) {
+raze_nodiscard raze_always_inline constexpr decltype(auto) fold_right_index(F&& f, T&& t, Init&& init) {
+    if constexpr (size_v<T> == 0)
         return std::forward<Init>(init);
-    }
-    else {
-        return [&] <sizetype ... Is> (std::index_sequence<Is...>) -> decltype(auto) {
-            return (__rfold_idx_elem<Is, member_t<Is, T>>{ __adl_get<Is>(std::forward<T>(t)) }
-                >> ... >> __rfold_box<std::remove_reference_t<F>, Init>{ f, std::forward<Init>(init) })._acc;
-        }(std::make_index_sequence<size_v<T>>{});
-    }
+    else
+        return __fold_right_index_impl<0, size_v<T>>(f, std::forward<T>(t), std::forward<Init>(init));
 }
+
 
 /**
  * @ingroup raze_meta_tuple_reduce
@@ -306,7 +244,7 @@ raze_nodiscard constexpr decltype(auto) fold_right_index(F&& f, T&& t, Init&& in
  * @return Reduced value.
  */
 template <class Op, non_empty_tuple_like T>
-raze_nodiscard constexpr decltype(auto) reduce(Op&& op, T&& t) {
+raze_nodiscard raze_always_inline constexpr decltype(auto) reduce(Op&& op, T&& t) {
     return __tree_reduce<0, size_v<T>>(op, std::forward<T>(t));
 }
 
@@ -322,7 +260,7 @@ raze_nodiscard constexpr decltype(auto) reduce(Op&& op, T&& t) {
  * @return Reduced value.
  */
 template <class Op, tuple_like T, class Init>
-raze_nodiscard constexpr auto reduce(Op&& op, T&& t, Init&& init) {
+raze_nodiscard raze_always_inline constexpr auto reduce(Op&& op, T&& t, Init&& init) {
     if constexpr (size_v<T> == 0)
         return std::forward<Init>(init);
     else
@@ -344,7 +282,7 @@ raze_nodiscard constexpr auto reduce(Op&& op, T&& t, Init&& init) {
  */
 template <class F, class Op, non_empty_tuple_like T, tuple_like ... Ts>
     requires (same_size_tuples<T, Ts...>)
-raze_nodiscard constexpr decltype(auto) map_reduce(F&& f, Op&& op, T&& t, Ts&& ... ts) {
+raze_nodiscard raze_always_inline constexpr decltype(auto) map_reduce(F&& f, Op&& op, T&& t, Ts&& ... ts) {
     return __tree_map_reduce<0, size_v<T>>(f, op, std::forward<T>(t), std::forward<Ts>(ts)...);
 }
 
@@ -356,10 +294,8 @@ raze_nodiscard constexpr decltype(auto) map_reduce(F&& f, Op&& op, T&& t, Ts&& .
  * @return Sum of elements.
  */
 template <non_empty_tuple_like T>
-raze_nodiscard constexpr auto sum(T&& t) {
-    return meta::reduce([] (auto&& a, auto&& b) {
-        return std::forward<decltype(a)>(a) + std::forward<decltype(b)>(b);
-    }, std::forward<T>(t));
+raze_nodiscard raze_always_inline constexpr auto sum(T&& t) {
+    return meta::reduce(__plus_op{}, std::forward<T>(t));
 }
 
 /**
@@ -372,10 +308,8 @@ raze_nodiscard constexpr auto sum(T&& t) {
  * @return Sum of `init` and all elements of `t`.
  */
 template <tuple_like T, class Init>
-raze_nodiscard constexpr auto sum(T&& t, Init&& init) {
-    return meta::reduce([] (auto&& a, auto&& b) {
-        return std::forward<decltype(a)>(a) + std::forward<decltype(b)>(b);
-    }, std::forward<T>(t), std::forward<Init>(init));
+raze_nodiscard raze_always_inline constexpr auto sum(T&& t, Init&& init) {
+    return meta::reduce(__plus_op{}, std::forward<T>(t), std::forward<Init>(init));
 }
 
 /**
@@ -386,10 +320,8 @@ raze_nodiscard constexpr auto sum(T&& t, Init&& init) {
  * @return Product of elements.
  */
 template <non_empty_tuple_like T>
-raze_nodiscard constexpr auto prod(T&& t) {
-    return meta::reduce([] (auto&& a, auto&& b) {
-        return std::forward<decltype(a)>(a) * std::forward<decltype(b)>(b);
-    }, std::forward<T>(t));
+raze_nodiscard raze_always_inline constexpr auto prod(T&& t) {
+    return meta::reduce(__multiplies_op{}, std::forward<T>(t));
 }
 
 /**
@@ -402,10 +334,8 @@ raze_nodiscard constexpr auto prod(T&& t) {
  * @return Product of `init` and all elements of `t`.
  */
 template <tuple_like T, class Init>
-raze_nodiscard constexpr auto prod(T&& t, Init&& init) {
-    return meta::reduce([] (auto&& a, auto&& b) {
-        return std::forward<decltype(a)>(a) * std::forward<decltype(b)>(b);
-    }, std::forward<T>(t), std::forward<Init>(init));
+raze_nodiscard raze_always_inline constexpr auto prod(T&& t, Init&& init) {
+    return meta::reduce(__multiplies_op{}, std::forward<T>(t), std::forward<Init>(init));
 }
 
 /**
@@ -416,10 +346,8 @@ raze_nodiscard constexpr auto prod(T&& t, Init&& init) {
  * @return Bitwise AND reduction of all elements.
  */
 template <non_empty_tuple_like T>
-raze_nodiscard constexpr auto bit_and(T&& t) {
-    return meta::reduce([] (auto&& a, auto&& b) {
-        return std::forward<decltype(a)>(a) & std::forward<decltype(b)>(b);
-    }, std::forward<T>(t));
+raze_nodiscard raze_always_inline constexpr auto bit_and(T&& t) {
+    return meta::reduce(__bit_and_op{}, std::forward<T>(t));
 }
 
 /**
@@ -430,10 +358,8 @@ raze_nodiscard constexpr auto bit_and(T&& t) {
  * @return Bitwise OR reduction of all elements.
  */
 template <non_empty_tuple_like T>
-raze_nodiscard constexpr auto bit_or(T&& t) {
-    return meta::reduce([] (auto&& a, auto&& b) {
-        return std::forward<decltype(a)>(a) | std::forward<decltype(b)>(b);
-    }, std::forward<T>(t));
+raze_nodiscard raze_always_inline constexpr auto bit_or(T&& t) {
+    return meta::reduce(__bit_or_op{}, std::forward<T>(t));
 }
 
 /**
@@ -444,10 +370,8 @@ raze_nodiscard constexpr auto bit_or(T&& t) {
  * @return Bitwise XOR reduction of all elements.
  */
 template <non_empty_tuple_like T>
-raze_nodiscard constexpr auto bit_xor(T&& t) {
-    return meta::reduce([] (auto&& a, auto&& b) {
-        return std::forward<decltype(a)>(a) ^ std::forward<decltype(b)>(b);
-    }, std::forward<T>(t));
+raze_nodiscard raze_always_inline constexpr auto bit_xor(T&& t) {
+    return meta::reduce(__bit_xor_op{}, std::forward<T>(t));
 }
 
 /**
@@ -458,10 +382,8 @@ raze_nodiscard constexpr auto bit_xor(T&& t) {
  * @return Minimum value across all elements.
  */
 template <non_empty_tuple_like T>
-raze_nodiscard constexpr auto min(T&& t) {
-    return meta::reduce([] (const auto& a, const auto& b) {
-        return b < a ? b : a;
-    }, std::forward<T>(t));
+raze_nodiscard raze_always_inline constexpr auto min(T&& t) {
+    return meta::reduce(__min_op{}, std::forward<T>(t));
 }
 
 /**
@@ -474,10 +396,8 @@ raze_nodiscard constexpr auto min(T&& t) {
  * @return Minimum projected value.
  */
 template <non_empty_tuple_like T, class Proj>
-raze_nodiscard constexpr auto min(T&& t, Proj&& proj) {
-    return meta::map_reduce(std::forward<Proj>(proj), [] (const auto& a, const auto& b) {
-        return b < a ? b : a;
-    }, std::forward<T>(t));
+raze_nodiscard raze_always_inline constexpr auto min(T&& t, Proj&& proj) {
+    return meta::map_reduce(std::forward<Proj>(proj), __min_op{}, std::forward<T>(t));
 }
 
 /**
@@ -488,10 +408,8 @@ raze_nodiscard constexpr auto min(T&& t, Proj&& proj) {
  * @return Maximum value across all elements.
  */
 template <non_empty_tuple_like T>
-raze_nodiscard constexpr auto max(T&& t) {
-    return meta::reduce([] (const auto& a, const auto& b) {
-        return a < b ? b : a;
-    }, std::forward<T>(t));
+raze_nodiscard raze_always_inline constexpr auto max(T&& t) {
+    return meta::reduce(__max_op{}, std::forward<T>(t));
 }
 
 /**
@@ -504,10 +422,8 @@ raze_nodiscard constexpr auto max(T&& t) {
  * @return Maximum projected value.
  */
 template <non_empty_tuple_like T, class Proj>
-raze_nodiscard constexpr auto max(T&& t, Proj&& proj) {
-    return meta::map_reduce(std::forward<Proj>(proj), [] (const auto& a, const auto& b) {
-        return a < b ? b : a;
-    }, std::forward<T>(t));
+raze_nodiscard raze_always_inline constexpr auto max(T&& t, Proj&& proj) {
+    return meta::map_reduce(std::forward<Proj>(proj), __max_op{}, std::forward<T>(t));
 }
 
 /**
@@ -527,12 +443,8 @@ raze_nodiscard constexpr auto max(T&& t, Proj&& proj) {
  */
 template <tuple_like T1, tuple_like T2, class Init, class SumOp, class ProdOp>
     requires (size_v<T1> == size_v<T2>)
-raze_nodiscard constexpr auto inner_product(T1&& t1, T2&& t2, Init&& init, SumOp&& sum_op, ProdOp&& prod_op) {
-    if constexpr (size_v<T1> == 0)
-        return std::forward<Init>(init);
-    else
-        return __invoke(sum_op, std::forward<Init>(init),
-            meta::map_reduce(prod_op, sum_op, std::forward<T1>(t1), std::forward<T2>(t2)));
+raze_nodiscard raze_always_inline constexpr auto inner_product(T1&& t1, T2&& t2, Init&& init, SumOp&& sum_op, ProdOp&& prod_op) {
+    return meta::inner_product(std::forward<T1>(t1), std::forward<T2>(t2), std::forward<Init>(init), __plus_op{}, __multiplies_op{});
 }
 
 /**
@@ -548,7 +460,7 @@ raze_nodiscard constexpr auto inner_product(T1&& t1, T2&& t2, Init&& init, SumOp
  */
 template <tuple_like T1, tuple_like T2, class Init>
     requires (size_v<T1> == size_v<T2>)
-raze_nodiscard constexpr auto inner_product(T1&& t1, T2&& t2, Init&& init) {
+raze_nodiscard raze_always_inline constexpr auto inner_product(T1&& t1, T2&& t2, Init&& init) {
     return meta::inner_product(
         std::forward<T1>(t1), std::forward<T2>(t2), std::forward<Init>(init),
         [] (auto&& a, auto&& b) { return std::forward<decltype(a)>(a) + std::forward<decltype(b)>(b); },
@@ -568,7 +480,7 @@ raze_nodiscard constexpr auto inner_product(T1&& t1, T2&& t2, Init&& init) {
  * @return `tuple` of inclusive prefix accumulations.
  */
 template <class Op, tuple_like T>
-raze_nodiscard constexpr auto inclusive_scan_left(Op&& op, T&& t) {
+raze_nodiscard raze_always_inline constexpr auto inclusive_scan_left(Op&& op, T&& t) {
     if constexpr (size_v<T> == 0) {
         return tuple<>{};
     }
@@ -593,7 +505,7 @@ raze_nodiscard constexpr auto inclusive_scan_left(Op&& op, T&& t) {
  * @return `tuple` of seeded inclusive prefix accumulations.
  */
 template <class Op, tuple_like T, class Init>
-raze_nodiscard constexpr auto inclusive_scan_left(Op&& op, T&& t, Init&& init) {
+raze_nodiscard raze_always_inline constexpr auto inclusive_scan_left(Op&& op, T&& t, Init&& init) {
     if constexpr (size_v<T> == 0) {
         return tuple<>{};
     }
@@ -618,7 +530,7 @@ raze_nodiscard constexpr auto inclusive_scan_left(Op&& op, T&& t, Init&& init) {
  * @return `tuple` of exclusive prefix accumulations.
  */
 template <class Op, tuple_like T, class Init>
-raze_nodiscard constexpr auto exclusive_scan_left(Op&& op, T&& t, Init&& init) {
+raze_nodiscard raze_always_inline constexpr auto exclusive_scan_left(Op&& op, T&& t, Init&& init) {
     if constexpr (size_v<T> == 0)
         return tuple<>{};
     else
@@ -638,7 +550,7 @@ raze_nodiscard constexpr auto exclusive_scan_left(Op&& op, T&& t, Init&& init) {
  * @return `tuple` of inclusive suffix accumulations.
  */
 template <class Op, tuple_like T>
-raze_nodiscard constexpr auto inclusive_scan_right(Op&& op, T&& t) {
+raze_nodiscard raze_always_inline constexpr auto inclusive_scan_right(Op&& op, T&& t) {
     constexpr sizetype n = size_v<T>;
 
     if constexpr (n == 0) {
@@ -665,7 +577,7 @@ raze_nodiscard constexpr auto inclusive_scan_right(Op&& op, T&& t) {
  * @return `tuple` of seeded inclusive suffix accumulations.
  */
 template <class Op, tuple_like T, class Init>
-raze_nodiscard constexpr auto inclusive_scan_right(Op&& op, T&& t, Init&& init) {
+raze_nodiscard raze_always_inline constexpr auto inclusive_scan_right(Op&& op, T&& t, Init&& init) {
     constexpr sizetype n = size_v<T>;
 
     if constexpr (n == 0) {
@@ -692,7 +604,7 @@ raze_nodiscard constexpr auto inclusive_scan_right(Op&& op, T&& t, Init&& init) 
  * @return `tuple` of exclusive suffix accumulations.
  */
 template <class Op, tuple_like T, class Init>
-raze_nodiscard constexpr auto exclusive_scan_right(Op&& op, T&& t, Init&& init) {
+raze_nodiscard raze_always_inline constexpr auto exclusive_scan_right(Op&& op, T&& t, Init&& init) {
     constexpr sizetype n = size_v<T>;
 
     if constexpr (n == 0)

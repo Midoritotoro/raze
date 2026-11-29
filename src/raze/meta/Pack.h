@@ -173,10 +173,45 @@ struct __synth_three_way_fn {
 
 inline constexpr __synth_three_way_fn __synth_three_way{};
 
+template <class ... Ts>
+struct tuple;
+
+template <class T>
+struct __is_raze_tuple : std::false_type {};
+
+template <class ... Ts>
+struct __is_raze_tuple<tuple<Ts...>> : std::true_type {};
+
+template <sizetype I, class T0, class T1, class T2, class T3, class ... Ts>
+raze_always_inline constexpr decltype(auto) __nth_arg_drop4(
+    T0&&, T1&&, T2&&, T3&&, Ts&& ... ts) noexcept;
+
+template <sizetype I, class T0, class ... Ts>
+raze_always_inline constexpr decltype(auto) __nth_arg(T0&& t0, Ts&& ... ts) noexcept {
+    if constexpr (I == 0)
+        return std::forward<T0>(t0);
+    else if constexpr (I >= 4)
+        return __nth_arg_drop4<I - 4>(std::forward<T0>(t0), std::forward<Ts>(ts)...);
+    else
+        return __nth_arg<I - 1>(std::forward<Ts>(ts)...);
+}
+
+template <sizetype I, class T0, class T1, class T2, class T3, class ... Ts>
+raze_always_inline constexpr decltype(auto) __nth_arg_drop4(
+    T0&&, T1&&, T2&&, T3&&, Ts&& ... ts) noexcept
+{
+    return __nth_arg<I>(std::forward<Ts>(ts)...);
+}
+
 template <sizetype I, class T>
 raze_always_inline constexpr decltype(auto) __adl_get(T&& t) noexcept {
-    using std::get;
-    return get<I>(std::forward<T>(t));
+    if constexpr (__is_raze_tuple<std::remove_cvref_t<T>>::value) {
+        return std::forward<T>(t).template get<I>();
+    }
+    else {
+        using std::get;
+        return get<I>(std::forward<T>(t));
+    }
 }
 
 __RAZE_META_NAMESPACE_END

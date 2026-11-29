@@ -91,7 +91,7 @@ struct clz_n_bits_implementation {
             }
         }
         else {
-            ulong index = 0;
+            ulong index;
 
             if constexpr (Bits <= 32) {
                 [[maybe_unused]] auto r = _BitScanReverse(&index, static_cast<u32>(v));
