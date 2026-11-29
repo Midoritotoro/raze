@@ -45,7 +45,6 @@ constexpr It unguarded_partition_pivot(It first, It last, Comp& comp, Proj& proj
 	auto back = last - 1;
 	sort3(first, mid, back, comp, proj);
 
-	// Place median at `first + 1`; `*first <= *mid <= *back` act as sentinels.
 	auto pivot_it = first + 1;
 	std::ranges::iter_swap(pivot_it, mid);
 

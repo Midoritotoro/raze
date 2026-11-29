@@ -55,16 +55,14 @@ struct move_backward_t : Traits, dispatchable<move_backward_t<Traits>> {
 			}
 		}
 
-		raze_nodiscard constexpr raze_always_inline
-		std::ranges::move_backward_result<iterator_type, out_iterator_type> result() {
+		raze_nodiscard constexpr raze_always_inline std::ranges::move_backward_result<iterator_type, out_iterator_type> result() {
 			return { _source.wrap(std::move(_last)), _dest.wrap(std::move(_out)) };
 		}
 	};
 
 	template <std::bidirectional_iterator It, std::sentinel_for<It> Sent, std::bidirectional_iterator Out>
 	constexpr raze_always_inline std::ranges::move_backward_result<It, Out>
-	operator()(It first, Sent last, Out result) const
-		requires(std::indirectly_movable<It, Out>)
+		operator()(It first, Sent last, Out result) const requires(std::indirectly_movable<It, Out>)
 	{
 		return this->dispatch(get_source(std::move(first), std::move(last)),
 			get_destination(std::move(result)));
@@ -72,11 +70,9 @@ struct move_backward_t : Traits, dispatchable<move_backward_t<Traits>> {
 
 	template <std::ranges::bidirectional_range R, std::bidirectional_iterator Out>
 	constexpr raze_always_inline std::ranges::move_backward_result<std::ranges::borrowed_iterator_t<R>, Out>
-	operator()(R&& r, Out result) const
-		requires(std::indirectly_movable<std::ranges::iterator_t<R>, Out>)
+		operator()(R&& r, Out result) const requires(std::indirectly_movable<std::ranges::iterator_t<R>, Out>)
 	{
-		return this->dispatch(get_source(std::forward<R>(r)),
-			get_destination(std::move(result)));
+		return this->dispatch(get_source(std::forward<R>(r)), get_destination(std::move(result)));
 	}
 };
 

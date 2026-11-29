@@ -58,10 +58,8 @@ using function_unwrapped = typename function_unwrapped_impl<F>::type;
 
 template <class F>
 raze_always_inline constexpr decltype(auto) unwrap_function(F&& f) noexcept {
-    if constexpr (has_function_unwrapped_type<F>)
-        return static_cast<function_unwrapped<F>&>(f);
-    else
-        return std::forward<F>(f);
+    if constexpr (has_function_unwrapped_type<F>) return static_cast<function_unwrapped<F>&>(f);
+    else return std::forward<F>(f);
 }
 
 template <class F>

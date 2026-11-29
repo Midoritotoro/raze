@@ -39,12 +39,8 @@ concept native_kernel = requires(Work & w) { w(native_tag{}); };
 template <std::contiguous_iterator It, std::sentinel_for<It> Sent, class Func>
 raze_always_inline constexpr void for_noalias(It& first, Sent last, Func func) {
     auto sz = last - first;
-#if defined(raze_cpp_gnu) && !defined(raze_cpp_clang)
-    raze_do_pragma(GCC ivdep)
-#elif defined(raze_cpp_clang)
-    raze_do_pragma(clang loop vectorize(assume_safety))
-#endif
-    for (decltype(sz) i = 0; i < sz; ++i)
+
+    raze_vectorize for (decltype(sz) i = 0; i < sz; ++i)
         func(i);
     first += sz;
 }
@@ -55,12 +51,8 @@ raze_always_inline constexpr void for_noalias2(It1& first1, Sent1 last1,
     It2& first2, Sent2 last2, Func func)
 {
     auto sz = math::min(last1 - first1, last2 - first2);
-#if defined(raze_cpp_gnu) && !defined(raze_cpp_clang)
-    raze_do_pragma(GCC ivdep)
-#elif defined(raze_cpp_clang)
-    raze_do_pragma(clang loop vectorize(assume_safety))
-#endif
-    for (decltype(sz) i = 0; i < sz; ++i)
+ 
+    raze_vectorize for (decltype(sz) i = 0; i < sz; ++i)
         func(i);
     first1 += sz;
     first2 += sz;

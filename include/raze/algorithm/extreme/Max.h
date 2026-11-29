@@ -6,12 +6,18 @@
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <src/raze/algorithm/DataSource.h>
 #include <src/raze/algorithm/VectorizablePredicate.h>
+#include <src/raze/algorithm/Localize.h>
 #include <src/raze/math/IntegralTypesConversions.h>
 #include <initializer_list>
 #include <optional>
 #include <functional>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
+
+constexpr auto max_strategy = options::strategy<strategy<>()
+    .for_gcc<strategy_mode::autovec>()
+    .for_clang<strategy_mode::autovec>()
+    .for_icpx<strategy_mode::autovec>()>;
 
 template <class Traits>
 struct max_t : Traits, dispatchable<max_t<Traits>> {
@@ -34,34 +40,17 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
                 vectorizable_projection<Projection, unchecked_iterator_type>;
         }
 
-        struct trivial_storage {
-            value_type val{};
-            bool has = false;
+        static constexpr bool use_flat_storage = std::is_trivially_default_constructible_v<value_type> &&
+            std::is_trivially_destructible_v<value_type>;
 
-            constexpr raze_always_inline bool has_value() const noexcept { return has; }
-            constexpr raze_always_inline value_type& operator*() noexcept { return val; }
-            constexpr raze_always_inline const value_type& operator*() const noexcept { return val; }
-
-            template <class... Args>
-            constexpr raze_always_inline value_type& emplace(Args&&... args) {
-                val = value_type(std::forward<Args>(args)...);
-                has = true;
-                return val;
-            }
-        };
-
-        static constexpr bool use_trivial_storage =
-            std::is_trivially_default_constructible_v<value_type> &&
-            std::is_trivially_copyable_v<value_type>;
-
-        using storage_type = std::conditional_t<use_trivial_storage, trivial_storage, std::optional<value_type>>;
+        using storage_type = std::conditional_t<use_flat_storage, value_type, std::optional<value_type>>;
 
         raze_no_unique_address source_type _source;
         unchecked_iterator_type _iterator;
         raze_no_unique_address unchecked_sentinel_type _sentinel;
         raze_no_unique_address Comp _comp;
         raze_no_unique_address Projection _proj;
-        storage_type _value{};
+        raze_no_unique_address storage_type _value{};
 
         constexpr explicit kernel(Source&& source, Comp comp, Projection proj)
             : _source(std::forward<Source>(source)),
@@ -83,61 +72,31 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
             requires(contiguous_source<source_type> && !traits::is_iterator_volatile_v<iterator_type>)
         {
             auto [first, last] = source_type::to_raw_range(_iterator, _sentinel);
-            if (first == last) return;
-
             first = align::template assume<0>(first);
 
-            std::conditional_t<traits::lightweight_callable<Comp>, Comp, Comp&> comp = _comp;
-            std::conditional_t<traits::lightweight_callable<Projection>, Projection, Projection&> proj = _proj;
+			auto [comp, proj] = localize(_comp, _proj);
 
-            auto start = first;
-            if (!_value.has_value()) {
-                _value.emplace(*start);
-                ++start;
-            }
+            auto best = std::move(*first);
+            ++first;
 
-            auto best = std::move(*_value);
-            const auto len = last - start;
-            for (std::remove_const_t<decltype(len)> i = 0; i < len; ++i) {
-                if (std::invoke(comp, std::invoke(proj, best), std::invoke(proj, start[i])))
-                    best = start[i];
-            }
+            const sizetype len = last - first;
 
-            *_value = std::move(best);
+            raze_vectorize for (sizetype i = 0; i < len; ++i)
+                best = comp(proj(best), proj(first[i])) ? first[i] : best;
+
+            store_value(std::move(best));
             source_type::from_ptr(_iterator, last);
         }
 
         raze_always_inline constexpr void operator()() {
-            auto it = _iterator;
-            if (it == _sentinel) return;
+            auto best = std::move(*_iterator);
+            ++_iterator;
 
-            if (!_value.has_value()) {
-                _value.emplace(*it);
-                ++it;
-            }
-
-            auto best = std::move(*_value);
-            raze_novec_loop((; it != _sentinel; ++it), {
-                if (std::invoke(_comp, std::invoke(_proj, best), std::invoke(_proj, *it)))
-                    best = *it;
+            raze_novec_loop((; _iterator != _sentinel; ++_iterator), {
+                if (_comp(_proj(best), _proj(*_iterator))) best = *_iterator;
             })
-            *_value = std::move(best);
-            _iterator = std::move(it);
-        }
 
-        template <vectorizable_tag Tag>
-        raze_always_inline void merge_vector(const Tag& vmax) {
-            value_type candidate;
-
-            if constexpr (is_less_comparator<Comp, value_type>)
-                candidate = vx::horizontal_max(vmax);
-            else
-                candidate = vx::horizontal_min(vmax);
-
-            if (!_value.has_value())
-                _value.emplace(candidate);
-            else if (std::invoke(_comp, *_value, candidate))
-                *_value = candidate;
+            store_value(_comp(std::move(best), _proj(result().value())) ? std::move(best) : std::move(result().value()));
         }
 
         template <vectorizable_tag Tag>
@@ -145,130 +104,39 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
             constexpr auto alignment = align::template policy_for<0, Tag>;
             auto* ptr = std::to_address(_iterator);
 
-            if constexpr (is_less_comparator<Comp, value_type> || is_greater_comparator<Comp, value_type>) {
-                const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
+            const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
 
-                auto vmax = vx::load<Tag>[alignment](ptr);
-                advance_bytes(ptr, sizeof(Tag));
+            auto vmax = vx::load<Tag>[alignment](ptr);
+            ptr += Tag::size();
 
-                raze_disable_unrolling
-                while (ptr != aligned_end) {
-                    const auto loaded = vx::load<Tag>[alignment](ptr);
+            raze_disable_unrolling
+            while (ptr != aligned_end) {
+                const auto loaded = vx::load<Tag>[alignment](ptr);
 
-                    if constexpr (is_less_comparator<Comp, value_type>)
-                        vmax = vx::vertical_max(loaded, vmax);
-                    else
-                        vmax = vx::vertical_min(loaded, vmax);
+                if constexpr (is_less_comparator<Comp, value_type>) vmax = vx::vertical_max(_proj(vmax), _proj(loaded));
+                else if constexpr (is_greater_comparator<Comp, value_type>) vmax = vx::vertical_min(_proj(vmax), _proj(loaded));
+			    else vmax = vx::select[comp(_proj(vmax), _proj(loaded)  ), _proj(loaded)](_proj(vmax));
 
-                    advance_bytes(ptr, sizeof(Tag));
-                }
-
-                source_type::from_ptr(_iterator, ptr);
-                merge_vector(vmax);
+                ptr += Tag::size();
             }
-            else {
-                using unsigned_t = typename IntegerForSizeof<value_type>::Unsigned;
-                using index_simd_t = vx::simd<unsigned_t, vx::abi_t<Tag>>;
 
-                constexpr bool needs_chunking = sizeof(unsigned_t) < sizeof(sizetype);
-                constexpr sizetype max_portion_bytes = needs_chunking
-                    ? static_cast<sizetype>(math::max_limit<unsigned_t>()) * sizeof(Tag)
-                    : math::max_limit<sizetype>();
-
-                while (aligned_size > 0) {
-                    const auto portion_bytes = needs_chunking
-                        ? math::min(max_portion_bytes, aligned_size)
-                        : aligned_size;
-                    aligned_size -= portion_bytes;
-
-                    auto* portion_begin = ptr;
-                    const auto stop_at = bytes_pointer_offset(ptr, portion_bytes);
-
-                    auto best_vals = vx::load<Tag>[alignment](ptr);
-                    auto best_idxs = vx::zero<index_simd_t>();
-                    auto curr_idxs = vx::zero<index_simd_t>();
-
-                    advance_bytes(ptr, sizeof(Tag));
-
-                    raze_disable_unrolling
-                    while (ptr != stop_at) {
-                        ++curr_idxs;
-                        const auto curr_vals = vx::load<Tag>[alignment](ptr);
-                        const auto better = _comp(best_vals, curr_vals);
-
-                        best_idxs = vx::select(vx::convert<unsigned_t>(better), curr_idxs, best_idxs);
-                        best_vals = vx::select(better, curr_vals, best_vals);
-
-                        advance_bytes(ptr, sizeof(Tag));
-                    }
-
-                    const value_type portion_max = vx::fold(best_vals,
-                        [&](const auto& x, const auto& y) raze_always_inline_lambda {
-                            return vx::select(_comp(x, y), y, x);
-                        });
-
-                    auto extract_portion_max = [&]() raze_always_inline_lambda -> trivial_storage {
-                        trivial_storage res{};
-                        const Tag max_vec(portion_max);
-                        const auto eq_mask = (!_comp(best_vals, max_vec)) & (!_comp(max_vec, best_vals));
-
-                        if (vx::any_of(eq_mask)) {
-                            const auto idx_eq_mask = vx::convert<unsigned_t>(eq_mask);
-                            const auto masked_idxs = vx::select(idx_eq_mask, best_idxs, vx::all_bits<index_simd_t>());
-                            const auto min_idx = vx::horizontal_min(masked_idxs);
-                            const auto h_pos = vx::find_first_set[vx::not_null](masked_idxs == min_idx);
-                            const auto v_pos = static_cast<sizetype>(best_idxs[h_pos]);
-
-                            res.emplace(*bytes_pointer_offset(portion_begin,
-                                v_pos * sizeof(Tag) + static_cast<sizetype>(h_pos) * sizeof(value_type)));
-                        }
-
-                        return res;
-                    };
-
-                    if (!_value.has_value()) {
-                        if (auto candidate = extract_portion_max(); candidate.has_value())
-                            _value.emplace(*candidate);
-                        else
-                            _value.emplace(*portion_begin);
-                    }
-                    else if (std::invoke(_comp, *_value, portion_max)) {
-                        if (auto candidate = extract_portion_max(); candidate.has_value()) {
-                            if (std::invoke(_comp, *_value, *candidate))
-                                *_value = *candidate;
-                        }
-                    }
-                }
-
-                source_type::from_ptr(_iterator, ptr);
-            }
+            if constexpr (is_less_comparator<Comp, value_type>) store_value(vx::horizontal_max(vmax));
+            else if constexpr (is_greater_comparator<Comp, value_type>) store_value(vx::horizontal_min(vmax));
+			else store_value(vx::fold(vmax, [comp = _comp, proj = _proj] (const auto& x, const auto& y) raze_always_inline_lambda {
+				return vx::select[comp(proj(x), proj(y)), y](x);
+			}));
+            
+            source_type::from_ptr(_iterator, ptr);
         }
 
-        template <vectorizable_tag Tag>
-        raze_always_inline void operator()(Tag, tail_mask_type auto const& ignore) {
-            if (ignore.tail_bytes() == 0) return;
-
-            if constexpr (is_less_comparator<Comp, value_type> || is_greater_comparator<Comp, value_type>) {
-                constexpr auto alignment = align::template policy_for<0, Tag>;
-                auto* ptr = std::to_address(_iterator);
-                const auto mask = ignore.mask();
-                const Tag fallback(*ptr);
-                const auto loaded = vx::select(mask, vx::load<Tag>[ignore][alignment](ptr), fallback);
-
-                advance_bytes(ptr, ignore.tail_bytes());
-                source_type::from_ptr(_iterator, ptr);
-                merge_vector(loaded);
-            }
-            else {
-                (*this)();
-            }
+        raze_always_inline constexpr void store_value(value_type&& v) {
+            if constexpr (use_flat_storage) _value = std::move(v);
+            else _value.emplace(std::move(v));
         }
 
         raze_nodiscard constexpr raze_always_inline std::optional<value_type> result() const {
-            if constexpr (use_trivial_storage)
-                return _value.has_value() ? std::optional<value_type>(*_value) : std::nullopt;
-            else
-                return _value;
+            if constexpr (use_flat_storage) return std::optional<value_type>{std::in_place, _value};
+            else return _value;
         }
 
         raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size()
@@ -411,6 +279,6 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
  * - `raze::algorithm::minmax`
  * - `raze::algorithm::max_element`
 */
-constexpr inline auto max = options::function_with_traits<max_t>[options::unroll<4>];
+constexpr inline auto max = options::function_with_traits<max_t>[options::unroll<4>][max_strategy];
 
 __RAZE_ALGORITHM_NAMESPACE_END

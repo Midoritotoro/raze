@@ -9,7 +9,7 @@ template <class T, sizetype ... Is>
 raze_always_inline constexpr auto __fill_impl(std::index_sequence<Is...>, const T& v) {
     using elem_t = std::unwrap_ref_decay_t<const T&>;
     using ret_t = tuple<__repeat_elem_t<elem_t, Is>...>;
-    __RAZE_RETURN_TUPLE_BRACED(ret_t, v)
+    __RAZE_RETURN_TUPLE_BRACED(ret_t, (static_cast<void>(Is), v))
 }
 
 template <class F, sizetype ... Is>

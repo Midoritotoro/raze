@@ -57,20 +57,17 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 			auto [first, last] = source_type::to_raw_range(_iterator, _sentinel);
 			first = align::template assume<0>(first);
 
-			constexpr bool copy_f = std::is_empty_v<F> ||
-				(traits::lightweight_callable<F> && std::is_copy_assignable_v<F>);
+			constexpr bool copy_f = std::is_empty_v<F> || (traits::lightweight_callable<F> && std::is_copy_assignable_v<F>);
 
 			std::conditional_t<copy_f, F, F&> func = _f;
 			std::conditional_t<traits::lightweight_callable<Proj>, Proj, Proj&> proj = _proj;
 
 			const auto sz = last - first;
-			for (std::remove_const_t<decltype(sz)> i = 0; i < sz; ++i)
+			raze_vectorize for (std::remove_const_t<decltype(sz)> i = 0; i < sz; ++i)
 				std::invoke(func, std::invoke(proj, first[i]));
 			first += sz;
 
-			if constexpr (copy_f && !std::is_empty_v<F>) {
-				_f = func;
-			}
+			if constexpr (copy_f && !std::is_empty_v<F>) _f = func; 
 			source_type::from_ptr(_iterator, first);
 		}
 

@@ -14,10 +14,6 @@ struct clamp_t : Traits {
 	operator()(const T& v, const T& lo, const T& hi, Comp comp = {}, Proj proj = {}) const
 		requires(std::indirect_strict_weak_order<Comp, std::projected<const T*, Proj>>)
 	{
-		if !consteval {
-			raze_debug_assert(!std::invoke(comp, std::invoke(proj, hi), std::invoke(proj, lo)));
-		}
-
 		if (std::invoke(comp, std::invoke(proj, v), std::invoke(proj, lo)))
 			return lo;
 		if (std::invoke(comp, std::invoke(proj, hi), std::invoke(proj, v)))
