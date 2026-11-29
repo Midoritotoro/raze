@@ -44,6 +44,7 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
             std::is_trivially_destructible_v<value_type>;
 
         using storage_type = std::conditional_t<use_flat_storage, value_type, std::optional<value_type>>;
+        struct empty_flag {};
 
         raze_no_unique_address source_type _source;
         unchecked_iterator_type _iterator;
@@ -51,6 +52,27 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
         raze_no_unique_address Comp _comp;
         raze_no_unique_address Projection _proj;
         raze_no_unique_address storage_type _value{};
+        raze_no_unique_address std::conditional_t<use_flat_storage, bool, empty_flag> _has_value{};
+
+        raze_nodiscard constexpr raze_always_inline bool has_value() const noexcept {
+            if constexpr (use_flat_storage) return _has_value;
+            else return _value.has_value();
+        }
+
+        raze_nodiscard constexpr raze_always_inline value_type take_value() {
+            if constexpr (use_flat_storage) return std::move(_value);
+            else return std::move(*_value);
+        }
+
+        raze_always_inline constexpr void store_value(value_type&& v) {
+            if constexpr (use_flat_storage) {
+                _value = std::move(v);
+                _has_value = true;
+            }
+            else {
+                _value.emplace(std::move(v));
+            }
+        }
 
         constexpr explicit kernel(Source&& source, Comp comp, Projection proj)
             : _source(std::forward<Source>(source)),
@@ -89,14 +111,15 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
         }
 
         raze_always_inline constexpr void operator()() {
-            auto best = std::move(*_iterator);
+            auto best = has_value() ? take_value() : value_type(std::move(*_iterator));
             ++_iterator;
 
             raze_novec_loop((; _iterator != _sentinel; ++_iterator), {
-                if (_comp(_proj(best), _proj(*_iterator))) best = *_iterator;
+                if (_comp(_proj(best), _proj(*_iterator)))
+                    best = *_iterator;
             })
 
-            store_value(_comp(std::move(best), _proj(result().value())) ? std::move(best) : std::move(result().value()));
+            store_value(std::move(best));
         }
 
         template <vectorizable_tag Tag>
@@ -115,7 +138,7 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
 
                 if constexpr (is_less_comparator<Comp, value_type>) vmax = vx::vertical_max(_proj(vmax), _proj(loaded));
                 else if constexpr (is_greater_comparator<Comp, value_type>) vmax = vx::vertical_min(_proj(vmax), _proj(loaded));
-			    else vmax = vx::select[comp(_proj(vmax), _proj(loaded)  ), _proj(loaded)](_proj(vmax));
+			    else vmax = vx::select[_comp(_proj(vmax), _proj(loaded)  ), _proj(loaded)](_proj(vmax));
 
                 ptr += Tag::size();
             }
@@ -127,11 +150,6 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
 			}));
             
             source_type::from_ptr(_iterator, ptr);
-        }
-
-        raze_always_inline constexpr void store_value(value_type&& v) {
-            if constexpr (use_flat_storage) _value = std::move(v);
-            else _value.emplace(std::move(v));
         }
 
         raze_nodiscard constexpr raze_always_inline std::optional<value_type> result() const {

@@ -229,6 +229,10 @@ struct __leaf<I, T&&> {
     }
 };
 
+template <sizetype I, class T>
+    requires (std::is_empty_v<T> && !std::is_final_v<T>&& std::same_as<T, std::remove_cv_t<T>>)
+struct __leaf<I, T> : T {};
+
 template <class Seq, class ... Ts>
 struct __indexed_storage;
 
@@ -246,7 +250,17 @@ struct __RAZE_META_EMPTY_BASES __indexed_storage<std::index_sequence<Is...>, Ts.
             const __leaf<I, elem_t>,
             __leaf<I, elem_t>>;
 
-        return __forward_member<elem_t, Self>(static_cast<leaf_t&>(self)._value);
+        if constexpr (std::is_empty_v<elem_t> && !std::is_final_v<elem_t> &&
+            std::same_as<elem_t, std::remove_cv_t<elem_t>>)
+        {
+            using base_t = std::conditional_t<
+                std::is_const_v<std::remove_reference_t<Self>>,
+                const elem_t, elem_t>;
+            return __forward_member<elem_t, Self>(static_cast<base_t&>(static_cast<leaf_t&>(self)));
+        }
+        else {
+            return __forward_member<elem_t, Self>(static_cast<leaf_t&>(self)._value);
+        }
     }
 };
 
@@ -262,8 +276,10 @@ consteval auto __select_storage_type() {
         return std::type_identity<__indexed_storage<std::index_sequence_for<Ts...>, Ts...>>{};
     else if constexpr (n <= 16 && !__has_empty_v<Ts...>)
         return std::type_identity<__flat_storage<false, Ts...>>{};
+#if !(defined(raze_cpp_clang) && raze_cpp_clang < 1900)
     else if constexpr (n <= 16)
         return std::type_identity<__flat_storage<true, Ts...>>{};
+#endif
     else
         return std::type_identity<__indexed_storage<std::index_sequence_for<Ts...>, Ts...>>{};
 }

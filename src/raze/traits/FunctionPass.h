@@ -14,8 +14,9 @@
 
 __RAZE_TRAITS_NAMESPACE_BEGIN
 
-template <class F> 
+template <class F>
 concept lightweight_callable = std::is_object_v<F> &&
+    !std::is_member_pointer_v<F> &&
     (sizeof(F) <= (sizeof(void*) * 2)) &&
     std::is_trivially_copy_constructible_v<F> &&
     std::is_trivially_destructible_v<F>;

@@ -23,7 +23,7 @@ template <class... Ts>
 raze_nodiscard constexpr raze_always_inline auto localize(Ts&... callables)
     noexcept((nothrow_localizable<Ts> && ...)) requires(sizeof...(Ts) > 1)
 {
-    return meta::tuple<local_callable_t<Ts>...>{callables...};
+    return meta::make_tuple_exact<local_callable_t<Ts>...>(callables...);
 }
 
 __RAZE_ALGORITHM_NAMESPACE_END
