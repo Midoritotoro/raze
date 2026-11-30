@@ -44,28 +44,28 @@
 __RAZE_OPTIONS_NAMESPACE_BEGIN
 
 template <class Settings>
-struct traits : Settings {
-    constexpr traits() noexcept
+struct traits_t : Settings {
+    constexpr traits_t() noexcept
         requires (std::default_initializable<Settings>)
         = default;
 
     template <concepts::option ... Options>
         requires (sizeof...(Options) > 0)
-    constexpr explicit traits(Options && ... opts) noexcept: 
+    constexpr explicit traits_t(Options && ... opts) noexcept:
         Settings(std::forward<Options>(opts)...) 
     {}
 
     template <class ... Options>
-    constexpr traits(const settings<Options...>& opts) noexcept:
+    constexpr traits_t(const settings<Options...>& opts) noexcept:
         Settings(opts)
     {}
 };
 
 template <concepts::option ... Options>
-traits(Options&& ... opts) -> traits<options::settings<std::decay_t<Options>...>>;
+traits_t(Options&& ... opts) -> traits_t<settings<std::decay_t<Options>...>>;
 
 template <class ... Options>
-traits(const settings<Options...>& opts) -> traits<settings<Options...>>;
+traits_t(const settings<Options...>& opts) -> traits_t<settings<Options...>>;
 
 struct unroll_key_t: as_keyword<unroll_key_t> {
     template <class Value> 
@@ -109,7 +109,7 @@ constexpr inline auto unroll = (unroll_key = index<N>);
 
 template <class Traits>
 constexpr sizetype get_unrolling() noexcept {
-    return options::fetch_t<(unroll_key | index<1>), Traits>{};
+    return fetch_t<(unroll_key | index<1>), Traits>{};
 }
 
 template <sizetype N>
@@ -255,7 +255,7 @@ constexpr inline auto aligned = (aligned_key = alignment_pack<Ns...>{});
 
 template <class Traits>
 constexpr sizetype get_alignment() noexcept {
-    return options::fetch_t<(aligned_key | alignment_pack<1>{}), Traits>::template at<0>();
+    return fetch_t<(aligned_key | alignment_pack<1>{}), Traits>::template at<0>();
 }
 
 struct strategy_key_t : as_keyword<strategy_key_t> {
@@ -272,7 +272,7 @@ constexpr inline auto strategy = (strategy_key = Strategy);
 
 template <class Traits>
 constexpr auto get_strategy() noexcept {
-    return options::fetch_t<(strategy_key | algorithm::strategy{}), Traits>{};
+    return fetch_t<(strategy_key | algorithm::strategy{}), Traits>{};
 }
  
 struct fscalar_mode {};
@@ -302,7 +302,7 @@ struct fscalar_mode {};
  * raze::algorithm::replace[raze::options::fscalar](vec, 42, 99);
  * ```
  */
-constexpr inline auto fscalar = options::flag(fscalar_mode{});
+constexpr inline auto fscalar = flag(fscalar_mode{});
 
 template <class Traits>
 constexpr bool is_fscalar() noexcept {
@@ -345,7 +345,7 @@ struct fautovec_mode {};
  * });
  * ```
 */
-constexpr inline auto fautovec = options::flag(fautovec_mode{});
+constexpr inline auto fautovec = flag(fautovec_mode{});
 
 template <class Traits>
 constexpr bool is_fautovec() noexcept {
@@ -372,7 +372,7 @@ struct fstatic_mode {};
  * raze::algorithm::replace[raze::options::fstatic](arr, 0, 1);
  * ```
  */
-constexpr inline auto fstatic = options::flag(fstatic_mode{});
+constexpr inline auto fstatic = flag(fstatic_mode{});
 
 template <class Traits>
 constexpr bool is_fstatic() noexcept {
@@ -415,7 +415,7 @@ struct par_mode {};
  *     v, [](auto& x) { x *= 2; });
  * ```
  */
-constexpr inline auto par = options::flag(par_mode{});
+constexpr inline auto par = flag(par_mode{});
 
 template <class Traits>
 constexpr bool is_par() noexcept {
@@ -466,7 +466,7 @@ constexpr inline auto grain_size = (grain_size_key = index<N>);
 
 template <class Traits>
 constexpr sizetype get_grain_size() noexcept {
-    return options::fetch_t<(grain_size_key | index<0>), Traits>{};
+    return fetch_t<(grain_size_key | index<0>), Traits>{};
 }
 
 struct threads_key_t : as_keyword<threads_key_t> {
@@ -511,7 +511,7 @@ constexpr inline auto threads = (threads_key = index<N>);
 
 template <class Traits>
 constexpr sizetype get_threads() noexcept {
-    return options::fetch_t<(threads_key | index<0>), Traits>{};
+    return fetch_t<(threads_key | index<0>), Traits>{};
 }
 
 struct strict_types_mode {};
@@ -555,14 +555,14 @@ struct strict_types_mode {};
  *     });
  * ```
  */
-constexpr inline auto strict_types = options::flag(strict_types_mode{});
+constexpr inline auto strict_types = flag(strict_types_mode{});
 
 template <class Traits>
 constexpr bool is_strict_types() noexcept {
     return Traits::contains(strict_types);
 }
 
-constexpr inline auto no_traits = traits<settings<>>();
+constexpr inline auto no_traits = traits_t<settings<>>();
 
 template <template <class> class F, class Traits>
 struct supports_traits {
@@ -578,9 +578,9 @@ struct supports_traits {
     {}
 
     template <class Settings>
-    raze_always_inline constexpr auto operator[](options::traits<Settings> tr) const {
-        using SettingsType = decltype(options::merge(tr, _traits));
-        auto sum = options::traits<SettingsType>(options::merge(tr, _traits));
+    raze_always_inline constexpr auto operator[](traits_t<Settings> tr) const {
+        using SettingsType = decltype(merge(tr, _traits));
+        auto sum = traits_t<SettingsType>(merge(tr, _traits));
 
         using ReboundType = supports_traits<F, decltype(sum)>;
         return F<ReboundType>(ReboundType(sum));
@@ -588,7 +588,7 @@ struct supports_traits {
 
     template <concepts::option Trait>
     raze_always_inline constexpr auto operator[](Trait tr) const {
-        return operator[](options::traits<options::settings<Trait>>(tr));
+        return operator[](traits_t<settings<Trait>>(tr));
     }
 private:
     raze_no_unique_address Traits _traits;
@@ -725,8 +725,8 @@ private:
 };
 
 template <class Settings>
-raze_nodiscard constexpr raze_always_inline auto drop_alignment(const traits<Settings>& tr) noexcept {
-    if constexpr (traits<Settings>::contains(aligned_key)) return traits(drop(aligned_key, tr));
+raze_nodiscard constexpr raze_always_inline auto drop_alignment(const traits_t<Settings>& tr) noexcept {
+    if constexpr (traits_t<Settings>::contains(aligned_key)) return traits_t(drop(aligned_key, tr));
     else return tr;
 }
 
@@ -737,19 +737,19 @@ raze_nodiscard constexpr raze_always_inline auto drop_alignment() noexcept {
 }
 
 template <sizetype... Ns, class Settings>
-raze_nodiscard constexpr raze_always_inline auto rebind_alignment(const traits<Settings>& tr) noexcept 
+raze_nodiscard constexpr raze_always_inline auto rebind_alignment(const traits_t<Settings>& tr) noexcept
     requires (sizeof...(Ns) > 0 && (valid_alignment<Ns> && ...))
 {
-    if constexpr (!traits<Settings>::contains(aligned_key)) return tr;  
-    else if constexpr (((Ns == 1) && ...)) return traits(drop(aligned_key, tr));
-    else return traits(merge(settings(aligned<Ns...>), tr));
+    if constexpr (!traits_t<Settings>::contains(aligned_key)) return tr;
+    else if constexpr (((Ns == 1) && ...)) return traits_t(drop(aligned_key, tr));
+    else return traits_t(merge(settings(aligned<Ns...>), tr));
 }
 
 template <sizetype Arity, sizetype... Indices, class Settings>
-raze_nodiscard constexpr raze_always_inline auto select_alignment(const traits<Settings>& tr) noexcept
+raze_nodiscard constexpr raze_always_inline auto select_alignment(const traits_t<Settings>& tr) noexcept
     requires (sizeof...(Indices) > 0 && ((Indices < Arity) && ...))
 {
-    return rebind_alignment<alignment_of<traits<Settings>, Indices, Arity>()...>(tr);
+    return rebind_alignment<alignment_of<traits_t<Settings>, Indices, Arity>()...>(tr);
 }
 
 __RAZE_OPTIONS_NAMESPACE_END
