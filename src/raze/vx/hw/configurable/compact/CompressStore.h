@@ -25,8 +25,8 @@ struct unsafe_mode {};
  * with unspecified values. The destination buffer must have at least `V::size()` writable elements.
  * @see compress_store
 */
-constexpr inline auto unsafe = raze::options::flag(unsafe_mode{});
-struct unsafe_option : raze::options::exact_option<unsafe> {};
+constexpr inline auto unsafe = options::flag(unsafe_mode{});
+struct unsafe_option : options::exact_option<unsafe> {};
 
 template <class Options>
 struct configurable_compress_store_t : options::conditional_callable<configurable_compress_store_t, Options, aligned_option, unsafe_option> {

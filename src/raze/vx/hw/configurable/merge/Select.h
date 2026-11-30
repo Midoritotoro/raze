@@ -51,7 +51,7 @@ struct configurable_select_t: options::conditional_callable<configurable_select_
 
     template <simd_type V>
     static raze_always_inline auto deferred_call(const auto& opts, const V& x) noexcept {
-        using Mask = options::fetch_t<raze::options::condition_key, Options>;
+        using Mask = options::fetch_t<options::condition_key, Options>;
         using Value = typename V::value_type;
         using Abi = typename V::abi_type;
 

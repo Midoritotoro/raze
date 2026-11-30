@@ -17,8 +17,8 @@ struct raw_mode {};
  * ~14-bit precision on AVX-512).
  * @see rsqrt, rcp
 */
-constexpr inline auto raw = raze::options::flag(raw_mode{});
-struct raw_option : raze::options::exact_option<raw> {};
+constexpr inline auto raw = options::flag(raw_mode{});
+struct raw_option : options::exact_option<raw> {};
 
 __RAZE_VX_NAMESPACE_END
 

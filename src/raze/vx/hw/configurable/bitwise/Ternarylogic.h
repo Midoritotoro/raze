@@ -33,23 +33,23 @@ struct configurable_ternarylogic_t: options::conditional_callable<configurable_t
 
             if constexpr (Mask::has_alternative)
                 meta::for_each([&] <class Chunk> (Chunk& chunk, auto ch2, auto ch3, auto cond, auto src) raze_always_inline_lambda {
-                    if constexpr (simd_type<T>) chunk = raze::vx::ternarylogic_<Abi::isa, Value>(ustorage(chunk), ustorage(ch2),
+                    if constexpr (simd_type<T>) chunk = vx::ternarylogic_<Abi::isa, Value>(ustorage(chunk), ustorage(ch2),
                         ustorage(ch3), std::integral_constant<u8, Op>{}, ustorage(cond), ustorage(src));
-                    else chunk = raze::vx::mask_ternarylogic_<Abi::isa, Chunk::size, Value>(ustorage(chunk), ustorage(ch2),
+                    else chunk = vx::mask_ternarylogic_<Abi::isa, Chunk::size, Value>(ustorage(chunk), ustorage(ch2),
                         ustorage(ch3), std::integral_constant<u8, Op>{}, ustorage(cond), ustorage(src));
                 }, r, y, z, condition.mask(), condition.alternative());
             else
                 meta::for_each([&] <class Chunk> (Chunk& chunk, auto ch2, auto ch3, auto cond) raze_always_inline_lambda {
-                    if constexpr (simd_type<T>) chunk = raze::vx::ternarylogic_<Abi::isa, Value>(ustorage(chunk), ustorage(ch2),
+                    if constexpr (simd_type<T>) chunk = vx::ternarylogic_<Abi::isa, Value>(ustorage(chunk), ustorage(ch2),
                         ustorage(ch3), std::integral_constant<u8, Op>{}, ustorage(cond));
-                    else chunk = raze::vx::mask_ternarylogic_<Abi::isa, Chunk::size, Value>(ustorage(chunk), ustorage(ch2),
+                    else chunk = vx::mask_ternarylogic_<Abi::isa, Chunk::size, Value>(ustorage(chunk), ustorage(ch2),
                         ustorage(ch3), std::integral_constant<u8, Op>{}, ustorage(cond));
                 }, r, y, z, condition.mask());
         }
         else {
             meta::for_each([&] <class Chunk> (Chunk& chunk, auto ch2, auto ch3) raze_always_inline_lambda {
-                if constexpr (simd_type<T>) chunk = raze::vx::ternarylogic_<Abi::isa, Value>(ustorage(chunk), ustorage(ch2), ustorage(ch3), std::integral_constant<u8, Op>{});
-                else chunk = raze::vx::mask_ternarylogic_<Abi::isa, Chunk::size, Value>(ustorage(chunk), ustorage(ch2), ustorage(ch3), std::integral_constant<u8, Op>{});
+                if constexpr (simd_type<T>) chunk = vx::ternarylogic_<Abi::isa, Value>(ustorage(chunk), ustorage(ch2), ustorage(ch3), std::integral_constant<u8, Op>{});
+                else chunk = vx::mask_ternarylogic_<Abi::isa, Chunk::size, Value>(ustorage(chunk), ustorage(ch2), ustorage(ch3), std::integral_constant<u8, Op>{});
             }, r, y, z);
         }
 

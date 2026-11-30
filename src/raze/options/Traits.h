@@ -32,7 +32,7 @@ struct traits : Settings {
 };
 
 template <concepts::option ... Options>
-traits(Options&& ... opts) -> traits<raze::options::settings<std::decay_t<Options>...>>;
+traits(Options&& ... opts) -> traits<options::settings<std::decay_t<Options>...>>;
 
 template <class ... Options>
 traits(const settings<Options...>& opts) -> traits<settings<Options...>>;
@@ -79,7 +79,7 @@ constexpr inline auto unroll = (unroll_key = index<N>);
 
 template <class Traits>
 constexpr sizetype get_unrolling() noexcept {
-    return raze::options::fetch_t<(unroll_key | index<1>), Traits>{};
+    return options::fetch_t<(unroll_key | index<1>), Traits>{};
 }
 
 template <sizetype N>
@@ -225,7 +225,7 @@ constexpr inline auto aligned = (aligned_key = alignment_pack<Ns...>{});
 
 template <class Traits>
 constexpr sizetype get_alignment() noexcept {
-    return raze::options::fetch_t<(aligned_key | alignment_pack<1>{}), Traits>::template at<0>();
+    return options::fetch_t<(aligned_key | alignment_pack<1>{}), Traits>::template at<0>();
 }
 
 struct strategy_key_t : as_keyword<strategy_key_t> {
@@ -242,7 +242,7 @@ constexpr inline auto strategy = (strategy_key = Strategy);
 
 template <class Traits>
 constexpr auto get_strategy() noexcept {
-    return raze::options::fetch_t<(strategy_key | algorithm::strategy{}), Traits>{};
+    return options::fetch_t<(strategy_key | algorithm::strategy{}), Traits>{};
 }
  
 struct fscalar_mode {};
@@ -272,7 +272,7 @@ struct fscalar_mode {};
  * raze::algorithm::replace[raze::options::fscalar](vec, 42, 99);
  * ```
  */
-constexpr inline auto fscalar = raze::options::flag(fscalar_mode{});
+constexpr inline auto fscalar = options::flag(fscalar_mode{});
 
 template <class Traits>
 constexpr bool is_fscalar() noexcept {
@@ -315,7 +315,7 @@ struct fautovec_mode {};
  * });
  * ```
 */
-constexpr inline auto fautovec = raze::options::flag(fautovec_mode{});
+constexpr inline auto fautovec = options::flag(fautovec_mode{});
 
 template <class Traits>
 constexpr bool is_fautovec() noexcept {
@@ -342,7 +342,7 @@ struct fstatic_mode {};
  * raze::algorithm::replace[raze::options::fstatic](arr, 0, 1);
  * ```
  */
-constexpr inline auto fstatic = raze::options::flag(fstatic_mode{});
+constexpr inline auto fstatic = options::flag(fstatic_mode{});
 
 template <class Traits>
 constexpr bool is_fstatic() noexcept {
@@ -385,7 +385,7 @@ struct par_mode {};
  *     v, [](auto& x) { x *= 2; });
  * ```
  */
-constexpr inline auto par = raze::options::flag(par_mode{});
+constexpr inline auto par = options::flag(par_mode{});
 
 template <class Traits>
 constexpr bool is_par() noexcept {
@@ -436,7 +436,7 @@ constexpr inline auto grain_size = (grain_size_key = index<N>);
 
 template <class Traits>
 constexpr sizetype get_grain_size() noexcept {
-    return raze::options::fetch_t<(grain_size_key | index<0>), Traits>{};
+    return options::fetch_t<(grain_size_key | index<0>), Traits>{};
 }
 
 struct threads_key_t : as_keyword<threads_key_t> {
@@ -481,7 +481,7 @@ constexpr inline auto threads = (threads_key = index<N>);
 
 template <class Traits>
 constexpr sizetype get_threads() noexcept {
-    return raze::options::fetch_t<(threads_key | index<0>), Traits>{};
+    return options::fetch_t<(threads_key | index<0>), Traits>{};
 }
 
 struct strict_types_mode {};
@@ -525,7 +525,7 @@ struct strict_types_mode {};
  *     });
  * ```
  */
-constexpr inline auto strict_types = raze::options::flag(strict_types_mode{});
+constexpr inline auto strict_types = options::flag(strict_types_mode{});
 
 template <class Traits>
 constexpr bool is_strict_types() noexcept {
@@ -548,9 +548,9 @@ struct supports_traits {
     {}
 
     template <class Settings>
-    raze_always_inline constexpr auto operator[](raze::options::traits<Settings> tr) const {
-        using SettingsType = decltype(raze::options::merge(tr, _traits));
-        auto sum = raze::options::traits<SettingsType>(raze::options::merge(tr, _traits));
+    raze_always_inline constexpr auto operator[](options::traits<Settings> tr) const {
+        using SettingsType = decltype(options::merge(tr, _traits));
+        auto sum = options::traits<SettingsType>(options::merge(tr, _traits));
 
         using ReboundType = supports_traits<F, decltype(sum)>;
         return F<ReboundType>(ReboundType(sum));
@@ -558,7 +558,7 @@ struct supports_traits {
 
     template <concepts::option Trait>
     raze_always_inline constexpr auto operator[](Trait tr) const {
-        return operator[](raze::options::traits<raze::options::settings<Trait>>(tr));
+        return operator[](options::traits<options::settings<Trait>>(tr));
     }
 private:
     raze_no_unique_address Traits _traits;

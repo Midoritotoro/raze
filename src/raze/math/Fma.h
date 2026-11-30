@@ -74,7 +74,7 @@ struct configurable_fma_t: options::conditional_callable<configurable_fma_t, Opt
     }
 };
 
-constexpr inline auto fma = raze::options::functor<configurable_fma_t>;
+constexpr inline auto fma = options::functor<configurable_fma_t>;
 
 __RAZE_MATH_NAMESPACE_END
 

@@ -15,7 +15,7 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
-struct configurable_find_next_set_t : raze::options::conditional_callable<configurable_find_next_set_t, Options, not_null_option> {
+struct configurable_find_next_set_t : options::conditional_callable<configurable_find_next_set_t, Options, not_null_option> {
     template <simd_mask_type M>
     raze_nodiscard raze_always_inline i32 operator()(const M& x, i32 from) const noexcept {
         return options::dispatch_call(*this, x, from);

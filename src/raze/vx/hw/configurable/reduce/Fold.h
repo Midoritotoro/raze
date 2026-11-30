@@ -29,8 +29,8 @@ struct uniform_mode {};
  * result broadcast to every lane rather than a single `V::value_type` scalar.
  * @see fold
 */
-constexpr inline auto uniform = raze::options::flag(uniform_mode{});
-struct uniform_option : raze::options::exact_option<uniform> {};
+constexpr inline auto uniform = options::flag(uniform_mode{});
+struct uniform_option : options::exact_option<uniform> {};
 
 template <class Options>
 struct configurable_fold_t : options::conditional_callable<configurable_fold_t, Options, uniform_option> {

@@ -38,7 +38,7 @@ raze_always_inline V cos_impl(const V& x) noexcept {
 }
 
 template <class Options>
-struct configurable_cos_t: raze::options::conditional_callable<configurable_cos_t, Options> {
+struct configurable_cos_t: options::conditional_callable<configurable_cos_t, Options> {
     template <vx::floating_point_simd_or_scalar_type T>
     raze_nodiscard raze_always_inline T operator()(const T& x) const noexcept {
         return options::dispatch_call(*this, x);

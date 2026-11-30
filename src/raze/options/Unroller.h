@@ -21,7 +21,7 @@ struct unroller_t {
 			typename Tag::mask_type m;
 
 			raze_always_inline explicit mask_generator(i32 n) noexcept
-				: m(raze::vx::first_n(n, as<typename Tag::mask_type>()))
+				: m(vx::first_n(n, as<typename Tag::mask_type>()))
 			{}
 
 			raze_always_inline typename Tag::mask_type operator()() const noexcept {

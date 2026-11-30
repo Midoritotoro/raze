@@ -88,8 +88,8 @@ struct swap_ranges_t : Traits, dispatchable<swap_ranges_t<Traits>> {
 			raze_disable_unrolling do {
 				const auto v1 = vx::load<FirstTag>(in1_ptr);
 				const auto v2 = vx::load<SecondTag>(in2_ptr);
-				vx::store(in1_ptr, vx::convert<vtype1>[raze::vx::ignore_unsupported](v2));
-				vx::store(in2_ptr, vx::convert<vtype2>[raze::vx::ignore_unsupported](v1));
+				vx::store(in1_ptr, vx::convert<vtype1>[vx::ignore_unsupported](v2));
+				vx::store(in2_ptr, vx::convert<vtype2>[vx::ignore_unsupported](v1));
 				advance_bytes(in1_ptr, sizeof(vtype1) * Tag::size());
 				advance_bytes(in2_ptr, sizeof(vtype2) * Tag::size());
 			} while (in1_ptr != aligned_end);

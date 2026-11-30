@@ -158,25 +158,22 @@ concept has_avx512vl = static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX5
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMIVL)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2VL);
 
-#if defined(__BMI__)
-#  define __RAZE_COMPILER_HAS_BMI1 1
+#if defined(RAZE_TARGET_BMI1_OVERRIDE)
+constexpr inline bool __raze_cur_has_bmi1 = RAZE_TARGET_BMI1_OVERRIDE;
 #else
-#  define __RAZE_COMPILER_HAS_BMI1 0
+constexpr inline bool __raze_cur_has_bmi1 = __RAZE_COMPILER_HAS_BMI1;
 #endif
 
-#if defined(__BMI2__)
-#  define __RAZE_COMPILER_HAS_BMI2 1
+#if defined(RAZE_TARGET_BMI2_OVERRIDE)
+constexpr inline bool __raze_cur_has_bmi2 = RAZE_TARGET_BMI2_OVERRIDE;
 #else
-#  define __RAZE_COMPILER_HAS_BMI2 0
+constexpr inline bool __raze_cur_has_bmi2 = __RAZE_COMPILER_HAS_BMI2;
 #endif
 
-constexpr inline bool __raze_compiler_has_bmi1 = __RAZE_COMPILER_HAS_BMI1;
-constexpr inline bool __raze_compiler_has_bmi2 = __RAZE_COMPILER_HAS_BMI2;
+template <arch::ISA ISA>
+concept has_bmi1 = has_avx2<ISA> && __raze_cur_has_bmi1;
 
 template <arch::ISA ISA>
-concept has_bmi1 = has_avx2<ISA> && __raze_compiler_has_bmi1;
-
-template <arch::ISA ISA>
-concept has_bmi2 = has_avx2<ISA> && __raze_compiler_has_bmi2;
+concept has_bmi2 = has_avx2<ISA> && __raze_cur_has_bmi2;
 
 __RAZE_VX_NAMESPACE_END

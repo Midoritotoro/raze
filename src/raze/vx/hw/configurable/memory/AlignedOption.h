@@ -16,8 +16,8 @@ struct aligned_mode {};
  *
  * The target pointer must be aligned to at least `alignof(V)`.
 */
-constexpr inline auto aligned = raze::options::flag(aligned_mode{});
-struct aligned_option : raze::options::exact_option<aligned> {};
+constexpr inline auto aligned = options::flag(aligned_mode{});
+struct aligned_option : options::exact_option<aligned> {};
  
 struct safe_mode {};
 
@@ -30,7 +30,7 @@ struct safe_mode {};
  * Prevents speculative or full-vector memory reads/writes on unselected lanes, avoiding
  * page faults near unmapped memory boundaries on architectures without hardware masked instructions.
 */
-constexpr inline auto safe = raze::options::flag(safe_mode{});
-struct safe_option : raze::options::exact_option<safe> {};
+constexpr inline auto safe = options::flag(safe_mode{});
+struct safe_option : options::exact_option<safe> {};
 
 __RAZE_VX_NAMESPACE_END

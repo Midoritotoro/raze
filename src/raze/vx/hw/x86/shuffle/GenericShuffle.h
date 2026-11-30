@@ -743,7 +743,7 @@ raze_always_inline auto generic_shuffle_(const pattern_vector_t<Pattern>& x, Pat
 		auto vec = Pattern::builtin_shufflevector(ustorage(storage1), ustorage(storage2));
 		alignas(sizeof(V)) typename V::value_type arr[V::size()];
 		std::memcpy(arr, &vec, sizeof(arr));
-		return raze::vx::load<V>[raze::vx::aligned](arr);
+		return vx::load<V>[vx::aligned](arr);
 #else
 		V dup_1;
 		meta::get<0>(dup_1) = meta::get<0>(x);

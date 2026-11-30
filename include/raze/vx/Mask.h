@@ -345,14 +345,14 @@ public:
 __RAZE_VX_NAMESPACE_END
 
 template <class T, class Abi>
-struct std::tuple_size<raze::vx::simd_mask<T, Abi>> :
-    std::tuple_size<typename raze::vx::simd_mask<T, Abi>::storage_type>
+struct std::tuple_size<__RAZE_VX_NS::simd_mask<T, Abi>> :
+    std::tuple_size<typename __RAZE_VX_NS::simd_mask<T, Abi>::storage_type>
 {};
 
 template <std::size_t I, class T, class Abi>
-    requires (I < std::tuple_size_v<typename raze::vx::simd_mask<T, Abi>::storage_type>)
-struct std::tuple_element<I, raze::vx::simd_mask<T, Abi>> :
-    std::tuple_element<I, typename raze::vx::simd_mask<T, Abi>::storage_type>
+    requires (I < std::tuple_size_v<typename __RAZE_VX_NS::simd_mask<T, Abi>::storage_type>)
+struct std::tuple_element<I, __RAZE_VX_NS::simd_mask<T, Abi>> :
+    std::tuple_element<I, typename __RAZE_VX_NS::simd_mask<T, Abi>::storage_type>
 {};
 
 /**

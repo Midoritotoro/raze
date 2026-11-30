@@ -16,7 +16,7 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
-struct configurable_store_t : raze::options::conditional_callable<configurable_store_t, Options, aligned_option, safe_option> {
+struct configurable_store_t : options::conditional_callable<configurable_store_t, Options, aligned_option, safe_option> {
     template <any_iterator_or_pointer Mem, simd_type V>
     raze_always_inline void operator()(Mem it, const V& x) const noexcept {
         return options::dispatch_call(*this, it, x);

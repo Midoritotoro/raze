@@ -74,7 +74,7 @@ struct configurable_fms_t : options::conditional_callable<configurable_fms_t, Op
     }
 };
 
-constexpr inline auto fms = raze::options::functor<configurable_fms_t>;
+constexpr inline auto fms = options::functor<configurable_fms_t>;
 
 __RAZE_MATH_NAMESPACE_END
 

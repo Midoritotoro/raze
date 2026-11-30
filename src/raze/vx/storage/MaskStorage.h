@@ -67,12 +67,12 @@ protected:
 __RAZE_VX_NAMESPACE_END
 
 template <class T, class Abi>
-struct std::tuple_size<raze::vx::mask_storage<T, Abi>> :
-    std::tuple_size<typename raze::vx::mask_storage<T, Abi>::tuple_type>
+struct std::tuple_size<__RAZE_VX_NS::mask_storage<T, Abi>> :
+    std::tuple_size<typename __RAZE_VX_NS::mask_storage<T, Abi>::tuple_type>
 {};
 
 template <std::size_t I, class T, class Abi>
-    requires (I < std::tuple_size_v<typename raze::vx::mask_storage<T, Abi>::tuple_type>)
-struct std::tuple_element<I, raze::vx::mask_storage<T, Abi>> :
-    std::tuple_element<I, typename raze::vx::mask_storage<T, Abi>::tuple_type>
+    requires (I < std::tuple_size_v<typename __RAZE_VX_NS::mask_storage<T, Abi>::tuple_type>)
+struct std::tuple_element<I, __RAZE_VX_NS::mask_storage<T, Abi>> :
+    std::tuple_element<I, typename __RAZE_VX_NS::mask_storage<T, Abi>::tuple_type>
 {};

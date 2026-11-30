@@ -362,7 +362,7 @@ consteval raze_always_inline arch::ISA forced_isa() noexcept {
 
 template <template <class> class F, class T,
     arch::ISA Forced = forced_isa(), arch::ISA ... Candidates>
-static inline constexpr auto dispatch = raze::options::functor<
+static inline constexpr auto dispatch = options::functor<
     configurable_isa_dispatcher_t<F, T, Forced, Candidates...>::template impl>;
 
 __RAZE_VX_NAMESPACE_END

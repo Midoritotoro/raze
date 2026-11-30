@@ -29,8 +29,8 @@ struct ignore_unsupported_mode {};
  * `convert<T>` acts as an identity operation and returns the input vector `x` unchanged.
  * @see convert
 */
-inline constexpr auto ignore_unsupported = raze::options::flag(ignore_unsupported_mode{});
-struct ignore_unsupported_option : raze::options::exact_option<ignore_unsupported> {};
+inline constexpr auto ignore_unsupported = options::flag(ignore_unsupported_mode{});
+struct ignore_unsupported_option : options::exact_option<ignore_unsupported> {};
 
 struct saturated_mode {};
 
@@ -44,8 +44,8 @@ struct saturated_mode {};
  * to `0` when converting floating-point to integer) instead of using wrapping/truncating `static_cast` semantics.
  * @see convert
 */
-inline constexpr auto saturated = raze::options::flag(saturated_mode{});
-struct saturated_option : raze::options::exact_option<saturated> {};
+inline constexpr auto saturated = options::flag(saturated_mode{});
+struct saturated_option : options::exact_option<saturated> {};
 
 template <class R>
 struct reg_count {

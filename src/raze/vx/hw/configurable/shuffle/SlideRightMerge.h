@@ -74,6 +74,6 @@ struct configurable_slide_right_merge_t : options::conditional_callable<configur
  * ### Return value
  * A vector of type `V` with `r[j] == x[j - i]` if `j >= i`, and `r[j] == y[V::size() - i + j]` otherwise.
 */
-constexpr inline auto slide_right_merge = raze::options::functor<configurable_slide_right_merge_t>;
+constexpr inline auto slide_right_merge = options::functor<configurable_slide_right_merge_t>;
 
 __RAZE_VX_NAMESPACE_END

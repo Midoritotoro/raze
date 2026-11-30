@@ -975,24 +975,24 @@ raze_always_inline constexpr tuple<Ts...> __build_typed_sequenced(Gen&& gen) {
 __RAZE_META_NAMESPACE_END
 
 template <class ... Ts>
-struct std::tuple_size<raze::meta::tuple<Ts...>> :
+struct std::tuple_size<__RAZE_META_NS::tuple<Ts...>> :
     std::integral_constant<std::size_t, sizeof...(Ts)>
 {};
 
 template <std::size_t I, class ... Ts>
     requires (I < sizeof...(Ts))
-struct std::tuple_element<I, raze::meta::tuple<Ts...>> {
-    using type = raze::meta::nth_type_t<I, Ts...>;
+struct std::tuple_element<I, __RAZE_META_NS::tuple<Ts...>> {
+    using type = __RAZE_META_NS::nth_type_t<I, Ts...>;
 };
 
 template <class ... Ts, class ... Us, template <class> class TQual, template <class> class UQual>
     requires (sizeof...(Ts) == sizeof...(Us)) && (requires { typename std::common_reference_t<TQual<Ts>, UQual<Us>>; } && ...)
-struct std::basic_common_reference<raze::meta::tuple<Ts...>, raze::meta::tuple<Us...>, TQual, UQual> {
-    using type = raze::meta::tuple<std::common_reference_t<TQual<Ts>, UQual<Us>>...>;
+struct std::basic_common_reference<__RAZE_META_NS::tuple<Ts...>, __RAZE_META_NS::tuple<Us...>, TQual, UQual> {
+    using type = __RAZE_META_NS::tuple<std::common_reference_t<TQual<Ts>, UQual<Us>>...>;
 };
 
 template <class ... Ts, class ... Us>
     requires (sizeof...(Ts) == sizeof...(Us)) && (requires { typename std::common_type_t<Ts, Us>; } && ...)
-struct std::common_type<raze::meta::tuple<Ts...>, raze::meta::tuple<Us...>> {
-    using type = raze::meta::tuple<std::common_type_t<Ts, Us>...>;
+struct std::common_type<__RAZE_META_NS::tuple<Ts...>, __RAZE_META_NS::tuple<Us...>> {
+    using type = __RAZE_META_NS::tuple<std::common_type_t<Ts, Us>...>;
 };
