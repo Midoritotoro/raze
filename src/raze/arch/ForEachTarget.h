@@ -1,14 +1,15 @@
 #if defined(__RAZE_IN_FOREACH_PASS)
 #else
 
-#if !defined(RAZE_TARGET_INCLUDE)
-#  error "RAZE_TARGET_INCLUDE must be defined before including <raze/vx/ForeachTarget.h>"
+#if !defined(RAZE_TARGET_INCLUDE) && !defined(RAZE_TARGET_BODY)
+#  error "RAZE_TARGET_INCLUDE must be defined as a string path (not __FILE__) before including ForEachTarget.h"
 #endif
 
 #if !defined(__RAZE_FOREACH_TARGET_CORE_INCLUDED__)
 #define __RAZE_FOREACH_TARGET_CORE_INCLUDED__ 1
 
 #include <immintrin.h>
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <bit>
@@ -22,6 +23,11 @@
 #include <functional>
 #include <iterator>
 #include <limits>
+#include <memory>
+#include <numeric>
+#include <ranges>
+#include <span>
+#include <string_view>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -61,7 +67,7 @@
 #  endif
 
 #else
-#  error "ForeachTarget.h currently supports x86 / x86-64 only"
+#  error "ForEachTarget.h currently supports x86 / x86-64 only"
 #endif
 
 #if (__RAZE_RUN_SSE2 + __RAZE_RUN_SSE42 + __RAZE_RUN_AVX2FMA3 + __RAZE_RUN_AVX512VLBWDQ) == 1
@@ -116,7 +122,7 @@ inline bool has_bmi1_bmi2_lzcnt() noexcept {
             return false;
 
         ::raze::arch::cpuidex(regs, 7, 0);
-        constexpr u32 bmi_mask = (1u << 3) | (1u << 8); // BMI1 | BMI2
+        constexpr u32 bmi_mask = (1u << 3) | (1u << 8);
         if ((regs[1] & bmi_mask) != bmi_mask)
             return false;
 
@@ -125,7 +131,7 @@ inline bool has_bmi1_bmi2_lzcnt() noexcept {
             return false;
 
         ::raze::arch::cpuidex(regs, 0x80000001u, 0);
-        return ((regs[2] >> 5) & 1u) != 0; // LZCNT (ABM)
+        return ((regs[2] >> 5) & 1u) != 0;
     }();
     return supported;
 }
@@ -153,13 +159,9 @@ struct cached_fn;
 template <class ExportTag, class R, class... Args>
 struct cached_fn<ExportTag, R(*)(Args...) noexcept> {
     using Fn = R(*)(Args...) noexcept;
-    static inline std::atomic<Fn> ptr{ &init_and_call };
+    static R init_and_call(Args... args) noexcept;
 
-    static R init_and_call(Args... args) noexcept {
-        Fn chosen = ExportTag::resolve();
-        ptr.store(chosen, std::memory_order_relaxed);
-        return chosen(static_cast<Args&&>(args)...);
-    }
+    static inline std::atomic<Fn> ptr{ &init_and_call };
 
     raze_always_inline R operator()(Args... args) const noexcept {
         return ptr.load(std::memory_order_relaxed)(static_cast<Args&&>(args)...);
@@ -167,20 +169,30 @@ struct cached_fn<ExportTag, R(*)(Args...) noexcept> {
 };
 
 template <class ExportTag, class R, class... Args>
+R cached_fn<ExportTag, R(*)(Args...) noexcept>::init_and_call(Args... args) noexcept {
+    Fn chosen = ExportTag::resolve();
+    ptr.store(chosen, std::memory_order_relaxed);
+    return chosen(static_cast<Args&&>(args)...);
+}
+
+template <class ExportTag, class R, class... Args>
 struct cached_fn<ExportTag, R(*)(Args...)> {
     using Fn = R(*)(Args...);
-    static inline std::atomic<Fn> ptr{ &init_and_call };
+    static R init_and_call(Args... args);
 
-    static R init_and_call(Args... args) {
-        Fn chosen = ExportTag::resolve();
-        ptr.store(chosen, std::memory_order_relaxed);
-        return chosen(static_cast<Args&&>(args)...);
-    }
+    static inline std::atomic<Fn> ptr{ &init_and_call };
 
     raze_always_inline R operator()(Args... args) const {
         return ptr.load(std::memory_order_relaxed)(static_cast<Args&&>(args)...);
     }
 };
+
+template <class ExportTag, class R, class... Args>
+R cached_fn<ExportTag, R(*)(Args...)>::init_and_call(Args... args) {
+    Fn chosen = ExportTag::resolve();
+    ptr.store(chosen, std::memory_order_relaxed);
+    return chosen(static_cast<Args&&>(args)...);
+}
 
 } // namespace raze::vx_dispatch_detail
 
@@ -196,15 +208,19 @@ struct cached_fn<ExportTag, R(*)(Args...)> {
 
 #define RAZE_EXPORT(fn)                                                                        \
     struct _raze_export_##fn {                                                                 \
-        static constexpr auto resolve_type() noexcept {                                        \
+        using FnPtr = decltype(                                                                \
+            __RAZE_RUN_AVX512VLBWDQ ? __RAZE_CHOOSE_AVX512VLBWDQ(fn) :                         \
+            __RAZE_RUN_AVX2FMA3     ? __RAZE_CHOOSE_AVX2FMA3(fn) :                             \
+            __RAZE_RUN_SSE42        ? __RAZE_CHOOSE_SSE42(fn) :                                \
+                                      __RAZE_CHOOSE_SSE2(fn));                                 \
+        static constexpr FnPtr single() noexcept {                                             \
             if constexpr (__RAZE_RUN_AVX512VLBWDQ) return __RAZE_CHOOSE_AVX512VLBWDQ(fn);      \
             else if constexpr (__RAZE_RUN_AVX2FMA3) return __RAZE_CHOOSE_AVX2FMA3(fn);         \
             else if constexpr (__RAZE_RUN_SSE42) return __RAZE_CHOOSE_SSE42(fn);               \
             else return __RAZE_CHOOSE_SSE2(fn);                                                \
         }                                                                                      \
-        using FnPtr = decltype(resolve_type());                                                \
         static FnPtr resolve() noexcept {                                                      \
-            const i32 all = ::raze::arch::ProcessorFeatures::all();                            \
+            const ::raze::i32 all = ::raze::arch::ProcessorFeatures::all();                    \
             if constexpr (__RAZE_RUN_AVX512VLBWDQ) {                                           \
                 if (::raze::vx_dispatch_detail::supports_avx512vlbwdq(all))                    \
                     return __RAZE_CHOOSE_AVX512VLBWDQ(fn);                                     \
@@ -220,12 +236,12 @@ struct cached_fn<ExportTag, R(*)(Args...)> {
             if constexpr (__RAZE_RUN_SSE2) {                                                   \
                 return __RAZE_CHOOSE_SSE2(fn);                                                 \
             }                                                                                  \
-            return resolve_type();                                                             \
+            return nullptr;                                                                    \
         }                                                                                      \
     }
 
 #if __RAZE_SINGLE_TARGET
-#  define RAZE_DYNAMIC_DISPATCH(fn) (*_raze_export_##fn::resolve_type())
+#  define RAZE_DYNAMIC_DISPATCH(fn) (*_raze_export_##fn::single())
 #else
 #  define RAZE_DYNAMIC_DISPATCH(fn) (::raze::vx_dispatch_detail::cached_fn<_raze_export_##fn>{})
 #endif
@@ -249,8 +265,13 @@ struct cached_fn<ExportTag, R(*)(Args...)> {
 #  define RAZE_TARGET_BMI2_OVERRIDE  0
    __RAZE_PUSH_TARGET("sse2")
 #  include <raze/vx/Simd.h>
+#  include <raze/vx/DynamicSimd.h>
 #  include <raze/vx/Algorithm.h>
-#  include RAZE_TARGET_INCLUDE
+#  if defined(RAZE_TARGET_INCLUDE)
+#    include RAZE_TARGET_INCLUDE
+#  else
+       RAZE_TARGET_BODY()
+#  endif
    __RAZE_POP_TARGET()
 #  undef RAZE_TARGET_BMI2_OVERRIDE
 #  undef RAZE_TARGET_BMI1_OVERRIDE
@@ -267,8 +288,13 @@ struct cached_fn<ExportTag, R(*)(Args...)> {
 #  define RAZE_TARGET_BMI2_OVERRIDE  0
    __RAZE_PUSH_TARGET("sse4.2,popcnt")
 #  include <raze/vx/Simd.h>
+#  include <raze/vx/DynamicSimd.h>
 #  include <raze/vx/Algorithm.h>
-#  include RAZE_TARGET_INCLUDE
+#  if defined(RAZE_TARGET_INCLUDE)
+#    include RAZE_TARGET_INCLUDE
+#  else
+       RAZE_TARGET_BODY()
+#  endif
    __RAZE_POP_TARGET()
 #  undef RAZE_TARGET_BMI2_OVERRIDE
 #  undef RAZE_TARGET_BMI1_OVERRIDE
@@ -285,8 +311,13 @@ struct cached_fn<ExportTag, R(*)(Args...)> {
 #  define RAZE_TARGET_BMI2_OVERRIDE  1
    __RAZE_PUSH_TARGET("avx2,fma,bmi,bmi2,lzcnt,popcnt")
 #  include <raze/vx/Simd.h>
+#  include <raze/vx/DynamicSimd.h>
 #  include <raze/vx/Algorithm.h>
-#  include RAZE_TARGET_INCLUDE
+#  if defined(RAZE_TARGET_INCLUDE)
+#    include RAZE_TARGET_INCLUDE
+#  else
+       RAZE_TARGET_BODY()
+#  endif
    __RAZE_POP_TARGET()
 #  undef RAZE_TARGET_BMI2_OVERRIDE
 #  undef RAZE_TARGET_BMI1_OVERRIDE
@@ -303,8 +334,13 @@ struct cached_fn<ExportTag, R(*)(Args...)> {
 #  define RAZE_TARGET_BMI2_OVERRIDE  1
    __RAZE_PUSH_TARGET("avx512f,avx512bw,avx512dq,avx512vl,avx512cd,bmi,bmi2,lzcnt,popcnt")
 #  include <raze/vx/Simd.h>
+#  include <raze/vx/DynamicSimd.h>
 #  include <raze/vx/Algorithm.h>
-#  include RAZE_TARGET_INCLUDE
+#  if defined(RAZE_TARGET_INCLUDE)
+#    include RAZE_TARGET_INCLUDE
+#  else
+       RAZE_TARGET_BODY()
+#  endif
    __RAZE_POP_TARGET()
 #  undef RAZE_TARGET_BMI2_OVERRIDE
 #  undef RAZE_TARGET_BMI1_OVERRIDE

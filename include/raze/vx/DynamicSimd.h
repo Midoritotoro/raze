@@ -4,7 +4,17 @@
 #    define RAZE_GUARD_VX_DYNAMICSIMD_H_ 1
 #  else
 #    undef  RAZE_PASS_VX_DYNAMICSIMD_H_
-#    define RAZE_PASS_VX_DYNAMICSIMD_H_ RAZE_CURRENT_PASS_ID
+#    if   RAZE_CURRENT_PASS_ID == 10
+#      define RAZE_PASS_VX_DYNAMICSIMD_H_ 10
+#    elif RAZE_CURRENT_PASS_ID == 20
+#      define RAZE_PASS_VX_DYNAMICSIMD_H_ 20
+#    elif RAZE_CURRENT_PASS_ID == 30
+#      define RAZE_PASS_VX_DYNAMICSIMD_H_ 30
+#    elif RAZE_CURRENT_PASS_ID == 40
+#      define RAZE_PASS_VX_DYNAMICSIMD_H_ 40
+#    elif RAZE_CURRENT_PASS_ID == 50
+#      define RAZE_PASS_VX_DYNAMICSIMD_H_ 50
+#    endif
 #  endif
 
 #include <raze/vx/Simd.h>

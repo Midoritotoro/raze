@@ -1,4 +1,34 @@
-#pragma once 
+#if !defined(RAZE_PASS_SRC_RAZE_VX_HW_X86_CAST_SIMDINTEGRALTYPESCHECK_H_)
+#  define RAZE_PASS_SRC_RAZE_VX_HW_X86_CAST_SIMDINTEGRALTYPESCHECK_H_ 0
+#endif
+
+#if defined(RAZE_TARGET_NAMESPACE)
+#  if RAZE_PASS_SRC_RAZE_VX_HW_X86_CAST_SIMDINTEGRALTYPESCHECK_H_ != RAZE_CURRENT_PASS_ID
+#    undef  RAZE_PASS_SRC_RAZE_VX_HW_X86_CAST_SIMDINTEGRALTYPESCHECK_H_
+#    if   RAZE_CURRENT_PASS_ID == 10
+#      define RAZE_PASS_SRC_RAZE_VX_HW_X86_CAST_SIMDINTEGRALTYPESCHECK_H_ 10
+#    elif RAZE_CURRENT_PASS_ID == 20
+#      define RAZE_PASS_SRC_RAZE_VX_HW_X86_CAST_SIMDINTEGRALTYPESCHECK_H_ 20
+#    elif RAZE_CURRENT_PASS_ID == 30
+#      define RAZE_PASS_SRC_RAZE_VX_HW_X86_CAST_SIMDINTEGRALTYPESCHECK_H_ 30
+#    elif RAZE_CURRENT_PASS_ID == 40
+#      define RAZE_PASS_SRC_RAZE_VX_HW_X86_CAST_SIMDINTEGRALTYPESCHECK_H_ 40
+#    elif RAZE_CURRENT_PASS_ID == 50
+#      define RAZE_PASS_SRC_RAZE_VX_HW_X86_CAST_SIMDINTEGRALTYPESCHECK_H_ 50
+#    endif
+#    define __RAZE_HDR_ENTER__ 1
+#  else
+#    define __RAZE_HDR_ENTER__ 0
+#  endif
+#elif !defined(RAZE_GUARD_SRC_RAZE_VX_HW_X86_CAST_SIMDINTEGRALTYPESCHECK_H_)
+#  define RAZE_GUARD_SRC_RAZE_VX_HW_X86_CAST_SIMDINTEGRALTYPESCHECK_H_ 1
+#  define __RAZE_HDR_ENTER__ 1
+#else
+#  define __RAZE_HDR_ENTER__ 0
+#endif
+
+#if __RAZE_HDR_ENTER__
+#undef __RAZE_HDR_ENTER__
 
 #include <src/raze/arch/CpuFeature.h>
 
@@ -158,6 +188,18 @@ concept has_avx512vl = static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX5
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMIVL)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2VL);
 
+#if defined(__BMI__)
+#  define __RAZE_COMPILER_HAS_BMI1 1
+#else
+#  define __RAZE_COMPILER_HAS_BMI1 0
+#endif
+
+#if defined(__BMI2__)
+#  define __RAZE_COMPILER_HAS_BMI2 1
+#else
+#  define __RAZE_COMPILER_HAS_BMI2 0
+#endif
+
 #if defined(RAZE_TARGET_BMI1_OVERRIDE)
 constexpr inline bool __raze_cur_has_bmi1 = RAZE_TARGET_BMI1_OVERRIDE;
 #else
@@ -170,6 +212,9 @@ constexpr inline bool __raze_cur_has_bmi2 = RAZE_TARGET_BMI2_OVERRIDE;
 constexpr inline bool __raze_cur_has_bmi2 = __RAZE_COMPILER_HAS_BMI2;
 #endif
 
+#undef __RAZE_COMPILER_HAS_BMI1
+#undef __RAZE_COMPILER_HAS_BMI2
+
 template <arch::ISA ISA>
 concept has_bmi1 = has_avx2<ISA> && __raze_cur_has_bmi1;
 
@@ -177,3 +222,7 @@ template <arch::ISA ISA>
 concept has_bmi2 = has_avx2<ISA> && __raze_cur_has_bmi2;
 
 __RAZE_VX_NAMESPACE_END
+
+#else
+#  undef __RAZE_HDR_ENTER__
+#endif
