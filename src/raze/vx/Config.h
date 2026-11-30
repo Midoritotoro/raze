@@ -1,4 +1,24 @@
-#pragma once 
+#if !defined(RAZE_PASS_VX_CONFIG_H_)
+#  define RAZE_PASS_VX_CONFIG_H_ 0
+#endif
+
+#if defined(RAZE_TARGET_NAMESPACE)
+#  if RAZE_PASS_VX_CONFIG_H_ != RAZE_CURRENT_PASS_ID
+#    undef  RAZE_PASS_VX_CONFIG_H_
+#    define RAZE_PASS_VX_CONFIG_H_ RAZE_CURRENT_PASS_ID
+#    define __RAZE_CONFIG_ENTER__ 1
+#  else
+#    define __RAZE_CONFIG_ENTER__ 0
+#  endif
+#elif !defined(RAZE_GUARD_VX_CONFIG_H_)
+#  define RAZE_GUARD_VX_CONFIG_H_ 1
+#  define __RAZE_CONFIG_ENTER__ 1
+#else
+#  define __RAZE_CONFIG_ENTER__ 0
+#endif
+
+#if __RAZE_CONFIG_ENTER__
+#undef __RAZE_CONFIG_ENTER__
 
 #include <src/raze/RazeNamespace.h>
 #include <src/raze/arch/CpuFeature.h>
@@ -30,7 +50,7 @@
 #endif // !defined(RAZE_HAS_SSSE3_SUPPORT)
 
 #if !defined(RAZE_HAS_SSE41_SUPPORT) 
-#  if defined (__SSE4_1__)
+#  if defined(__SSE4_1__)
 #    define RAZE_HAS_SSE41_SUPPORT 1
 #  else 
 #    define RAZE_HAS_SSE41_SUPPORT 0
@@ -38,7 +58,7 @@
 #endif // !defined(RAZE_HAS_SSE41_SUPPORT)
 
 #if !defined(RAZE_HAS_SSE42_SUPPORT) 
-#  if defined (__SSE4_2__)
+#  if defined(__SSE4_2__)
 #    define RAZE_HAS_SSE42_SUPPORT 1
 #  else
 #    define RAZE_HAS_SSE42_SUPPORT 0
@@ -46,7 +66,7 @@
 #endif // !defined(RAZE_HAS_SSE42_SUPPORT)
 
 #if !defined(RAZE_HAS_AVX_SUPPORT) 
-#  if defined (__AVX__)
+#  if defined(__AVX__)
 #    define RAZE_HAS_AVX_SUPPORT 1
 #  else
 #    define RAZE_HAS_AVX_SUPPORT 0
@@ -54,7 +74,7 @@
 #endif // !defined(RAZE_HAS_AVX_SUPPORT)
 
 #if !defined(RAZE_HAS_AVX2_SUPPORT) 
-#  if defined (__AVX2__)
+#  if defined(__AVX2__)
 #    define RAZE_HAS_AVX2_SUPPORT 1
 #  else 
 #    define RAZE_HAS_AVX2_SUPPORT 0
@@ -70,7 +90,7 @@
 #endif // !defined(RAZE_HAS_FMA3_SUPPORT)
 
 #if !defined(RAZE_HAS_AVX512F_SUPPORT) 
-#  if defined (__AVX512F__)
+#  if defined(__AVX512F__)
 #    define RAZE_HAS_AVX512F_SUPPORT 1
 #  else 
 #    define RAZE_HAS_AVX512F_SUPPORT 0
@@ -78,7 +98,7 @@
 #endif // !defined(RAZE_HAS_AVX512F_SUPPORT)
 
 #if !defined(RAZE_HAS_AVX512BW_SUPPORT) 
-#  if defined (__AVX512BW__)
+#  if defined(__AVX512BW__)
 #    define RAZE_HAS_AVX512BW_SUPPORT 1
 #  else 
 #    define RAZE_HAS_AVX512BW_SUPPORT 0
@@ -86,7 +106,7 @@
 #endif // !defined(RAZE_HAS_AVX512BW_SUPPORT)
 
 #if !defined(RAZE_HAS_AVX512CD_SUPPORT) 
-#  if defined (__AVX512CD__)
+#  if defined(__AVX512CD__)
 #    define RAZE_HAS_AVX512CD_SUPPORT 1
 #  else 
 #    define RAZE_HAS_AVX512CD_SUPPORT 0
@@ -94,7 +114,7 @@
 #endif // !defined(RAZE_HAS_AVX512CD_SUPPORT)
 
 #if !defined(RAZE_HAS_AVX512DQ_SUPPORT) 
-#  if defined (__AVX512DQ__)
+#  if defined(__AVX512DQ__)
 #    define RAZE_HAS_AVX512DQ_SUPPORT 1
 #  else 
 #    define RAZE_HAS_AVX512DQ_SUPPORT 0
@@ -102,7 +122,7 @@
 #endif // !defined(RAZE_HAS_AVX512DQ_SUPPORT)
 
 #if !defined(RAZE_HAS_AVX512VL_SUPPORT) 
-#  if defined (__AVX512VL__)
+#  if defined(__AVX512VL__)
 #    define RAZE_HAS_AVX512VL_SUPPORT 1
 #  else 
 #    define RAZE_HAS_AVX512VL_SUPPORT 0
@@ -110,21 +130,21 @@
 #endif // !defined(RAZE_HAS_AVX512VL_SUPPORT)
 
 #if !defined(RAZE_HAS_AVX512VBMI_SUPPORT) 
-#  if defined (__AVX512VBMI__)
-#      define RAZE_HAS_AVX512VBMI_SUPPORT 1
+#  if defined(__AVX512VBMI__)
+#    define RAZE_HAS_AVX512VBMI_SUPPORT 1
 #  else 
-#      define RAZE_HAS_AVX512VBMI_SUPPORT 0
-#  endif // defined (__AVX512VBMI__)
+#    define RAZE_HAS_AVX512VBMI_SUPPORT 0
+#  endif // defined(__AVX512VBMI__)
 #endif // !defined(RAZE_HAS_AVX512VBMI_SUPPORT)
 
 #if !defined(RAZE_HAS_AVX512VBMI2_SUPPORT) 
-#  if defined (__AVX512VBMI2__)
-#      define RAZE_HAS_AVX512VBMI2_SUPPORT 1
+#  if defined(__AVX512VBMI2__)
+#    define RAZE_HAS_AVX512VBMI2_SUPPORT 1
 #  else 
-#      define RAZE_HAS_AVX512VBMI2_SUPPORT 0
-#  endif // defined (__AVX512VBMI2__)
+#    define RAZE_HAS_AVX512VBMI2_SUPPORT 0
+#  endif // defined(__AVX512VBMI2__)
 #endif // !defined(RAZE_HAS_AVX512VBMI2_SUPPORT)
- 
+
 #if RAZE_HAS_AVX512VBMI2_SUPPORT && !RAZE_HAS_AVX512VBMI_SUPPORT
 #  error "RAZE: inconsistent AVX-512 VBMI feature detection: VBMI2 is enabled but VBMI is not"
 #endif
@@ -132,7 +152,9 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 constexpr raze_always_inline arch::ISA target_isa() noexcept {
-#if RAZE_HAS_AVX512VBMI2_SUPPORT && RAZE_HAS_AVX512VL_SUPPORT && RAZE_HAS_AVX512DQ_SUPPORT && RAZE_HAS_AVX512BW_SUPPORT
+#if defined(RAZE_TARGET_ISA_OVERRIDE)
+    return RAZE_TARGET_ISA_OVERRIDE;
+#elif RAZE_HAS_AVX512VBMI2_SUPPORT && RAZE_HAS_AVX512VL_SUPPORT && RAZE_HAS_AVX512DQ_SUPPORT && RAZE_HAS_AVX512BW_SUPPORT
     return arch::ISA::AVX512VBMI2VLDQ;
 #elif RAZE_HAS_AVX512VBMI_SUPPORT && RAZE_HAS_AVX512VL_SUPPORT && RAZE_HAS_AVX512DQ_SUPPORT && RAZE_HAS_AVX512BW_SUPPORT
     return arch::ISA::AVX512VBMIVLDQ;
@@ -188,3 +210,7 @@ constexpr raze_always_inline arch::ISA target_isa() noexcept {
 }
 
 __RAZE_VX_NAMESPACE_END
+
+#else
+#  undef __RAZE_CONFIG_ENTER__
+#endif

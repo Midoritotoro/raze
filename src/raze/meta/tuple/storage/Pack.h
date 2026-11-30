@@ -8,7 +8,6 @@
 #include <type_traits>
 #include <utility>
 
-
 __RAZE_META_NAMESPACE_BEGIN
 
 #if __has_builtin(__type_pack_element)
@@ -136,7 +135,7 @@ struct synth_three_way_fn {
     }
 
     template <class T, class U>
-    raze_static_operator raze_always_inline constexpr std::weak_ordering operator()(const T& a, const U& b) raze_const_operator
+    raze_static_operator raze_always_inline constexpr std::weak_ordering operator()(const T&     a, const U& b) raze_const_operator
         noexcept(noexcept(a < b) && noexcept(b < a)) requires (!std::three_way_comparable_with<T, U>) &&
             requires (const T& a, const U& b) {
                 { a < b } -> std::convertible_to<bool>;
@@ -177,7 +176,7 @@ raze_always_inline constexpr decltype(auto) nth_arg_drop4(T0&&, T1&&, T2&&, T3&&
 
 template <sizetype I, class T>
 raze_always_inline constexpr decltype(auto) adl_get(T&& t) noexcept {
-    if constexpr (is_raze_tuple<std::remove_cvref_t<T>>::value) std::forward<T>(t).template get<I>();
+    if constexpr (is_raze_tuple<std::remove_cvref_t<T>>::value) return std::forward<T>(t).template get<I>();
     else {
         using std::get;
         return get<I>(std::forward<T>(t));

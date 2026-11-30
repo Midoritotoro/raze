@@ -1,6 +1,6 @@
 #pragma once
 
-#include <src/raze/meta/tuple/Structural.h>
+#include <src/raze/meta/tuple/.h>
 
 
 __RAZE_META_NAMESPACE_BEGIN
@@ -632,119 +632,6 @@ raze_nodiscard raze_always_inline constexpr auto unzip(T&& t) {
 template <tuple_like T>
 raze_nodiscard raze_always_inline constexpr auto unzip_ref(T&& t) noexcept {
     return meta::transpose_ref(std::forward<T>(t));
-}
-
-template <class V>
-raze_always_inline constexpr decltype(auto) flatten_wrap(V&& v) {
-    if constexpr (tuple_like<V>) return std::forward<V>(v);
-    else return meta::make_tuple(std::forward<V>(v));
-}
-
-template <class T, sizetype ... Is>
-raze_always_inline constexpr auto flatten_impl(std::index_sequence<Is...>, T&& t) {
-    return meta::cat(flatten_wrap(adl_get<Is>(std::forward<T>(t)))...);
-}
-
-/**
- * @ingroup raze_meta_tuple_permute
- * @brief Flattens one level of nested `tuple_like` elements inside `t`, preserving non-tuple elements as-is.
- * @tparam T A `tuple_like` type.
- * @param t Source tuple-like object.
- * @return Single-level flattened `tuple`.
- */
-template <tuple_like T>
-raze_nodiscard raze_always_inline constexpr auto flatten(T&& t) {
-    if constexpr (size_v<T> == 0) return tuple<>{};
-    else return flatten_impl(std::make_index_sequence<size_v<T>>{}, std::forward<T>(t));
-}
-
-template <tuple_like T>
-raze_nodiscard raze_always_inline constexpr auto flatten_all(T&& t);
-
-template <class V>
-raze_always_inline constexpr auto flatten_all_wrap(V&& v) {
-    if constexpr (tuple_like<V>) return meta::flatten_all(std::forward<V>(v));
-    else return meta::make_tuple(std::forward<V>(v));
-}
-
-template <class T, sizetype ... Is>
-raze_always_inline constexpr auto flatten_all_impl(std::index_sequence<Is...>, T&& t) {
-    return meta::cat(flatten_all_wrap(adl_get<Is>(std::forward<T>(t)))...);
-}
-
-/**
- * @ingroup raze_meta_tuple_permute
- * @brief Recursively flattens all nested `tuple_like` layers inside `t` into a single 1D `tuple`.
- * @tparam T A `tuple_like` type.
- * @param t Source arbitrarily nested tuple-like object.
- * @return Fully flattened `tuple` of non-tuple leaf elements.
- */
-template <tuple_like T>
-raze_nodiscard raze_always_inline constexpr auto flatten_all(T&& t) {
-    if constexpr (size_v<T> == 0) return tuple<>{};
-    else return flatten_all_impl(std::make_index_sequence<size_v<T>>{}, std::forward<T>(t));
-}
-
-template <sizetype K>
-struct cartesian_coord {
-    sizetype c[K]{};
-};
-
-template <sizetype Total, sizetype K>
-struct cartesian_table {
-    cartesian_coord<K> data[Total]{};
-};
-
-template <class ... Ts>
-consteval auto build_cartesian_table() noexcept {
-    constexpr sizetype k = sizeof...(Ts);
-    constexpr sizetype total = (size_v<Ts> * ... * sizetype{ 1 });
-    cartesian_table<total, k> out{};
-
-    constexpr sizetype dims[k] = { size_v<Ts>... };
-
-    for (sizetype n = 0; n < total; ++n) {
-        sizetype rem = n;
-
-        for (sizetype d = k; d-- > 0;) {
-            out.data[n].c[d] = rem % dims[d];
-            rem /= dims[d];
-        }
-    }
-
-    return out;
-}
-
-template <auto Coords, sizetype Row, class ... Ts, sizetype ... Ds>
-raze_always_inline constexpr auto cartesian_row_impl(std::index_sequence<Ds...>, Ts& ... ts) {
-    return meta::make_tuple(adl_get<Coords.data[Row].c[Ds]>(nth_arg<Ds>(ts...))...);
-}
-
-template <auto Coords, sizetype K, class ... Ts, sizetype ... Is>
-raze_always_inline constexpr auto cartesian_impl(std::index_sequence<Is...>, Ts& ... ts) {
-    using ret_t = tuple<decltype(
-        cartesian_row_impl<Coords, Is>(std::make_index_sequence<K>{}, ts...))...>;
-    __RAZE_RETURN_TUPLE_BRACED(ret_t,
-        cartesian_row_impl<Coords, Is>(std::make_index_sequence<K>{}, ts...))
-}
-
-/**
- * @ingroup raze_meta_tuple_permute
- * @brief Computes the lexicographical Cartesian product of zero or more `tuple_like` objects.
- *
- * Returns `tuple<>{}` if no tuples are supplied or if any input tuple is empty.
- *
- * @tparam Ts Zero or more `tuple_like` types.
- * @param ts Source tuple-like factors.
- * @return `tuple` of `sizeof...(Ts)`-tuples covering every combination in lexicographical order.
- */
-template <tuple_like ... Ts>
-raze_nodiscard raze_always_inline constexpr auto cartesian_product(Ts&& ... ts) {
-    constexpr sizetype k = sizeof...(Ts);
-    constexpr sizetype total = (k == 0) ? 0 : (size_v<Ts> * ... * sizetype{ 1 });
-
-    if constexpr (total == 0) return tuple<>{};
-    else return cartesian_impl<build_cartesian_table<Ts...>(), k>(std::make_index_sequence<total>{}, ts...);
 }
 
 __RAZE_META_NAMESPACE_END

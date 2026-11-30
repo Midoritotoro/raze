@@ -1,130 +1,160 @@
-#pragma once 
+#pragma once
+
+#if !defined(__RAZE_TARGET_ACTIVE)
+#  define __RAZE_TARGET_ACTIVE 0
+#endif // !defined(__RAZE_TARGET_ACTIVE)
+
+#define __RAZE_NS_CAT_IMPL(a, b) a##b
+#define __RAZE_NS_CAT(a, b)      __RAZE_NS_CAT_IMPL(a, b)
+
+#define __RAZE_NS_BEGIN_0(sub)   namespace raze::sub {
+#define __RAZE_NS_BEGIN_1(sub)   namespace raze::RAZE_TARGET_NAMESPACE::sub {
+#define __RAZE_NS_END_0          }
+#define __RAZE_NS_END_1          }
+#define __RAZE_NS_QUAL_0(sub)    raze::sub
+#define __RAZE_NS_QUAL_1(sub)    raze::RAZE_TARGET_NAMESPACE::sub
+
+#define __RAZE_NS_BEGIN(sub)     __RAZE_NS_CAT(__RAZE_NS_BEGIN_, __RAZE_TARGET_ACTIVE)(sub)
+#define __RAZE_NS_END            __RAZE_NS_CAT(__RAZE_NS_END_,   __RAZE_TARGET_ACTIVE)
+#define __RAZE_NS_QUAL(sub)      __RAZE_NS_CAT(__RAZE_NS_QUAL_,  __RAZE_TARGET_ACTIVE)(sub)
 
 
 #ifndef __RAZE_NAMESPACE_BEGIN
-#define __RAZE_NAMESPACE_BEGIN namespace raze {
+#  define __RAZE_NAMESPACE_BEGIN namespace raze {
 #endif // __RAZE_NAMESPACE_BEGIN
 
 #ifndef __RAZE_NAMESPACE_END
-#define __RAZE_NAMESPACE_END }
+#  define __RAZE_NAMESPACE_END }
 #endif // __RAZE_NAMESPACE_END
 
 
-
 #ifndef __RAZE_ARCH_NAMESPACE_BEGIN
-#define __RAZE_ARCH_NAMESPACE_BEGIN namespace raze { namespace arch {
+#  define __RAZE_ARCH_NAMESPACE_BEGIN namespace raze::arch {
 #endif // __RAZE_ARCH_NAMESPACE_BEGIN
 
 #ifndef __RAZE_ARCH_NAMESPACE_END
-#define __RAZE_ARCH_NAMESPACE_END }}
+#  define __RAZE_ARCH_NAMESPACE_END }
 #endif // __RAZE_ARCH_NAMESPACE_END
 
 
-
-#ifndef __RAZE_ALGORITHM_NAMESPACE_BEGIN 
-#define __RAZE_ALGORITHM_NAMESPACE_BEGIN namespace raze { namespace algorithm {
+#ifndef __RAZE_ALGORITHM_NAMESPACE_BEGIN
+#  define __RAZE_ALGORITHM_NAMESPACE_BEGIN __RAZE_NS_BEGIN(algorithm)
 #endif // __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
 #ifndef __RAZE_ALGORITHM_NAMESPACE_END
-#define __RAZE_ALGORITHM_NAMESPACE_END }}
+#  define __RAZE_ALGORITHM_NAMESPACE_END __RAZE_NS_END
 #endif // __RAZE_ALGORITHM_NAMESPACE_END
 
+#ifndef __RAZE_ALGORITHM_NS
+#  define __RAZE_ALGORITHM_NS __RAZE_NS_QUAL(algorithm)
+#endif // __RAZE_ALGORITHM_NS
 
 
-#ifndef __RAZE_TRAITS_NAMESPACE_BEGIN 
-#define __RAZE_TRAITS_NAMESPACE_BEGIN namespace raze { namespace traits {
+#ifndef __RAZE_TRAITS_NAMESPACE_BEGIN
+#  define __RAZE_TRAITS_NAMESPACE_BEGIN namespace raze::traits {
 #endif // __RAZE_TRAITS_NAMESPACE_BEGIN
 
 #ifndef __RAZE_TRAITS_NAMESPACE_END
-#define __RAZE_TRAITS_NAMESPACE_END }}
+#  define __RAZE_TRAITS_NAMESPACE_END }
 #endif // __RAZE_TRAITS_NAMESPACE_END
 
 
-
-#ifndef __RAZE_MATH_NAMESPACE_BEGIN 
-#define __RAZE_MATH_NAMESPACE_BEGIN namespace raze { namespace math {
+#ifndef __RAZE_MATH_NAMESPACE_BEGIN
+#  define __RAZE_MATH_NAMESPACE_BEGIN __RAZE_NS_BEGIN(math)
 #endif // __RAZE_MATH_NAMESPACE_BEGIN
 
 #ifndef __RAZE_MATH_NAMESPACE_END
-#define __RAZE_MATH_NAMESPACE_END }}
+#  define __RAZE_MATH_NAMESPACE_END __RAZE_NS_END
 #endif // __RAZE_MATH_NAMESPACE_END
 
+#ifndef __RAZE_MATH_NS
+#  define __RAZE_MATH_NS __RAZE_NS_QUAL(math)
+#endif // __RAZE_MATH_NS
 
 
-#ifndef __RAZE_VX_NAMESPACE_BEGIN 
-#define __RAZE_VX_NAMESPACE_BEGIN namespace raze { namespace vx {
+#ifndef __RAZE_VX_NAMESPACE_BEGIN
+#  define __RAZE_VX_NAMESPACE_BEGIN __RAZE_NS_BEGIN(vx)
 #endif // __RAZE_VX_NAMESPACE_BEGIN
 
 #ifndef __RAZE_VX_NAMESPACE_END
-#define __RAZE_VX_NAMESPACE_END }}
+#  define __RAZE_VX_NAMESPACE_END __RAZE_NS_END
 #endif // __RAZE_VX_NAMESPACE_END
 
+#ifndef __RAZE_VX_NS
+#  define __RAZE_VX_NS __RAZE_NS_QUAL(vx)
+#endif // __RAZE_VX_NS
 
 
-#ifndef __RAZE_MEMORY_NAMESPACE_BEGIN 
-#define __RAZE_MEMORY_NAMESPACE_BEGIN namespace raze { namespace memory {
+#ifndef __RAZE_MEMORY_NAMESPACE_BEGIN
+#  define __RAZE_MEMORY_NAMESPACE_BEGIN namespace raze::memory {
 #endif // __RAZE_MEMORY_NAMESPACE_BEGIN
 
 #ifndef __RAZE_MEMORY_NAMESPACE_END
-#define __RAZE_MEMORY_NAMESPACE_END }}
+#  define __RAZE_MEMORY_NAMESPACE_END }
 #endif // __RAZE_MEMORY_NAMESPACE_END
 
 
-
-#ifndef __RAZE_CONCURRENCY_NAMESPACE_BEGIN 
-#define __RAZE_CONCURRENCY_NAMESPACE_BEGIN namespace raze { namespace concurrency {
+#ifndef __RAZE_CONCURRENCY_NAMESPACE_BEGIN
+#  define __RAZE_CONCURRENCY_NAMESPACE_BEGIN namespace raze::concurrency {
 #endif // __RAZE_CONCURRENCY_NAMESPACE_BEGIN
 
 #ifndef __RAZE_CONCURRENCY_NAMESPACE_END
-#define __RAZE_CONCURRENCY_NAMESPACE_END }}
+#  define __RAZE_CONCURRENCY_NAMESPACE_END }
 #endif // __RAZE_CONCURRENCY_NAMESPACE_END
 
 
-
-#ifndef __RAZE_SYSTEM_NAMESPACE_BEGIN 
-#define __RAZE_SYSTEM_NAMESPACE_BEGIN namespace raze { namespace system {
+#ifndef __RAZE_SYSTEM_NAMESPACE_BEGIN
+#  define __RAZE_SYSTEM_NAMESPACE_BEGIN namespace raze::system {
 #endif // __RAZE_SYSTEM_NAMESPACE_BEGIN
 
 #ifndef __RAZE_SYSTEM_NAMESPACE_END
-#define __RAZE_SYSTEM_NAMESPACE_END }}
+#  define __RAZE_SYSTEM_NAMESPACE_END }
 #endif // __RAZE_SYSTEM_NAMESPACE_END
 
 
-
-#ifndef __RAZE_OPTIONS_NAMESPACE_BEGIN 
-#define __RAZE_OPTIONS_NAMESPACE_BEGIN namespace raze { namespace options {
+#ifndef __RAZE_OPTIONS_NAMESPACE_BEGIN
+#  define __RAZE_OPTIONS_NAMESPACE_BEGIN __RAZE_NS_BEGIN(options)
 #endif // __RAZE_OPTIONS_NAMESPACE_BEGIN
 
 #ifndef __RAZE_OPTIONS_NAMESPACE_END
-#define __RAZE_OPTIONS_NAMESPACE_END }}
+#  define __RAZE_OPTIONS_NAMESPACE_END __RAZE_NS_END
 #endif // __RAZE_OPTIONS_NAMESPACE_END
 
+#ifndef __RAZE_OPTIONS_NS
+#  define __RAZE_OPTIONS_NS __RAZE_NS_QUAL(options)
+#endif // __RAZE_OPTIONS_NS
 
 
-#ifndef __RAZE_OPTIONS_CONCEPTS_NAMESPACE_BEGIN 
-#define __RAZE_OPTIONS_CONCEPTS_NAMESPACE_BEGIN namespace raze { namespace options { namespace concepts {
+#ifndef __RAZE_OPTIONS_CONCEPTS_NAMESPACE_BEGIN
+#  define __RAZE_OPTIONS_CONCEPTS_NAMESPACE_BEGIN __RAZE_NS_BEGIN(options::concepts)
 #endif // __RAZE_OPTIONS_CONCEPTS_NAMESPACE_BEGIN
 
 #ifndef __RAZE_OPTIONS_CONCEPTS_NAMESPACE_END
-#define __RAZE_OPTIONS_CONCEPTS_NAMESPACE_END }}}
+#  define __RAZE_OPTIONS_CONCEPTS_NAMESPACE_END __RAZE_NS_END
 #endif // __RAZE_OPTIONS_CONCEPTS_NAMESPACE_END
 
+#ifndef __RAZE_OPTIONS_CONCEPTS_NS
+#  define __RAZE_OPTIONS_CONCEPTS_NS __RAZE_NS_QUAL(options::concepts)
+#endif // __RAZE_OPTIONS_CONCEPTS_NS
 
 
-#ifndef __RAZE_COMPATIBILITY_NAMESPACE_BEGIN 
-#define __RAZE_COMPATIBILITY_NAMESPACE_BEGIN namespace raze { namespace compatibility { 
+#ifndef __RAZE_COMPATIBILITY_NAMESPACE_BEGIN
+#  define __RAZE_COMPATIBILITY_NAMESPACE_BEGIN namespace raze::compatibility {
 #endif // __RAZE_COMPATIBILITY_NAMESPACE_BEGIN
 
 #ifndef __RAZE_COMPATIBILITY_NAMESPACE_END
-#define __RAZE_COMPATIBILITY_NAMESPACE_END }}
+#  define __RAZE_COMPATIBILITY_NAMESPACE_END }
 #endif // __RAZE_COMPATIBILITY_NAMESPACE_END
 
 
-
 #ifndef __RAZE_META_NAMESPACE_BEGIN
-#define __RAZE_META_NAMESPACE_BEGIN namespace raze { namespace meta {
+#  define __RAZE_META_NAMESPACE_BEGIN __RAZE_NS_BEGIN(meta)
 #endif // __RAZE_META_NAMESPACE_BEGIN
 
 #ifndef __RAZE_META_NAMESPACE_END
-#define __RAZE_META_NAMESPACE_END }}
+#  define __RAZE_META_NAMESPACE_END __RAZE_NS_END
 #endif // __RAZE_META_NAMESPACE_END
+
+#ifndef __RAZE_META_NS
+#  define __RAZE_META_NS __RAZE_NS_QUAL(meta)
+#endif // __RAZE_META_NS

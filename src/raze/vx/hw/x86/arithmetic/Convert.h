@@ -1,6 +1,6 @@
 #pragma once
 
-#include <raze/meta/Tuple.h>
+#include <raze/meta/Meta.h>
 #include <src/raze/vx/hw/x86/memory/Load.h>
 #include <src/raze/vx/hw/x86/memory/Store.h>
 #include <src/raze/vx/hw/x86/arithmetic/VerticalMax.h>

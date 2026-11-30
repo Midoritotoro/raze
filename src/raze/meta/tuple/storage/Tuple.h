@@ -1,7 +1,7 @@
 #pragma once
 
-#include <src/raze/meta/tuple/Storage.h>
-
+#include <src/raze/meta/tuple/storage/Storage.h>
+#include <src/raze/meta/tuple/storage/Concepts.h>
 
 __RAZE_META_NAMESPACE_BEGIN
 
@@ -465,75 +465,75 @@ struct tuple<> {
     template <sizetype I> requires (I < K)                                                         \
     raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](std::integral_constant<sizetype, I>) const&& noexcept { return std::move(*this).template get<I>(); } \
                                                                                                    \
-    template <class T> requires (__index_of_unique_type<T, __VA_ARGS__>() < K)                     \
+    template <class T> requires (index_of_unique_type<T, __VA_ARGS__>() < K)                       \
     raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](type_t<T>) & noexcept       { return get<T>(); } \
-    template <class T> requires (__index_of_unique_type<T, __VA_ARGS__>() < K)                     \
+    template <class T> requires (index_of_unique_type<T, __VA_ARGS__>() < K)                       \
     raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](type_t<T>) const& noexcept  { return get<T>(); } \
-    template <class T> requires (__index_of_unique_type<T, __VA_ARGS__>() < K)                     \
+    template <class T> requires (index_of_unique_type<T, __VA_ARGS__>() < K)                       \
     raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](type_t<T>) && noexcept      { return std::move(*this).template get<T>(); } \
-    template <class T> requires (__index_of_unique_type<T, __VA_ARGS__>() < K)                     \
+    template <class T> requires (index_of_unique_type<T, __VA_ARGS__>() < K)                       \
     raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](type_t<T>) const&& noexcept { return std::move(*this).template get<T>(); } \
                                                                                                    \
     template <class ... Us>                                                                        \
-        requires (!std::same_as<tuple, tuple<Us...>>) && __tup_copy_assign_v<__tl_t, Us...>        \
+        requires (!std::same_as<tuple, tuple<Us...>>) && tup_copy_assign_v<tl_t, Us...>            \
     raze_always_inline constexpr tuple& operator=(const tuple<Us...>& rhs)                         \
-        noexcept(__tup_nothrow_copy_assign_v<__tl_t, Us...>) {                                     \
-        __tuple_assign_copy_impl(std::make_index_sequence<K>{}, *this, rhs);                       \
+        noexcept(tup_nothrow_copy_assign_v<tl_t, Us...>) {                                         \
+        tuple_assign_copy_impl(std::make_index_sequence<K>{}, *this, rhs);                         \
         return *this;                                                                              \
     }                                                                                              \
     template <class ... Us>                                                                        \
-        requires (!std::same_as<tuple, tuple<Us...>>) && __tup_move_assign_v<__tl_t, Us...>        \
+        requires (!std::same_as<tuple, tuple<Us...>>) && tup_move_assign_v<tl_t, Us...>            \
     raze_always_inline constexpr tuple& operator=(tuple<Us...>&& rhs)                              \
-        noexcept(__tup_nothrow_move_assign_v<__tl_t, Us...>) {                                     \
-        __tuple_assign_move_impl(std::make_index_sequence<K>{}, *this, std::move(rhs));            \
+        noexcept(tup_nothrow_move_assign_v<tl_t, Us...>) {                                         \
+        tuple_assign_move_impl(std::make_index_sequence<K>{}, *this, std::move(rhs));              \
         return *this;                                                                              \
     }                                                                                              \
     template <class ... Us>                                                                        \
-        requires __tup_const_copy_assign_v<__tl_t, Us...>                                          \
+        requires tup_const_copy_assign_v<tl_t, Us...>                                              \
     raze_always_inline constexpr const tuple& operator=(const tuple<Us...>& rhs) const             \
-        noexcept(__tup_nothrow_const_copy_assign_v<__tl_t, Us...>) {                               \
-        __tuple_assign_copy_impl(std::make_index_sequence<K>{}, *this, rhs);                       \
+        noexcept(tup_nothrow_const_copy_assign_v<tl_t, Us...>) {                                   \
+        tuple_assign_copy_impl(std::make_index_sequence<K>{}, *this, rhs);                         \
         return *this;                                                                              \
     }                                                                                              \
     template <class ... Us>                                                                        \
-        requires __tup_const_move_assign_v<__tl_t, Us...>                                          \
+        requires tup_const_move_assign_v<tl_t, Us...>                                              \
     raze_always_inline constexpr const tuple& operator=(tuple<Us...>&& rhs) const                  \
-        noexcept(__tup_nothrow_const_move_assign_v<__tl_t, Us...>) {                               \
-        __tuple_assign_move_impl(std::make_index_sequence<K>{}, *this, std::move(rhs));            \
+        noexcept(tup_nothrow_const_move_assign_v<tl_t, Us...>) {                                   \
+        tuple_assign_move_impl(std::make_index_sequence<K>{}, *this, std::move(rhs));              \
         return *this;                                                                              \
     }                                                                                              \
     template <class ... Us>                                                                        \
-        requires (!std::same_as<tuple, tuple<Us...>>) && __tup_copy_conv_construct_v<__tl_t, Us...> \
-    raze_nodiscard explicit(!__tup_copy_conv_implicit_v<__tl_t, Us...>)                            \
+        requires (!std::same_as<tuple, tuple<Us...>>) && tup_copy_conv_construct_v<tl_t, Us...>    \
+    raze_nodiscard explicit(!tup_copy_conv_implicit_v<tl_t, Us...>)                                \
     raze_always_inline constexpr operator tuple<Us...>() const&                                    \
-        noexcept(__tup_nothrow_copy_conv_v<__tl_t, Us...>) {                                       \
-        return __tuple_convert_impl<Us...>(std::make_index_sequence<K>{}, *this);                  \
+        noexcept(tup_nothrow_copy_conv_v<tl_t, Us...>) {                                           \
+        return tuple_convert_impl<Us...>(std::make_index_sequence<K>{}, *this);                    \
     }                                                                                              \
     template <class ... Us>                                                                        \
-        requires (!std::same_as<tuple, tuple<Us...>>) && __tup_move_conv_construct_v<__tl_t, Us...> \
-    raze_nodiscard explicit(!__tup_move_conv_implicit_v<__tl_t, Us...>)                            \
+        requires (!std::same_as<tuple, tuple<Us...>>) && tup_move_conv_construct_v<tl_t, Us...>    \
+    raze_nodiscard explicit(!tup_move_conv_implicit_v<tl_t, Us...>)                                \
     raze_always_inline constexpr operator tuple<Us...>() &&                                        \
-        noexcept(__tup_nothrow_move_conv_v<__tl_t, Us...>) {                                       \
-        return __tuple_convert_impl<Us...>(std::make_index_sequence<K>{}, std::move(*this));       \
+        noexcept(tup_nothrow_move_conv_v<tl_t, Us...>) {                                           \
+        return tuple_convert_impl<Us...>(std::make_index_sequence<K>{}, std::move(*this));         \
     }                                                                                              \
     raze_always_inline constexpr void swap(tuple& rhs)                                             \
-        noexcept(__tup_nothrow_swappable_v<__tl_t>)                                                \
-        requires __tup_swappable_v<__tl_t> {                                                       \
-        __tuple_swap_impl(std::make_index_sequence<K>{}, *this, rhs);                              \
+        noexcept(tup_nothrow_swappable_v<tl_t>)                                                    \
+        requires tup_swappable_v<tl_t> {                                                           \
+        tuple_swap_impl(std::make_index_sequence<K>{}, *this, rhs);                                \
     }                                                                                              \
     raze_always_inline constexpr void swap(const tuple& rhs) const                                 \
-        noexcept(__tup_nothrow_const_swappable_v<__tl_t>)                                          \
-        requires __tup_const_swappable_v<__tl_t> {                                                 \
-        __tuple_swap_impl(std::make_index_sequence<K>{}, *this, rhs);                              \
+        noexcept(tup_nothrow_const_swappable_v<tl_t>)                                              \
+        requires tup_const_swappable_v<tl_t> {                                                     \
+        tuple_swap_impl(std::make_index_sequence<K>{}, *this, rhs);                                \
     }                                                                                              \
     friend raze_always_inline constexpr void swap(tuple& a, tuple& b)                              \
-        noexcept(__tup_nothrow_swappable_v<__tl_t>)                                                \
-        requires __tup_swappable_v<__tl_t> {                                                       \
+        noexcept(tup_nothrow_swappable_v<tl_t>)                                                    \
+        requires tup_swappable_v<tl_t> {                                                           \
         a.swap(b);                                                                                 \
     }                                                                                              \
     friend raze_always_inline constexpr void swap(const tuple& a, const tuple& b)                  \
-        noexcept(__tup_nothrow_const_swappable_v<__tl_t>)                                          \
-        requires __tup_const_swappable_v<__tl_t> {                                                 \
+        noexcept(tup_nothrow_const_swappable_v<tl_t>)                                              \
+        requires tup_const_swappable_v<tl_t> {                                                     \
         a.swap(b);                                                                                 \
     }
 
@@ -709,7 +709,7 @@ template <class ... Ts>
 tuple(Ts...) -> tuple<std::unwrap_ref_decay_t<Ts>...>;
 
 template <class L, class R, sizetype ... Is>
-raze_always_inline constexpr bool __tuple_eq_impl(
+raze_always_inline constexpr bool tuple_eq_impl(
     std::index_sequence<Is...>, const L& lhs, const R& rhs)
     noexcept((noexcept(static_cast<bool>(lhs.template get<Is>() == rhs.template get<Is>())) && ...))
 {
@@ -872,7 +872,7 @@ struct repeat_tuple_impl;
 
 template <class T, sizetype ... Is>
 struct repeat_tuple_impl<T, std::index_sequence<Is...>> {
-    using type = tuple<__repeat_elem_t<T, Is>...>;
+    using type = tuple<repeat_elem_t<T, Is>...>;
 };
 
 /**
@@ -982,7 +982,7 @@ struct std::tuple_size<raze::meta::tuple<Ts...>> :
 template <std::size_t I, class ... Ts>
     requires (I < sizeof...(Ts))
 struct std::tuple_element<I, raze::meta::tuple<Ts...>> {
-    using type = raze::meta::__nth_type_t<I, Ts...>;
+    using type = raze::meta::nth_type_t<I, Ts...>;
 };
 
 template <class ... Ts, class ... Us, template <class> class TQual, template <class> class UQual>

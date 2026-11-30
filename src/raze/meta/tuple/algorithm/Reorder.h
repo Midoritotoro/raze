@@ -1,0 +1,469 @@
+#pragma once
+
+#include <src/raze/meta/tuple/storage/Traits.h>
+
+__RAZE_META_NAMESPACE_BEGIN
+
+template <sizetype Pos, sizetype ... Idxs, class T>
+raze_always_inline constexpr decltype(auto) reorder_dup_elem(T&& t) noexcept {
+    constexpr sizetype idx = nth_index<Pos, Idxs...>();
+
+    if constexpr (is_last_occurrence<Pos, Idxs...>()) return adl_get<idx>(std::forward<T>(t));
+    else return adl_get<idx>(t);
+}
+
+template <sizetype ... Idxs, class T, sizetype ... Is>
+raze_always_inline constexpr auto reorder_dup_impl(std::index_sequence<Is...>, T&& t) {
+    using ret_t = tuple<element_t<Idxs, T>...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t, reorder_dup_elem<Is, Idxs...>(std::forward<T>(t)))
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Reorders, selects, or duplicates elements of `t` according to compile-time indices `Idxs...`.
+ *
+ * Move-safe even when indices repeat and `t` is an rvalue: earlier occurrences copy from `t` as
+ * an lvalue and only the final occurrence of each index forwards (`std::forward<T>(t)`). When all
+ * indices are unique, moves/forwards every slot directly in a single pass.
+ *
+ * @tparam Idxs Output source indices (each `< size_v<T>`).
+ * @tparam T A `tuple_like` type.
+ * @param t Source tuple-like object.
+ * @return `tuple<element_t<Idxs, T>...>`.
+ */
+template <sizetype ... Idxs, tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto reorder(T&& t)
+    requires ((Idxs < size_v<T>) && ...)
+{
+    if constexpr (sizeof...(Idxs) == 0) return tuple<>{};
+    else if constexpr (indices_unique<Idxs...>()) return meta::make_tuple_exact<element_t<Idxs, T>...>(adl_get<Idxs>(std::forward<T>(t))...);
+    else return reorder_dup_impl<Idxs...>(std::make_index_sequence<sizeof...(Idxs)>{}, std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Overload of `reorder<Idxs...>(t)` accepting a `std::index_sequence<Idxs...>`.
+ * @tparam Idxs Output source indices (each `< size_v<T>`).
+ * @tparam T A `tuple_like` type.
+ * @return `tuple<element_t<Idxs, T>...>`.
+ */
+template <sizetype ... Idxs, tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto reorder(T&& t, std::index_sequence<Idxs...>)
+    requires ((Idxs < size_v<T>) && ...)
+{
+    return meta::reorder<Idxs...>(std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Tag-dispatched overload of `reorder<Idxs...>(t)` accepting `index_t<Idxs>...` tags (e.g., `reorder(t, 3_c, 0_c, 3_c)`).
+ * @tparam Idxs Output source indices (each `< size_v<T>`).
+ * @tparam T A `tuple_like` type.
+ * @return `tuple<element_t<Idxs, T>...>`.
+ */
+template <sizetype ... Idxs, tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto reorder(T&& t, index_t<Idxs>...) 
+    requires ((Idxs < size_v<T>) && ...)
+{
+    return meta::reorder<Idxs...>(std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Creates a zero-copy reference view reordering `t` according to `Idxs...`.
+ *
+ * When indices repeat, binds lvalue references (`get<Idxs>(t)`) to avoid multiple rvalue-reference
+ * aliases to the same subobject.
+ *
+ * @tparam Idxs Output source indices (each `< size_v<T>`).
+ * @tparam T A `tuple_like` type.
+ * @param t Source tuple-like object.
+ * @return `tuple` of references ordered by `Idxs...`.
+ */
+template <sizetype ... Idxs, tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto reorder_ref(T&& t) noexcept 
+    requires ((Idxs < size_v<T>) && ...)
+{
+    if constexpr (sizeof...(Idxs) == 0) return tuple<>{};
+    else if constexpr (indices_unique<Idxs...>()) return meta::forward_as_tuple(adl_get<Idxs>(std::forward<T>(t))...);
+    else return meta::forward_as_tuple(adl_get<Idxs>(t)...);
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Overload of `reorder_ref<Idxs...>(t)` accepting a `std::index_sequence<Idxs...>`.
+ * @tparam Idxs Output source indices (each `< size_v<T>`).
+ * @tparam T A `tuple_like` type.
+ * @return `tuple` of references ordered by `Idxs...`.
+ */
+template <sizetype ... Idxs, tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto reorder_ref(T&& t, std::index_sequence<Idxs...>) noexcept 
+    requires ((Idxs < size_v<T>) && ...)
+{
+    return meta::reorder_ref<Idxs...>(std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Tag-dispatched overload of `reorder_ref<Idxs...>(t)` accepting `index_t<Idxs>...` tags.
+ * @tparam Idxs Output source indices (each `< size_v<T>`).
+ * @tparam T A `tuple_like` type.
+ * @return `tuple` of references ordered by `Idxs...`.
+ */
+template <sizetype ... Idxs, tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto reorder_ref(T&& t, index_t<Idxs>...) noexcept 
+    requires ((Idxs < size_v<T>) && ...)
+{
+    return meta::reorder_ref<Idxs...>(std::forward<T>(t));
+}
+
+template <class Pattern, sizetype I, sizetype N>
+consteval sizetype eval_pattern_index() noexcept {
+    if constexpr (std::invocable<Pattern, index_t<I>, index_t<N>>) return static_cast<sizetype>(Pattern{}(index<I>, index<N>));
+    else return static_cast<sizetype>(Pattern{}(index<I>));
+}
+
+template <class Pattern, sizetype InN, class T, sizetype ... Is>
+raze_always_inline constexpr auto permute_impl(std::index_sequence<Is...>, T&& t) {
+    return meta::reorder<eval_pattern_index<Pattern, Is, InN>()...>(std::forward<T>(t));
+}
+
+template <class Pattern, sizetype InN, class T, sizetype ... Is>
+raze_always_inline constexpr auto permute_ref_impl(std::index_sequence<Is...>, T&& t) noexcept {
+    return meta::reorder_ref<eval_pattern_index<Pattern, Is, InN>()...>(std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Compile-time pattern permutation producing an `OutN`-element `tuple`.
+ *
+ * Evaluates stateless `Pattern` at compile time for each output slot `I = 0 .. OutN - 1` via
+ * `Pattern{}(index<I>, index<size_v<T>>)` (or `Pattern{}(index<I>)` for unary patterns) and
+ * dispatches directly to `reorder`.
+ *
+ * ### Example
+ * ```cpp
+ * constexpr auto gathered = raze::meta::permute<6>(t, [](auto i, auto n) { return i % n; });
+ * ```
+ *
+ * @tparam OutN Output tuple length.
+ * @tparam T A `tuple_like` type.
+ * @tparam Pattern Stateless, default-constructible compile-time index mapping callable.
+ * @return Permuted `tuple` of length `OutN`.
+ */
+template <sizetype OutN, tuple_like T, class Pattern>
+raze_nodiscard raze_always_inline constexpr auto permute(T&& t, Pattern&&) 
+    requires (std::is_empty_v<std::remove_cvref_t<Pattern>>&&
+        std::is_default_constructible_v<std::remove_cvref_t<Pattern>>) 
+{
+    using pattern_t = std::remove_cvref_t<Pattern>;
+    return permute_impl<pattern_t, size_v<T>>(std::make_index_sequence<OutN>{}, std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Same-size compile-time pattern permutation (`OutN == size_v<T>`).
+ * @tparam T A `tuple_like` type.
+ * @tparam Pattern Stateless, default-constructible compile-time index mapping callable.
+ * @param t Source tuple-like object.
+ * @param pattern Compile-time permutation pattern callable.
+ * @return Permuted `tuple` of length `size_v<T>`.
+ */
+template <tuple_like T, class Pattern>
+raze_nodiscard raze_always_inline constexpr auto permute(T&& t, Pattern&& pattern) 
+    requires (std::is_empty_v<std::remove_cvref_t<Pattern>>&&
+        std::is_default_constructible_v<std::remove_cvref_t<Pattern>>) 
+{
+    return meta::permute<size_v<T>>(std::forward<T>(t), std::forward<Pattern>(pattern));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Tag-dispatched compile-time pattern permutation specifying output size via `index_t<OutN>` (e.g., `permute(t, 2_c, pattern)`).
+ * @tparam OutN Output tuple length.
+ * @tparam T A `tuple_like` type.
+ * @tparam Pattern Stateless, default-constructible compile-time index mapping callable.
+ * @return Permuted `tuple` of length `OutN`.
+ */
+template <sizetype OutN, tuple_like T, class Pattern>
+raze_nodiscard raze_always_inline constexpr auto permute(T&& t, index_t<OutN>, Pattern&& pattern)
+    requires (std::is_empty_v<std::remove_cvref_t<Pattern>>&&
+        std::is_default_constructible_v<std::remove_cvref_t<Pattern>>) 
+{
+    return meta::permute<OutN>(std::forward<T>(t), std::forward<Pattern>(pattern));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Zero-copy reference-view version of `permute<OutN>(t, pattern)`.
+ * @tparam OutN Output view length.
+ * @tparam T A `tuple_like` type.
+ * @tparam Pattern Stateless, default-constructible compile-time index mapping callable.
+ * @return Permuted reference `tuple` of length `OutN`.
+ */
+template <sizetype OutN, tuple_like T, class Pattern>
+raze_nodiscard raze_always_inline constexpr auto permute_ref(T&& t, Pattern&&) noexcept 
+    requires (std::is_empty_v<std::remove_cvref_t<Pattern>>&&
+        std::is_default_constructible_v<std::remove_cvref_t<Pattern>>)
+{
+    using pattern_t = std::remove_cvref_t<Pattern>;
+    return permute_ref_impl<pattern_t, size_v<T>>(std::make_index_sequence<OutN>{}, std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Same-size zero-copy reference-view version of `permute(t, pattern)`.
+ * @tparam T A `tuple_like` type.
+ * @tparam Pattern Stateless, default-constructible compile-time index mapping callable.
+ * @param t Source tuple-like object.
+ * @param pattern Compile-time permutation pattern callable.
+ * @return Permuted reference `tuple` of length `size_v<T>`.
+ */
+template <tuple_like T, class Pattern>
+raze_nodiscard raze_always_inline constexpr auto permute_ref(T&& t, Pattern&& pattern) noexcept
+    requires (std::is_empty_v<std::remove_cvref_t<Pattern>> &&
+        std::is_default_constructible_v<std::remove_cvref_t<Pattern>>)
+{
+    return meta::permute_ref<size_v<T>>(std::forward<T>(t), std::forward<Pattern>(pattern));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Tag-dispatched zero-copy reference-view version of `permute(t, index<OutN>, pattern)`.
+ * @tparam OutN Output view length.
+ * @tparam T A `tuple_like` type.
+ * @tparam Pattern Stateless, default-constructible compile-time index mapping callable.
+ * @return Permuted reference `tuple` of length `OutN`.
+ */
+template <sizetype OutN, tuple_like T, class Pattern>
+raze_nodiscard raze_always_inline constexpr auto permute_ref(T&& t, index_t<OutN>, Pattern&& pattern) noexcept
+    requires (std::is_empty_v<std::remove_cvref_t<Pattern>> &&
+        std::is_default_constructible_v<std::remove_cvref_t<Pattern>>)
+{
+    return meta::permute_ref<OutN>(std::forward<T>(t), std::forward<Pattern>(pattern));
+}
+
+template <sizetype N, class T, sizetype ... Is>
+raze_always_inline constexpr auto reverse_impl(std::index_sequence<Is...>, T&& t) {
+    return meta::reorder<(N - 1 - Is)...>(std::forward<T>(t));
+}
+
+template <sizetype N, class T, sizetype ... Is>
+raze_always_inline constexpr auto reverse_ref_impl(std::index_sequence<Is...>, T&& t) noexcept {
+    return meta::reorder_ref<(N - 1 - Is)...>(std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Returns a new `tuple` with the elements of `t` in reverse order.
+ * @tparam T A `tuple_like` type.
+ * @param t Source tuple-like object.
+ * @return Reversed `tuple`.
+ */
+template <tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto reverse(T&& t) {
+    return reverse_impl<size_v<T>>(std::make_index_sequence<size_v<T>>{}, std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Creates a zero-copy forwarding-reference view with the elements of `t` in reverse order.
+ * @tparam T A `tuple_like` type.
+ * @param t Source tuple-like object.
+ * @return Reversed reference `tuple`.
+ */
+template <tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto reverse_ref(T&& t) noexcept {
+    constexpr sizetype n = size_v<T>;
+    return reverse_ref_impl<n>(std::make_index_sequence<n>{}, std::forward<T>(t));
+}
+
+template <sizetype S, sizetype N, class T, sizetype ... Is>
+raze_always_inline constexpr auto rotate_left_impl(std::index_sequence<Is...>, T&& t) {
+    return meta::reorder<((Is + S) % N)...>(std::forward<T>(t));
+}
+
+template <sizetype S, sizetype N, class T, sizetype ... Is>
+raze_always_inline constexpr auto rotate_left_ref_impl(std::index_sequence<Is...>, T&& t) noexcept {
+    return meta::reorder_ref<((Is + S) % N)...>(std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Cyclically rotates `t` left by `R` positions (modulo `size_v<T>`).
+ * @tparam R Number of positions to rotate left.
+ * @tparam T A `tuple_like` type.
+ * @param t Source tuple-like object.
+ * @return Rotated `tuple` (or `tuple<>{}` if empty).
+ */
+template <sizetype R, tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto rotate_left(T&& t) {
+    constexpr sizetype n = size_v<T>;
+
+    if constexpr (n == 0) return tuple<>{};
+    else {
+        constexpr sizetype s = R % n;
+        return rotate_left_impl<s, n>(std::make_index_sequence<n>{}, std::forward<T>(t));
+    }
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Tag-dispatched overload of `rotate_left<R>(t)` accepting an `index_t<R>` tag.
+ * @tparam R Number of positions to rotate left.
+ * @tparam T A `tuple_like` type.
+ * @return Rotated `tuple`.
+ */
+template <sizetype R, tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto rotate_left(T&& t, index_t<R>) {
+    return meta::rotate_left<R>(std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Creates a zero-copy forwarding-reference view cyclically rotated left by `R` positions.
+ * @tparam R Number of positions to rotate left.
+ * @tparam T A `tuple_like` type.
+ * @param t Source tuple-like object.
+ * @return Rotated reference `tuple`.
+ */
+template <sizetype R, tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto rotate_left_ref(T&& t) noexcept {
+    constexpr sizetype n = size_v<T>;
+
+    if constexpr (n == 0) return tuple<>{};
+    else {
+        constexpr sizetype s = R % n;
+        return rotate_left_ref_impl<s, n>(std::make_index_sequence<n>{}, std::forward<T>(t));
+    }
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Tag-dispatched overload of `rotate_left_ref<R>(t)` accepting an `index_t<R>` tag.
+ * @tparam R Number of positions to rotate left.
+ * @tparam T A `tuple_like` type.
+ * @return Rotated reference `tuple`.
+ */
+template <sizetype R, tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto rotate_left_ref(T&& t, index_t<R>) noexcept {
+    return meta::rotate_left_ref<R>(std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Cyclically rotates `t` right by `R` positions (modulo `size_v<T>`).
+ * @tparam R Number of positions to rotate right.
+ * @tparam T A `tuple_like` type.
+ * @param t Source tuple-like object.
+ * @return Rotated `tuple` (or `tuple<>{}` if empty).
+ */
+template <sizetype R, tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto rotate_right(T&& t) {
+    constexpr sizetype n = size_v<T>;
+
+    if constexpr (n == 0) return tuple<>{};
+    else return meta::rotate_left<(n - (R % n)) % n>(std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Tag-dispatched overload of `rotate_right<R>(t)` accepting an `index_t<R>` tag.
+ * @tparam R Number of positions to rotate right.
+ * @tparam T A `tuple_like` type.
+ * @return Rotated `tuple`.
+ */
+template <sizetype R, tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto rotate_right(T&& t, index_t<R>) {
+    return meta::rotate_right<R>(std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Creates a zero-copy forwarding-reference view cyclically rotated right by `R` positions.
+ * @tparam R Number of positions to rotate right.
+ * @tparam T A `tuple_like` type.
+ * @param t Source tuple-like object.
+ * @return Rotated reference `tuple`.
+ */
+template <sizetype R, tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto rotate_right_ref(T&& t) noexcept {
+    constexpr sizetype n = size_v<T>;
+
+    if constexpr (n == 0) return tuple<>{};
+    else return meta::rotate_left_ref<(n - (R % n)) % n>(std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Tag-dispatched overload of `rotate_right_ref<R>(t)` accepting an `index_t<R>` tag.
+ * @tparam R Number of positions to rotate right.
+ * @tparam T A `tuple_like` type.
+ * @return Rotated reference `tuple`.
+ */
+template <sizetype R, tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto rotate_right_ref(T&& t, index_t<R>) noexcept {
+    return meta::rotate_right_ref<R>(std::forward<T>(t));
+}
+
+template <sizetype GroupSize, class T, sizetype ... Is>
+raze_always_inline constexpr auto swap_adjacent_impl(std::index_sequence<Is...>, T&& t) {
+    return meta::reorder<(((Is / GroupSize) ^ sizetype{ 1 }) * GroupSize + (Is % GroupSize))...>(
+        std::forward<T>(t));
+}
+
+template <sizetype GroupSize, class T, sizetype ... Is>
+raze_always_inline constexpr auto swap_adjacent_ref_impl(std::index_sequence<Is...>, T&& t) noexcept {
+    return meta::reorder_ref<(((Is / GroupSize) ^ sizetype{ 1 }) * GroupSize + (Is % GroupSize))...>(
+        std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Swaps every adjacent pair of `GroupSize`-element blocks (butterfly swap).
+ *
+ * For `GroupSize = 1`: `(a, b, c, d)` -> `(b, a, d, c)`.
+ * For `GroupSize = 2`: `(a, b, c, d)` -> `(c, d, a, b)`.
+ *
+ * @tparam GroupSize Block size in elements (`GroupSize > 0` and `size_v<T> % (2 * GroupSize) == 0`).
+ * @tparam T A `tuple_like` type.
+ * @param t Source tuple-like object.
+ * @return `tuple` with adjacent groups swapped.
+ */
+template <sizetype GroupSize = 1, tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto swap_adjacent(T&& t) 
+    requires (GroupSize > 0 && (size_v<T> % (2 * GroupSize) == 0))
+{
+    return swap_adjacent_impl<GroupSize>(std::make_index_sequence<size_v<T>>{}, std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Tag-dispatched overload of `swap_adjacent<GroupSize>(t)` accepting an `index_t<GroupSize>` tag.
+ * @tparam GroupSize Block size in elements.
+ * @tparam T A `tuple_like` type.
+ * @return `tuple` with adjacent groups swapped.
+ */
+template <sizetype GroupSize, tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto swap_adjacent(T&& t, index_t<GroupSize>)
+    requires (GroupSize > 0 && (size_v<T> % (2 * GroupSize) == 0))
+{
+    return meta::swap_adjacent<GroupSize>(std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Zero-copy reference-view version of `swap_adjacent<GroupSize>(t)`.
+ * @tparam GroupSize Block size in elements (`GroupSize > 0` and `size_v<T> % (2 * GroupSize) == 0`).
+ * @tparam T A `tuple_like` type.
+ * @param t Source tuple-like object.
+ * @return Reference `tuple` with adjacent groups swapped.
+ */
+template <sizetype GroupSize = 1, tuple_like T>
+raze_nodiscard raze_always_inline constexpr auto swap_adjacent_ref(T&& t) noexcept 
+    requires (GroupSize > 0 && (size_v<T> % (2 * GroupSize) == 0))
+{
+    return swap_adjacent_ref_impl<GroupSize>(std::make_index_sequence<size_v<T>>{}, std::forward<T>(t));
+}
+
+__RAZE_META_NAMESPACE_END

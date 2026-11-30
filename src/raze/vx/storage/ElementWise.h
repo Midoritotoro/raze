@@ -1,6 +1,6 @@
 #pragma once
 
-#include <raze/meta/Tuple.h>
+#include <raze/meta/Meta.h>
 #include <src/raze/traits/TypeTraits.h>
 
 
@@ -13,18 +13,14 @@ concept wrapped_type = requires (const T& x) {
 
 template <class T>
 raze_always_inline auto ustorage(const T& x) noexcept {
-    if constexpr (wrapped_type<T>)
-        return x.data();
-    else
-        return x;
+    if constexpr (wrapped_type<T>) return x.data();
+    else return x;
 }
 
 template <class T>
 raze_always_inline auto& ustorage(T& x) noexcept {
-    if constexpr (wrapped_type<T>)
-        return x.data();
-    else
-        return x;
+    if constexpr (wrapped_type<T>) return x.data();
+    else return x;
 }
 
 template <class Chunk, class Reg>
@@ -32,10 +28,8 @@ raze_always_inline void assign_chunk(Chunk& slot, Reg&& reg) noexcept {
     auto& s = ustorage(slot);
     using S = std::remove_cvref_t<decltype(s)>;
 
-    if constexpr (intrin_type<S>)
-        s = as<S>(std::forward<Reg>(reg));
-    else
-        s = std::forward<Reg>(reg);
+    if constexpr (intrin_type<S>) s = as<S>(std::forward<Reg>(reg));
+    else s = std::forward<Reg>(reg);
 }
 
 template <sizetype Offset, meta::tuple_like Dst, class Reg>
@@ -77,10 +71,8 @@ raze_always_inline void __visit_chunk_at(Tuple& tuple, F&& f) noexcept {
     if constexpr (Idx < meta::size_v<Tuple>) {
         using Chunk = std::remove_cvref_t<meta::element_t<Idx, Tuple>>;
 
-        if constexpr (CurrentI < Chunk::size)
-            f(meta::get<Idx>(tuple), std::integral_constant<sizetype, CurrentI>{});
-        else
-            __visit_chunk_at<Idx + 1, CurrentI - Chunk::size>(tuple, std::forward<F>(f));
+        if constexpr (CurrentI < Chunk::size) f(meta::get<Idx>(tuple), std::integral_constant<sizetype, CurrentI>{});
+        else __visit_chunk_at<Idx + 1, CurrentI - Chunk::size>(tuple, std::forward<F>(f));
     }
 }
 

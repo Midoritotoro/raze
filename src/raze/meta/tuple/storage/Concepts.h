@@ -1,97 +1,133 @@
 #pragma once
 
-#include <type_traits>
+#include <src/raze/meta/tuple/storage/Pack.h>
 
 __RAZE_META_NAMESPACE_BEGIN
 
 template <class ... Ts>
 struct type_list {};
 
-template <class TL, class ... Us> inline constexpr bool tup_copy_assign_v = false;
+template <class TL, class ... Us> 
+constexpr inline bool tup_copy_assign_v = false;
+
 template <class ... Ts, class ... Us>
-inline constexpr bool tup_copy_assign_v<type_list<Ts...>, Us...> =
+constexpr inline bool tup_copy_assign_v<type_list<Ts...>, Us...> =
     (sizeof...(Ts) == sizeof...(Us)) && (std::is_assignable_v<Ts&, const Us&> && ...);
 
-template <class TL, class ... Us> inline constexpr bool tup_nothrow_copy_assign_v = false;
+template <class TL, class ... Us> 
+constexpr inline bool tup_nothrow_copy_assign_v = false;
+
 template <class ... Ts, class ... Us>
-inline constexpr bool tup_nothrow_copy_assign_v<type_list<Ts...>, Us...> =
+constexpr inline bool tup_nothrow_copy_assign_v<type_list<Ts...>, Us...> =
     (sizeof...(Ts) == sizeof...(Us)) && (std::is_nothrow_assignable_v<Ts&, const Us&> && ...);
 
-template <class TL, class ... Us> inline constexpr bool tup_move_assign_v = false;
+template <class TL, class ... Us>
+constexpr inline bool tup_move_assign_v = false;
+
 template <class ... Ts, class ... Us>
-inline constexpr bool tup_move_assign_v<type_list<Ts...>, Us...> =
+constexpr inline bool tup_move_assign_v<type_list<Ts...>, Us...> =
     (sizeof...(Ts) == sizeof...(Us)) && (std::is_assignable_v<Ts&, Us&&> && ...);
 
-template <class TL, class ... Us> inline constexpr bool tup_nothrow_move_assign_v = false;
+template <class TL, class ... Us> 
+constexpr inline bool tup_nothrow_move_assign_v = false;
+
 template <class ... Ts, class ... Us>
-inline constexpr bool tup_nothrow_move_assign_v<type_list<Ts...>, Us...> =
+constexpr inline bool tup_nothrow_move_assign_v<type_list<Ts...>, Us...> =
     (sizeof...(Ts) == sizeof...(Us)) && (std::is_nothrow_assignable_v<Ts&, Us&&> && ...);
 
-template <class TL, class ... Us> inline constexpr bool tup_const_copy_assign_v = false;
+template <class TL, class ... Us> 
+constexpr inline bool tup_const_copy_assign_v = false;
+
 template <class ... Ts, class ... Us>
-inline constexpr bool tup_const_copy_assign_v<type_list<Ts...>, Us...> =
+constexpr inline bool tup_const_copy_assign_v<type_list<Ts...>, Us...> =
     (sizeof...(Ts) == sizeof...(Us)) && (std::is_assignable_v<const Ts&, const Us&> && ...);
 
-template <class TL, class ... Us> inline constexpr bool tup_nothrow_const_copy_assign_v = false;
+template <class TL, class ... Us> 
+constexpr inline bool tup_nothrow_const_copy_assign_v = false;
+
 template <class ... Ts, class ... Us>
-inline constexpr bool tup_nothrow_const_copy_assign_v<type_list<Ts...>, Us...> =
+constexpr inline bool tup_nothrow_const_copy_assign_v<type_list<Ts...>, Us...> =
     (sizeof...(Ts) == sizeof...(Us)) && (std::is_nothrow_assignable_v<const Ts&, const Us&> && ...);
 
-template <class TL, class ... Us> inline constexpr bool tup_const_move_assign_v = false;
+template <class TL, class ... Us>
+constexpr inline bool tup_const_move_assign_v = false;
+
 template <class ... Ts, class ... Us>
-inline constexpr bool tup_const_move_assign_v<type_list<Ts...>, Us...> =
+constexpr inline bool tup_const_move_assign_v<type_list<Ts...>, Us...> =
     (sizeof...(Ts) == sizeof...(Us)) && (std::is_assignable_v<const Ts&, Us&&> && ...);
 
-template <class TL, class ... Us> inline constexpr bool tup_nothrow_const_move_assign_v = false;
+template <class TL, class ... Us>
+constexpr inline bool tup_nothrow_const_move_assign_v = false;
+
 template <class ... Ts, class ... Us>
-inline constexpr bool tup_nothrow_const_move_assign_v<type_list<Ts...>, Us...> =
+constexpr inline bool tup_nothrow_const_move_assign_v<type_list<Ts...>, Us...> =
     (sizeof...(Ts) == sizeof...(Us)) && (std::is_nothrow_assignable_v<const Ts&, Us&&> && ...);
 
-template <class TL, class ... Us> inline constexpr bool tup_copy_conv_construct_v = false;
+template <class TL, class ... Us>
+constexpr inline bool tup_copy_conv_construct_v = false;
+
 template <class ... Ts, class ... Us>
-inline constexpr bool tup_copy_conv_construct_v<type_list<Ts...>, Us...> =
+constexpr inline bool tup_copy_conv_construct_v<type_list<Ts...>, Us...> =
     (sizeof...(Ts) == sizeof...(Us)) && (std::is_constructible_v<Us, const Ts&> && ...);
 
-template <class TL, class ... Us> inline constexpr bool tup_copy_conv_implicit_v = false;
+template <class TL, class ... Us>
+constexpr inline bool tup_copy_conv_implicit_v = false;
+
 template <class ... Ts, class ... Us>
-inline constexpr bool tup_copy_conv_implicit_v<type_list<Ts...>, Us...> =
+constexpr inline bool tup_copy_conv_implicit_v<type_list<Ts...>, Us...> =
     (sizeof...(Ts) == sizeof...(Us)) && (std::is_convertible_v<const Ts&, Us> && ...);
 
-template <class TL, class ... Us> inline constexpr bool tup_nothrow_copy_conv_v = false;
+template <class TL, class ... Us>
+constexpr inline bool tup_nothrow_copy_conv_v = false;
+
 template <class ... Ts, class ... Us>
-inline constexpr bool tup_nothrow_copy_conv_v<type_list<Ts...>, Us...> =
+constexpr inline bool tup_nothrow_copy_conv_v<type_list<Ts...>, Us...> =
     (sizeof...(Ts) == sizeof...(Us)) && (std::is_nothrow_constructible_v<Us, const Ts&> && ...);
 
-template <class TL, class ... Us> inline constexpr bool tup_move_conv_construct_v = false;
+template <class TL, class ... Us>
+constexpr inline bool tup_move_conv_construct_v = false;
+
 template <class ... Ts, class ... Us>
-inline constexpr bool tup_move_conv_construct_v<type_list<Ts...>, Us...> =
+constexpr inline bool tup_move_conv_construct_v<type_list<Ts...>, Us...> =
     (sizeof...(Ts) == sizeof...(Us)) && (std::is_constructible_v<Us, Ts&&> && ...);
 
-template <class TL, class ... Us> inline constexpr bool tup_move_conv_implicit_v = false;
+template <class TL, class ... Us>
+constexpr inline bool tup_move_conv_implicit_v = false;
+
 template <class ... Ts, class ... Us>
-inline constexpr bool tup_move_conv_implicit_v<type_list<Ts...>, Us...> =
+constexpr inline bool tup_move_conv_implicit_v<type_list<Ts...>, Us...> =
     (sizeof...(Ts) == sizeof...(Us)) && (std::is_convertible_v<Ts&&, Us> && ...);
 
-template <class TL, class ... Us> inline constexpr bool tup_nothrow_move_conv_v = false;
+template <class TL, class ... Us>
+constexpr inline bool tup_nothrow_move_conv_v = false;
+
 template <class ... Ts, class ... Us>
-inline constexpr bool tup_nothrow_move_conv_v<type_list<Ts...>, Us...> =
+constexpr inline bool tup_nothrow_move_conv_v<type_list<Ts...>, Us...> =
     (sizeof...(Ts) == sizeof...(Us)) && (std::is_nothrow_constructible_v<Us, Ts&&> && ...);
 
-template <class TL> inline constexpr bool tup_swappable_v = false;
-template <class ... Ts>
-inline constexpr bool tup_swappable_v<type_list<Ts...>> = (std::is_swappable_v<Ts> && ...);
+template <class TL> 
+constexpr inline bool tup_swappable_v = false;
 
-template <class TL> inline constexpr bool tup_nothrow_swappable_v = false;
 template <class ... Ts>
-inline constexpr bool tup_nothrow_swappable_v<type_list<Ts...>> = (std::is_nothrow_swappable_v<Ts> && ...);
+constexpr inline bool tup_swappable_v<type_list<Ts...>> = (std::is_swappable_v<Ts> && ...);
 
-template <class TL> inline constexpr bool tup_const_swappable_v = false;
-template <class ... Ts>
-inline constexpr bool tup_const_swappable_v<type_list<Ts...>> = (std::is_swappable_v<const Ts> && ...);
+template <class TL> 
+constexpr inline bool tup_nothrow_swappable_v = false;
 
-template <class TL> inline constexpr bool tup_nothrow_const_swappable_v = false;
 template <class ... Ts>
-inline constexpr bool tup_nothrow_const_swappable_v<type_list<Ts...>> = (std::is_nothrow_swappable_v<const Ts> && ...);
+constexpr inline bool tup_nothrow_swappable_v<type_list<Ts...>> = (std::is_nothrow_swappable_v<Ts> && ...);
+
+template <class TL>
+constexpr inline bool tup_const_swappable_v = false;
+
+template <class ... Ts>
+constexpr inline bool tup_const_swappable_v<type_list<Ts...>> = (std::is_swappable_v<const Ts> && ...);
+
+template <class TL>
+constexpr inline bool tup_nothrow_const_swappable_v = false;
+
+template <class ... Ts>
+constexpr inline bool tup_nothrow_const_swappable_v<type_list<Ts...>> = (std::is_nothrow_swappable_v<const Ts> && ...);
 
 template <class Dst, class Src, sizetype ... Is>
 raze_always_inline constexpr void tuple_assign_copy_impl(

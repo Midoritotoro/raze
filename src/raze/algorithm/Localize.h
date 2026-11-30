@@ -1,6 +1,6 @@
 #pragma once
 
-#include <raze/meta/Tuple.h>
+#include <raze/meta/Meta.h>
 #include <src/raze/traits/FunctionPass.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN

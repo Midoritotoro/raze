@@ -1,7 +1,6 @@
 #pragma once
 
-#include <src/raze/meta/tuple/Traits.h>
-
+#include <src/raze/meta/tuple/storage/Traits.h>
 
 __RAZE_META_NAMESPACE_BEGIN
 

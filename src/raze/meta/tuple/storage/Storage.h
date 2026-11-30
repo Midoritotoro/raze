@@ -1,8 +1,7 @@
-#pragma once
+ #pragma once
 
-#include <src/raze/meta/Pack.h>
+#include <src/raze/meta/tuple/storage/Pack.h>
 #include <src/raze/meta/Tags.h>
-
 
 #if defined(raze_cpp_msvc)
 #  define __RAZE_META_EMPTY_BASES __declspec(empty_bases)
@@ -276,7 +275,7 @@ template <class ... Ts>
 using tuple_storage_t = typename decltype(select_storage_type<Ts...>())::type;
 
 template <class Storage, class ... Ts, sizetype ... Is, class ... Args>
-raze_always_inline constexpr Storage __make_indexed_storage(
+raze_always_inline constexpr Storage make_indexed_storage(
     std::index_sequence<Is...>, Args&& ... args) noexcept((std::is_nothrow_constructible_v<Ts, Args&&> && ...))
 {
     return Storage{ leaf<Is, Ts>{ std::forward<Args>(args) }... };
@@ -284,7 +283,7 @@ raze_always_inline constexpr Storage __make_indexed_storage(
 
 
 template <class ... Ts, class ... Args>
-raze_always_inline constexpr tuple_storage_t<Ts...> __make_storage(Args&& ... args)
+raze_always_inline constexpr tuple_storage_t<Ts...> make_storage(Args&& ... args)
     noexcept((std::is_nothrow_constructible_v<Ts, Args&&> && ...))
 {
     using storage_type = tuple_storage_t<Ts...>;
