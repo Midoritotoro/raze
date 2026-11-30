@@ -79,7 +79,7 @@ inline constexpr type_t<T> type_v{};
 inline namespace literals {
 
 template <char ... Cs>
-constexpr raze_always_inline sizetype __parse_index() noexcept {
+constexpr raze_always_inline sizetype parse_index() noexcept {
     static_assert(sizeof...(Cs) > 0, "Empty index literal");
     static_assert((((Cs >= '0' && Cs <= '9') || Cs == '\'') && ...),
         "Invalid digit in index literal");
@@ -102,7 +102,7 @@ constexpr raze_always_inline sizetype __parse_index() noexcept {
  * @return `index_t<N>{}` where `N` is the parsed decimal value.
  */
 template <char ... Cs>
-raze_always_inline constexpr index_t<__parse_index<Cs...>()> operator""_c() noexcept {
+raze_always_inline constexpr index_t<parse_index<Cs...>()> operator""_c() noexcept {
     return {};
 }
 

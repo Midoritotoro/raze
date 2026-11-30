@@ -12,10 +12,10 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
-struct __empty_storage {};
+struct empty_storage {};
 
 template <bool UseNUA, class ... Ts>
-struct __flat_storage;
+struct flat_storage;
 
 #define __RAZE_TUP_FIELD_0(T, M) T M;
 #define __RAZE_TUP_FIELD_1(T, M) raze_no_unique_address T M;
@@ -121,7 +121,7 @@ struct __flat_storage;
 
 #define __RAZE_TUP_FLAT_SPEC(USE_NUA, N, K, PREV, LAST)                                           \
 template <__RAZE_TUP_TP##K>                                                                       \
-struct __flat_storage<USE_NUA, __RAZE_TUP_TA##K> {                                                \
+struct flat_storage<USE_NUA, __RAZE_TUP_TA##K> {                                                  \
     __RAZE_TUP_F##K(N)                                                                            \
     template <sizetype I> raze_always_inline constexpr decltype(auto) get() & noexcept {          \
         __RAZE_TUP_GL##PREV else return (_m##LAST);                                               \
@@ -139,7 +139,7 @@ struct __flat_storage<USE_NUA, __RAZE_TUP_TA##K> {                              
 
 #define __RAZE_TUP_DEFINE_FLAT_FAMILY(USE_NUA, N)                                                 \
 template <class T0>                                                                               \
-struct __flat_storage<USE_NUA, T0> {                                                              \
+struct flat_storage<USE_NUA, T0> {                                                                \
     __RAZE_TUP_FIELD_##N(T0, _m0)                                                                 \
     template <sizetype I> raze_always_inline constexpr decltype(auto) get() & noexcept { return (_m0); }                      \
     template <sizetype I> raze_always_inline constexpr decltype(auto) get() const& noexcept { return (_m0); }                 \
@@ -169,22 +169,22 @@ __RAZE_TUP_DEFINE_FLAT_FAMILY(true, 1)
 #undef __RAZE_TUP_FLAT_SPEC
 
 template <sizetype I, class T>
-struct __leaf {
+struct leaf {
     raze_no_unique_address T _value;
 };
 
 template <sizetype I, class T>
-struct __leaf<I, T&> {
+struct leaf<I, T&> {
     T& _value;
 
-    raze_always_inline constexpr __leaf(T& v) noexcept :
+    raze_always_inline constexpr leaf(T& v) noexcept :
         _value(v)
     {}
 
-    constexpr __leaf(const __leaf&) noexcept = default;
-    constexpr __leaf(__leaf&&) noexcept = default;
+    constexpr leaf(const leaf&) noexcept = default;
+    constexpr leaf(leaf&&) noexcept = default;
 
-    constexpr raze_always_inline __leaf& operator=(const __leaf& rhs)
+    constexpr raze_always_inline leaf& operator=(const leaf& rhs)
         noexcept(std::is_nothrow_copy_assignable_v<T>)
         requires (std::is_copy_assignable_v<T>)
     {
@@ -192,7 +192,7 @@ struct __leaf<I, T&> {
         return *this;
     }
 
-    constexpr raze_always_inline __leaf& operator=(__leaf&& rhs)
+    constexpr raze_always_inline leaf& operator=(leaf&& rhs)
         noexcept(std::is_nothrow_copy_assignable_v<T>)
         requires (std::is_copy_assignable_v<T>)
     {
@@ -202,17 +202,17 @@ struct __leaf<I, T&> {
 };
 
 template <sizetype I, class T>
-struct __leaf<I, T&&> {
+struct leaf<I, T&&> {
     T&& _value;
 
-    raze_always_inline constexpr __leaf(T&& v) noexcept :
+    raze_always_inline constexpr leaf(T&& v) noexcept :
         _value(std::forward<T>(v))
     {}
 
-    constexpr __leaf(const __leaf&) noexcept = default;
-    constexpr __leaf(__leaf&&) noexcept = default;
+    constexpr leaf(const leaf&) noexcept = default;
+    constexpr leaf(leaf&&) noexcept = default;
 
-    constexpr raze_always_inline __leaf& operator=(const __leaf& rhs)
+    constexpr raze_always_inline leaf& operator=(const leaf& rhs)
         noexcept(std::is_nothrow_assignable_v<T&, const T&>)
         requires (std::is_assignable_v<T&, const T&>)
     {
@@ -220,7 +220,7 @@ struct __leaf<I, T&&> {
         return *this;
     }
 
-    constexpr raze_always_inline __leaf& operator=(__leaf&& rhs)
+    constexpr raze_always_inline leaf& operator=(leaf&& rhs)
         noexcept(std::is_nothrow_assignable_v<T&, T&&>)
         requires (std::is_assignable_v<T&, T&&>)
     {
@@ -231,83 +231,68 @@ struct __leaf<I, T&&> {
 
 template <sizetype I, class T>
     requires (std::is_empty_v<T> && !std::is_final_v<T>&& std::same_as<T, std::remove_cv_t<T>>)
-struct __leaf<I, T> : T {};
+struct leaf<I, T> : T {};
 
 template <class Seq, class ... Ts>
-struct __indexed_storage;
+struct indexed_storage;
 
 template <sizetype ... Is, class ... Ts>
-struct __RAZE_META_EMPTY_BASES __indexed_storage<std::index_sequence<Is...>, Ts...> :
-    __leaf<Is, Ts>...
+struct __RAZE_META_EMPTY_BASES indexed_storage<std::index_sequence<Is...>, Ts...> :
+    leaf<Is, Ts>...
 {
     static constexpr bool is_leaf_storage = true;
 
     template <sizetype I, class Self>
     raze_always_inline constexpr decltype(auto) get(this Self&& self) noexcept {
-        using elem_t = __nth_type_t<I, Ts...>;
-        using leaf_t = std::conditional_t<
-            std::is_const_v<std::remove_reference_t<Self>>,
-            const __leaf<I, elem_t>,
-            __leaf<I, elem_t>>;
+        using elem_t = nth_type_t<I, Ts...>;
+        using leaf_t = std::conditional_t<std::is_const_v<std::remove_reference_t<Self>>, const leaf<I, elem_t>, leaf<I, elem_t>>;
 
         if constexpr (std::is_empty_v<elem_t> && !std::is_final_v<elem_t> &&
             std::same_as<elem_t, std::remove_cv_t<elem_t>>)
         {
-            using base_t = std::conditional_t<
-                std::is_const_v<std::remove_reference_t<Self>>,
-                const elem_t, elem_t>;
-            return __forward_member<elem_t, Self>(static_cast<base_t&>(static_cast<leaf_t&>(self)));
+            using base_t = std::conditional_t<std::is_const_v<std::remove_reference_t<Self>>, const elem_t, elem_t>;
+            return forward_member<elem_t, Self>(static_cast<base_t&>(static_cast<leaf_t&>(self)));
         }
-        else {
-            return __forward_member<elem_t, Self>(static_cast<leaf_t&>(self)._value);
-        }
+        else return forward_member<elem_t, Self>(static_cast<leaf_t&>(self)._value);
     }
 };
 
 #undef __RAZE_META_EMPTY_BASES
 
 template <class ... Ts>
-consteval auto __select_storage_type() {
+consteval auto select_storage_type() {
     constexpr sizetype n = sizeof...(Ts);
 
-    if constexpr (n == 0)
-        return std::type_identity<__empty_storage>{};
-    else if constexpr (!__no_refs_v<Ts...>)
-        return std::type_identity<__indexed_storage<std::index_sequence_for<Ts...>, Ts...>>{};
-    else if constexpr (n <= 16 && !__has_empty_v<Ts...>)
-        return std::type_identity<__flat_storage<false, Ts...>>{};
+    if constexpr (n == 0) return std::type_identity<empty_storage>{};
+    else if constexpr (!no_refs_v<Ts...>) return std::type_identity<indexed_storage<std::index_sequence_for<Ts...>, Ts...>>{};
+    else if constexpr (n <= 16 && !has_empty_v<Ts...>) return std::type_identity<flat_storage<false, Ts...>>{};
 #if !(defined(raze_cpp_clang) && raze_cpp_clang < 1900)
-    else if constexpr (n <= 16)
-        return std::type_identity<__flat_storage<true, Ts...>>{};
+    else if constexpr (n <= 16) return std::type_identity<flat_storage<true, Ts...>>{};
 #endif
-    else
-        return std::type_identity<__indexed_storage<std::index_sequence_for<Ts...>, Ts...>>{};
+    else return std::type_identity<indexed_storage<std::index_sequence_for<Ts...>, Ts...>>{};
 }
 
 template <class ... Ts>
-using __storage_t = typename decltype(__select_storage_type<Ts...>())::type;
+using tuple_storage_t = typename decltype(select_storage_type<Ts...>())::type;
+
 template <class Storage, class ... Ts, sizetype ... Is, class ... Args>
 raze_always_inline constexpr Storage __make_indexed_storage(
-    std::index_sequence<Is...>, Args&& ... args)
-    noexcept((std::is_nothrow_constructible_v<Ts, Args&&> && ...))
+    std::index_sequence<Is...>, Args&& ... args) noexcept((std::is_nothrow_constructible_v<Ts, Args&&> && ...))
 {
-    return Storage{ __leaf<Is, Ts>{ std::forward<Args>(args) }... };
+    return Storage{ leaf<Is, Ts>{ std::forward<Args>(args) }... };
 }
 
 
 template <class ... Ts, class ... Args>
-raze_always_inline constexpr __storage_t<Ts...> __make_storage(Args&& ... args)
+raze_always_inline constexpr tuple_storage_t<Ts...> __make_storage(Args&& ... args)
     noexcept((std::is_nothrow_constructible_v<Ts, Args&&> && ...))
 {
-    using storage_type = __storage_t<Ts...>;
+    using storage_type = tuple_storage_t<Ts...>;
 
-    if constexpr (sizeof...(Ts) == 0)
-        return storage_type{};
-    else if constexpr (requires { storage_type::is_leaf_storage; })
-        return __make_indexed_storage<storage_type, Ts...>(
-            std::index_sequence_for<Ts...>{}, std::forward<Args>(args)...);
-    else
-        return storage_type{ std::forward<Args>(args)... };
+    if constexpr (sizeof...(Ts) == 0) return storage_type{};
+    else if constexpr (requires { storage_type::is_leaf_storage; }) return make_indexed_storage<storage_type, Ts...>(
+        std::index_sequence_for<Ts...>{}, std::forward<Args>(args)...);
+    else return storage_type{ std::forward<Args>(args)... };
 }
 
 __RAZE_META_NAMESPACE_END

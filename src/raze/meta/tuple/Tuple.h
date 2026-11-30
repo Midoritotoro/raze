@@ -5,126 +5,6 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
-template <class ... Ts>
-struct __type_list {};
-
-template <class TL, class ... Us> inline constexpr bool __tup_copy_assign_v = false;
-template <class ... Ts, class ... Us>
-inline constexpr bool __tup_copy_assign_v<__type_list<Ts...>, Us...> =
-    (sizeof...(Ts) == sizeof...(Us)) && (std::is_assignable_v<Ts&, const Us&> && ...);
-
-template <class TL, class ... Us> inline constexpr bool __tup_nothrow_copy_assign_v = false;
-template <class ... Ts, class ... Us>
-inline constexpr bool __tup_nothrow_copy_assign_v<__type_list<Ts...>, Us...> =
-    (sizeof...(Ts) == sizeof...(Us)) && (std::is_nothrow_assignable_v<Ts&, const Us&> && ...);
-
-template <class TL, class ... Us> inline constexpr bool __tup_move_assign_v = false;
-template <class ... Ts, class ... Us>
-inline constexpr bool __tup_move_assign_v<__type_list<Ts...>, Us...> =
-    (sizeof...(Ts) == sizeof...(Us)) && (std::is_assignable_v<Ts&, Us&&> && ...);
-
-template <class TL, class ... Us> inline constexpr bool __tup_nothrow_move_assign_v = false;
-template <class ... Ts, class ... Us>
-inline constexpr bool __tup_nothrow_move_assign_v<__type_list<Ts...>, Us...> =
-    (sizeof...(Ts) == sizeof...(Us)) && (std::is_nothrow_assignable_v<Ts&, Us&&> && ...);
-
-template <class TL, class ... Us> inline constexpr bool __tup_const_copy_assign_v = false;
-template <class ... Ts, class ... Us>
-inline constexpr bool __tup_const_copy_assign_v<__type_list<Ts...>, Us...> =
-    (sizeof...(Ts) == sizeof...(Us)) && (std::is_assignable_v<const Ts&, const Us&> && ...);
-
-template <class TL, class ... Us> inline constexpr bool __tup_nothrow_const_copy_assign_v = false;
-template <class ... Ts, class ... Us>
-inline constexpr bool __tup_nothrow_const_copy_assign_v<__type_list<Ts...>, Us...> =
-    (sizeof...(Ts) == sizeof...(Us)) && (std::is_nothrow_assignable_v<const Ts&, const Us&> && ...);
-
-template <class TL, class ... Us> inline constexpr bool __tup_const_move_assign_v = false;
-template <class ... Ts, class ... Us>
-inline constexpr bool __tup_const_move_assign_v<__type_list<Ts...>, Us...> =
-    (sizeof...(Ts) == sizeof...(Us)) && (std::is_assignable_v<const Ts&, Us&&> && ...);
-
-template <class TL, class ... Us> inline constexpr bool __tup_nothrow_const_move_assign_v = false;
-template <class ... Ts, class ... Us>
-inline constexpr bool __tup_nothrow_const_move_assign_v<__type_list<Ts...>, Us...> =
-    (sizeof...(Ts) == sizeof...(Us)) && (std::is_nothrow_assignable_v<const Ts&, Us&&> && ...);
-
-template <class TL, class ... Us> inline constexpr bool __tup_copy_conv_construct_v = false;
-template <class ... Ts, class ... Us>
-inline constexpr bool __tup_copy_conv_construct_v<__type_list<Ts...>, Us...> =
-    (sizeof...(Ts) == sizeof...(Us)) && (std::is_constructible_v<Us, const Ts&> && ...);
-
-template <class TL, class ... Us> inline constexpr bool __tup_copy_conv_implicit_v = false;
-template <class ... Ts, class ... Us>
-inline constexpr bool __tup_copy_conv_implicit_v<__type_list<Ts...>, Us...> =
-    (sizeof...(Ts) == sizeof...(Us)) && (std::is_convertible_v<const Ts&, Us> && ...);
-
-template <class TL, class ... Us> inline constexpr bool __tup_nothrow_copy_conv_v = false;
-template <class ... Ts, class ... Us>
-inline constexpr bool __tup_nothrow_copy_conv_v<__type_list<Ts...>, Us...> =
-    (sizeof...(Ts) == sizeof...(Us)) && (std::is_nothrow_constructible_v<Us, const Ts&> && ...);
-
-template <class TL, class ... Us> inline constexpr bool __tup_move_conv_construct_v = false;
-template <class ... Ts, class ... Us>
-inline constexpr bool __tup_move_conv_construct_v<__type_list<Ts...>, Us...> =
-    (sizeof...(Ts) == sizeof...(Us)) && (std::is_constructible_v<Us, Ts&&> && ...);
-
-template <class TL, class ... Us> inline constexpr bool __tup_move_conv_implicit_v = false;
-template <class ... Ts, class ... Us>
-inline constexpr bool __tup_move_conv_implicit_v<__type_list<Ts...>, Us...> =
-    (sizeof...(Ts) == sizeof...(Us)) && (std::is_convertible_v<Ts&&, Us> && ...);
-
-template <class TL, class ... Us> inline constexpr bool __tup_nothrow_move_conv_v = false;
-template <class ... Ts, class ... Us>
-inline constexpr bool __tup_nothrow_move_conv_v<__type_list<Ts...>, Us...> =
-    (sizeof...(Ts) == sizeof...(Us)) && (std::is_nothrow_constructible_v<Us, Ts&&> && ...);
-
-template <class TL> inline constexpr bool __tup_swappable_v = false;
-template <class ... Ts>
-inline constexpr bool __tup_swappable_v<__type_list<Ts...>> = (std::is_swappable_v<Ts> && ...);
-
-template <class TL> inline constexpr bool __tup_nothrow_swappable_v = false;
-template <class ... Ts>
-inline constexpr bool __tup_nothrow_swappable_v<__type_list<Ts...>> = (std::is_nothrow_swappable_v<Ts> && ...);
-
-template <class TL> inline constexpr bool __tup_const_swappable_v = false;
-template <class ... Ts>
-inline constexpr bool __tup_const_swappable_v<__type_list<Ts...>> = (std::is_swappable_v<const Ts> && ...);
-
-template <class TL> inline constexpr bool __tup_nothrow_const_swappable_v = false;
-template <class ... Ts>
-inline constexpr bool __tup_nothrow_const_swappable_v<__type_list<Ts...>> = (std::is_nothrow_swappable_v<const Ts> && ...);
-
-template <class Dst, class Src, sizetype ... Is>
-raze_always_inline constexpr void __tuple_assign_copy_impl(
-    std::index_sequence<Is...>, Dst& dst, const Src& src)
-{
-    ((dst.template get<Is>() = src.template get<Is>()), ...);
-}
-
-template <class Dst, class Src, sizetype ... Is>
-raze_always_inline constexpr void __tuple_assign_move_impl(
-    std::index_sequence<Is...>, Dst& dst, Src&& src)
-{
-    ((dst.template get<Is>() = std::move(src).template get<Is>()), ...);
-}
-
-template <class T, sizetype ... Is>
-raze_always_inline constexpr void __tuple_swap_impl(
-    std::index_sequence<Is...>, T& a, T& b)
-{
-    using std::swap;
-    (swap(a.template get<Is>(), b.template get<Is>()), ...);
-}
-
-template <class ... Us, class Src, sizetype ... Is>
-raze_always_inline constexpr tuple<Us...> __tuple_convert_impl(
-    std::index_sequence<Is...>, Src&& src);
-
-template <class ... Ts, sizetype ... Is, class ... Args>
-raze_always_inline constexpr tuple<Ts...> __make_leaf_tuple(
-    std::index_sequence<Is...>, Args&& ... args)
-    noexcept((std::is_nothrow_constructible_v<Ts, Args&&> && ...));
-
 /**
  * @ingroup raze_meta_tuple
  * @struct tuple raze/meta/Tuple.h <raze/meta/Tuple.h>
@@ -164,15 +44,15 @@ raze_always_inline constexpr tuple<Ts...> __make_leaf_tuple(
 template <class ... Ts>
 struct tuple {
     /** @brief Underlying storage backend type selected for `Ts...`. */
-    using storage_type = __storage_t<Ts...>;
+    using storage_type = tuple_storage_t<Ts...>;
 
     /** @brief Number of elements in the tuple (`sizeof...(Ts)`). */
     static constexpr sizetype tuple_size_v = sizeof...(Ts);
     /** @brief `true` if any element type in `Ts...` is an lvalue or rvalue reference. */
-    static constexpr bool has_references = !__no_refs_v<Ts...>;
+    static constexpr bool has_references = !no_refs_v<Ts...>;
     /** @brief `true` if the tuple is non-empty and all element types are identical. */
-    static constexpr bool is_homogeneous = (sizeof...(Ts) >= 1) && __all_same_v<Ts...>;
-    static constexpr bool __is_direct_flat = false;
+    static constexpr bool is_homogeneous = (sizeof...(Ts) >= 1) && all_same_v<Ts...>;
+    static constexpr bool is_direct_flat = false;
     /// @cond
     storage_type _impl;
     /// @endcond
@@ -203,8 +83,9 @@ struct tuple {
      * @return Reference to the `I`-th element.
      */
     template <sizetype I, class Self>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) get(this Self&& self) noexcept 
         requires (I < sizeof...(Ts))
-    raze_nodiscard raze_always_inline constexpr decltype(auto) get(this Self&& self) noexcept {
+    {
         return std::forward<Self>(self)._impl.template get<I>();
     }
 
@@ -217,10 +98,10 @@ struct tuple {
      * @return Reference to the element of type `T`.
      */
     template <class T, class Self>
-        requires (__index_of_unique_type<T, Ts...>() < sizeof...(Ts))
-    raze_nodiscard raze_always_inline constexpr decltype(auto) get(this Self&& self) noexcept {
-        constexpr sizetype idx = __index_of_unique_type<T, Ts...>();
-        return std::forward<Self>(self)._impl.template get<idx>();
+    raze_nodiscard raze_always_inline constexpr decltype(auto) get(this Self&& self) noexcept
+        requires (index_of_unique_type<T, Ts...>() < sizeof...(Ts))
+    {
+        return std::forward<Self>(self)._impl.template get<index_of_unique_type<T, Ts...>()>();
     }
 
     /**
@@ -229,8 +110,9 @@ struct tuple {
      * @return Reference to the `I`-th element with preserved value category.
      */
     template <sizetype I, class Self>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](this Self&& self, index_t<I>) noexcept 
         requires (I < sizeof...(Ts))
-    raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](this Self&& self, index_t<I>) noexcept {
+    {
         return std::forward<Self>(self)._impl.template get<I>();
     }
 
@@ -240,9 +122,8 @@ struct tuple {
      * @return Reference to the `I`-th element with preserved value category.
      */
     template <sizetype I, class Self>
-        requires (I < sizeof...(Ts))
     raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](
-        this Self&& self, std::integral_constant<sizetype, I>) noexcept
+        this Self&& self, std::integral_constant<sizetype, I>) noexcept requires (I < sizeof...(Ts))
     {
         return std::forward<Self>(self)._impl.template get<I>();
     }
@@ -253,10 +134,10 @@ struct tuple {
      * @return Reference to the element of type `T` with preserved value category.
      */
     template <class T, class Self>
-        requires (__index_of_unique_type<T, Ts...>() < sizeof...(Ts))
-    raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](this Self&& self, type_t<T>) noexcept {
-        constexpr sizetype idx = __index_of_unique_type<T, Ts...>();
-        return std::forward<Self>(self)._impl.template get<idx>();
+    raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](this Self&& self, type_t<T>) noexcept 
+        requires (index_of_unique_type<T, Ts...>() < sizeof...(Ts))
+    {
+        return std::forward<Self>(self)._impl.template get<index_of_unique_type<T, Ts...>()>();
     }
 
     /**
@@ -266,13 +147,12 @@ struct tuple {
      * @return `*this`.
      */
     template <class ... Us>
-        requires (sizeof...(Us) == sizeof...(Ts))
-              && (!std::same_as<tuple, tuple<Us...>>)
-              && (std::is_assignable_v<Ts&, const Us&> && ...)
     raze_always_inline constexpr tuple& operator=(const tuple<Us...>& rhs)
-        noexcept((std::is_nothrow_assignable_v<Ts&, const Us&> && ...))
+        noexcept((std::is_nothrow_assignable_v<Ts&, const Us&> && ...)) 
+        requires (sizeof...(Us) == sizeof...(Ts)) && (!std::same_as<tuple, tuple<Us...>>) &&
+            (std::is_assignable_v<Ts&, const Us&> && ...)
     {
-        __tuple_assign_copy_impl(std::index_sequence_for<Ts...>{}, *this, rhs); return *this;
+        tuple_assign_copy_impl(std::index_sequence_for<Ts...>{}, *this, rhs); 
         return *this;
     }
 
@@ -283,13 +163,11 @@ struct tuple {
      * @return `*this`.
      */
     template <class ... Us>
-        requires (sizeof...(Us) == sizeof...(Ts))
-              && (!std::same_as<tuple, tuple<Us...>>)
-              && (std::is_assignable_v<Ts&, Us&&> && ...)
     raze_always_inline constexpr tuple& operator=(tuple<Us...>&& rhs)
-        noexcept((std::is_nothrow_assignable_v<Ts&, Us&&> && ...))
+        noexcept((std::is_nothrow_assignable_v<Ts&, Us&&> && ...)) requires (sizeof...(Us) == sizeof...(Ts))
+            && (!std::same_as<tuple, tuple<Us...>>) && (std::is_assignable_v<Ts&, Us&&> && ...)
     {
-        __tuple_assign_move_impl(std::index_sequence_for<Ts...>{}, *this, std::move(rhs)); 
+        tuple_assign_move_impl(std::index_sequence_for<Ts...>{}, *this, std::move(rhs)); 
         return *this;
     }
 
@@ -300,12 +178,11 @@ struct tuple {
      * @return `*this`.
      */
     template <class ... Us>
-        requires (sizeof...(Us) == sizeof...(Ts))
-              && (std::is_assignable_v<const Ts&, const Us&> && ...)
-    raze_always_inline constexpr const tuple& operator=(const tuple<Us...>& rhs) const
-        noexcept((std::is_nothrow_assignable_v<const Ts&, const Us&> && ...))
+    raze_always_inline constexpr const tuple& operator=(const tuple<Us...>& rhs) const noexcept((
+        std::is_nothrow_assignable_v<const Ts&, const Us&> && ...)) 
+        requires (sizeof...(Us) == sizeof...(Ts)) && (std::is_assignable_v<const Ts&, const Us&> && ...)
     {
-        __tuple_assign_copy_impl(std::index_sequence_for<Ts...>{}, *this, rhs); 
+        tuple_assign_copy_impl(std::index_sequence_for<Ts...>{}, *this, rhs); 
         return *this;
     }
 
@@ -316,12 +193,10 @@ struct tuple {
      * @return `*this`.
      */
     template <class ... Us>
-        requires (sizeof...(Us) == sizeof...(Ts))
-              && (std::is_assignable_v<const Ts&, Us&&> && ...)
-    raze_always_inline constexpr const tuple& operator=(tuple<Us...>&& rhs) const
-        noexcept((std::is_nothrow_assignable_v<const Ts&, Us&&> && ...))
+    raze_always_inline constexpr const tuple& operator=(tuple<Us...>&& rhs) const noexcept((std::is_nothrow_assignable_v<const Ts&, Us&&> && ...))
+        requires (sizeof...(Us) == sizeof...(Ts)) && (std::is_assignable_v<const Ts&, Us&&> && ...)
     {
-        __tuple_assign_move_impl(std::index_sequence_for<Ts...>{}, *this, std::move(rhs)); 
+        tuple_assign_move_impl(std::index_sequence_for<Ts...>{}, *this, std::move(rhs)); 
         return *this;
     }
 
@@ -334,16 +209,13 @@ struct tuple {
      * @return Converted `tuple<Us...>`.
      */
     template <class ... Us>
-        requires (sizeof...(Us) == sizeof...(Ts))
-              && (!std::same_as<tuple, tuple<Us...>>)
-              && (std::is_constructible_v<Us, const Ts&> && ...)
 #if !defined(RAZE_DOXYGEN_INVOKED)
     raze_nodiscard explicit(!(std::is_convertible_v<const Ts&, Us> && ...))
 #endif
-    raze_always_inline constexpr operator tuple<Us...>() const&
-        noexcept((std::is_nothrow_constructible_v<Us, const Ts&> && ...))
+    raze_always_inline constexpr operator tuple<Us...>() const& noexcept((std::is_nothrow_constructible_v<Us, const Ts&> && ...)) 
+        requires (sizeof...(Us) == sizeof...(Ts)) && (!std::same_as<tuple, tuple<Us...>>) && (std::is_constructible_v<Us, const Ts&> && ...)
     {
-        return __tuple_convert_impl<Us...>(std::index_sequence_for<Ts...>{}, *this);
+        return tuple_convert_impl<Us...>(std::index_sequence_for<Ts...>{}, *this);
     }
 
     /**
@@ -355,38 +227,33 @@ struct tuple {
      * @return Converted `tuple<Us...>`.
      */
     template <class ... Us>
-        requires (sizeof...(Us) == sizeof...(Ts))
-              && (!std::same_as<tuple, tuple<Us...>>)
-              && (std::is_constructible_v<Us, Ts&&> && ...)
 #if !defined(RAZE_DOXYGEN_INVOKED)
     raze_nodiscard explicit(!(std::is_convertible_v<Ts&&, Us> && ...))
 #endif
-    raze_always_inline constexpr operator tuple<Us...>() &&
-        noexcept((std::is_nothrow_constructible_v<Us, Ts&&> && ...))
+    raze_always_inline constexpr operator tuple<Us...>() && noexcept((std::is_nothrow_constructible_v<Us, Ts&&> && ...))
+        requires (sizeof...(Us) == sizeof...(Ts)) && (!std::same_as<tuple, tuple<Us...>>) && (std::is_constructible_v<Us, Ts&&> && ...)
     {
-        return __tuple_convert_impl<Us...>(std::index_sequence_for<Ts...>{}, std::move(*this));
+        return tuple_convert_impl<Us...>(std::index_sequence_for<Ts...>{}, std::move(*this));
     }
 
     /**
      * @brief Swaps every element of `*this` with the corresponding element of `rhs` via ADL `swap`.
      * @param rhs Tuple to swap elements with.
      */
-    raze_always_inline constexpr void swap(tuple& rhs)
-        noexcept((std::is_nothrow_swappable_v<Ts> && ...))
+    raze_always_inline constexpr void swap(tuple& rhs) noexcept((std::is_nothrow_swappable_v<Ts> && ...))
         requires (std::is_swappable_v<Ts> && ...)
     {
-        __tuple_swap_impl(std::index_sequence_for<Ts...>{}, *this, rhs);
+        tuple_swap_impl(std::index_sequence_for<Ts...>{}, *this, rhs);
     }
 
     /**
      * @brief C++23 `const`-qualified proxy swap for tuples of swappable references/proxies.
      * @param rhs Tuple to swap referents with.
      */
-    raze_always_inline constexpr void swap(const tuple& rhs) const
-        noexcept((std::is_nothrow_swappable_v<const Ts> && ...))
+    raze_always_inline constexpr void swap(const tuple& rhs) const noexcept((std::is_nothrow_swappable_v<const Ts> && ...))
         requires (std::is_swappable_v<const Ts> && ...)
     {
-        __tuple_swap_impl(std::index_sequence_for<Ts...>{}, *this, rhs);
+        tuple_swap_impl(std::index_sequence_for<Ts...>{}, *this, rhs);
     }
 
     /**
@@ -395,8 +262,7 @@ struct tuple {
      * @param b Second tuple.
      */
     raze_always_inline friend constexpr void swap(tuple& a, tuple& b)
-        noexcept(noexcept(a.swap(b)))
-        requires (std::is_swappable_v<Ts> && ...)
+        noexcept(noexcept(a.swap(b))) requires (std::is_swappable_v<Ts> && ...)
     {
         a.swap(b);
     }
@@ -407,8 +273,7 @@ struct tuple {
      * @param b Second tuple.
      */
     raze_always_inline friend constexpr void swap(const tuple& a, const tuple& b)
-        noexcept(noexcept(a.swap(b)))
-        requires (std::is_swappable_v<const Ts> && ...)
+        noexcept(noexcept(a.swap(b))) requires (std::is_swappable_v<const Ts> && ...)
     {
         a.swap(b);
     }
@@ -426,8 +291,8 @@ struct tuple<> {
     static constexpr bool has_references = false;
     /** @brief Always `false`. */
     static constexpr bool is_homogeneous = false;
-    using storage_type = __empty_storage;
-    static constexpr bool __is_direct_flat = true;
+    using storage_type = empty_storage;
+    static constexpr bool is_direct_flat = true;
     /**
      * @brief Returns `0`.
      * @return `0`.
@@ -556,30 +421,30 @@ struct tuple<> {
 
 #define __RAZE_DT_COMMON(K, ...)                                                                   \
     using storage_type = tuple;                                                                    \
-    using __tl_t = __type_list<__VA_ARGS__>;                                                       \
+    using tl_t = type_list<__VA_ARGS__>;                                                           \
     static constexpr sizetype tuple_size_v     = K;                                                \
     static constexpr bool     has_references   = false;                                            \
-    static constexpr bool     is_homogeneous   = __all_same_v<__VA_ARGS__>;                        \
-    static constexpr bool     __is_direct_flat = true;                                             \
+    static constexpr bool     is_homogeneous   = all_same_v<__VA_ARGS__>;                          \
+    static constexpr bool     is_direct_flat = true;                                               \
                                                                                                    \
     raze_nodiscard static raze_always_inline constexpr sizetype size() noexcept { return K; }      \
     raze_nodiscard static raze_always_inline constexpr bool empty() noexcept { return false; }     \
                                                                                                    \
-    template <class T> requires (__index_of_unique_type<T, __VA_ARGS__>() < K)                     \
+    template <class T> requires (index_of_unique_type<T, __VA_ARGS__>() < K)                       \
     raze_nodiscard raze_always_inline constexpr decltype(auto) get() & noexcept {                  \
-        return get<__index_of_unique_type<T, __VA_ARGS__>()>();                                    \
+        return get<index_of_unique_type<T, __VA_ARGS__>()>();                                      \
     }                                                                                              \
-    template <class T> requires (__index_of_unique_type<T, __VA_ARGS__>() < K)                     \
+    template <class T> requires (index_of_unique_type<T, __VA_ARGS__>() < K)                       \
     raze_nodiscard raze_always_inline constexpr decltype(auto) get() const& noexcept {             \
-        return get<__index_of_unique_type<T, __VA_ARGS__>()>();                                    \
+        return get<index_of_unique_type<T, __VA_ARGS__>()>();                                      \
     }                                                                                              \
-    template <class T> requires (__index_of_unique_type<T, __VA_ARGS__>() < K)                     \
+    template <class T> requires (index_of_unique_type<T, __VA_ARGS__>() < K)                       \
     raze_nodiscard raze_always_inline constexpr decltype(auto) get() && noexcept {                 \
-        return std::move(*this).template get<__index_of_unique_type<T, __VA_ARGS__>()>();          \
+        return std::move(*this).template get<index_of_unique_type<T, __VA_ARGS__>()>();            \
     }                                                                                              \
-    template <class T> requires (__index_of_unique_type<T, __VA_ARGS__>() < K)                     \
+    template <class T> requires (index_of_unique_type<T, __VA_ARGS__>() < K)                       \
     raze_nodiscard raze_always_inline constexpr decltype(auto) get() const&& noexcept {            \
-        return std::move(*this).template get<__index_of_unique_type<T, __VA_ARGS__>()>();          \
+        return std::move(*this).template get<index_of_unique_type<T, __VA_ARGS__>()>();            \
     }                                                                                              \
                                                                                                    \
     template <sizetype I> requires (I < K)                                                         \
@@ -673,7 +538,7 @@ struct tuple<> {
     }
 
 template <class T0>
-    requires (__no_refs_v<T0> && !__has_empty_v<T0>)
+    requires (no_refs_v<T0> && !has_empty_v<T0>)
 struct tuple<T0> {
     T0 _m0;
 
@@ -687,7 +552,7 @@ struct tuple<T0> {
 
 #define __RAZE_DT_SPEC(K, PREV, LAST)                                                              \
 template <__RAZE_DT_TP##K>                                                                         \
-    requires (__no_refs_v<__RAZE_DT_TA##K> && !__has_empty_v<__RAZE_DT_TA##K>)                     \
+    requires (no_refs_v<__RAZE_DT_TA##K> && !has_empty_v<__RAZE_DT_TA##K>)                         \
 struct tuple<__RAZE_DT_TA##K> {                                                                    \
     __RAZE_DT_F##K                                                                                 \
     template <sizetype I> requires (I < K) raze_nodiscard raze_always_inline constexpr decltype(auto) get() & noexcept { \
@@ -817,48 +682,27 @@ __RAZE_DT_SPEC(16, 15, 15)
 #undef __RAZE_DT_GCR14
 #undef __RAZE_DT_GCR15
 
-#define __RAZE_RETURN_TUPLE_BRACED(RET_T, ...)                                                     \
-    if constexpr (sizeof...(Is) == 0) {                                                            \
-        return tuple<>{};                                                                          \
-    }                                                                                              \
-    else if constexpr (RET_T::__is_direct_flat) {                                                  \
-        return RET_T{ (__VA_ARGS__)... };                                                          \
-    }                                                                                              \
-    else if constexpr (requires { typename RET_T::storage_type::is_leaf_storage; }) {              \
-        return RET_T{ typename RET_T::storage_type{                                                \
-            __leaf<Is, std::tuple_element_t<Is, RET_T>>{ (__VA_ARGS__) }...                        \
-        } };                                                                                       \
-    }                                                                                              \
-    else {                                                                                         \
-        return RET_T{ { (__VA_ARGS__)... } };                                                      \
-    }
+#define __RAZE_RETURN_TUPLE_BRACED(RET_T, ...) \
+    if constexpr (sizeof...(Is) == 0) return tuple<>{}; \
+    else if constexpr (RET_T::is_direct_flat) return RET_T{ (__VA_ARGS__)... }; \
+    else if constexpr (requires { typename RET_T::storage_type::is_leaf_storage; }) \
+        return RET_T{ typename RET_T::storage_type{ leaf<Is, std::tuple_element_t<Is, RET_T>>{ (__VA_ARGS__) }... } }; \
+    else return RET_T{ { (__VA_ARGS__)... } };
 
 template <class ... Us, class Src, sizetype ... Is>
-raze_always_inline constexpr tuple<Us...> __tuple_convert_impl(
-    std::index_sequence<Is...>, Src&& src)
-{
+raze_always_inline constexpr tuple<Us...> tuple_convert_impl(std::index_sequence<Is...>, Src&& src) {
     using ret_t = tuple<Us...>;
-    if constexpr (ret_t::__is_direct_flat) {
-        return ret_t{ static_cast<Us>(std::forward<Src>(src).template get<Is>())... };
-    }
-    else if constexpr (requires { typename ret_t::storage_type::is_leaf_storage; }) {
-        return ret_t{ typename ret_t::storage_type{
-            __leaf<Is, Us>{ static_cast<Us>(std::forward<Src>(src).template get<Is>()) }...
-        } };
-    }
-    else {
-        return ret_t{ { static_cast<Us>(std::forward<Src>(src).template get<Is>())... } };
-    }
+    if constexpr (ret_t::is_direct_flat) return ret_t{ static_cast<Us>(std::forward<Src>(src).template get<Is>())... };
+    else if constexpr (requires { typename ret_t::storage_type::is_leaf_storage; })
+        return ret_t{ typename ret_t::storage_type{ leaf<Is, Us>{ static_cast<Us>(std::forward<Src>(src).template get<Is>()) }... } };
+    else return ret_t{ { static_cast<Us>(std::forward<Src>(src).template get<Is>())... } };
 }
 
 template <class ... Ts, sizetype ... Is, class ... Args>
-raze_always_inline constexpr tuple<Ts...> __make_leaf_tuple(
-    std::index_sequence<Is...>, Args&& ... args)
+raze_always_inline constexpr tuple<Ts...> make_leaf_tuple(std::index_sequence<Is...>, Args&& ... args)
     noexcept((std::is_nothrow_constructible_v<Ts, Args&&> && ...))
 {
-    return tuple<Ts...>{
-        typename tuple<Ts...>::storage_type{ __leaf<Is, Ts>{ std::forward<Args>(args) }... }
-    };
+    return tuple<Ts...>{ typename tuple<Ts...>::storage_type{ leaf<Is, Ts>{ std::forward<Args>(args) }... } };
 }
 
 template <class ... Ts>
@@ -873,43 +717,33 @@ raze_always_inline constexpr bool __tuple_eq_impl(
 }
 
 template <sizetype I, sizetype N, class Cat, class L, class R>
-raze_always_inline constexpr Cat __tuple_cmp_impl(const L& lhs, const R& rhs) {
-    auto c = __synth_three_way(lhs.template get<I>(), rhs.template get<I>());
-    if constexpr (I + 1 == N) {
-        return c;
-    }
+raze_always_inline constexpr Cat tuple_cmp_impl(const L& lhs, const R& rhs) {
+    auto c = synth_three_way(lhs.template get<I>(), rhs.template get<I>());
+    if constexpr (I + 1 == N) return c;
     else {
-        if (c != 0)
-            return c;
-        return __tuple_cmp_impl<I + 1, N, Cat>(lhs, rhs);
+        if (c != 0) return c;
+        return tuple_cmp_impl<I + 1, N, Cat>(lhs, rhs);
     }
 }
 
 template <class ... Ts, class ... Us>
-    requires (sizeof...(Ts) == sizeof...(Us))
-&& (requires (const Ts& a, const Us& b) { { a == b } -> std::convertible_to<bool>; } && ...)
 raze_nodiscard raze_always_inline constexpr bool operator==(const tuple<Ts...>& lhs, const tuple<Us...>& rhs)
-noexcept((noexcept(static_cast<bool>(std::declval<const Ts&>() == std::declval<const Us&>())) && ...))
+    noexcept((noexcept(static_cast<bool>(std::declval<const Ts&>() == std::declval<const Us&>())) && ...))
+        requires (sizeof...(Ts) == sizeof...(Us)) && (requires (const Ts& a, const Us& b) { { a == b } -> std::convertible_to<bool>; } && ...)
 {
-    if constexpr (sizeof...(Ts) == 0)
-        return true;
-    else
-        return __tuple_eq_impl(std::index_sequence_for<Ts...>{}, lhs, rhs);
+    if constexpr (sizeof...(Ts) == 0) return true;
+    else return tuple_eq_impl(std::index_sequence_for<Ts...>{}, lhs, rhs);
 }
 
 template <class ... Ts, class ... Us>
-    requires (sizeof...(Ts) == sizeof...(Us))
-&& (requires (const Ts& a, const Us& b) { __synth_three_way(a, b); } && ...)
 raze_nodiscard raze_always_inline constexpr auto operator<=>(const tuple<Ts...>& lhs, const tuple<Us...>& rhs)
-noexcept((noexcept(__synth_three_way(std::declval<const Ts&>(), std::declval<const Us&>())) && ...))
+    noexcept((noexcept(synth_three_way(std::declval<const Ts&>(), std::declval<const Us&>())) && ...)) 
+        requires (sizeof...(Ts) == sizeof...(Us)) && (requires (const Ts& a, const Us& b) { synth_three_way(a, b); } && ...)
 {
-    if constexpr (sizeof...(Ts) == 0) {
-        return std::strong_ordering::equal;
-    }
-    else {
-        using cat_t = std::common_comparison_category_t<
-            decltype(__synth_three_way(std::declval<const Ts&>(), std::declval<const Us&>()))...>;
-        return __tuple_cmp_impl<0, sizeof...(Ts), cat_t>(lhs, rhs);
+    if constexpr (sizeof...(Ts) == 0) return std::strong_ordering::equal;
+    else { 
+        using cat_t = std::common_comparison_category_t<decltype(synth_three_way(std::declval<const Ts&>(), std::declval<const Us&>()))...>;
+        return tuple_cmp_impl<0, sizeof...(Ts), cat_t>(lhs, rhs);
     }
 }
 
@@ -922,8 +756,9 @@ noexcept((noexcept(__synth_three_way(std::declval<const Ts&>(), std::declval<con
  * @return Reference to the `I`-th element of `t`.
  */
 template <sizetype I, class ... Ts>
+raze_nodiscard raze_always_inline constexpr decltype(auto) get(tuple<Ts...>& t) noexcept 
     requires (I < sizeof...(Ts))
-raze_nodiscard raze_always_inline constexpr decltype(auto) get(tuple<Ts...>& t) noexcept {
+{
     return t.template get<I>();
 }
 
@@ -936,8 +771,9 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) get(tuple<Ts...>& t) 
  * @return Const-qualified reference to the `I`-th element of `t`.
  */
 template <sizetype I, class ... Ts>
+raze_nodiscard raze_always_inline constexpr decltype(auto) get(const tuple<Ts...>& t) noexcept
     requires (I < sizeof...(Ts))
-raze_nodiscard raze_always_inline constexpr decltype(auto) get(const tuple<Ts...>& t) noexcept {
+{
     return t.template get<I>();
 }
 
@@ -950,8 +786,9 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) get(const tuple<Ts...
  * @return Rvalue/forwarded reference to the `I`-th element of `t`.
  */
 template <sizetype I, class ... Ts>
+raze_nodiscard raze_always_inline constexpr decltype(auto) get(tuple<Ts...>&& t) noexcept
     requires (I < sizeof...(Ts))
-raze_nodiscard raze_always_inline constexpr decltype(auto) get(tuple<Ts...>&& t) noexcept {
+{
     return std::move(t).template get<I>();
 }
 
@@ -964,8 +801,9 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) get(tuple<Ts...>&& t)
  * @return Const rvalue/forwarded reference to the `I`-th element of `t`.
  */
 template <sizetype I, class ... Ts>
+raze_nodiscard raze_always_inline constexpr decltype(auto) get(const tuple<Ts...>&& t) noexcept
     requires (I < sizeof...(Ts))
-raze_nodiscard raze_always_inline constexpr decltype(auto) get(const tuple<Ts...>&& t) noexcept {
+{
     return std::move(t).template get<I>();
 }
 
@@ -978,8 +816,9 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) get(const tuple<Ts...
  * @return Reference to the unique element of type `T`.
  */
 template <class T, class ... Ts>
-    requires (__index_of_unique_type<T, Ts...>() < sizeof...(Ts))
-raze_nodiscard raze_always_inline constexpr decltype(auto) get(tuple<Ts...>& t) noexcept {
+raze_nodiscard raze_always_inline constexpr decltype(auto) get(tuple<Ts...>& t) noexcept 
+    requires (index_of_unique_type<T, Ts...>() < sizeof...(Ts))
+{
     return t.template get<T>();
 }
 
@@ -992,8 +831,9 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) get(tuple<Ts...>& t) 
  * @return Const-qualified reference to the unique element of type `T`.
  */
 template <class T, class ... Ts>
-    requires (__index_of_unique_type<T, Ts...>() < sizeof...(Ts))
-raze_nodiscard raze_always_inline constexpr decltype(auto) get(const tuple<Ts...>& t) noexcept {
+raze_nodiscard raze_always_inline constexpr decltype(auto) get(const tuple<Ts...>& t) noexcept
+    requires (index_of_unique_type<T, Ts...>() < sizeof...(Ts))
+{
     return t.template get<T>();
 }
 
@@ -1006,8 +846,9 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) get(const tuple<Ts...
  * @return Rvalue/forwarded reference to the unique element of type `T`.
  */
 template <class T, class ... Ts>
-    requires (__index_of_unique_type<T, Ts...>() < sizeof...(Ts))
-raze_nodiscard raze_always_inline constexpr decltype(auto) get(tuple<Ts...>&& t) noexcept {
+raze_nodiscard raze_always_inline constexpr decltype(auto) get(tuple<Ts...>&& t) noexcept 
+    requires (index_of_unique_type<T, Ts...>() < sizeof...(Ts))
+{
     return std::move(t).template get<T>();
 }
 
@@ -1020,16 +861,17 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) get(tuple<Ts...>&& t)
  * @return Const rvalue/forwarded reference to the unique element of type `T`.
  */
 template <class T, class ... Ts>
-    requires (__index_of_unique_type<T, Ts...>() < sizeof...(Ts))
-raze_nodiscard raze_always_inline constexpr decltype(auto) get(const tuple<Ts...>&& t) noexcept {
+raze_nodiscard raze_always_inline constexpr decltype(auto) get(const tuple<Ts...>&& t) noexcept
+    requires (index_of_unique_type<T, Ts...>() < sizeof...(Ts))
+{
     return std::move(t).template get<T>();
 }
 
 template <class T, class Seq>
-struct __repeat_tuple_impl;
+struct repeat_tuple_impl;
 
 template <class T, sizetype ... Is>
-struct __repeat_tuple_impl<T, std::index_sequence<Is...>> {
+struct repeat_tuple_impl<T, std::index_sequence<Is...>> {
     using type = tuple<__repeat_elem_t<T, Is>...>;
 };
 
@@ -1040,7 +882,7 @@ struct __repeat_tuple_impl<T, std::index_sequence<Is...>> {
  * @tparam N Number of elements.
  */
 template <class T, sizetype N>
-using repeat_tuple_t = typename __repeat_tuple_impl<T, std::make_index_sequence<N>>::type;
+using repeat_tuple_t = typename repeat_tuple_impl<T, std::make_index_sequence<N>>::type;
 
 /**
  * @ingroup raze_meta_tuple
@@ -1055,22 +897,14 @@ using repeat_tuple_t = typename __repeat_tuple_impl<T, std::make_index_sequence<
  * @return Newly constructed `tuple<Ts...>`.
  */
 template <class ... Ts, class ... Args>
-    requires (sizeof...(Ts) == sizeof...(Args))
 raze_nodiscard raze_always_inline constexpr tuple<Ts...> make_tuple_exact(Args&& ... args)
-noexcept((std::is_nothrow_constructible_v<Ts, Args&&> && ...))
+    noexcept((std::is_nothrow_constructible_v<Ts, Args&&> && ...)) requires (sizeof...(Ts) == sizeof...(Args))
 {
-    if constexpr (sizeof...(Ts) == 0) {
-        return tuple<>{};
-    }
-    else if constexpr (tuple<Ts...>::__is_direct_flat) {
-        return tuple<Ts...>{ std::forward<Args>(args)... };
-    }
-    else if constexpr (requires { typename tuple<Ts...>::storage_type::is_leaf_storage; }) {
-        return __make_leaf_tuple<Ts...>(std::index_sequence_for<Ts...>{}, std::forward<Args>(args)...);
-    }
-    else {
-        return tuple<Ts...>{ { std::forward<Args>(args)... } };
-    }
+    if constexpr (sizeof...(Ts) == 0) return tuple<>{};
+    else if constexpr (tuple<Ts...>::is_direct_flat) return tuple<Ts...>{ std::forward<Args>(args)... };
+    else if constexpr (requires { typename tuple<Ts...>::storage_type::is_leaf_storage; })
+        return make_leaf_tuple<Ts...>(std::index_sequence_for<Ts...>{}, std::forward<Args>(args)...);
+    else return tuple<Ts...>{ { std::forward<Args>(args)... } };
 }
 
 /**
@@ -1122,24 +956,20 @@ raze_always_inline constexpr auto __build_sequenced_impl(std::index_sequence<Is.
 
 template <sizetype N, class Gen>
 raze_always_inline constexpr auto __build_sequenced(Gen&& gen) {
-    if constexpr (N == 0)
-        return tuple<>{};
-    else
-        return __build_sequenced_impl(std::make_index_sequence<N>{}, gen);
+    if constexpr (N == 0) return tuple<>{};
+    else return __build_sequenced_impl(std::make_index_sequence<N>{}, gen);
 }
 
 template <class ... Ts, class Gen, sizetype ... Is>
-raze_always_inline constexpr tuple<Ts...> __build_typed_sequenced_impl(std::index_sequence<Is...>, Gen& gen) {
+raze_always_inline constexpr tuple<Ts...> build_typed_sequenced_impl(std::index_sequence<Is...>, Gen& gen) {
     using ret_t = tuple<Ts...>;
     __RAZE_RETURN_TUPLE_BRACED(ret_t, gen(index<Is>))
 }
 
 template <class ... Ts, class Gen>
 raze_always_inline constexpr tuple<Ts...> __build_typed_sequenced(Gen&& gen) {
-    if constexpr (sizeof...(Ts) == 0)
-        return tuple<>{};
-    else
-        return __build_typed_sequenced_impl<Ts...>(std::make_index_sequence<sizeof...(Ts)>{}, gen);
+    if constexpr (sizeof...(Ts) == 0) return tuple<>{};
+    else return build_typed_sequenced_impl<Ts...>(std::make_index_sequence<sizeof...(Ts)>{}, gen);
 }
 
 __RAZE_META_NAMESPACE_END
@@ -1155,17 +985,14 @@ struct std::tuple_element<I, raze::meta::tuple<Ts...>> {
     using type = raze::meta::__nth_type_t<I, Ts...>;
 };
 
-template <class ... Ts, class ... Us,
-          template <class> class TQual, template <class> class UQual>
-    requires (sizeof...(Ts) == sizeof...(Us))
-          && (requires { typename std::common_reference_t<TQual<Ts>, UQual<Us>>; } && ...)
+template <class ... Ts, class ... Us, template <class> class TQual, template <class> class UQual>
+    requires (sizeof...(Ts) == sizeof...(Us)) && (requires { typename std::common_reference_t<TQual<Ts>, UQual<Us>>; } && ...)
 struct std::basic_common_reference<raze::meta::tuple<Ts...>, raze::meta::tuple<Us...>, TQual, UQual> {
     using type = raze::meta::tuple<std::common_reference_t<TQual<Ts>, UQual<Us>>...>;
 };
 
 template <class ... Ts, class ... Us>
-    requires (sizeof...(Ts) == sizeof...(Us))
-          && (requires { typename std::common_type_t<Ts, Us>; } && ...)
+    requires (sizeof...(Ts) == sizeof...(Us)) && (requires { typename std::common_type_t<Ts, Us>; } && ...)
 struct std::common_type<raze::meta::tuple<Ts...>, raze::meta::tuple<Us...>> {
     using type = raze::meta::tuple<std::common_type_t<Ts, Us>...>;
 };

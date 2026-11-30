@@ -5,11 +5,16 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+template <sizetype I, class Pred, class T, class ... Ts>
+raze_always_inline constexpr bool pred_step(Pred& pred, T&& t, Ts&& ... ts) {
+    return static_cast<bool>(invoke(pred, adl_get<I>(std::forward<T>(t)), adl_get<I>(std::forward<Ts>(ts))...));
+}
+
 template <class T>
-struct __is_tuple_impl : std::false_type {};
+struct is_tuple_impl : std::false_type {};
 
 template <class ... Ts>
-struct __is_tuple_impl<tuple<Ts...>> : std::true_type {};
+struct is_tuple_impl<tuple<Ts...>> : std::true_type {};
 
 /**
  * @ingroup raze_meta_tuple_traits
@@ -17,26 +22,24 @@ struct __is_tuple_impl<tuple<Ts...>> : std::true_type {};
  * @tparam T Type to test (cv-qualifiers and references are ignored).
  */
 template <class T>
-inline constexpr bool is_tuple_v = __is_tuple_impl<std::remove_cvref_t<T>>::value;
+inline constexpr bool is_tuple_v = is_tuple_impl<std::remove_cvref_t<T>>::value;
 
 template <class T>
-concept __has_tuple_size = requires {
+concept has_tuple_size = requires {
     typename std::tuple_size<std::remove_cvref_t<T>>::type;
     { std::tuple_size<std::remove_cvref_t<T>>::value } -> std::convertible_to<sizetype>;
 };
 
 template <class T>
-consteval bool __check_tuple_elements() noexcept {
-    if constexpr (!__has_tuple_size<T>) {
-        return false;
-    }
+consteval bool check_tuple_elements() noexcept {
+    if constexpr (!has_tuple_size<T>) return false;
     else {
         using decayed_t = std::remove_cvref_t<T>;
 
         return [] <sizetype ... Is> (std::index_sequence<Is...>) {
             return (requires (T&& t) {
                 typename std::tuple_element<Is, decayed_t>::type;
-                __adl_get<Is>(std::forward<T>(t));
+                adl_get<Is>(std::forward<T>(t));
             } && ...);
         }(std::make_index_sequence<std::tuple_size_v<decayed_t>>{});
     }
@@ -53,7 +56,7 @@ consteval bool __check_tuple_elements() noexcept {
  * @tparam T Candidate type (may be cvref-qualified).
  */
 template <class T>
-concept tuple_like = __has_tuple_size<T> && __check_tuple_elements<T>();
+concept tuple_like = has_tuple_size<T> && check_tuple_elements<T>();
 
 /**
  * @ingroup raze_meta_tuple_traits
@@ -79,7 +82,7 @@ using element_t = std::tuple_element_t<I, std::remove_cvref_t<T>>;
  * @tparam T A `tuple_like` type (cvref-qualified).
  */
 template <sizetype I, tuple_like T>
-using member_t = decltype(__adl_get<I>(std::declval<T>()));
+using member_t = decltype(adl_get<I>(std::declval<T>()));
 
 /**
  * @ingroup raze_meta_tuple_traits
@@ -115,7 +118,7 @@ concept same_size_tuples = tuple_like<T> && (tuple_like<Us> && ...) && ((size_v<
  */
 template <class Target, tuple_like T>
 inline constexpr sizetype count_type_v = [] <sizetype ... Is> (std::index_sequence<Is...>) {
-    return __count_type_in_pack<Target, element_t<Is, T>...>();
+    return count_type_in_pack<Target, element_t<Is, T>...>();
 }(std::make_index_sequence<size_v<T>>{});
 
 /**
@@ -139,7 +142,7 @@ inline constexpr bool contains_type_v = (count_type_v<Target, T> > 0);
 template <class Target, tuple_like T>
     requires (count_type_v<Target, T> == 1)
 inline constexpr sizetype type_index_v = [] <sizetype ... Is> (std::index_sequence<Is...>) {
-    return __index_of_unique_type<Target, element_t<Is, T>...>();
+    return index_of_unique_type<Target, element_t<Is, T>...>();
 }(std::make_index_sequence<size_v<T>>{});
 
 /**
@@ -159,14 +162,14 @@ inline constexpr bool all_unique_types_v = [] <sizetype ... Is> (std::index_sequ
  */
 template <tuple_like T>
 inline constexpr bool is_homogeneous_v = [] <sizetype ... Is> (std::index_sequence<Is...>) {
-    return __all_same_v<element_t<Is, T>...>;
+    return all_same_v<element_t<Is, T>...>;
 }(std::make_index_sequence<size_v<T>>{});
 
 template <template <class ...> class Trait, tuple_like T, class Seq>
-struct __apply_traits_impl;
+struct apply_traits_impl;
 
 template <template <class ...> class Trait, tuple_like T, sizetype ... Is>
-struct __apply_traits_impl<Trait, T, std::index_sequence<Is...>> {
+struct apply_traits_impl<Trait, T, std::index_sequence<Is...>> {
     using type = typename Trait<element_t<Is, T>...>::type;
 };
 
@@ -177,13 +180,13 @@ struct __apply_traits_impl<Trait, T, std::index_sequence<Is...>> {
  * @tparam T A `tuple_like` type whose element types are unpacked into `Trait`.
  */
 template <template <class ...> class Trait, tuple_like T>
-using apply_traits_t = typename __apply_traits_impl<Trait, T, std::make_index_sequence<size_v<T>>>::type;
+using apply_traits_t = typename apply_traits_impl<Trait, T, std::make_index_sequence<size_v<T>>>::type;
 
 template <template <class> class Trait, tuple_like T, class Seq>
-struct __map_traits_impl;
+struct map_traits_impl;
 
 template <template <class> class Trait, tuple_like T, sizetype ... Is>
-struct __map_traits_impl<Trait, T, std::index_sequence<Is...>> {
+struct map_traits_impl<Trait, T, std::index_sequence<Is...>> {
     using type = tuple<typename Trait<element_t<Is, T>>::type...>;
 };
 
@@ -194,24 +197,24 @@ struct __map_traits_impl<Trait, T, std::index_sequence<Is...>> {
  * @tparam T A `tuple_like` type.
  */
 template <template <class> class Trait, tuple_like T>
-using map_traits_t = typename __map_traits_impl<Trait, T, std::make_index_sequence<size_v<T>>>::type;
+using map_traits_t = typename map_traits_impl<Trait, T, std::make_index_sequence<size_v<T>>>::type;
 
 template <class T, bool IsTuple = tuple_like<T>>
-struct __as_tuple_impl {
+struct as_tuple_impl {
     using type = tuple<std::remove_cvref_t<T>>;
 };
 
 template <class T, class Seq>
-struct __tuple_like_to_tuple;
+struct tuple_like_to_tuple;
 
 template <class T, sizetype ... Is>
-struct __tuple_like_to_tuple<T, std::index_sequence<Is...>> {
+struct tuple_like_to_tuple<T, std::index_sequence<Is...>> {
     using type = tuple<element_t<Is, T>...>;
 };
 
 template <class T>
-struct __as_tuple_impl<T, true> :
-    __tuple_like_to_tuple<std::remove_cvref_t<T>, std::make_index_sequence<size_v<T>>>
+struct as_tuple_impl<T, true> :
+    tuple_like_to_tuple<std::remove_cvref_t<T>, std::make_index_sequence<size_v<T>>>
 {};
 
 /**
@@ -220,6 +223,6 @@ struct __as_tuple_impl<T, true> :
  * @tparam T Any type (tuple-like or scalar).
  */
 template <class T>
-using as_tuple_t = typename __as_tuple_impl<T>::type;
+using as_tuple_t = typename as_tuple_impl<T>::type;
 
 __RAZE_META_NAMESPACE_END

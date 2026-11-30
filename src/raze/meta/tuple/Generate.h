@@ -6,27 +6,27 @@
 __RAZE_META_NAMESPACE_BEGIN
 
 template <class T, sizetype ... Is>
-raze_always_inline constexpr auto __fill_impl(std::index_sequence<Is...>, const T& v) {
+raze_always_inline constexpr auto fill_impl(std::index_sequence<Is...>, const T& v) {
     using elem_t = std::unwrap_ref_decay_t<const T&>;
-    using ret_t = tuple<__repeat_elem_t<elem_t, Is>...>;
+    using ret_t = tuple<repeat_elem_t<elem_t, Is>...>;
     __RAZE_RETURN_TUPLE_BRACED(ret_t, (static_cast<void>(Is), v))
 }
 
 template <class F, sizetype ... Is>
-raze_always_inline constexpr auto __generate_impl(std::index_sequence<Is...>, F& f) {
-    using ret_t = tuple<std::unwrap_ref_decay_t<decltype(__invoke(f, index<Is>))>...>;
-    __RAZE_RETURN_TUPLE_BRACED(ret_t, __invoke(f, index<Is>))
+raze_always_inline constexpr auto generate_impl(std::index_sequence<Is...>, F& f) {
+    using ret_t = tuple<std::unwrap_ref_decay_t<decltype(invoke(f, index<Is>))>...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t, invoke(f, index<Is>))
 }
 
 template <sizetype N, class F, sizetype ... Is>
-raze_always_inline constexpr auto __generate_reversed_impl(std::index_sequence<Is...>, F& f) {
-    using ret_t = tuple<std::unwrap_ref_decay_t<decltype(__invoke(f, index<N - 1 - Is>))>...>;
-    __RAZE_RETURN_TUPLE_BRACED(ret_t, __invoke(f, index<N - 1 - Is>))
+raze_always_inline constexpr auto generate_reversed_impl(std::index_sequence<Is...>, F& f) {
+    using ret_t = tuple<std::unwrap_ref_decay_t<decltype(invoke(f, index<N - 1 - Is>))>...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t, invoke(f, index<N - 1 - Is>))
 }
 
 template <class T, sizetype ... Is>
-raze_always_inline constexpr auto __iota_impl(std::index_sequence<Is...>, T start) {
-    using ret_t = tuple<__repeat_elem_t<T, Is>...>;
+raze_always_inline constexpr auto iota_impl(std::index_sequence<Is...>, T start) {
+    using ret_t = tuple<repeat_elem_t<T, Is>...>;
     __RAZE_RETURN_TUPLE_BRACED(ret_t, static_cast<T>(start + static_cast<T>(Is)))
 }
 
@@ -40,7 +40,7 @@ raze_always_inline constexpr auto __iota_impl(std::index_sequence<Is...>, T star
  */
 template <sizetype N, class T>
 raze_nodiscard raze_always_inline constexpr auto fill(const T& v) {
-    return __fill_impl(std::make_index_sequence<N>{}, v);
+    return fill_impl(std::make_index_sequence<N>{}, v);
 }
 
 /**
@@ -90,7 +90,7 @@ raze_nodiscard raze_always_inline constexpr auto splat(index_t<N>, const T& v) {
  */
 template <sizetype N, class F>
 raze_nodiscard raze_always_inline constexpr auto generate(F&& f) {
-    return __generate_impl(std::make_index_sequence<N>{}, f);
+    return generate_impl(std::make_index_sequence<N>{}, f);
 }
 
 /**
@@ -115,7 +115,7 @@ raze_nodiscard raze_always_inline constexpr auto generate(index_t<N>, F&& f) {
  */
 template <sizetype N, class F>
 raze_nodiscard raze_always_inline constexpr auto generate_reversed(F&& f) {
-    return __generate_reversed_impl<N>(std::make_index_sequence<N>{}, f);
+    return generate_reversed_impl<N>(std::make_index_sequence<N>{}, f);
 }
 
 /**
@@ -140,7 +140,7 @@ raze_nodiscard raze_always_inline constexpr auto generate_reversed(index_t<N>, F
  */
 template <sizetype N, class T = sizetype>
 raze_nodiscard raze_always_inline constexpr auto iota(T start = T{ 0 }) {
-    return __iota_impl(std::make_index_sequence<N>{}, start);
+    return iota_impl(std::make_index_sequence<N>{}, start);
 }
 
 /**
