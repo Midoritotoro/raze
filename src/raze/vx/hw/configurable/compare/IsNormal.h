@@ -42,6 +42,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_is_normal_t : options::conditional_callable<configurable_is_normal_t, Options> {
+    RAZE_LAZY_UNARY_OP(is_normal_op)
+
     template <floating_point_simd V>
     raze_nodiscard raze_always_inline simd_mask<typename V::value_type, abi_t<V>>
         operator()(const V& x) const noexcept

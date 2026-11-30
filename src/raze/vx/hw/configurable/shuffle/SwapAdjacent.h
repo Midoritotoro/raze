@@ -43,6 +43,13 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_swap_adjacent_t : options::conditional_callable<configurable_swap_adjacent_t, Options> {
+    template <::raze::vx::expr_node E, sizetype GroupSize>
+    raze_nodiscard raze_always_inline constexpr auto operator()(
+        const E& x, std::integral_constant<sizetype, GroupSize> i) const noexcept
+    {
+        return ::raze::vx::make_expr<::raze::vx::expr_ops::swap_adjacent_op>(x, i);
+    }
+
     template <simd_type V, sizetype GroupSize>
     raze_nodiscard raze_always_inline V operator()(const V& x, std::integral_constant<sizetype, GroupSize> i) const noexcept {
         return options::dispatch_call(*this, x, i);

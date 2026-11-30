@@ -130,6 +130,12 @@ raze_always_inline decltype(auto) __normalize_arg(const Arg& arg) noexcept {
     else return V(static_cast<typename V::value_type>(arg));
 }
 
+template <class K>
+struct kernel_expr_op { using type = void; };
+
+template <class K> requires requires { typename K::expr_op; }
+struct kernel_expr_op<K> { using type = typename K::expr_op; };
+
 template <class Kernel, sizetype Arity, template <class> class ResultOf = same_result,
     template <class> class ElemPred = any_element, bool AllowMask = false>
 struct elementwise_factory {
@@ -142,6 +148,16 @@ struct elementwise_factory {
             using V = __first_vector_t<AllowMask, Args...>;
             return options::dispatch_call(*this, __normalize_arg<V>(args)...);
         }
+
+         using expr_op = typename kernel_expr_op<Kernel>::type;
+
+         template <class ... Args>
+             requires((sizeof...(Args) == Arity) && ::raze::vx::any_expr_node_v<Args...> &&
+         !std::is_void_v<expr_op> &&
+             !(::raze::vx::simd_or_mask_type<Args> || ...))
+             raze_nodiscard raze_always_inline constexpr auto operator()(const Args& ... args) const noexcept {
+             return ::raze::vx::make_expr<expr_op>(args...);
+         }
 
         template <class Opts, class V, class ... Rest>
         static raze_always_inline auto deferred_call(Opts opts, const V& first, const Rest& ... rest) noexcept 

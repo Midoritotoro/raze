@@ -45,6 +45,12 @@ template <sizetype Index>
 struct configurable_splat_t {
     template <class Options>
     struct impl: options::conditional_callable<impl, Options> {
+        using expr_op = ::raze::vx::expr_ops::splat_op<Index>;
+        template <::raze::vx::expr_node E>
+        raze_nodiscard raze_always_inline constexpr auto operator()(const E& x) const noexcept {
+            return ::raze::vx::make_expr<expr_op>(x);
+        }
+
         template <simd_type V>
         raze_nodiscard raze_always_inline V operator()(const V& x) const noexcept {
             return options::dispatch_call(*this, x);

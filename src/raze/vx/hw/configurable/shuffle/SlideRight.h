@@ -43,6 +43,18 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_slide_right_t : options::conditional_callable<configurable_slide_right_t, Options> {
+    template <::raze::vx::expr_node E, sizetype Elements>
+    raze_nodiscard raze_always_inline constexpr auto operator()(
+        const E& x, std::integral_constant<sizetype, Elements> i) const noexcept
+    {
+        return ::raze::vx::make_expr<::raze::vx::expr_ops::slide_right_op>(x, i);
+    }
+
+    template <::raze::vx::expr_node E>
+    raze_nodiscard raze_always_inline constexpr auto operator()(const E& x, i32 i) const noexcept {
+        return ::raze::vx::make_expr<::raze::vx::expr_ops::slide_right_op>(x, i);
+    }
+
     template <simd_type V, sizetype Elements>
     raze_nodiscard raze_always_inline V operator()(const V& x, std::integral_constant<sizetype, Elements> i) const noexcept {
         return options::dispatch_call(*this, x, i);

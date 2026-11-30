@@ -70,6 +70,8 @@ raze_always_inline V sin_impl(const V& x) noexcept {
 
 template <class Options>
 struct configurable_sin_t: options::conditional_callable<configurable_sin_t, Options> {
+    RAZE_LAZY_UNARY_OP(sin_op)
+
     template <vx::floating_point_simd_or_scalar_type T>
     raze_nodiscard raze_always_inline T operator()(const T& x) const noexcept {
         return options::dispatch_call(*this, x);

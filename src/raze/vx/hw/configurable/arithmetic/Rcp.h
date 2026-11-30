@@ -42,6 +42,12 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_rcp_t : options::conditional_callable<configurable_rcp_t, Options, raw_option> {
+    using expr_op = ::raze::vx::expr_ops::rcp_op<Options::contains(raw)>;
+    template <::raze::vx::expr_node E>
+    raze_nodiscard raze_always_inline constexpr auto operator()(const E& x) const noexcept {
+        return ::raze::vx::make_expr<expr_op>(x);
+    }
+
     template <floating_point_simd V>
     raze_nodiscard raze_always_inline V operator()(const V& x) const noexcept {
         return options::dispatch_call(*this, x);

@@ -37,6 +37,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_clamp_t : options::conditional_callable<configurable_clamp_t, Options> {
+    RAZE_LAZY_TERNARY_OP(clamp_op)
+
     template <simd_type V>
     raze_nodiscard raze_always_inline V operator()(const V& v, const V& low, const V& high) const noexcept {
         return options::dispatch_call(*this, v, low, high);

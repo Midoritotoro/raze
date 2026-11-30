@@ -1,0 +1,344 @@
+#pragma once
+
+#include <raze/Types.h>
+#include <src/raze/compatibility/Compatibility.h>
+#include <concepts>
+#include <type_traits>
+#include <utility>
+
+namespace raze::vx {
+
+struct expr_base {};
+
+template <sizetype Id>
+struct placeholder : expr_base {
+    static constexpr sizetype index = Id;
+};
+
+template <class T>
+struct is_placeholder : std::false_type {};
+
+template <sizetype Id>
+struct is_placeholder<placeholder<Id>> : std::true_type {};
+
+template <class T>
+constexpr inline bool is_placeholder_v = is_placeholder<std::remove_cvref_t<T>>::value;
+
+template <class T>
+concept expr_node = std::derived_from<std::remove_cvref_t<T>, expr_base>;
+
+template <class... Ts>
+constexpr inline bool any_expr_node_v = (expr_node<Ts> || ...);
+
+template <class Op, class... Args>
+struct expr;
+
+template <class Op, class A0>
+struct expr<Op, A0> : expr_base {
+    using op_type = Op;
+    static constexpr sizetype arity = 1;
+    raze_no_unique_address A0 _0;
+};
+
+template <class Op, class A0, class A1>
+struct expr<Op, A0, A1> : expr_base {
+    using op_type = Op;
+    static constexpr sizetype arity = 2;
+    raze_no_unique_address A0 _0;
+    raze_no_unique_address A1 _1;
+};
+
+template <class Op, class A0, class A1, class A2>
+struct expr<Op, A0, A1, A2> : expr_base {
+    using op_type = Op;
+    static constexpr sizetype arity = 3;
+    raze_no_unique_address A0 _0;
+    raze_no_unique_address A1 _1;
+    raze_no_unique_address A2 _2;
+};
+
+template <class Op, class A0, class A1, class A2, class A3>
+struct expr<Op, A0, A1, A2, A3> : expr_base {
+    using op_type = Op;
+    static constexpr sizetype arity = 4;
+    raze_no_unique_address A0 _0;
+    raze_no_unique_address A1 _1;
+    raze_no_unique_address A2 _2;
+    raze_no_unique_address A3 _3;
+};
+
+template <class Op, class A0, class A1, class A2, class A3, class A4>
+struct expr<Op, A0, A1, A2, A3, A4> : expr_base {
+    using op_type = Op;
+    static constexpr sizetype arity = 5;
+    raze_no_unique_address A0 _0;
+    raze_no_unique_address A1 _1;
+    raze_no_unique_address A2 _2;
+    raze_no_unique_address A3 _3;
+    raze_no_unique_address A4 _4;
+};
+
+template <class T>
+struct is_expr : std::false_type {};
+
+template <class Op, class... Args>
+struct is_expr<expr<Op, Args...>> : std::true_type {};
+
+template <class T>
+constexpr inline bool is_expr_v = is_expr<std::remove_cvref_t<T>>::value;
+
+template <class Op, class... Args>
+raze_nodiscard raze_always_inline constexpr auto make_expr(Args&&... args) noexcept {
+    return expr<Op, std::unwrap_ref_decay_t<Args>...>{ {}, std::forward<Args>(args)... };
+}
+
+namespace expr_ops {
+    struct neg_op {};
+    struct add_op {};
+    struct sub_op {};
+    struct mul_op {};
+    struct div_op {};
+    struct rem_op {};
+    struct vmin_op {};
+    struct vmax_op {};
+    struct clamp_op {};
+    struct copysign_op {};
+    struct sqrt_op {};
+    struct floor_op {};
+    struct ceil_op {};
+    struct trunc_op {};
+    struct round_op {};
+    struct nearest_op {};
+
+    template <bool IsRaw>
+    struct rcp_op { static constexpr bool is_raw = IsRaw; };
+
+    template <bool IsRaw>
+    struct rsqrt_op { static constexpr bool is_raw = IsRaw; };
+
+    template <class To, bool Saturated, bool IgnoreUnsupported>
+    struct convert_op {
+        using target_type = To;
+        static constexpr bool is_saturated = Saturated;
+        static constexpr bool is_ignore_unsupported = IgnoreUnsupported;
+    };
+
+    struct abs_op {};
+    struct fma_op {};
+    struct fms_op {};
+    struct fnma_op {};
+    struct fnms_op {};
+    struct sin_op {};
+    struct cos_op {};
+
+    struct bit_not_op {};
+    struct bit_and_op {};
+    struct bit_or_op {};
+    struct bit_xor_op {};
+    struct bit_andnot_op {};
+    struct bit_notand_op {};
+    struct shl_op {};
+    struct shr_op {};
+
+    template <u8 Imm>
+    struct ternarylogic_op { static constexpr u8 imm = Imm; };
+
+    struct eq_op {};
+    struct neq_op {};
+    struct lt_op {};
+    struct le_op {};
+    struct gt_op {};
+    struct ge_op {};
+    struct is_nan_op {};
+    struct is_inf_op {};
+    struct is_finite_op {};
+    struct is_not_finite_op {};
+    struct is_normal_op {};
+    struct is_subnormal_op {};
+    struct is_zero_op {};
+    struct signbit_op {};
+    struct is_unordered_op {};
+
+    struct logical_not_op {};
+    struct logical_and_op {};
+    struct logical_or_op {};
+
+    struct select_op {};
+    struct selectz_op {};
+    struct select_identity_op {};
+
+    struct reverse_op {};
+    struct rotate_left_op {};
+    struct rotate_right_op {};
+    struct slide_left_op {};
+    struct slide_right_op {};
+    struct slide_left_merge_op {};
+    struct slide_right_merge_op {};
+    struct swap_adjacent_op {};
+    struct shuffle_op {};
+
+    template <sizetype Idx>
+    struct splat_op { static constexpr sizetype index = Idx; };
+
+    template <class BaseOp, bool HasAlt>
+    struct masked_op {
+        using base_op = BaseOp;
+        static constexpr bool has_alternative = HasAlt;
+    };
+} // namespace expr_ops
+
+template <class OpTag, class M>
+struct lazy_masked_callable_z {
+    M _mask;
+
+    template <class... Args>
+        requires (sizeof...(Args) >= 1 && sizeof...(Args) <= 3)
+    raze_nodiscard raze_always_inline constexpr auto operator()(const Args&... args) const noexcept {
+        return make_expr<expr_ops::masked_op<OpTag, false>>(_mask, args...);
+    }
+};
+
+template <class OpTag, class A0, class A1>
+struct lazy_masked_callable_m {
+    A0 _0;
+    A1 _1;
+
+    template <class... Args>
+        requires (sizeof...(Args) >= 1 && sizeof...(Args) <= 3)
+    raze_nodiscard raze_always_inline constexpr auto operator()(const Args&... args) const noexcept {
+        return make_expr<expr_ops::masked_op<OpTag, true>>(_0, _1, args...);
+    }
+};
+
+template <expr_node A>
+raze_nodiscard raze_always_inline constexpr auto operator+(const A& a) noexcept {
+    return a;
+}
+template <expr_node A>
+raze_nodiscard raze_always_inline constexpr auto operator-(const A& a) noexcept {
+    return make_expr<expr_ops::neg_op>(a);
+}
+template <expr_node A>
+raze_nodiscard raze_always_inline constexpr auto operator~(const A& a) noexcept {
+    return make_expr<expr_ops::bit_not_op>(a);
+}
+template <expr_node A>
+raze_nodiscard raze_always_inline constexpr auto operator!(const A& a) noexcept {
+    return make_expr<expr_ops::logical_not_op>(a);
+}
+
+#define __RAZE_EXPR_BIN_OP(SYM, TAG)                                                            \
+template <class A, class B>                                                                     \
+    requires any_expr_node_v<A, B>                                                              \
+raze_nodiscard raze_always_inline constexpr auto operator SYM(const A& a, const B& b) noexcept {\
+    return make_expr<expr_ops::TAG>(a, b);                                                      \
+}
+
+__RAZE_EXPR_BIN_OP(+,  add_op)
+__RAZE_EXPR_BIN_OP(-,  sub_op)
+__RAZE_EXPR_BIN_OP(*,  mul_op)
+__RAZE_EXPR_BIN_OP(/,  div_op)
+__RAZE_EXPR_BIN_OP(%,  rem_op)
+__RAZE_EXPR_BIN_OP(&,  bit_and_op)
+__RAZE_EXPR_BIN_OP(|,  bit_or_op)
+__RAZE_EXPR_BIN_OP(^,  bit_xor_op)
+__RAZE_EXPR_BIN_OP(<<, shl_op)
+__RAZE_EXPR_BIN_OP(>>, shr_op)
+__RAZE_EXPR_BIN_OP(==, eq_op)
+__RAZE_EXPR_BIN_OP(!=, neq_op)
+__RAZE_EXPR_BIN_OP(<,  lt_op)
+__RAZE_EXPR_BIN_OP(<=, le_op)
+__RAZE_EXPR_BIN_OP(>,  gt_op)
+__RAZE_EXPR_BIN_OP(>=, ge_op)
+__RAZE_EXPR_BIN_OP(&&, logical_and_op)
+__RAZE_EXPR_BIN_OP(||, logical_or_op)
+
+#undef __RAZE_EXPR_BIN_OP
+
+struct ast_pack_base {};
+
+template <class OrigFn, class UnaryAst, class BinaryAst>
+struct ast_pack : ast_pack_base {
+    raze_no_unique_address OrigFn    _orig;
+    raze_no_unique_address UnaryAst  _ast1;
+    raze_no_unique_address BinaryAst _ast2;
+};
+
+struct no_ast {};
+
+template <class T>
+concept is_ast_pack = std::derived_from<std::remove_cvref_t<T>, ast_pack_base>;
+
+template <class Fn>
+raze_always_inline constexpr decltype(auto) make_ast_pack(Fn&& fn) noexcept {
+    using Clean = std::remove_cvref_t<Fn>;
+    if constexpr (std::is_arithmetic_v<Clean> || std::is_pointer_v<Clean> ||
+                  std::is_same_v<Clean, std::identity> || is_ast_pack<Clean>)
+    {
+        return std::forward<Fn>(fn);
+    }
+    else {
+        constexpr bool can1 = requires(Clean& f) {
+            { std::invoke(f, placeholder<0>{}) } -> expr_node;
+        };
+        constexpr bool can2 = requires(Clean& f) {
+            { std::invoke(f, placeholder<0>{}, placeholder<1>{}) } -> expr_node;
+        };
+
+        if constexpr (can1 && can2) {
+            return ast_pack<Clean,
+                decltype(std::invoke(fn, placeholder<0>{})),
+                decltype(std::invoke(fn, placeholder<0>{}, placeholder<1>{}))>{
+                {}, std::forward<Fn>(fn),
+                std::invoke(fn, placeholder<0>{}),
+                std::invoke(fn, placeholder<0>{}, placeholder<1>{})
+            };
+        }
+        else if constexpr (can1) {
+            return ast_pack<Clean, decltype(std::invoke(fn, placeholder<0>{})), no_ast>{
+                {}, std::forward<Fn>(fn), std::invoke(fn, placeholder<0>{}), no_ast{}
+            };
+        }
+        else if constexpr (can2) {
+            return ast_pack<Clean, no_ast, decltype(std::invoke(fn, placeholder<0>{}, placeholder<1>{}))>{
+                {}, std::forward<Fn>(fn), no_ast{}, std::invoke(fn, placeholder<0>{}, placeholder<1>{})
+            };
+        }
+        else {
+            return std::forward<Fn>(fn);
+        }
+    }
+}
+
+} // namespace raze::vx
+
+#define RAZE_LAZY_UNARY_OP(TAG)                                                           \
+    using expr_op = ::raze::vx::expr_ops::TAG;                                            \
+    template <::raze::vx::expr_node E>                                                    \
+    raze_nodiscard raze_always_inline constexpr auto operator()(const E& x) const noexcept {\
+        return ::raze::vx::make_expr<expr_op>(x);                                         \
+    }
+
+#define RAZE_LAZY_BINARY_OP(TAG)                                                          \
+    using expr_op = ::raze::vx::expr_ops::TAG;                                            \
+    template <class A, class B>                                                           \
+        requires (::raze::vx::any_expr_node_v<A, B> &&                                    \
+                  !::raze::vx::simd_or_mask_type<A> && !::raze::vx::simd_or_mask_type<B>) \
+    raze_nodiscard raze_always_inline constexpr auto operator()(                          \
+        const A& x, const B& y) const noexcept                                            \
+    {                                                                                     \
+        return ::raze::vx::make_expr<expr_op>(x, y);                                      \
+    }
+
+#define RAZE_LAZY_TERNARY_OP(TAG)                                                         \
+    using expr_op = ::raze::vx::expr_ops::TAG;                                            \
+    template <class A, class B, class C>                                                  \
+        requires (::raze::vx::any_expr_node_v<A, B, C> &&                                 \
+                  !::raze::vx::simd_or_mask_type<A> &&                                    \
+                  !::raze::vx::simd_or_mask_type<B> &&                                    \
+                  !::raze::vx::simd_or_mask_type<C>)                                      \
+    raze_nodiscard raze_always_inline constexpr auto operator()(                          \
+        const A& x, const B& y, const C& z) const noexcept                                \
+    {                                                                                     \
+        return ::raze::vx::make_expr<expr_op>(x, y, z);                                   \
+    }

@@ -34,7 +34,6 @@
 #include <src/raze/options/Fetch.h>
 #include <src/raze/options/ConditionalCallable.h>
 
-
 __RAZE_OPTIONS_NAMESPACE_BEGIN
 
 template <class F, class ... Args>
@@ -49,3 +48,5 @@ __RAZE_OPTIONS_NAMESPACE_END
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif
+
+#include <raze/vx/Expr.h>

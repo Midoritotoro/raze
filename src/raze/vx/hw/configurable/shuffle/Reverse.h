@@ -43,6 +43,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_reverse_t: options::conditional_callable<configurable_reverse_t, Options> {
+    RAZE_LAZY_UNARY_OP(reverse_op)
+
     template <simd_type V>
     raze_nodiscard raze_always_inline V operator()(const V& x) const noexcept {
         return options::dispatch_call(*this, x);

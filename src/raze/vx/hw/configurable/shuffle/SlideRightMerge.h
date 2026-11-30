@@ -43,6 +43,20 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_slide_right_merge_t : options::conditional_callable<configurable_slide_right_merge_t, Options> {
+    template <class A, class B, sizetype Elements>
+        requires (::raze::vx::any_expr_node_v<A, B> && !::raze::vx::simd_type<A> && !::raze::vx::simd_type<B>)
+    raze_nodiscard raze_always_inline constexpr auto operator()(
+        const A& x, const B& y, std::integral_constant<sizetype, Elements> i) const noexcept
+    {
+        return ::raze::vx::make_expr<::raze::vx::expr_ops::slide_right_merge_op>(x, y, i);
+    }
+
+    template <class A, class B>
+        requires (::raze::vx::any_expr_node_v<A, B> && !::raze::vx::simd_type<A> && !::raze::vx::simd_type<B>)
+    raze_nodiscard raze_always_inline constexpr auto operator()(const A& x, const B& y, i32 i) const noexcept {
+        return ::raze::vx::make_expr<::raze::vx::expr_ops::slide_right_merge_op>(x, y, i);
+    }
+
     template <simd_type V, sizetype Elements>
     raze_nodiscard raze_always_inline V operator()(const V& x,
         const V& y, std::integral_constant<sizetype, Elements> i) const noexcept

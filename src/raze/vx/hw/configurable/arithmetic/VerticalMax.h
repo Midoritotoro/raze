@@ -42,6 +42,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_vmax_t: options::conditional_callable<configurable_vmax_t, Options> {
+    RAZE_LAZY_BINARY_OP(vmax_op)
+
     template <simd_type V>
     raze_nodiscard raze_always_inline V operator()(const V& x, const V& y) const noexcept {
         return options::dispatch_call(*this, x, y);

@@ -112,7 +112,7 @@ class dispatchable {
 public:
     template <class ... Args>
     constexpr raze_always_inline auto dispatch(Args&& ... args) const {
-        auto work = typename F::kernel(std::forward<Args>(args)...);
+        auto work = typename F::kernel(wrap_lazy_arg(std::forward<Args>(args))...);
 
         using Traits = decltype(static_cast<const F*>(this)->traits());
         using Kernel = decltype(work);

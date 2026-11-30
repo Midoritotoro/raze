@@ -33,6 +33,7 @@
 #include <src/raze/compatibility/Compatibility.h>
 #include <src/raze/traits/FunctionPass.h>
 #include <src/raze/traits/SimdTypeCheck.h>
+#include <raze/vx/EvalExpr.h>
 #include <src/raze/vx/Concepts.h>
 #include <raze/vx/Abi.h>
 
@@ -43,6 +44,128 @@ using simd_value_t = vx::simd<std::iter_value_t<It>, vx::default_abi>;
 
 template <class It>
 using simd_mask_value_t = vx::simd_mask<std::iter_value_t<It>, vx::default_abi>;
+
+struct lazy_callable_base {};
+
+template <class T>
+concept is_lazy_callable = std::derived_from<std::remove_cvref_t<T>, lazy_callable_base>;
+
+template <class OrigFn, class Ast>
+struct lazy_unary_callable : lazy_callable_base {
+    raze_no_unique_address OrigFn _orig;
+    raze_no_unique_address Ast    _ast;
+
+    template <vx::simd_or_mask_type V>
+    raze_always_inline auto operator()(const V& v) const noexcept {
+        return vx::eval_expr(_ast, v);
+    }
+
+    template <class X>
+        requires (!vx::simd_or_mask_type<std::remove_cvref_t<X>> &&
+                  !vx::expr_node<std::remove_cvref_t<X>>)
+    raze_always_inline constexpr decltype(auto) operator()(X&& x) const {
+        return std::invoke(_orig, std::forward<X>(x));
+    }
+};
+
+template <class OrigFn, class Ast>
+struct lazy_binary_callable : lazy_callable_base {
+    raze_no_unique_address OrigFn _orig;
+    raze_no_unique_address Ast    _ast;
+
+    template <class V1, class V2>
+        requires (vx::simd_or_mask_type<std::remove_cvref_t<V1>> ||
+                  vx::simd_or_mask_type<std::remove_cvref_t<V2>>)
+    raze_always_inline auto operator()(const V1& v1, const V2& v2) const noexcept {
+        return vx::eval_expr(_ast, v1, v2);
+    }
+
+    template <class X, class Y>
+        requires (!vx::simd_or_mask_type<std::remove_cvref_t<X>> &&
+                  !vx::simd_or_mask_type<std::remove_cvref_t<Y>> &&
+                  !vx::expr_node<std::remove_cvref_t<X>> &&
+                  !vx::expr_node<std::remove_cvref_t<Y>>)
+    raze_always_inline constexpr decltype(auto) operator()(X&& x, Y&& y) const {
+        return std::invoke(_orig, std::forward<X>(x), std::forward<Y>(y));
+    }
+};
+
+template <class OrigFn, class Ast1, class Ast2>
+struct lazy_dual_callable : lazy_callable_base {
+    raze_no_unique_address OrigFn _orig;
+    raze_no_unique_address Ast1   _ast1;
+    raze_no_unique_address Ast2   _ast2;
+
+    template <vx::simd_or_mask_type V>
+    raze_always_inline auto operator()(const V& v) const noexcept {
+        return vx::eval_expr(_ast1, v);
+    }
+
+    template <class V1, class V2>
+        requires (vx::simd_or_mask_type<std::remove_cvref_t<V1>> ||
+                  vx::simd_or_mask_type<std::remove_cvref_t<V2>>)
+    raze_always_inline auto operator()(const V1& v1, const V2& v2) const noexcept {
+        return vx::eval_expr(_ast2, v1, v2);
+    }
+
+    template <class... Xs>
+        requires (!(vx::simd_or_mask_type<std::remove_cvref_t<Xs>> || ...) &&
+                  !(vx::expr_node<std::remove_cvref_t<Xs>> || ...))
+    raze_always_inline constexpr decltype(auto) operator()(Xs&&... xs) const {
+        return std::invoke(_orig, std::forward<Xs>(xs)...);
+    }
+};
+
+template <class Arg>
+raze_always_inline constexpr decltype(auto) wrap_lazy_arg(Arg&& arg) noexcept {
+    using Clean = std::remove_cvref_t<Arg>;
+
+    if constexpr (vx::is_ast_pack<Clean>) {
+        using Orig = decltype(std::declval<Clean>()._orig);
+        using Ast1 = decltype(std::declval<Clean>()._ast1);
+        using Ast2 = decltype(std::declval<Clean>()._ast2);
+
+        if constexpr (!std::same_as<Ast1, vx::no_ast> && !std::same_as<Ast2, vx::no_ast>)
+            return lazy_dual_callable<Orig, Ast1, Ast2>{ {}, arg._orig, arg._ast1, arg._ast2 };
+        else if constexpr (!std::same_as<Ast1, vx::no_ast>)
+            return lazy_unary_callable<Orig, Ast1>{ {}, arg._orig, arg._ast1 };
+        else
+            return lazy_binary_callable<Orig, Ast2>{ {}, arg._orig, arg._ast2 };
+    }
+    else if constexpr (is_lazy_callable<Clean> ||
+                       std::is_same_v<Clean, std::identity> ||
+                       std::is_arithmetic_v<Clean> ||
+                       std::is_pointer_v<Clean> ||
+                       vx::simd_or_mask_type<Clean>)
+    {
+        return std::forward<Arg>(arg);
+    }
+    else {
+        auto packed = vx::make_ast_pack(std::forward<Arg>(arg));
+        if constexpr (vx::is_ast_pack<decltype(packed)>)
+            return wrap_lazy_arg(std::move(packed));
+        else
+            return std::forward<Arg>(arg);
+    }
+}
+
+template <class Pred, class Proj, class Value>
+consteval bool is_lazy_simd_predicate() noexcept {
+    if constexpr (std::invocable<Proj&, vx::placeholder<0>> &&
+                  std::invocable<Pred&, decltype(std::declval<Proj&>()(vx::placeholder<0>{}))>)
+    {
+        using Ast = std::remove_cvref_t<decltype(
+            std::declval<Pred&>()(std::declval<Proj&>()(vx::placeholder<0>{})))>;
+
+        if constexpr (vx::expr_node<Ast>) {
+            using ProbeV = vx::simd<Value, vx::runtime_abi<arch::ISA::SSE2, 16 / sizeof(Value)>>;
+            using EvalR  = std::remove_cvref_t<decltype(
+                vx::eval_expr(std::declval<const Ast&>(), std::declval<const ProbeV&>()))>;
+            return vx::simd_mask_type<EvalR>;
+        }
+    }
+    return false;
+}
 
  /**
   * @brief Checks if decayed type `T` is supported as a SIMD element type (arithmetic except `bool`,
@@ -121,7 +244,11 @@ concept vectorizable_binary_function = vectorizable_value_type<std::iter_value_t
  * @brief Checks if projection `Proj` can be lowered in vectorized loops (currently requires `std::identity`).
 */
 template <class Proj, class It>
-concept vectorizable_projection = std::is_same_v<std::remove_cvref_t<traits::function_unwrapped<Proj>>, std::identity>;
+concept vectorizable_projection =
+    std::is_same_v<std::remove_cvref_t<traits::function_unwrapped<Proj>>, std::identity> ||
+    (is_lazy_callable<traits::function_unwrapped<Proj>> &&
+     vx::simd_type<std::remove_cvref_t<decltype(
+         std::invoke(std::declval<traits::function_unwrapped<Proj>>(), std::declval<simd_value_t<It>>()))>>);
 
 template <class Comp, class T = void>
 struct is_std_equal : std::false_type {};

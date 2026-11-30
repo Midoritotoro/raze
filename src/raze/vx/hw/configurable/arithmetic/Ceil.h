@@ -40,6 +40,8 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 struct ceil_kernel_t {
+    using expr_op = ::raze::vx::expr_ops::ceil_op;
+
     template <arch::ISA ISA, class T, class ... Args>
     raze_static_operator raze_always_inline auto operator()(Args&& ... args) raze_const_operator noexcept {
         return ceil_<ISA, T>(std::forward<Args>(args)...);

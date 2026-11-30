@@ -43,6 +43,8 @@ __RAZE_MATH_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_fnms_t: options::conditional_callable<configurable_fnms_t, Options> {
+    RAZE_LAZY_TERNARY_OP(fnms_op)
+
     template <class A, class B, class C>
         requires (vx::simd_type<A> || vx::simd_type<B> || vx::simd_type<C>)
     raze_nodiscard raze_always_inline auto operator()(const A& x, const B& y, const C& z) const noexcept {

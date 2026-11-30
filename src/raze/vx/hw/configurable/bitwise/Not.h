@@ -43,6 +43,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_not_t: options::conditional_callable<configurable_not_t, Options> {
+    RAZE_LAZY_UNARY_OP(bit_not_op)
+
     template <simd_or_mask_type T>
     raze_nodiscard raze_always_inline T operator()(const T& x) const noexcept {
         return options::dispatch_call(*this, x);

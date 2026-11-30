@@ -44,6 +44,8 @@ __RAZE_MATH_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_abs_t: options::conditional_callable<configurable_abs_t, Options> {
+    RAZE_LAZY_UNARY_OP(abs_op)
+
     template <vx::arithmetic_type T>
     raze_nodiscard raze_always_inline T operator()(const T& x) const noexcept {
         return options::dispatch_call(*this, x);

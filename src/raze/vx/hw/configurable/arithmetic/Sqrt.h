@@ -41,6 +41,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_sqrt_t : options::conditional_callable<configurable_sqrt_t, Options> {
+    RAZE_LAZY_UNARY_OP(sqrt_op)
+
     template <floating_point_simd V>
     raze_nodiscard raze_always_inline V operator()(const V& x) const noexcept {
         return options::dispatch_call(*this, x);

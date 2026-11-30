@@ -172,6 +172,14 @@ struct configurable_convert_t {
             else return options::dispatch_call(*this, x);
         }
 
+        using expr_op = ::raze::vx::expr_ops::convert_op<
+            T, Options::contains(saturated), Options::contains(ignore_unsupported)>;
+
+        template <::raze::vx::expr_node E>
+        raze_nodiscard raze_always_inline constexpr auto operator()(const E& x) const noexcept {
+            return ::raze::vx::make_expr<expr_op>(x);
+        }
+
         template <simd_type V>
         static raze_always_inline auto deferred_call(const auto&, const V& x) noexcept {
             using Abi = typename V::abi_type;

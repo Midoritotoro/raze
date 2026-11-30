@@ -43,6 +43,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_is_less_t: options::conditional_callable<configurable_is_less_t, Options> {
+    RAZE_LAZY_BINARY_OP(lt_op)
+
     template <simd_type V>
     raze_nodiscard raze_always_inline simd_mask<typename V::value_type, abi_t<V>> 
         operator()(const V& x, const V& y) const noexcept 

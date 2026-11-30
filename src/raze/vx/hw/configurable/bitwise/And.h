@@ -43,6 +43,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_and_t: options::conditional_callable<configurable_and_t, Options> {
+    RAZE_LAZY_BINARY_OP(bit_and_op)
+
     template <simd_or_mask_type T>
     raze_nodiscard raze_always_inline T operator()(const T& x, const T& y) const noexcept {
         return options::dispatch_call(*this, x, y);
