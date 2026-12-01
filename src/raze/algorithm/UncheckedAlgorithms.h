@@ -65,6 +65,34 @@
     __RAZE_ALGORITHM_NAMESPACE_END
 #endif
 
+#if !defined(RAZE_EXPORT_ALGO_MULTITARGET)
+#  define RAZE_EXPORT_ALGO_MULTITARGET(ALGO_TPL, OBJ)                                                      \
+    __RAZE_ALGORITHM_NAMESPACE_BEGIN                                                                        \
+    template <class Dummy>                                                                                  \
+    struct multitarget_invoker<ALGO_TPL, Dummy> {                                                           \
+        static constexpr bool is_exported = true;                                                           \
+        struct binder {                                                                                     \
+            template <int Tier, class... CallArgs>                                                          \
+            static constexpr auto entry() noexcept {                                                        \
+                if constexpr      (Tier == 0) return &__RAZE_NS_AVX512VBMI2VLDQ::algorithm::__run_algo_target<__RAZE_NS_AVX512VBMI2VLDQ::algorithm::OBJ, CallArgs...>; \
+                else if constexpr (Tier == 1) return &__RAZE_NS_AVX512VLBWDQ::algorithm::__run_algo_target<__RAZE_NS_AVX512VLBWDQ::algorithm::OBJ, CallArgs...>;       \
+                else if constexpr (Tier == 2) return &__RAZE_NS_AVX2FMA3::algorithm::__run_algo_target<__RAZE_NS_AVX2FMA3::algorithm::OBJ, CallArgs...>;               \
+                else if constexpr (Tier == 3) return &__RAZE_NS_SSE42::algorithm::__run_algo_target<__RAZE_NS_SSE42::algorithm::OBJ, CallArgs...>;                     \
+                else                          return &__RAZE_NS_SSE2::algorithm::__run_algo_target<__RAZE_NS_SSE2::algorithm::OBJ, CallArgs...>;                       \
+            }                                                                                               \
+        };                                                                                                  \
+        template <class TargetPolicy, class Value, class... CallArgs>                                       \
+        raze_always_inline static auto call(CallArgs&&... args) {                                           \
+            using D = multitarget_dispatcher<binder, TargetPolicy, Value, std::remove_cvref_t<CallArgs>...>;\
+            if constexpr (D::active_count() == 1)                                                           \
+                return binder::template entry<D::lowest_tier(), std::remove_cvref_t<CallArgs>...>()(args...);\
+            else                                                                                            \
+                return D::ptr.load(std::memory_order_relaxed)(args...);                                     \
+        }                                                                                                   \
+    };                                                                                                      \
+    __RAZE_ALGORITHM_NAMESPACE_END
+#endif
+
 #include <src/raze/arch/TargetDispatchCore.h>
 #include <src/raze/algorithm/Autovectorizable.h>
 #include <src/raze/algorithm/VectorizablePredicate.h>
@@ -193,11 +221,104 @@ public:
         else return find_best_supported_isa<vx::target_isa(), Features...>();
     }
 
+    template <class T>
+    static consteval arch::ISA resolve_for_tier(arch::ISA tier) noexcept {
+        if constexpr (std::same_as<T, void>) return arch::ISA::None;
+        else if constexpr (sizeof...(Features) == 0) {
+            return (tier == arch::ISA::AVX512VBMI2VLDQ) ? arch::ISA::AVX512VLBWDQ : tier;
+        }
+        else {
+            switch (tier) {
+            case arch::ISA::SSE2:            return find_best_supported_isa<arch::ISA::SSE2, Features...>();
+            case arch::ISA::SSE42:           return find_best_supported_isa<arch::ISA::SSE42, Features...>();
+            case arch::ISA::AVX2FMA3:        return find_best_supported_isa<arch::ISA::AVX2FMA3, Features...>();
+            case arch::ISA::AVX512VLBWDQ:    return find_best_supported_isa<arch::ISA::AVX512VLBWDQ, Features...>();
+            case arch::ISA::AVX512VBMI2VLDQ: return find_best_supported_isa<arch::ISA::AVX512VBMI2VLDQ, Features...>();
+            default:                         return arch::ISA::None;
+            }
+        }
+    }
+
     template <class T, class Traits, class Kernel, bool IsFstatic, arch::ISA StaticISA>
     static consteval auto make_dispatcher() {
         if constexpr (IsFstatic) return vx::dispatch<options::unroller_t<Traits>::template impl, T, StaticISA>;
         else return vx::dispatch<options::unroller_t<Traits>::template impl, T, arch::ISA::None, Features...>;
     }
+};
+
+struct tier_desc {
+    arch::ISA isa;
+    bool      enabled;
+    bool    (*supports)(i32) noexcept;
+};
+
+constexpr inline std::array<tier_desc, 5> __all_tiers = {{
+    { arch::ISA::AVX512VBMI2VLDQ, __RAZE_RUN_AVX512VBMI2VLDQ != 0, &vx_dispatch_detail::supports_avx512vbmi2vldq },
+    { arch::ISA::AVX512VLBWDQ,    __RAZE_RUN_AVX512VLBWDQ    != 0, &vx_dispatch_detail::supports_avx512vlbwdq    },
+    { arch::ISA::AVX2FMA3,        __RAZE_RUN_AVX2FMA3        != 0, &vx_dispatch_detail::supports_avx2fma3        },
+    { arch::ISA::SSE42,           __RAZE_RUN_SSE42           != 0, &vx_dispatch_detail::supports_sse42           },
+    { arch::ISA::SSE2,            __RAZE_RUN_SSE2            != 0, nullptr                                        },
+}};
+
+template <class TargetPolicy, class Value>
+consteval std::array<bool, 5> make_tier_mask() noexcept {
+    std::array<bool, 5> active{};
+    arch::ISA prev = arch::ISA::None;
+    bool has_any = false;
+
+    for (int i = 4; i >= 0; --i) {
+        if (!__all_tiers[i].enabled)
+            continue;
+        const arch::ISA resolved = TargetPolicy::template resolve_for_tier<Value>(__all_tiers[i].isa);
+        if (!has_any || resolved != prev) {
+            active[i] = true;
+            prev = resolved;
+            has_any = true;
+        }
+    }
+    return active;
+}
+
+template <class Binder, class TargetPolicy, class Value, class... CallArgs>
+struct multitarget_dispatcher {
+    static constexpr auto mask = make_tier_mask<TargetPolicy, Value>();
+
+    static consteval int lowest_tier() noexcept {
+        for (int i = 4; i >= 0; --i)
+            if (mask[i]) return i;
+        return 4;
+    }
+
+    static consteval int active_count() noexcept {
+        int n = 0;
+        for (bool b : mask) n += b;
+        return n;
+    }
+
+    using FnPtr = decltype(Binder::template entry<lowest_tier(), CallArgs...>());
+    using Ret   = std::invoke_result_t<FnPtr, __algo_param_t<CallArgs>...>;
+
+    template <int I = 0>
+    static FnPtr select_best(i32 all) noexcept {
+        if constexpr (I == lowest_tier()) {
+            return Binder::template entry<I, CallArgs...>();
+        }
+        else {
+            if constexpr (mask[I]) {
+                if (__all_tiers[I].supports(all))
+                    return Binder::template entry<I, CallArgs...>();
+            }
+            return select_best<I + 1>(all);
+        }
+    }
+
+    static Ret init_and_call(__algo_param_t<CallArgs>... args) {
+        FnPtr chosen = select_best(::raze::arch::ProcessorFeatures::all());
+        ptr.store(chosen, std::memory_order_relaxed);
+        return chosen(args...);
+    }
+
+    static inline std::atomic<FnPtr> ptr{ &init_and_call };
 };
 
 template <class F>
@@ -265,7 +386,13 @@ public:
                 constexpr arch::ISA static_isa = target_policy.template resolve_static_isa<Value>();
                 constexpr bool has_supported_isa = (static_isa != arch::ISA::None);
 
-                if constexpr (options::is_fstatic<Traits>() && !has_supported_isa) {
+#if defined(RAZE_TARGET_NAMESPACE)
+                constexpr bool in_target_pass = true;
+#else
+                constexpr bool in_target_pass = false;
+#endif
+
+                if constexpr (!has_supported_isa && (in_target_pass || options::is_fstatic<Traits>())) {
                     return options::unroller<Traits, vx::scalar_tag>(work);
                 }
                 else {
@@ -276,7 +403,8 @@ public:
                     if constexpr (!has_best && !options::is_fstatic<Traits>() &&
                         all_args_safe && requires { Invoker::is_exported; })
                     {
-                        return Invoker::call(vx::make_ast_pack(std::forward<Args>(args))...);
+                        return Invoker::template call<decltype(target_policy), Value>(
+                            vx::make_ast_pack(std::forward<Args>(args))...);
                     }
 #endif
                     constexpr bool is_fstatic = (is_gcc_or_clang && has_supported_isa && (

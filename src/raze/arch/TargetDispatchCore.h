@@ -51,12 +51,18 @@
 #  else
 #    define __RAZE_RUN_AVX2FMA3 0
 #  endif
+ 
+#if !defined(RAZE_DISABLE_AVX512) && !(RAZE_HAS_AVX512VBMI2_SUPPORT && RAZE_HAS_AVX512VL_SUPPORT && RAZE_HAS_AVX512DQ_SUPPORT && RAZE_HAS_AVX512BW_SUPPORT)
+#  define __RAZE_RUN_AVX512VLBWDQ 1
+#else
+#  define __RAZE_RUN_AVX512VLBWDQ 0
+#endif
 
-#  if !defined(RAZE_DISABLE_AVX512)
-#    define __RAZE_RUN_AVX512VLBWDQ 1
-#  else
-#    define __RAZE_RUN_AVX512VLBWDQ 0
-#  endif
+#if !defined(RAZE_DISABLE_AVX512) && !defined(RAZE_DISABLE_AVX512VBMI2)
+#  define __RAZE_RUN_AVX512VBMI2VLDQ 1
+#else
+#  define __RAZE_RUN_AVX512VBMI2VLDQ 0
+#endif
 
 #else
 #  error "TargetDispatchCore.h currently supports x86 / x86-64 only"
@@ -68,12 +74,20 @@
 #  define __RAZE_SINGLE_TARGET 0
 #endif
 
+#if __RAZE_RUN_AVX512VBMI2VLDQ
+#  define __RAZE_CHOOSE_AVX512VBMI2VLDQ(fn) &N_AVX512VBMI2VLDQ::fn
+#  define __RAZE_NS_AVX512VBMI2VLDQ ::raze::N_AVX512VBMI2VLDQ
+#else
+#  define __RAZE_CHOOSE_AVX512VBMI2VLDQ(fn) nullptr
+#  define __RAZE_NS_AVX512VBMI2VLDQ ::raze
+#endif
+
 #if __RAZE_RUN_AVX512VLBWDQ
 #  define __RAZE_CHOOSE_AVX512VLBWDQ(fn) &N_AVX512VLBWDQ::fn
 #  define __RAZE_NS_AVX512VLBWDQ ::raze::N_AVX512VLBWDQ
 #else
 #  define __RAZE_CHOOSE_AVX512VLBWDQ(fn) nullptr
-#  define __RAZE_NS_AVX512VLBWDQ ::raze
+#  define __RAZE_NS_AVX512VLBWDQ __RAZE_NS_AVX512VBMI2VLDQ
 #endif
 
 #if __RAZE_RUN_AVX2FMA3
@@ -113,6 +127,15 @@
 #endif
 
 namespace raze::vx_dispatch_detail {
+
+inline bool supports_avx512vbmi2vldq(i32 all) noexcept {
+    constexpr u32 mask = ::raze::arch::feature_mask_of(::raze::arch::ISA::AVX512VBMI2VLDQ) |
+        (1u << static_cast<u32>(::raze::arch::features::POPCNT)) |
+        (1u << static_cast<u32>(::raze::arch::features::BMI1)) |
+        (1u << static_cast<u32>(::raze::arch::features::BMI2)) |
+        (1u << static_cast<u32>(::raze::arch::features::LZCNT));
+    return (static_cast<u32>(all) & mask) == mask;
+}
 
 inline bool supports_sse42(i32 all) noexcept {
     constexpr u32 mask = ::raze::arch::feature_mask_of(::raze::arch::ISA::SSE42) |

@@ -117,6 +117,29 @@
 #  undef RAZE_CURRENT_PASS_ID
 #endif
 
+#if __RAZE_RUN_AVX512VBMI2VLDQ
+#  define RAZE_CURRENT_PASS_ID       50
+#  define RAZE_TARGET_NAMESPACE      N_AVX512VBMI2VLDQ
+#  define RAZE_TARGET_ISA_OVERRIDE   ::raze::arch::ISA::AVX512VBMI2VLDQ
+#  define RAZE_TARGET_BMI1_OVERRIDE  1
+#  define RAZE_TARGET_BMI2_OVERRIDE  1
+#  include <src/raze/arch/ResetTargetGuards.h>
+   __RAZE_PUSH_TARGET("avx512f,avx512bw,avx512dq,avx512vl,avx512cd,avx512vbmi,avx512vbmi2,bmi,bmi2,lzcnt,popcnt")
+#  include <raze/vx/Simd.h>
+#  include <raze/vx/DynamicSimd.h>
+#  include <raze/vx/Algorithm.h>
+#  include <raze/vx/EvalExpr.h>
+#  include <src/raze/algorithm/UncheckedAlgorithms.h>
+#  include <src/raze/algorithm/RangesSize.h>
+#  include <src/raze/algorithm/EqualTo.h>
+   __RAZE_POP_TARGET()
+#  undef RAZE_TARGET_BMI2_OVERRIDE
+#  undef RAZE_TARGET_BMI1_OVERRIDE
+#  undef RAZE_TARGET_ISA_OVERRIDE
+#  undef RAZE_TARGET_NAMESPACE
+#  undef RAZE_CURRENT_PASS_ID
+#endif
+
 #endif // !defined(__RAZE_CORE_TARGETS_BUILT__)
 
 
@@ -193,6 +216,26 @@
 #  define RAZE_TARGET_BMI1_OVERRIDE  1
 #  define RAZE_TARGET_BMI2_OVERRIDE  1
    __RAZE_PUSH_TARGET("avx512f,avx512bw,avx512dq,avx512vl,avx512cd,bmi,bmi2,lzcnt,popcnt")
+#  if defined(RAZE_TARGET_INCLUDE)
+#    include RAZE_TARGET_INCLUDE
+#  else
+     RAZE_TARGET_BODY()
+#  endif
+   __RAZE_POP_TARGET()
+#  undef RAZE_TARGET_BMI2_OVERRIDE
+#  undef RAZE_TARGET_BMI1_OVERRIDE
+#  undef RAZE_TARGET_ISA_OVERRIDE
+#  undef RAZE_TARGET_NAMESPACE
+#  undef RAZE_CURRENT_PASS_ID
+#endif
+
+#if __RAZE_RUN_AVX512VBMI2VLDQ
+#  define RAZE_CURRENT_PASS_ID       50
+#  define RAZE_TARGET_NAMESPACE      N_AVX512VBMI2VLDQ
+#  define RAZE_TARGET_ISA_OVERRIDE   ::raze::arch::ISA::AVX512VBMI2VLDQ
+#  define RAZE_TARGET_BMI1_OVERRIDE  1
+#  define RAZE_TARGET_BMI2_OVERRIDE  1
+   __RAZE_PUSH_TARGET("avx512f,avx512bw,avx512dq,avx512vl,avx512cd,avx512vbmi,avx512vbmi2,bmi,bmi2,lzcnt,popcnt")
 #  if defined(RAZE_TARGET_INCLUDE)
 #    include RAZE_TARGET_INCLUDE
 #  else
