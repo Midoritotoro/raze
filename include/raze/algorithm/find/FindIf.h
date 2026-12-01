@@ -233,15 +233,13 @@ struct find_if_t : Traits, dispatchable<find_if_t<Traits>> {
 constexpr inline auto find_if = options::function_with_traits<find_if_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-#else
-#  undef __RAZE_HDR_ENTER__
+
+#if !defined(__RAZE_IN_FOREACH_PASS)
+#  define RAZE_ALGO_HEADER <raze/algorithm/find/FindIf.h>
+#  define RAZE_ALGO_TPL    find_if_t
+#  include <src/raze/arch/AutoMultiTarget.h>
 #endif
 
-#if !defined(raze_cpp_msvc_only) && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_NO_AUTO_MULTITARGET)
-#  if !defined(RAZE_MT_FINDIF_H_)
-#    define RAZE_MT_FINDIF_H_ 1
-#    define RAZE_ALGO_HEADER <raze/algorithm/find/FindIf.h>
-#    include <src/raze/arch/AutoMultiTarget.h>
-RAZE_EXPORT_ALGO_MULTITARGET(find_if_t, find_if)
-#  endif
+#else
+#  undef __RAZE_HDR_ENTER__
 #endif

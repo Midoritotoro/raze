@@ -106,6 +106,8 @@ public:
     raze_nodiscard raze_always_inline static bool BMI2()        noexcept;
     raze_nodiscard raze_always_inline static bool LZCNT()       noexcept;
 
+    raze_nodiscard raze_always_inline static u32 tier_mask() noexcept;
+    
     template <arch::ISA Feature>
     raze_nodiscard raze_always_inline static bool isSupported() noexcept;
 
@@ -154,6 +156,7 @@ private:
         bool _bmi2 = false;
         bool _lzcnt = false;
 
+        u32 _tier_mask = 0;
         i32 _all = 0;
     };
 
@@ -261,8 +264,42 @@ ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexce
         (i32(_bmi1) << static_cast<u32>(features::BMI1)) |
         (i32(_bmi2) << static_cast<u32>(features::BMI2)) |
         (i32(_lzcnt) << static_cast<u32>(features::LZCNT));
+
+    constexpr u32 sse42_mask =
+        feature_mask_of(ISA::SSE42) |
+        (1u << static_cast<u32>(features::POPCNT));
+
+    constexpr u32 avx2_mask =
+        feature_mask_of(ISA::AVX2FMA3) |
+        (1u << static_cast<u32>(features::POPCNT)) |
+        (1u << static_cast<u32>(features::BMI1)) |
+        (1u << static_cast<u32>(features::BMI2)) |
+        (1u << static_cast<u32>(features::LZCNT));
+
+    constexpr u32 avx512_mask =
+        feature_mask_of(ISA::AVX512VLBWDQ) |
+        (1u << static_cast<u32>(features::POPCNT)) |
+        (1u << static_cast<u32>(features::BMI1)) |
+        (1u << static_cast<u32>(features::BMI2)) |
+        (1u << static_cast<u32>(features::LZCNT));
+
+    constexpr u32 vbmi2_mask =
+        feature_mask_of(ISA::AVX512VBMI2VLDQ) |
+        (1u << static_cast<u32>(features::POPCNT)) |
+        (1u << static_cast<u32>(features::BMI1)) |
+        (1u << static_cast<u32>(features::BMI2)) |
+        (1u << static_cast<u32>(features::LZCNT));
+
+    const u32 uall = static_cast<u32>(_all);
+    _tier_mask =
+        (u32((uall & vbmi2_mask) == vbmi2_mask) << 0) |
+        (u32((uall & avx512_mask) == avx512_mask) << 1) |
+        (u32((uall & avx2_mask) == avx2_mask) << 2) |
+        (u32((uall & sse42_mask) == sse42_mask) << 3) |
+        (u32(_sse2) << 4);
 }
 
+u32 ProcessorFeatures::tier_mask() noexcept { return _processorFeaturesInternal._tier_mask; }
 i32 ProcessorFeatures::all() noexcept { return _processorFeaturesInternal._all; }
 bool ProcessorFeatures::ERMS() noexcept { return _processorFeaturesInternal._erms; }
 bool ProcessorFeatures::SSE() noexcept { return _processorFeaturesInternal._sse; }

@@ -99,16 +99,16 @@ raze_always_inline constexpr decltype(auto) wrap_lazy_arg(Arg&& arg) noexcept {
     using Clean = std::remove_cvref_t<Arg>;
 
     if constexpr (vx::is_ast_pack<Clean>) {
-        using Orig = decltype(std::declval<Clean>()._orig);
-        using Ast1 = decltype(std::declval<Clean>()._ast1);
-        using Ast2 = decltype(std::declval<Clean>()._ast2);
+        using Orig = std::remove_cvref_t<decltype(std::declval<Clean>().orig())>;
+        using Ast1 = std::remove_cvref_t<decltype(std::declval<Clean>().ast1())>;
+        using Ast2 = std::remove_cvref_t<decltype(std::declval<Clean>().ast2())>;
 
         if constexpr (!std::same_as<Ast1, vx::no_ast> && !std::same_as<Ast2, vx::no_ast>)
-            return lazy_dual_callable<Orig, Ast1, Ast2>{ arg._orig, arg._ast1, arg._ast2 };
+            return lazy_dual_callable<Orig, Ast1, Ast2>{ arg.orig(), arg.ast1(), arg.ast2() };
         else if constexpr (!std::same_as<Ast1, vx::no_ast>)
-            return lazy_unary_callable<Orig, Ast1>{ arg._orig, arg._ast1 };
+            return lazy_unary_callable<Orig, Ast1>{ arg.orig(), arg.ast1() };
         else
-            return lazy_binary_callable<Orig, Ast2>{ arg._orig, arg._ast2 };
+            return lazy_binary_callable<Orig, Ast2>{ arg.orig(), arg.ast2() };
     }
     else if constexpr (is_lazy_callable<Clean> ||
                        std::is_same_v<Clean, std::identity> ||
