@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/meta/tuple/storage/Tuple.h>
 #include <src/raze/meta/tuple/storage/Traits.h>
 #include <src/raze/meta/tuple/storage/View.h>

@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/sort/Sort.h>
 #include <raze/algorithm/set/InplaceMerge.h>
 
@@ -187,8 +186,6 @@ struct stable_sort_t : Traits, dispatchable<stable_sort_t<Traits>> {
 constexpr inline auto stable_sort = options::function_with_traits<stable_sort_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

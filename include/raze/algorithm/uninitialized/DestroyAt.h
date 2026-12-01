@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/options/Options.h>
 #include <iterator>
 #include <memory>
@@ -121,8 +120,6 @@ struct destroy_at_t : Traits {
 constexpr inline auto destroy_at = options::function_with_traits<destroy_at_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

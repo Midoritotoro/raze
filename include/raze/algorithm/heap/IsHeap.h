@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/heap/IsHeapUntil.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -120,8 +119,6 @@ struct is_heap_t : Traits {
 constexpr inline auto is_heap = options::function_with_traits<is_heap_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/remove/RemoveIf.h>
 #include <src/raze/algorithm/EqualTo.h>
 #include <src/raze/algorithm/ProjectedValue.h>

@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/vx/hw/x86/mask/operations/AllOf.h>
 #include <src/raze/vx/hw/x86/mask/operations/AnyOf.h>
 #include <src/raze/vx/hw/x86/mask/operations/NoneOf.h>
@@ -45,7 +44,6 @@
 #include <src/raze/vx/hw/x86/mask/operations/ToVector.h>
 #include <src/raze/vx/hw/x86/mask/operations/ClearFirst.h>
 #include <src/raze/vx/hw/x86/mask/operations/ClearLast.h>
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

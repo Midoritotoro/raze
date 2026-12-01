@@ -26,13 +26,11 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/compatibility/Compatibility.h>
 
 #if defined(raze_processor_x86)
 #  include <src/raze/vx/hw/x86/Convert.h>
 #endif
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/order/Shuffle.h>
 #include <src/raze/algorithm/Destination.h>
 #include <utility>
@@ -218,8 +217,6 @@ struct sample_t : Traits, dispatchable<sample_t<Traits>> {
 constexpr inline auto sample = options::function_with_traits<sample_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

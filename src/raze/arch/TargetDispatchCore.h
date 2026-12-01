@@ -114,43 +114,28 @@
 
 namespace raze::vx_dispatch_detail {
 
-inline bool has_bmi1_bmi2_lzcnt() noexcept {
-    static const bool supported = []() noexcept -> bool {
-        u32 regs[4]{};
-        ::raze::arch::cpuid(regs, 0);
-        if (regs[0] < 7)
-            return false;
-
-        ::raze::arch::cpuidex(regs, 7, 0);
-        constexpr u32 bmi_mask = (1u << 3) | (1u << 8);
-        if ((regs[1] & bmi_mask) != bmi_mask)
-            return false;
-
-        ::raze::arch::cpuid(regs, 0x80000000u);
-        if (regs[0] < 0x80000001u)
-            return false;
-
-        ::raze::arch::cpuidex(regs, 0x80000001u, 0);
-        return ((regs[2] >> 5) & 1u) != 0;
-    }();
-    return supported;
-}
-
 inline bool supports_sse42(i32 all) noexcept {
-    return ::raze::arch::ProcessorFeatures::has_isa<::raze::arch::ISA::SSE42>(all) &&
-           ::raze::arch::ProcessorFeatures::POPCNT();
+    constexpr u32 mask = ::raze::arch::feature_mask_of(::raze::arch::ISA::SSE42) |
+        (1u << static_cast<u32>(::raze::arch::features::POPCNT));
+    return (static_cast<u32>(all) & mask) == mask;
 }
 
 inline bool supports_avx2fma3(i32 all) noexcept {
-    return ::raze::arch::ProcessorFeatures::has_isa<::raze::arch::ISA::AVX2FMA3>(all) &&
-           ::raze::arch::ProcessorFeatures::POPCNT() &&
-           has_bmi1_bmi2_lzcnt();
+    constexpr u32 mask = ::raze::arch::feature_mask_of(::raze::arch::ISA::AVX2FMA3) |
+        (1u << static_cast<u32>(::raze::arch::features::POPCNT)) |
+        (1u << static_cast<u32>(::raze::arch::features::BMI1)) |
+        (1u << static_cast<u32>(::raze::arch::features::BMI2)) |
+        (1u << static_cast<u32>(::raze::arch::features::LZCNT));
+    return (static_cast<u32>(all) & mask) == mask;
 }
 
 inline bool supports_avx512vlbwdq(i32 all) noexcept {
-    return ::raze::arch::ProcessorFeatures::has_isa<::raze::arch::ISA::AVX512VLBWDQ>(all) &&
-           ::raze::arch::ProcessorFeatures::POPCNT() &&
-           has_bmi1_bmi2_lzcnt();
+    constexpr u32 mask = ::raze::arch::feature_mask_of(::raze::arch::ISA::AVX512VLBWDQ) |
+        (1u << static_cast<u32>(::raze::arch::features::POPCNT)) |
+        (1u << static_cast<u32>(::raze::arch::features::BMI1)) |
+        (1u << static_cast<u32>(::raze::arch::features::BMI2)) |
+        (1u << static_cast<u32>(::raze::arch::features::LZCNT));
+    return (static_cast<u32>(all) & mask) == mask;
 }
 
 template <class ExportTag, class Fn = typename ExportTag::FnPtr>

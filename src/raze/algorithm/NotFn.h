@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/compatibility/Compatibility.h>
 #include <src/raze/traits/FunctionPass.h>
 #include <concepts>
@@ -71,7 +70,6 @@ constexpr raze_always_inline decltype(auto) make_not_fn(Fn& fn) noexcept(noexcep
 }
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

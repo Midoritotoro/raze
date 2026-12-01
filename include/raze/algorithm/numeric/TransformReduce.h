@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <src/raze/algorithm/DataSource.h>
@@ -340,8 +339,6 @@ struct transform_reduce_t : Traits, dispatchable<transform_reduce_t<Traits>> {
 constexpr inline auto transform_reduce = options::function_with_traits<transform_reduce_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

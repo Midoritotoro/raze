@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/vx/Algorithm.h>
 #include <raze/algorithm/find/Equal.h>
 #include <src/raze/algorithm/RangesSize.h>
@@ -610,7 +609,6 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
 constexpr inline auto find_end = options::function_with_traits<find_end_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

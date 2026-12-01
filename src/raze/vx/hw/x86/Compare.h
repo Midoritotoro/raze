@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/vx/hw/x86/compare/Equal.h>
 #include <src/raze/vx/hw/x86/compare/Greater.h>
 #include <src/raze/vx/hw/x86/compare/GreaterEqual.h>
@@ -42,8 +41,6 @@
 #include <src/raze/vx/hw/x86/compare/IsZero.h>
 #include <src/raze/vx/hw/x86/compare/SignBit.h>
 #include <src/raze/vx/hw/x86/compare/IsUnordered.h>
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

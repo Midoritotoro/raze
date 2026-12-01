@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/options/Options.h>
 #include <src/raze/utility/Assert.h>
 #include <functional>
@@ -104,8 +103,6 @@ struct clamp_t : Traits {
 constexpr inline auto clamp = options::function_with_traits<clamp_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

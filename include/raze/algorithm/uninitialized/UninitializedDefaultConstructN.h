@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/uninitialized/UninitializedDefaultConstruct.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -80,8 +79,6 @@ constexpr inline auto uninitialized_default_construct_n =
 	options::function_with_traits<uninitialized_default_construct_n_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

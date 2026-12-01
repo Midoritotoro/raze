@@ -26,11 +26,9 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/vx/hw/x86/access/Extract.h>
 #include <src/raze/vx/hw/x86/access/Insert.h>
 #include <src/raze/vx/hw/x86/access/InsertMask.h>
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

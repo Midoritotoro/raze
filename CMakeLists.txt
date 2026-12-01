@@ -61,6 +61,26 @@ file(
     ${RAZE_PUBLIC_HEADERS}
 )
 
+find_package(Python3 COMPONENTS Interpreter QUIET)
+
+if(Python3_Interpreter_FOUND)
+    execute_process(
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/SyncTargetGuards.py"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        RESULT_VARIABLE _raze_guards_res
+    )
+    if(NOT _raze_guards_res EQUAL 0)
+        message(WARNING "[raze] SyncTargetGuards.py exited with code ${_raze_guards_res}")
+    endif()
+
+    add_custom_target(raze_sync_guards
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/SyncTargetGuards.py"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        COMMENT "Syncing raze target include guards and ResetTargetGuards.h"
+        VERBATIM
+    )
+endif()
+
 add_library(raze INTERFACE)
 add_library(raze::raze ALIAS raze)
 

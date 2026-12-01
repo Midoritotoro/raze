@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <algorithm>
 #include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/VectorizablePredicate.h>
@@ -282,7 +281,6 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 constexpr inline auto for_each = options::function_with_traits<for_each_t>[options::unroll<4>][for_each_strategy];
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

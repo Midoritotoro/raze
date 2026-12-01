@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/math/MinMax.h>
 #include <src/raze/math/Abs.h>
 #include <src/raze/math/Fma.h>
@@ -36,7 +35,6 @@
 #include <src/raze/math/Sin.h>
 #include <src/raze/math/Cos.h>
 #include <src/raze/math/SaturatingCast.h>
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

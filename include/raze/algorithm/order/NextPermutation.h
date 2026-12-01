@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <src/raze/algorithm/DataSource.h>
@@ -197,7 +196,6 @@ struct next_permutation_t : Traits, dispatchable<next_permutation_t<Traits>> {
 constexpr inline auto next_permutation = options::function_with_traits<next_permutation_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

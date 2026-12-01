@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/binary_search/LowerBound.h>
 #include <raze/algorithm/binary_search/UpperBound.h>
 
@@ -219,8 +218,6 @@ struct equal_range_t : Traits, dispatchable<equal_range_t<Traits>> {
 constexpr inline auto equal_range = options::function_with_traits<equal_range_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

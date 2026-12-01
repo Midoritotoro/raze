@@ -26,10 +26,8 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/vx/hw/x86/shape/Concat.h>
 #include <src/raze/vx/hw/x86/shape/Split.h>
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

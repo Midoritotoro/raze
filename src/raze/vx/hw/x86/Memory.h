@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/vx/hw/x86/memory/AlignmentPolicy.h>
 #include <src/raze/vx/hw/x86/memory/Load.h>
 #include <src/raze/vx/hw/x86/memory/MaskLoad.h>
@@ -34,7 +33,6 @@
 #include <src/raze/vx/hw/x86/memory/MaskzLoad.h>
 #include <src/raze/vx/hw/x86/memory/Prefetch.h>
 #include <src/raze/vx/hw/x86/memory/Store.h>
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

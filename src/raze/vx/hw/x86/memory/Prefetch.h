@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/compatibility/Compatibility.h>
 
 
@@ -46,7 +45,6 @@ raze_always_inline void prefetch_(Mem ptr) noexcept {
 }
 
 __RAZE_VX_NAMESPACE_END
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

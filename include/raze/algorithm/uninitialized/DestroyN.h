@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/uninitialized/Destroy.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -78,8 +77,6 @@ struct destroy_n_t : Traits {
 constexpr inline auto destroy_n = options::function_with_traits<destroy_n_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

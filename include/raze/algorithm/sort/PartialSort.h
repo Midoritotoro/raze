@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/heap/MakeHeap.h>
 #include <raze/algorithm/heap/SortHeap.h>
 
@@ -186,8 +185,6 @@ struct partial_sort_t : Traits, dispatchable<partial_sort_t<Traits>> {
 constexpr inline auto partial_sort = options::function_with_traits<partial_sort_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/heap/MakeHeap.h>
 #include <raze/algorithm/heap/SortHeap.h>
 #include <bit>
@@ -259,8 +258,6 @@ struct sort_t : Traits, dispatchable<sort_t<Traits>> {
 constexpr inline auto sort = options::function_with_traits<sort_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

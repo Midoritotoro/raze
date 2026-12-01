@@ -1,32 +1,5 @@
-#if defined(RAZE_TARGET_NAMESPACE)
-#  if   RAZE_CURRENT_PASS_ID == 10 && !defined(RAZE_P10_SRC_RAZE_VX_DISPATCH_SIZEDSIMDDISPATCHER_H_)
-#    define RAZE_P10_SRC_RAZE_VX_DISPATCH_SIZEDSIMDDISPATCHER_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 20 && !defined(RAZE_P20_SRC_RAZE_VX_DISPATCH_SIZEDSIMDDISPATCHER_H_)
-#    define RAZE_P20_SRC_RAZE_VX_DISPATCH_SIZEDSIMDDISPATCHER_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 30 && !defined(RAZE_P30_SRC_RAZE_VX_DISPATCH_SIZEDSIMDDISPATCHER_H_)
-#    define RAZE_P30_SRC_RAZE_VX_DISPATCH_SIZEDSIMDDISPATCHER_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 40 && !defined(RAZE_P40_SRC_RAZE_VX_DISPATCH_SIZEDSIMDDISPATCHER_H_)
-#    define RAZE_P40_SRC_RAZE_VX_DISPATCH_SIZEDSIMDDISPATCHER_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 50 && !defined(RAZE_P50_SRC_RAZE_VX_DISPATCH_SIZEDSIMDDISPATCHER_H_)
-#    define RAZE_P50_SRC_RAZE_VX_DISPATCH_SIZEDSIMDDISPATCHER_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  else
-#    define __RAZE_HDR_ENTER__ 0
-#  endif
-#elif !defined(RAZE_GUARD_SRC_RAZE_VX_DISPATCH_SIZEDSIMDDISPATCHER_H_)
-#  define RAZE_GUARD_SRC_RAZE_VX_DISPATCH_SIZEDSIMDDISPATCHER_H_ 1
-#  define __RAZE_HDR_ENTER__ 1
-#else
-#  define __RAZE_HDR_ENTER__ 0
-#endif
-
-#if __RAZE_HDR_ENTER__
-#undef __RAZE_HDR_ENTER__
-
+#ifndef RAZE_GUARD_SRC_RAZE_VX_DISPATCH_SIZEDSIMDDISPATCHER_H_
+#define RAZE_GUARD_SRC_RAZE_VX_DISPATCH_SIZEDSIMDDISPATCHER_H_
 #include <raze/vx/Simd.h>
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
@@ -393,6 +366,4 @@ static inline constexpr auto dispatch = options::functor<
     configurable_isa_dispatcher_t<F, T, Forced, Candidates...>::template impl>;
 
 __RAZE_VX_NAMESPACE_END
-#else
-#  undef __RAZE_HDR_ENTER__
 #endif

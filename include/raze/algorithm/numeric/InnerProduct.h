@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/numeric/TransformReduce.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -150,8 +149,6 @@ struct inner_product_t : Traits {
 constexpr inline auto inner_product = options::function_with_traits<inner_product_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

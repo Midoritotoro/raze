@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/fold/FoldLeftFirstWithIter.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -117,8 +116,6 @@ struct fold_left_first_t : Traits {
 constexpr inline auto fold_left_first = options::function_with_traits<fold_left_first_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

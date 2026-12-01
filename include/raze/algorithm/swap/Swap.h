@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/vx/hw/configurable/memory/Load.h>
 #include <src/raze/vx/hw/configurable/memory/Store.h>
 #include <src/raze/vx/hw/configurable/arithmetic/Convert.h>

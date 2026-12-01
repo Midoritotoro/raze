@@ -1,32 +1,5 @@
-#if defined(RAZE_TARGET_NAMESPACE)
-#  if   RAZE_CURRENT_PASS_ID == 10 && !defined(RAZE_P10_SRC_RAZE_VX_HW_CONFIGURABLE_COMPARE_ISEQUAL_H_)
-#    define RAZE_P10_SRC_RAZE_VX_HW_CONFIGURABLE_COMPARE_ISEQUAL_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 20 && !defined(RAZE_P20_SRC_RAZE_VX_HW_CONFIGURABLE_COMPARE_ISEQUAL_H_)
-#    define RAZE_P20_SRC_RAZE_VX_HW_CONFIGURABLE_COMPARE_ISEQUAL_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 30 && !defined(RAZE_P30_SRC_RAZE_VX_HW_CONFIGURABLE_COMPARE_ISEQUAL_H_)
-#    define RAZE_P30_SRC_RAZE_VX_HW_CONFIGURABLE_COMPARE_ISEQUAL_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 40 && !defined(RAZE_P40_SRC_RAZE_VX_HW_CONFIGURABLE_COMPARE_ISEQUAL_H_)
-#    define RAZE_P40_SRC_RAZE_VX_HW_CONFIGURABLE_COMPARE_ISEQUAL_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 50 && !defined(RAZE_P50_SRC_RAZE_VX_HW_CONFIGURABLE_COMPARE_ISEQUAL_H_)
-#    define RAZE_P50_SRC_RAZE_VX_HW_CONFIGURABLE_COMPARE_ISEQUAL_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  else
-#    define __RAZE_HDR_ENTER__ 0
-#  endif
-#elif !defined(RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_COMPARE_ISEQUAL_H_)
-#  define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_COMPARE_ISEQUAL_H_ 1
-#  define __RAZE_HDR_ENTER__ 1
-#else
-#  define __RAZE_HDR_ENTER__ 0
-#endif
-
-#if __RAZE_HDR_ENTER__
-#undef __RAZE_HDR_ENTER__
-
+#ifndef RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_COMPARE_ISEQUAL_H_
+#define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_COMPARE_ISEQUAL_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 #include <src/raze/utility/UninitializedTag.h>
@@ -131,7 +104,4 @@ struct configurable_is_equal_t: options::conditional_callable<configurable_is_eq
 constexpr inline auto is_equal = options::functor<configurable_is_equal_t>;
 
 __RAZE_VX_NAMESPACE_END
-
-#else
-#  undef __RAZE_HDR_ENTER__
 #endif

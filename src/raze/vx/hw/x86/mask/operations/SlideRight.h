@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/vx/hw/x86/shuffle/SlideRight.h>
 #include <src/raze/vx/hw/x86/mask/operations/MaskAnd.h>
 #include <src/raze/math/IntegralTypesConversions.h>
@@ -104,7 +103,6 @@ raze_always_inline M slide_right_(M x, std::integral_constant<i32, Shift> shift)
 }
 
 __RAZE_VX_NAMESPACE_END
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

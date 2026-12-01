@@ -26,14 +26,12 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/vx/hw/x86/shuffle/Reverse.h>
 #include <src/raze/vx/hw/x86/shuffle/RotateLeft.h>
 #include <src/raze/vx/hw/x86/shuffle/RotateRight.h>
 #include <src/raze/vx/hw/x86/shuffle/Shuffle.h>
 #include <src/raze/vx/hw/x86/shuffle/SlideLeft.h>
 #include <src/raze/vx/hw/x86/shuffle/SlideRight.h>
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

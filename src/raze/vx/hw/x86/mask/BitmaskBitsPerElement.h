@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/arch/CpuFeature.h>
 
 
@@ -36,7 +35,6 @@ template <arch::ISA ISA, class T>
 constexpr inline auto bitmask_bits_per_element_v = has_avx512bw<ISA> ? 1 : ((sizeof(T) == 2) ? 2 : 1);
 
 __RAZE_VX_NAMESPACE_END
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

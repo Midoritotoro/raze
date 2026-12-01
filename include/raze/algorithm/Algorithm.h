@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/batch/ForEach.h>
 #include <raze/algorithm/batch/ForEachN.h>
 #include <raze/algorithm/binary_search/BinarySearch.h>
@@ -155,7 +154,6 @@
 #include <raze/algorithm/uninitialized/UninitializedMoveN.h>
 #include <raze/algorithm/uninitialized/UninitializedValueConstruct.h>
 #include <raze/algorithm/uninitialized/UninitializedValueConstructN.h>
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

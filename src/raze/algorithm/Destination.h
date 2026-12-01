@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/compatibility/Compatibility.h>
 #include <src/raze/algorithm/AdvanceBytes.h>
 #include <src/raze/traits/IteratorCheck.h>

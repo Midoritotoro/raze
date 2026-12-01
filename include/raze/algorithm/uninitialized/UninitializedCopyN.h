@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/uninitialized/UninitializedCopy.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -85,8 +84,6 @@ struct uninitialized_copy_n_t : Traits {
 constexpr inline auto uninitialized_copy_n = options::function_with_traits<uninitialized_copy_n_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

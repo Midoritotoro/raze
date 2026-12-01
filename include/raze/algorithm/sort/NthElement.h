@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/sort/Sort.h>
 #include <raze/algorithm/sort/PartialSort.h>
 
@@ -185,7 +184,6 @@ struct nth_element_t : Traits, dispatchable<nth_element_t<Traits>> {
 constexpr inline auto nth_element = options::function_with_traits<nth_element_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

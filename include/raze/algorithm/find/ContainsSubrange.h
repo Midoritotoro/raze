@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/find/Search.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -156,7 +155,6 @@ struct contains_subrange_t : Traits {
 constexpr inline auto contains_subrange = options::function_with_traits<contains_subrange_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

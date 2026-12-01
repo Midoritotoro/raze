@@ -15,8 +15,8 @@ __RAZE_ARCH_NAMESPACE_BEGIN
 
 enum class features : u8 {
     ERMS, SSE, SSE2, SSE3, SSSE3, SSE41, SSE42, AVX, AVX2, FMA3,
-    AVX512F, AVX512BW, AVX512PF, AVX512ER, AVX512CD, AVX512VL, 
-	AVX512DQ, AVX512VBMI, AVX512VBMI2, POPCNT, UNKNOWN
+    AVX512F, AVX512BW, AVX512PF, AVX512ER, AVX512CD, AVX512VL,
+    AVX512DQ, AVX512VBMI, AVX512VBMI2, POPCNT, BMI1, BMI2, LZCNT, UNKNOWN
 };
 
 consteval u32 feature_mask_of(ISA isa) noexcept {
@@ -56,24 +56,24 @@ consteval u32 feature_mask_of(ISA isa) noexcept {
 }
 
 consteval features feature_of(ISA isa) noexcept {
-	switch (isa) {
-	    case ISA::SSE: return features::SSE;
-	    case ISA::SSE2: return features::SSE2;
-	    case ISA::SSE3: return features::SSE3;
-	    case ISA::SSSE3: return features::SSSE3;
-	    case ISA::SSE41: return features::SSE41;
-	    case ISA::SSE42: return features::SSE42;
-	    case ISA::AVX: return features::AVX;
-	    case ISA::FMA3: return features::FMA3;
-	    case ISA::AVX2: return features::AVX2;
-	    case ISA::AVX512F: return features::AVX512F;
-	    case ISA::AVX512BW: return features::AVX512BW;
-	    case ISA::AVX512VLF: return features::AVX512VL;
-	    case ISA::AVX512DQ: return features::AVX512DQ;
-	    case ISA::AVX512VBMI: return features::AVX512VBMI;
-	    case ISA::AVX512VBMI2: return features::AVX512VBMI2;
-	    default: return features::UNKNOWN;
-	}
+    switch (isa) {
+        case ISA::SSE: return features::SSE;
+        case ISA::SSE2: return features::SSE2;
+        case ISA::SSE3: return features::SSE3;
+        case ISA::SSSE3: return features::SSSE3;
+        case ISA::SSE41: return features::SSE41;
+        case ISA::SSE42: return features::SSE42;
+        case ISA::AVX: return features::AVX;
+        case ISA::FMA3: return features::FMA3;
+        case ISA::AVX2: return features::AVX2;
+        case ISA::AVX512F: return features::AVX512F;
+        case ISA::AVX512BW: return features::AVX512BW;
+        case ISA::AVX512VLF: return features::AVX512VL;
+        case ISA::AVX512DQ: return features::AVX512DQ;
+        case ISA::AVX512VBMI: return features::AVX512VBMI;
+        case ISA::AVX512VBMI2: return features::AVX512VBMI2;
+        default: return features::UNKNOWN;
+    }
 }
 
 class ProcessorFeatures
@@ -99,11 +99,14 @@ public:
     raze_nodiscard raze_always_inline static bool AVX512DQ()    noexcept;
     raze_nodiscard raze_always_inline static bool AVX512VBMI()  noexcept;
     raze_nodiscard raze_always_inline static bool AVX512VBMI2() noexcept;
-    raze_nodiscard raze_always_inline static bool ERMS() noexcept;
+    raze_nodiscard raze_always_inline static bool ERMS()        noexcept;
 
     raze_nodiscard raze_always_inline static bool POPCNT()      noexcept;
+    raze_nodiscard raze_always_inline static bool BMI1()        noexcept;
+    raze_nodiscard raze_always_inline static bool BMI2()        noexcept;
+    raze_nodiscard raze_always_inline static bool LZCNT()       noexcept;
 
-    template <arch::ISA Feature> 
+    template <arch::ISA Feature>
     raze_nodiscard raze_always_inline static bool isSupported() noexcept;
 
     template <features Feature>
@@ -130,7 +133,7 @@ private:
         bool _sse41 = false;
         bool _sse42 = false;
         bool _ssse3 = false;
-        
+
         bool _avx = false;
         bool _avx2 = false;
         bool _fma3 = false;
@@ -147,6 +150,9 @@ private:
 
         bool _popcnt = false;
         bool _erms = false;
+        bool _bmi1 = false;
+        bool _bmi2 = false;
+        bool _lzcnt = false;
 
         i32 _all = 0;
     };
@@ -172,7 +178,7 @@ ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexce
         cpuidex(registers.data(), 1, 0);
 
         const auto leaf1_ecx = registers[2];
-        
+
 #if defined(raze_processor_x86_64)
         _sse    = true;
         _sse2   = true;
@@ -187,7 +193,7 @@ ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexce
         _ssse3  = ((leaf1_ecx >> 9) & 1) != 0;
         _sse41  = ((leaf1_ecx >> 19) & 1) != 0;
         _sse42  = ((leaf1_ecx >> 20) & 1) != 0;
-        
+
         _popcnt = ((leaf1_ecx >> 23) & 1) != 0;
 
         const bool osxsave = ((leaf1_ecx >> 27) & 1) != 0;
@@ -206,8 +212,10 @@ ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexce
 
         const auto leaf7_ebx = registers[1];
         const auto leaf7_ecx = registers[2];
-        
+
         _avx2           = _avx && (((leaf7_ebx >> 5) & 1) != 0);
+        _bmi1           = ((leaf7_ebx >> 3) & 1) != 0;
+        _bmi2           = ((leaf7_ebx >> 8) & 1) != 0;
 
         _avx512f        = avx512_os_support && (((leaf7_ebx >> 16) & 1) != 0);
         _avx512dq       = _avx512f && (((leaf7_ebx >> 17) & 1) != 0);
@@ -220,6 +228,14 @@ ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexce
 
         _avx512vbmi     = _avx512bw && (((leaf7_ecx >> 1) & 1) != 0);
         _avx512vbmi2    = _avx512bw && (((leaf7_ecx >> 6) & 1) != 0);
+    }
+
+    std::memset(registers.data(), 0, registers.size() * sizeof(u32));
+    cpuid(registers.data(), 0x80000000u);
+    if (registers[0] >= 0x80000001u) {
+        std::memset(registers.data(), 0, registers.size() * sizeof(u32));
+        cpuidex(registers.data(), 0x80000001u, 0);
+        _lzcnt = ((registers[2] >> 5) & 1) != 0;
     }
 
     _all = (i32(_sse) << static_cast<u32>(features::SSE)) |
@@ -241,151 +257,41 @@ ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexce
         (i32(_avx512vbmi) << static_cast<u32>(features::AVX512VBMI)) |
         (i32(_avx512vbmi2) << static_cast<u32>(features::AVX512VBMI2)) |
         (i32(_popcnt) << static_cast<u32>(features::POPCNT)) |
-        (i32(_erms) << static_cast<u32>(features::ERMS));
+        (i32(_erms) << static_cast<u32>(features::ERMS)) |
+        (i32(_bmi1) << static_cast<u32>(features::BMI1)) |
+        (i32(_bmi2) << static_cast<u32>(features::BMI2)) |
+        (i32(_lzcnt) << static_cast<u32>(features::LZCNT));
 }
 
-i32 ProcessorFeatures::all() noexcept {
-    return _processorFeaturesInternal._all;
-}
-
-bool ProcessorFeatures::ERMS() noexcept {
-    return _processorFeaturesInternal._erms;
-}
-
-bool ProcessorFeatures::SSE() noexcept {
-    return _processorFeaturesInternal._sse;
-}
-
-bool ProcessorFeatures::SSE2() noexcept {
-    return _processorFeaturesInternal._sse2;
-}
-
-bool ProcessorFeatures::SSE3() noexcept {
-    return _processorFeaturesInternal._sse3;
-}
-
-bool ProcessorFeatures::SSSE3() noexcept {
-    return _processorFeaturesInternal._ssse3;
-}
-
-bool ProcessorFeatures::SSE41() noexcept {
-    return _processorFeaturesInternal._sse41;
-}
-
-bool ProcessorFeatures::SSE42() noexcept {
-    return _processorFeaturesInternal._sse42;
-}
-
-bool ProcessorFeatures::AVX() noexcept {
-    return _processorFeaturesInternal._avx;
-}
-
-bool ProcessorFeatures::AVX2() noexcept {
-    return _processorFeaturesInternal._avx2;
-}
-
-bool ProcessorFeatures::FMA3() noexcept {
-    return _processorFeaturesInternal._fma3;
-}
-
-bool ProcessorFeatures::AVX512F() noexcept {
-    return _processorFeaturesInternal._avx512f;
-}
-
-bool ProcessorFeatures::AVX512BW() noexcept {
-    return _processorFeaturesInternal._avx512bw;
-}
-
-bool ProcessorFeatures::AVX512PF() noexcept {
-    return _processorFeaturesInternal._avx512pf;
-}
-
-bool ProcessorFeatures::AVX512ER() noexcept {
-    return _processorFeaturesInternal._avx512er;
-}
-
-bool ProcessorFeatures::AVX512CD() noexcept {
-    return _processorFeaturesInternal._avx512cd;
-}
-
-bool ProcessorFeatures::AVX512VL() noexcept {
-    return _processorFeaturesInternal._avx512vl;
-}
-
-bool ProcessorFeatures::AVX512DQ() noexcept {
-    return _processorFeaturesInternal._avx512dq;
-}
-
-bool ProcessorFeatures::AVX512VBMI() noexcept {
-    return _processorFeaturesInternal._avx512vbmi;
-}
-
-bool ProcessorFeatures::AVX512VBMI2() noexcept {
-    return _processorFeaturesInternal._avx512vbmi2;
-}
-
-bool ProcessorFeatures::POPCNT() noexcept {
-    return _processorFeaturesInternal._popcnt;
-}
+i32 ProcessorFeatures::all() noexcept { return _processorFeaturesInternal._all; }
+bool ProcessorFeatures::ERMS() noexcept { return _processorFeaturesInternal._erms; }
+bool ProcessorFeatures::SSE() noexcept { return _processorFeaturesInternal._sse; }
+bool ProcessorFeatures::SSE2() noexcept { return _processorFeaturesInternal._sse2; }
+bool ProcessorFeatures::SSE3() noexcept { return _processorFeaturesInternal._sse3; }
+bool ProcessorFeatures::SSSE3() noexcept { return _processorFeaturesInternal._ssse3; }
+bool ProcessorFeatures::SSE41() noexcept { return _processorFeaturesInternal._sse41; }
+bool ProcessorFeatures::SSE42() noexcept { return _processorFeaturesInternal._sse42; }
+bool ProcessorFeatures::AVX() noexcept { return _processorFeaturesInternal._avx; }
+bool ProcessorFeatures::AVX2() noexcept { return _processorFeaturesInternal._avx2; }
+bool ProcessorFeatures::FMA3() noexcept { return _processorFeaturesInternal._fma3; }
+bool ProcessorFeatures::AVX512F() noexcept { return _processorFeaturesInternal._avx512f; }
+bool ProcessorFeatures::AVX512BW() noexcept { return _processorFeaturesInternal._avx512bw; }
+bool ProcessorFeatures::AVX512PF() noexcept { return _processorFeaturesInternal._avx512pf; }
+bool ProcessorFeatures::AVX512ER() noexcept { return _processorFeaturesInternal._avx512er; }
+bool ProcessorFeatures::AVX512CD() noexcept { return _processorFeaturesInternal._avx512cd; }
+bool ProcessorFeatures::AVX512VL() noexcept { return _processorFeaturesInternal._avx512vl; }
+bool ProcessorFeatures::AVX512DQ() noexcept { return _processorFeaturesInternal._avx512dq; }
+bool ProcessorFeatures::AVX512VBMI() noexcept { return _processorFeaturesInternal._avx512vbmi; }
+bool ProcessorFeatures::AVX512VBMI2() noexcept { return _processorFeaturesInternal._avx512vbmi2; }
+bool ProcessorFeatures::POPCNT() noexcept { return _processorFeaturesInternal._popcnt; }
+bool ProcessorFeatures::BMI1() noexcept { return _processorFeaturesInternal._bmi1; }
+bool ProcessorFeatures::BMI2() noexcept { return _processorFeaturesInternal._bmi2; }
+bool ProcessorFeatures::LZCNT() noexcept { return _processorFeaturesInternal._lzcnt; }
 
 template <arch::ISA Feature>
 bool ProcessorFeatures::isSupported() noexcept {
-    if      constexpr (Feature == ISA::None)
-        return false;
-    else if constexpr (Feature == ISA::SSE)
-        return _processorFeaturesInternal._sse;
-    else if constexpr (Feature == ISA::SSE2)
-        return _processorFeaturesInternal._sse2;
-    else if constexpr (Feature == ISA::SSE3)
-        return _processorFeaturesInternal._sse3;
-    else if constexpr (Feature == ISA::SSSE3)
-        return _processorFeaturesInternal._ssse3;
-    else if constexpr (Feature == ISA::SSE41)
-        return _processorFeaturesInternal._sse41;
-    else if constexpr (Feature == ISA::SSE42)
-        return _processorFeaturesInternal._sse42;
-    else if constexpr (Feature == ISA::AVX)
-        return _processorFeaturesInternal._avx;
-    else if constexpr (Feature == ISA::AVX2)
-        return _processorFeaturesInternal._avx2;
-    else if constexpr (Feature == ISA::FMA3)
-        return _processorFeaturesInternal._fma3;
-    else if constexpr (Feature == ISA::AVX2FMA3)
-        return _processorFeaturesInternal._avx2 && _processorFeaturesInternal._fma3;
-    else if constexpr (Feature == ISA::AVX512F)
-        return _processorFeaturesInternal._avx512f;
-    else if constexpr (Feature == ISA::AVX512BW)
-        return _processorFeaturesInternal._avx512f && _processorFeaturesInternal._avx512bw;
-    else if constexpr (Feature == ISA::AVX512DQ)
-        return _processorFeaturesInternal._avx512f && _processorFeaturesInternal._avx512dq;
-    else if constexpr (Feature == ISA::AVX512BWDQ)
-        return _processorFeaturesInternal._avx512f && _processorFeaturesInternal._avx512dq && _processorFeaturesInternal._avx512bw;
-    else if constexpr (Feature == ISA::AVX512VLF)
-        return _processorFeaturesInternal._avx512vl && _processorFeaturesInternal._avx512f;
-    else if constexpr (Feature == ISA::AVX512VLBW)
-        return _processorFeaturesInternal._avx512f && _processorFeaturesInternal._avx512vl && _processorFeaturesInternal._avx512bw;
-    else if constexpr (Feature == ISA::AVX512VLDQ)
-        return _processorFeaturesInternal._avx512f && _processorFeaturesInternal._avx512vl && _processorFeaturesInternal._avx512dq;
-    else if constexpr (Feature == ISA::AVX512VLBWDQ)
-        return _processorFeaturesInternal._avx512f && _processorFeaturesInternal._avx512vl && _processorFeaturesInternal._avx512dq && _processorFeaturesInternal._avx512bw;
-    else if constexpr (Feature == ISA::AVX512VBMI)
-        return _processorFeaturesInternal._avx512bw && _processorFeaturesInternal._avx512vbmi;
-    else if constexpr (Feature == ISA::AVX512VBMI2)
-        return _processorFeaturesInternal._avx512bw && _processorFeaturesInternal._avx512vbmi && _processorFeaturesInternal._avx512vbmi2;
-    else if constexpr (Feature == ISA::AVX512VBMIDQ)
-        return _processorFeaturesInternal._avx512bw && _processorFeaturesInternal._avx512vbmi && _processorFeaturesInternal._avx512dq;
-    else if constexpr (Feature == ISA::AVX512VBMI2DQ)
-        return _processorFeaturesInternal._avx512bw && _processorFeaturesInternal._avx512vbmi && _processorFeaturesInternal._avx512vbmi2 && _processorFeaturesInternal._avx512dq;
-    else if constexpr (Feature == ISA::AVX512VBMIVL)
-        return _processorFeaturesInternal._avx512bw && _processorFeaturesInternal._avx512vbmi && _processorFeaturesInternal._avx512vl;
-    else if constexpr (Feature == ISA::AVX512VBMI2VL)
-        return _processorFeaturesInternal._avx512bw && _processorFeaturesInternal._avx512vbmi && _processorFeaturesInternal._avx512vbmi2 && _processorFeaturesInternal._avx512vl;
-    else if constexpr (Feature == ISA::AVX512VBMIVLDQ)
-        return _processorFeaturesInternal._avx512bw && _processorFeaturesInternal._avx512vbmi && _processorFeaturesInternal._avx512vl && _processorFeaturesInternal._avx512dq;
-    else if constexpr (Feature == ISA::AVX512VBMI2VLDQ)
-        return _processorFeaturesInternal._avx512bw && _processorFeaturesInternal._avx512vbmi && _processorFeaturesInternal._avx512vbmi2 && _processorFeaturesInternal._avx512vl && _processorFeaturesInternal._avx512dq;
-    else
-        return false;
+    if constexpr (Feature == ISA::None) return false;
+    else return has_isa<Feature>(_processorFeaturesInternal._all);
 }
 
 __RAZE_ARCH_NAMESPACE_END

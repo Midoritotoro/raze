@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/vx/Algorithm.h>
 #include <src/raze/math/MinMax.h>
 #include <src/raze/algorithm/RangesSize.h>
@@ -316,7 +315,6 @@ struct min_element_t : Traits, dispatchable<min_element_t<Traits>> {
 constexpr inline auto min_element = options::function_with_traits<min_element_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

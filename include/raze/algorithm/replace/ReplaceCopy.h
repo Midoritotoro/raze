@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/replace/ReplaceCopyIf.h>
 #include <src/raze/algorithm/ProjectedValue.h>
 
@@ -168,7 +167,6 @@ struct replace_copy_t : Traits {
 constexpr inline auto replace_copy = options::function_with_traits<replace_copy_t>[options::unroll<4>][replace_copy_strategy];
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

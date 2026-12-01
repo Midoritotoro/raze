@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/find/CountIf.h>
 #include <src/raze/algorithm/NotFn.h>
 
@@ -133,7 +132,6 @@ struct count_if_not_t : Traits {
 constexpr inline auto count_if_not = options::function_with_traits<count_if_not_t>[options::unroll<4>];
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/copy/Copy.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -122,7 +121,6 @@ struct copy_n_t : Traits {
 constexpr inline auto copy_n = options::function_with_traits<copy_n_t>[options::unroll<4>];
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

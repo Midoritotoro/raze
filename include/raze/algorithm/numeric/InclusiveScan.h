@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/numeric/PartialSum.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -218,8 +217,6 @@ struct inclusive_scan_t : Traits, dispatchable<inclusive_scan_t<Traits>> {
 constexpr inline auto inclusive_scan = options::function_with_traits<inclusive_scan_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

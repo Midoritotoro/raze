@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/find/Equal.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN

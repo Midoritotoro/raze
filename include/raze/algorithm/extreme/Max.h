@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/vx/Algorithm.h>
 #include <src/raze/math/MinMax.h>
 #include <src/raze/algorithm/RangesSize.h>
@@ -327,7 +326,6 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
 constexpr inline auto max = options::function_with_traits<max_t>[options::unroll<4>][max_strategy];
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

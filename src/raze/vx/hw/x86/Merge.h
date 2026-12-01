@@ -26,9 +26,7 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/vx/hw/x86/merge/Select.h>
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

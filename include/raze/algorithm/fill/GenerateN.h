@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/fill/Generate.h>
 #include <iterator>
 
@@ -100,8 +99,6 @@ struct generate_n_t : Traits {
 constexpr inline auto generate_n = options::function_with_traits<generate_n_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

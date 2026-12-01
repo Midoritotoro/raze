@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/RazeNamespace.h>
 #include <iterator>
 #include <type_traits>
@@ -44,8 +43,6 @@ template <std::indirectly_readable It, std::indirectly_regular_unary_invocable<I
 using projected_value_t = std::remove_cvref_t<std::invoke_result_t<Proj&, std::iter_value_t<It>&>>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

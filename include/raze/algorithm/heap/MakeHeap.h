@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/heap/PushHeap.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -167,8 +166,6 @@ struct make_heap_t : Traits, dispatchable<make_heap_t<Traits>> {
 constexpr inline auto make_heap = options::function_with_traits<make_heap_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

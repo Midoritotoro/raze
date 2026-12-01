@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <raze/algorithm/binary_search/LowerBound.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -128,8 +127,6 @@ struct binary_search_t : Traits {
 constexpr inline auto binary_search = options::function_with_traits<binary_search_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif

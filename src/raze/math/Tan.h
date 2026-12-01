@@ -26,7 +26,6 @@
 
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
-
 #include <src/raze/math/MathConstants.h>
 #include <src/raze/math/SinTables.h>
 
@@ -35,7 +34,6 @@ __RAZE_MATH_NAMESPACE_BEGIN
 
 
 __RAZE_MATH_NAMESPACE_END
-
 #else
 #  undef __RAZE_HDR_ENTER__
 #endif
