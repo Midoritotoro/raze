@@ -33,34 +33,58 @@
     template <class Dummy>                                                                 \
     struct multitarget_invoker<TAG, Dummy> {                                               \
         template <class... CallArgs>                                                       \
-        raze_always_inline static auto call(CallArgs&&... args) {                          \
+        struct __dispatcher {                                                              \
             using FnPtr = decltype(&__RAZE_NS_SSE2::algorithm::__run_algo_target<          \
                 __RAZE_NS_SSE2::algorithm::OBJ, std::remove_cvref_t<CallArgs>...>);        \
-            static const FnPtr chosen = []() noexcept -> FnPtr {                           \
+            static auto init_and_call(__algo_param_t<CallArgs>... args) {                  \
                 const ::raze::i32 all = ::raze::arch::ProcessorFeatures::all();            \
+                FnPtr chosen = &__RAZE_NS_SSE2::algorithm::__run_algo_target<              \
+                    __RAZE_NS_SSE2::algorithm::OBJ, std::remove_cvref_t<CallArgs>...>;     \
                 if constexpr (__RAZE_RUN_AVX512VLBWDQ) {                                   \
                     if (::raze::vx_dispatch_detail::supports_avx512vlbwdq(all))            \
-                        return &__RAZE_NS_AVX512VLBWDQ::algorithm::__run_algo_target<      \
+                        chosen = &__RAZE_NS_AVX512VLBWDQ::algorithm::__run_algo_target<    \
                             __RAZE_NS_AVX512VLBWDQ::algorithm::OBJ,                        \
                             std::remove_cvref_t<CallArgs>...>;                             \
+                    else if constexpr (__RAZE_RUN_AVX2FMA3) {                              \
+                        if (::raze::vx_dispatch_detail::supports_avx2fma3(all))            \
+                            chosen = &__RAZE_NS_AVX2FMA3::algorithm::__run_algo_target<    \
+                                __RAZE_NS_AVX2FMA3::algorithm::OBJ,                        \
+                                std::remove_cvref_t<CallArgs>...>;                         \
+                        else if constexpr (__RAZE_RUN_SSE42) {                             \
+                            if (::raze::vx_dispatch_detail::supports_sse42(all))           \
+                                chosen = &__RAZE_NS_SSE42::algorithm::__run_algo_target<   \
+                                    __RAZE_NS_SSE42::algorithm::OBJ,                       \
+                                    std::remove_cvref_t<CallArgs>...>;                     \
+                        }                                                                  \
+                    }                                                                      \
                 }                                                                          \
-                if constexpr (__RAZE_RUN_AVX2FMA3) {                                       \
+                else if constexpr (__RAZE_RUN_AVX2FMA3) {                                  \
                     if (::raze::vx_dispatch_detail::supports_avx2fma3(all))                \
-                        return &__RAZE_NS_AVX2FMA3::algorithm::__run_algo_target<          \
+                        chosen = &__RAZE_NS_AVX2FMA3::algorithm::__run_algo_target<        \
                             __RAZE_NS_AVX2FMA3::algorithm::OBJ,                            \
                             std::remove_cvref_t<CallArgs>...>;                             \
+                    else if constexpr (__RAZE_RUN_SSE42) {                                 \
+                        if (::raze::vx_dispatch_detail::supports_sse42(all))               \
+                            chosen = &__RAZE_NS_SSE42::algorithm::__run_algo_target<       \
+                                __RAZE_NS_SSE42::algorithm::OBJ,                           \
+                                std::remove_cvref_t<CallArgs>...>;                         \
+                    }                                                                      \
                 }                                                                          \
-                if constexpr (__RAZE_RUN_SSE42) {                                          \
+                else if constexpr (__RAZE_RUN_SSE42) {                                     \
                     if (::raze::vx_dispatch_detail::supports_sse42(all))                   \
-                        return &__RAZE_NS_SSE42::algorithm::__run_algo_target<             \
+                        chosen = &__RAZE_NS_SSE42::algorithm::__run_algo_target<           \
                             __RAZE_NS_SSE42::algorithm::OBJ,                               \
                             std::remove_cvref_t<CallArgs>...>;                             \
                 }                                                                          \
-                return &__RAZE_NS_SSE2::algorithm::__run_algo_target<                      \
-                    __RAZE_NS_SSE2::algorithm::OBJ,                                        \
-                    std::remove_cvref_t<CallArgs>...>;                                     \
-            }();                                                                           \
-            return chosen(std::forward<CallArgs>(args)...);                                \
+                ptr.store(chosen, std::memory_order_relaxed);                              \
+                return chosen(args...);                                                    \
+            }                                                                              \
+            static inline std::atomic<FnPtr> ptr{ &init_and_call };                        \
+        };                                                                                 \
+        template <class... CallArgs>                                                       \
+        raze_always_inline static auto call(CallArgs&&... args) {                          \
+            return __dispatcher<std::remove_cvref_t<CallArgs>...>::ptr.load(               \
+                std::memory_order_relaxed)(args...);                                       \
         }                                                                                  \
     };                                                                                     \
     __RAZE_ALGORITHM_NAMESPACE_END
@@ -83,9 +107,16 @@ __RAZE_ALGORITHM_NAMESPACE_BEGIN
 template <class AlgoTag, class Dummy = void>
 struct multitarget_invoker;
 
+template <class T>
+using __algo_param_t = std::conditional_t<
+    (sizeof(std::remove_cvref_t<T>) <= sizeof(void*) &&
+        std::is_trivially_copyable_v<std::remove_cvref_t<T>>),
+    std::remove_cvref_t<T>,
+    const std::remove_cvref_t<T>&>;
+
 template <const auto& AlgoObj, class... CallArgs>
-raze_never_inline auto __run_algo_target(CallArgs... args) {
-    return AlgoObj(std::move(args)...);
+raze_never_inline auto __run_algo_target(__algo_param_t<CallArgs>... args) {
+    return AlgoObj(args...);
 }
 
 template <class Pred, class Proj, class It>
