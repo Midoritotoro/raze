@@ -116,82 +116,84 @@ template <u8 Imm> struct is_ternarylogic_op<expr_ops::ternarylogic_op<Imm>> : st
 template <class Op> struct is_masked_op : std::false_type {};
 template <class Base, bool HasAlt> struct is_masked_op<expr_ops::masked_op<Base, HasAlt>> : std::true_type {};
 
-template <class Op>
-raze_always_inline constexpr decltype(auto) resolve_functor() noexcept {
-    if constexpr (std::same_as<Op, expr_ops::neg_op>)               return (neg);
-    else if constexpr (std::same_as<Op, expr_ops::add_op>)          return (add);
-    else if constexpr (std::same_as<Op, expr_ops::sub_op>)          return (sub);
-    else if constexpr (std::same_as<Op, expr_ops::mul_op>)          return (mul);
-    else if constexpr (std::same_as<Op, expr_ops::div_op>)          return (div);
-    else if constexpr (std::same_as<Op, expr_ops::rem_op>)          return (rem);
-    else if constexpr (std::same_as<Op, expr_ops::vmin_op>)         return (vmin);
-    else if constexpr (std::same_as<Op, expr_ops::vmax_op>)         return (vmax);
-    else if constexpr (std::same_as<Op, expr_ops::clamp_op>)        return (clamp);
-    else if constexpr (std::same_as<Op, expr_ops::copysign_op>)     return (copysign);
-    else if constexpr (std::same_as<Op, expr_ops::sqrt_op>)         return (sqrt);
-    else if constexpr (std::same_as<Op, expr_ops::floor_op>)        return (floor);
-    else if constexpr (std::same_as<Op, expr_ops::ceil_op>)         return (ceil);
-    else if constexpr (std::same_as<Op, expr_ops::trunc_op>)        return (trunc);
-    else if constexpr (std::same_as<Op, expr_ops::round_op>)        return (round);
-    else if constexpr (std::same_as<Op, expr_ops::nearest_op>)      return (nearest);
-    else if constexpr (is_rcp_op<Op>::value) {
-        if constexpr (Op::is_raw) return (rcp[raw]);
-        else                      return (rcp);
-    }
-    else if constexpr (is_rsqrt_op<Op>::value) {
-        if constexpr (Op::is_raw) return (rsqrt[raw]);
-        else                      return (rsqrt);
-    }
-    else if constexpr (is_convert_op<Op>::value) {
-        using To = typename Op::target_type;
-        if constexpr (Op::is_saturated && Op::is_ignore_unsupported)
-            return (convert<To>[saturated, ignore_unsupported]);
-        else if constexpr (Op::is_saturated)
-            return (convert<To>[saturated]);
-        else if constexpr (Op::is_ignore_unsupported)
-            return (convert<To>[ignore_unsupported]);
-        else
-            return (convert<To>);
-    }
-    else if constexpr (std::same_as<Op, expr_ops::abs_op>)          return (math::abs);
-    else if constexpr (std::same_as<Op, expr_ops::fma_op>)          return (math::fma);
-    else if constexpr (std::same_as<Op, expr_ops::fms_op>)          return (math::fms);
-    else if constexpr (std::same_as<Op, expr_ops::fnma_op>)         return (math::fnma);
-    else if constexpr (std::same_as<Op, expr_ops::fnms_op>)         return (math::fnms);
-    else if constexpr (std::same_as<Op, expr_ops::sin_op>)          return (math::sin);
-    else if constexpr (std::same_as<Op, expr_ops::cos_op>)          return (math::cos);
-    else if constexpr (std::same_as<Op, expr_ops::bit_not_op>)      return (bit_not);
-    else if constexpr (std::same_as<Op, expr_ops::bit_and_op>)      return (bit_and);
-    else if constexpr (std::same_as<Op, expr_ops::bit_or_op>)       return (bit_or);
-    else if constexpr (std::same_as<Op, expr_ops::bit_xor_op>)      return (bit_xor);
-    else if constexpr (std::same_as<Op, expr_ops::bit_andnot_op>)   return (bit_andnot);
-    else if constexpr (std::same_as<Op, expr_ops::bit_notand_op>)   return (bit_notand);
-    else if constexpr (std::same_as<Op, expr_ops::eq_op>)           return (is_equal);
-    else if constexpr (std::same_as<Op, expr_ops::neq_op>)          return (is_not_equal);
-    else if constexpr (std::same_as<Op, expr_ops::lt_op>)           return (is_less);
-    else if constexpr (std::same_as<Op, expr_ops::le_op>)           return (is_less_equal);
-    else if constexpr (std::same_as<Op, expr_ops::gt_op>)           return (is_greater);
-    else if constexpr (std::same_as<Op, expr_ops::ge_op>)           return (is_greater_equal);
-    else if constexpr (std::same_as<Op, expr_ops::is_nan_op>)       return (is_nan);
-    else if constexpr (std::same_as<Op, expr_ops::is_inf_op>)       return (is_inf);
-    else if constexpr (std::same_as<Op, expr_ops::is_finite_op>)    return (is_finite);
-    else if constexpr (std::same_as<Op, expr_ops::is_not_finite_op>)return (is_not_finite);
-    else if constexpr (std::same_as<Op, expr_ops::is_normal_op>)    return (is_normal);
-    else if constexpr (std::same_as<Op, expr_ops::is_subnormal_op>) return (is_subnormal);
-    else if constexpr (std::same_as<Op, expr_ops::is_zero_op>)      return (is_zero);
-    else if constexpr (std::same_as<Op, expr_ops::signbit_op>)      return (signbit);
-    else if constexpr (std::same_as<Op, expr_ops::is_unordered_op>) return (is_unordered);
-    else if constexpr (std::same_as<Op, expr_ops::select_identity_op>) return (select);
-    else if constexpr (std::same_as<Op, expr_ops::reverse_op>)      return (reverse);
-    else if constexpr (is_splat_op<Op>::value)                      return (splat<Op::index>);
-    else if constexpr (std::same_as<Op, expr_ops::rotate_left_op>)  return (rotate_left);
-    else if constexpr (std::same_as<Op, expr_ops::rotate_right_op>) return (rotate_right);
-    else if constexpr (std::same_as<Op, expr_ops::slide_left_op>)   return (slide_left);
-    else if constexpr (std::same_as<Op, expr_ops::slide_right_op>)  return (slide_right);
-    else if constexpr (std::same_as<Op, expr_ops::slide_left_merge_op>)  return (slide_left_merge);
-    else if constexpr (std::same_as<Op, expr_ops::slide_right_merge_op>) return (slide_right_merge);
-    else if constexpr (std::same_as<Op, expr_ops::swap_adjacent_op>)     return (swap_adjacent);
-    else if constexpr (std::same_as<Op, expr_ops::shuffle_op>)           return (shuffle);
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::neg_op) noexcept { return (neg); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::add_op) noexcept { return (add); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::sub_op) noexcept { return (sub); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::mul_op) noexcept { return (mul); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::div_op) noexcept { return (div); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::rem_op) noexcept { return (rem); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::vmin_op) noexcept { return (vmin); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::vmax_op) noexcept { return (vmax); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::clamp_op) noexcept { return (clamp); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::copysign_op) noexcept { return (copysign); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::sqrt_op) noexcept { return (sqrt); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::floor_op) noexcept { return (floor); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::ceil_op) noexcept { return (ceil); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::trunc_op) noexcept { return (trunc); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::round_op) noexcept { return (round); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::nearest_op) noexcept { return (nearest); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::abs_op) noexcept { return (math::abs); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::fma_op) noexcept { return (math::fma); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::fms_op) noexcept { return (math::fms); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::fnma_op) noexcept { return (math::fnma); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::fnms_op) noexcept { return (math::fnms); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::sin_op) noexcept { return (math::sin); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::cos_op) noexcept { return (math::cos); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::bit_not_op) noexcept { return (bit_not); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::bit_and_op) noexcept { return (bit_and); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::bit_or_op) noexcept { return (bit_or); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::bit_xor_op) noexcept { return (bit_xor); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::bit_andnot_op) noexcept { return (bit_andnot); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::bit_notand_op) noexcept { return (bit_notand); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::eq_op) noexcept { return (is_equal); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::neq_op) noexcept { return (is_not_equal); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::lt_op) noexcept { return (is_less); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::le_op) noexcept { return (is_less_equal); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::gt_op) noexcept { return (is_greater); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::ge_op) noexcept { return (is_greater_equal); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::is_nan_op) noexcept { return (is_nan); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::is_inf_op) noexcept { return (is_inf); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::is_finite_op) noexcept { return (is_finite); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::is_not_finite_op) noexcept { return (is_not_finite); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::is_normal_op) noexcept { return (is_normal); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::is_subnormal_op) noexcept { return (is_subnormal); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::is_zero_op) noexcept { return (is_zero); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::signbit_op) noexcept { return (signbit); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::is_unordered_op) noexcept { return (is_unordered); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::select_identity_op) noexcept { return (select); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::reverse_op) noexcept { return (reverse); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::rotate_left_op) noexcept { return (rotate_left); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::rotate_right_op) noexcept { return (rotate_right); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::slide_left_op) noexcept { return (slide_left); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::slide_right_op) noexcept { return (slide_right); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::slide_left_merge_op) noexcept { return (slide_left_merge); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::slide_right_merge_op) noexcept { return (slide_right_merge); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::swap_adjacent_op) noexcept { return (swap_adjacent); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::shuffle_op) noexcept { return (shuffle); }
+
+template <bool R>
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::rcp_op<R>) noexcept {
+    if constexpr (R) return (rcp[raw]);
+    else             return (rcp);
+}
+
+template <bool R>
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::rsqrt_op<R>) noexcept {
+    if constexpr (R) return (rsqrt[raw]);
+    else             return (rsqrt);
+}
+
+template <class To, bool S, bool I>
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::convert_op<To, S, I>) noexcept {
+    if constexpr (S && I) return (convert<To>[saturated, ignore_unsupported]);
+    else if constexpr (S) return (convert<To>[saturated]);
+    else if constexpr (I) return (convert<To>[ignore_unsupported]);
+    else                  return (convert<To>);
+}
+
+template <sizetype Idx>
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::splat_op<Idx>) noexcept {
+    return (splat<Idx>);
 }
 
 template <class Op, class... Args>
@@ -260,12 +262,12 @@ raze_always_inline auto invoke_unmasked(Op, const Args&... args) noexcept {
         auto&& [a, b] = std::tie(args...);
         using T = first_simd_or_mask_t<Args...>;
         if constexpr (simd_mask_type<T>)
-            return resolve_functor<Op>()(broadcast_if_scalar<T>(a), broadcast_if_scalar<T>(b));
+            return resolve_functor(Op{})(broadcast_if_scalar<T>(a), broadcast_if_scalar<T>(b));
         else
-            return resolve_functor<Op>()(a, b);
+            return resolve_functor(Op{})(a, b);
     }
     else {
-        return resolve_functor<Op>()(args...);
+        return resolve_functor(Op{})(args...);
     }
 }
 
@@ -288,7 +290,7 @@ raze_always_inline auto invoke_masked_z(const M& m, const Args&... args) noexcep
         return clamp[m](broadcast_if_scalar<V>(args)...);
     }
     else {
-        return resolve_functor<BaseOp>()[m](args...);
+        return resolve_functor(BaseOp{})[m](args...);
     }
 }
 
@@ -314,7 +316,7 @@ raze_always_inline auto invoke_masked_m(const M& m, const Alt& alt, const Args&.
         return clamp[m, src](broadcast_if_scalar<V>(args)...);
     }
     else {
-        return resolve_functor<BaseOp>()[m, src](args...);
+        return resolve_functor(BaseOp{})[m, src](args...);
     }
 }
 
