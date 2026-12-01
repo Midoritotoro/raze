@@ -68,20 +68,12 @@
 #  define __RAZE_SINGLE_TARGET 0
 #endif
 
-#if __RAZE_RUN_SSE2
-#  define __RAZE_CHOOSE_SSE2(fn) &N_SSE2::fn
-#  define __RAZE_NS_SSE2 ::raze::N_SSE2
+#if __RAZE_RUN_AVX512VLBWDQ
+#  define __RAZE_CHOOSE_AVX512VLBWDQ(fn) &N_AVX512VLBWDQ::fn
+#  define __RAZE_NS_AVX512VLBWDQ ::raze::N_AVX512VLBWDQ
 #else
-#  define __RAZE_CHOOSE_SSE2(fn) nullptr
-#  define __RAZE_NS_SSE2 ::raze
-#endif
-
-#if __RAZE_RUN_SSE42
-#  define __RAZE_CHOOSE_SSE42(fn) &N_SSE42::fn
-#  define __RAZE_NS_SSE42 ::raze::N_SSE42
-#else
-#  define __RAZE_CHOOSE_SSE42(fn) nullptr
-#  define __RAZE_NS_SSE42 ::raze
+#  define __RAZE_CHOOSE_AVX512VLBWDQ(fn) nullptr
+#  define __RAZE_NS_AVX512VLBWDQ ::raze
 #endif
 
 #if __RAZE_RUN_AVX2FMA3
@@ -89,15 +81,23 @@
 #  define __RAZE_NS_AVX2FMA3 ::raze::N_AVX2FMA3
 #else
 #  define __RAZE_CHOOSE_AVX2FMA3(fn) nullptr
-#  define __RAZE_NS_AVX2FMA3 ::raze
+#  define __RAZE_NS_AVX2FMA3 __RAZE_NS_AVX512VLBWDQ
 #endif
 
-#if __RAZE_RUN_AVX512VLBWDQ
-#  define __RAZE_CHOOSE_AVX512VLBWDQ(fn) &N_AVX512VLBWDQ::fn
-#  define __RAZE_NS_AVX512VLBWDQ ::raze::N_AVX512VLBWDQ
+#if __RAZE_RUN_SSE42
+#  define __RAZE_CHOOSE_SSE42(fn) &N_SSE42::fn
+#  define __RAZE_NS_SSE42 ::raze::N_SSE42
 #else
-#  define __RAZE_CHOOSE_AVX512VLBWDQ(fn) nullptr
-#  define __RAZE_NS_AVX512VLBWDQ ::raze
+#  define __RAZE_CHOOSE_SSE42(fn) nullptr
+#  define __RAZE_NS_SSE42 __RAZE_NS_AVX2FMA3
+#endif
+
+#if __RAZE_RUN_SSE2
+#  define __RAZE_CHOOSE_SSE2(fn) &N_SSE2::fn
+#  define __RAZE_NS_SSE2 ::raze::N_SSE2
+#else
+#  define __RAZE_CHOOSE_SSE2(fn) nullptr
+#  define __RAZE_NS_SSE2 __RAZE_NS_SSE42
 #endif
 
 #define __RAZE_TARGET_PRAGMA_IMPL(x) _Pragma(#x)

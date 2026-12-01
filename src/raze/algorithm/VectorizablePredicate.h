@@ -44,16 +44,13 @@ using simd_mask_value_t = vx::simd_mask<std::iter_value_t<It>, vx::default_abi>;
 
 struct lazy_callable_base {};
 
-template <class T>
-concept is_lazy_callable = std::derived_from<std::remove_cvref_t<T>, lazy_callable_base>;
-
 template <class OrigFn, class Ast>
-struct lazy_unary_callable : lazy_callable_base {
+struct lazy_unary_callable {
     raze_no_unique_address OrigFn _orig;
     raze_no_unique_address Ast    _ast;
 
     template <vx::simd_or_mask_type V>
-    auto operator()(const V& v) const noexcept {
+    constexpr auto operator()(const V& v) const noexcept {
         return vx::eval_expr(_ast, v);
     }
 
@@ -61,19 +58,19 @@ struct lazy_unary_callable : lazy_callable_base {
         requires (!vx::simd_or_mask_type<std::remove_cvref_t<X>> &&
                   !vx::expr_node<std::remove_cvref_t<X>>)
     constexpr decltype(auto) operator()(X&& x) const {
-        return std::invoke(_orig, std::forward<X>(x));
+        return _orig(std::forward<X>(x));
     }
 };
 
 template <class OrigFn, class Ast>
-struct lazy_binary_callable : lazy_callable_base {
+struct lazy_binary_callable {
     raze_no_unique_address OrigFn _orig;
     raze_no_unique_address Ast    _ast;
 
     template <class V1, class V2>
         requires (vx::simd_or_mask_type<std::remove_cvref_t<V1>> ||
                   vx::simd_or_mask_type<std::remove_cvref_t<V2>>)
-    auto operator()(const V1& v1, const V2& v2) const noexcept {
+    constexpr auto operator()(const V1& v1, const V2& v2) const noexcept {
         return vx::eval_expr(_ast, v1, v2);
     }
 
@@ -83,25 +80,25 @@ struct lazy_binary_callable : lazy_callable_base {
                   !vx::expr_node<std::remove_cvref_t<X>> &&
                   !vx::expr_node<std::remove_cvref_t<Y>>)
     constexpr decltype(auto) operator()(X&& x, Y&& y) const {
-        return std::invoke(_orig, std::forward<X>(x), std::forward<Y>(y));
+        return _orig(std::forward<X>(x), std::forward<Y>(y));
     }
 };
 
 template <class OrigFn, class Ast1, class Ast2>
-struct lazy_dual_callable : lazy_callable_base {
+struct lazy_dual_callable {
     raze_no_unique_address OrigFn _orig;
     raze_no_unique_address Ast1   _ast1;
     raze_no_unique_address Ast2   _ast2;
 
     template <vx::simd_or_mask_type V>
-    auto operator()(const V& v) const noexcept {
+    constexpr auto operator()(const V& v) const noexcept {
         return vx::eval_expr(_ast1, v);
     }
 
     template <class V1, class V2>
         requires (vx::simd_or_mask_type<std::remove_cvref_t<V1>> ||
                   vx::simd_or_mask_type<std::remove_cvref_t<V2>>)
-    auto operator()(const V1& v1, const V2& v2) const noexcept {
+    constexpr auto operator()(const V1& v1, const V2& v2) const noexcept {
         return vx::eval_expr(_ast2, v1, v2);
     }
 
@@ -109,12 +106,23 @@ struct lazy_dual_callable : lazy_callable_base {
         requires (!(vx::simd_or_mask_type<std::remove_cvref_t<Xs>> || ...) &&
                   !(vx::expr_node<std::remove_cvref_t<Xs>> || ...))
     constexpr decltype(auto) operator()(Xs&&... xs) const {
-        return std::invoke(_orig, std::forward<Xs>(xs)...);
+        return _orig(std::forward<Xs>(xs)...);
     }
 };
 
+template <class T> struct is_lazy_callable_trait : std::false_type {};
+template <class O, class A> struct is_lazy_callable_trait<lazy_unary_callable<O, A>> : std::true_type {};
+template <class O, class A> struct is_lazy_callable_trait<lazy_binary_callable<O, A>> : std::true_type {};
+template <class O, class A1, class A2> struct is_lazy_callable_trait<lazy_dual_callable<O, A1, A2>> : std::true_type {};
+
+template <class T>
+concept is_lazy_callable = is_lazy_callable_trait<std::remove_cvref_t<T>>::value;
+
 template <class Arg>
 raze_always_inline constexpr decltype(auto) wrap_lazy_arg(Arg&& arg) noexcept {
+#if defined(raze_cpp_msvc_only)
+    return std::forward<Arg>(arg);
+#else
     using Clean = std::remove_cvref_t<Arg>;
 
     if constexpr (vx::is_ast_pack<Clean>) {
@@ -123,11 +131,11 @@ raze_always_inline constexpr decltype(auto) wrap_lazy_arg(Arg&& arg) noexcept {
         using Ast2 = decltype(std::declval<Clean>()._ast2);
 
         if constexpr (!std::same_as<Ast1, vx::no_ast> && !std::same_as<Ast2, vx::no_ast>)
-            return lazy_dual_callable<Orig, Ast1, Ast2>{ {}, arg._orig, arg._ast1, arg._ast2 };
+            return lazy_dual_callable<Orig, Ast1, Ast2>{ arg._orig, arg._ast1, arg._ast2 };
         else if constexpr (!std::same_as<Ast1, vx::no_ast>)
-            return lazy_unary_callable<Orig, Ast1>{ {}, arg._orig, arg._ast1 };
+            return lazy_unary_callable<Orig, Ast1>{ arg._orig, arg._ast1 };
         else
-            return lazy_binary_callable<Orig, Ast2>{ {}, arg._orig, arg._ast2 };
+            return lazy_binary_callable<Orig, Ast2>{ arg._orig, arg._ast2 };
     }
     else if constexpr (is_lazy_callable<Clean> ||
                        std::is_same_v<Clean, std::identity> ||
@@ -144,6 +152,7 @@ raze_always_inline constexpr decltype(auto) wrap_lazy_arg(Arg&& arg) noexcept {
         else
             return std::forward<Arg>(arg);
     }
+#endif
 }
 
 template <class Pred, class Proj, class Value>

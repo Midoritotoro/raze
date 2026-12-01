@@ -32,11 +32,13 @@
     __RAZE_ALGORITHM_NAMESPACE_BEGIN                                                       \
     template <class Dummy>                                                                 \
     struct multitarget_invoker<TAG, Dummy> {                                               \
+        static constexpr bool is_exported = true;                                          \
         template <class... CallArgs>                                                       \
         struct __dispatcher {                                                              \
             using FnPtr = decltype(&__RAZE_NS_SSE2::algorithm::__run_algo_target<          \
                 __RAZE_NS_SSE2::algorithm::OBJ, std::remove_cvref_t<CallArgs>...>);        \
-            static auto init_and_call(__algo_param_t<CallArgs>... args) {                  \
+            using Ret = std::invoke_result_t<FnPtr, __algo_param_t<CallArgs>...>;          \
+            static Ret init_and_call(__algo_param_t<CallArgs>... args) {                   \
                 const ::raze::i32 all = ::raze::arch::ProcessorFeatures::all();            \
                 FnPtr chosen = &__RAZE_NS_SSE2::algorithm::__run_algo_target<              \
                     __RAZE_NS_SSE2::algorithm::OBJ, std::remove_cvref_t<CallArgs>...>;     \
@@ -104,19 +106,50 @@ __RAZE_ALGORITHM_NAMESPACE_BEGIN
 #pragma strict_gs_check(off)
 #endif
 
-template <class AlgoTag, class Dummy = void>
+template <template <class> class AlgoTpl, class Dummy = void>
 struct multitarget_invoker;
+
+template <class F, class Dummy = void>
+struct extract_algo_invoker { using type = void; };
+
+template <template <class> class AlgoTpl, class SupportsTraits, class Dummy>
+struct extract_algo_invoker<AlgoTpl<SupportsTraits>, Dummy> {
+    using type = multitarget_invoker<AlgoTpl, Dummy>;
+};
+
+template <class F, class Dummy = void>
+using extract_algo_invoker_t = typename extract_algo_invoker<std::remove_cvref_t<F>, Dummy>::type;
 
 template <class T>
 using __algo_param_t = std::conditional_t<
     (sizeof(std::remove_cvref_t<T>) <= sizeof(void*) &&
-        std::is_trivially_copyable_v<std::remove_cvref_t<T>>),
+     std::is_trivially_copyable_v<std::remove_cvref_t<T>>),
     std::remove_cvref_t<T>,
     const std::remove_cvref_t<T>&>;
 
 template <const auto& AlgoObj, class... CallArgs>
 raze_never_inline auto __run_algo_target(__algo_param_t<CallArgs>... args) {
-    return AlgoObj(args...);
+    return AlgoObj.dispatch(auto(args)...);
+}
+
+template <class Value, class Arg>
+consteval bool is_arg_multitarget_safe() noexcept {
+    using Unwrapped = std::remove_cvref_t<traits::function_unwrapped<std::remove_cvref_t<Arg>>>;
+    using Wrapped = std::remove_cvref_t<decltype(__RAZE_ALGORITHM_NS::wrap_lazy_arg(std::declval<Arg>()))>;
+
+    if constexpr (is_lazy_callable<Wrapped> || std::same_as<Unwrapped, std::identity>) {
+        return true;
+    }
+    else if constexpr (!vectorizable_value_type<Value>) {
+        return true;
+    }
+    else {
+        using ProbeV = vx::simd<Value, vx::default_abi>;
+        return !std::invocable<Unwrapped, ProbeV> &&
+            !std::invocable<Unwrapped, ProbeV&> &&
+            !std::invocable<Unwrapped, ProbeV, ProbeV> &&
+            !std::invocable<Unwrapped, ProbeV&, ProbeV&>;
+    }
 }
 
 template <class Pred, class Proj, class It>
@@ -204,13 +237,13 @@ class dispatchable {
 public:
     template <class ... Args>
     constexpr raze_always_inline auto dispatch(Args&& ... args) const {
-        auto work = typename F::kernel(wrap_lazy_arg(std::forward<Args>(args))...);
+        auto work = typename F::kernel(__RAZE_ALGORITHM_NS::wrap_lazy_arg(auto(args))...);
 
         using Traits = decltype(static_cast<const F*>(this)->traits());
         using Kernel = decltype(work);
         using Value = typename Kernel::vector_value_type;
 
-        if constexpr (requires { work.exit(); }&& requires { work.default_result(); }) {
+        if constexpr (requires { work.exit(); } && requires { work.default_result(); }) {
             if (work.exit()) return work.default_result();
         }
 
@@ -263,6 +296,16 @@ public:
                     return options::unroller<Traits, vx::scalar_tag>(work);
                 }
                 else {
+#if !defined(RAZE_TARGET_NAMESPACE) && !defined(raze_cpp_msvc_only) && !defined(RAZE_NO_AUTO_MULTITARGET)
+                    using Invoker = extract_algo_invoker_t<F, Value>;
+                    constexpr bool all_args_safe = (is_arg_multitarget_safe<Value, Args>() && ...);
+
+                    if constexpr (!has_best && !options::is_fstatic<Traits>() &&
+                        all_args_safe && requires { Invoker::is_exported; })
+                    {
+                        return Invoker::call(vx::make_ast_pack(std::forward<Args>(args))...);
+                    }
+#endif
                     constexpr bool is_fstatic = (is_gcc_or_clang && has_supported_isa && (
                         !options::get_strategy<Traits>().is_autovec() || !autovectorizable_kernel<Kernel>))
                         || (has_best || options::is_fstatic<Traits>());

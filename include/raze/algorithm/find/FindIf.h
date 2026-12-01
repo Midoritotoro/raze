@@ -133,64 +133,21 @@ struct find_if_t : Traits, dispatchable<find_if_t<Traits>> {
         }
     };
 
-     template <std::input_iterator It, std::sentinel_for<It> Sent,
+    template <std::input_iterator It, std::sentinel_for<It> Sent,
         class Predicate, class Projection = std::identity>
     raze_nodiscard constexpr raze_always_inline It
     operator()(It first, Sent sent, Predicate pred, Projection proj = {}) const
         requires(std::indirect_unary_predicate<Predicate, std::projected<It, Projection>>)
     {
-        if !consteval {
-#if !defined(RAZE_TARGET_NAMESPACE) && !defined(raze_cpp_msvc_only) && !defined(RAZE_NO_AUTO_MULTITARGET)
-            using ActualTraits = decltype(this->traits());
-            if constexpr (!options::is_fstatic<ActualTraits>() &&
-                          !options::is_fscalar<ActualTraits>() &&
-                          !options::is_fautovec<ActualTraits>() &&
-                          std::is_same_v<std::remove_cvref_t<decltype(this->traits())>,
-                                         options::traits_t<options::settings<>>>)
-            {
-                auto p_pred = vx::make_ast_pack(traits::fwd_fn(pred));
-                auto p_proj = vx::make_ast_pack(traits::fwd_fn(proj));
-
-                if constexpr (is_multitarget_safe_unary<decltype(p_pred), decltype(p_proj), It>()) {
-                    return multitarget_invoker<find_if_tag, It>::call(
-                        std::move(first), std::move(sent), std::move(p_pred), std::move(p_proj));
-                }
-            }
-#endif
-        }
-        return this->dispatch(get_source(std::move(first), std::move(sent)),
+        return this->dispatch(get_source(std::move(first), std::move(sent)), 
             traits::fwd_fn(pred), traits::fwd_fn(proj));
     }
 
     template <std::ranges::input_range R, class Predicate, class Projection = std::identity>
     raze_nodiscard constexpr raze_always_inline std::ranges::borrowed_iterator_t<R>
-    operator()(R&& r, Predicate pred, Projection proj = {}) const
-        requires(std::indirect_unary_predicate<Predicate, std::projected<std::ranges::iterator_t<R>, Projection>>)
+        operator()(R&& r, Predicate pred, Projection proj = {}) const
+            requires(std::indirect_unary_predicate<Predicate, std::projected<std::ranges::iterator_t<R>, Projection>>)
     {
-        if !consteval {
-#if !defined(RAZE_TARGET_NAMESPACE) && !defined(raze_cpp_msvc_only) && !defined(RAZE_NO_AUTO_MULTITARGET)
-            using ActualTraits = decltype(this->traits());
-            if constexpr (!options::is_fstatic<ActualTraits>() &&
-                          !options::is_fscalar<ActualTraits>() &&
-                          !options::is_fautovec<ActualTraits>() &&
-                          std::is_same_v<std::remove_cvref_t<decltype(this->traits())>,
-                                         options::traits_t<options::settings<>>>)
-            {
-                auto p_pred = vx::make_ast_pack(traits::fwd_fn(pred));
-                auto p_proj = vx::make_ast_pack(traits::fwd_fn(proj));
-
-                if constexpr (is_multitarget_safe_unary<decltype(p_pred), decltype(p_proj), std::ranges::iterator_t<R>>()) {
-                    if constexpr (std::ranges::contiguous_range<R>) {
-                        auto* b = std::to_address(std::ranges::begin(r));
-                        auto* e = b + std::ranges::size(r);
-                        auto* res = multitarget_invoker<find_if_tag, decltype(b)>::call(
-                            b, e, std::move(p_pred), std::move(p_proj));
-                        return std::ranges::begin(r) + (res - b);
-                    }
-                }
-            }
-#endif
-        }
         return this->dispatch(get_source(std::forward<R>(r)), traits::fwd_fn(pred), traits::fwd_fn(proj));
     }
 };
@@ -285,6 +242,6 @@ __RAZE_ALGORITHM_NAMESPACE_END
 #    define RAZE_MT_FINDIF_H_ 1
 #    define RAZE_ALGO_HEADER <raze/algorithm/find/FindIf.h>
 #    include <src/raze/arch/AutoMultiTarget.h>
-RAZE_EXPORT_ALGO_MULTITARGET(find_if_tag, find_if)
+RAZE_EXPORT_ALGO_MULTITARGET(find_if_t, find_if)
 #  endif
 #endif
