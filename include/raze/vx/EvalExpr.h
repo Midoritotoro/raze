@@ -48,6 +48,17 @@ using ::raze::vx::is_expr_v;
 using ::raze::vx::expr_node;
 using ::raze::vx::any_expr_node_v;
 using ::raze::vx::make_expr;
+using ::raze::vx::placeholder;
+using ::raze::vx::expr;
+using ::raze::vx::is_placeholder_v;
+using ::raze::vx::is_expr_v;
+using ::raze::vx::expr_node;
+using ::raze::vx::any_expr_node_v;
+using ::raze::vx::make_expr;
+using ::raze::vx::ast_pack;
+using ::raze::vx::no_ast;
+using ::raze::vx::is_ast_pack;
+using ::raze::vx::make_ast_pack;
 namespace expr_ops = ::raze::vx::expr_ops;
 #endif
 
@@ -341,21 +352,20 @@ raze_always_inline constexpr decltype(auto) eval_expr(const Node& node, const Vs
     else if constexpr (is_expr_v<Clean>) {
         using Op = typename Clean::op_type;
         if constexpr (Clean::arity == 1)
-            return expr_detail::dispatch_eval(Op{}, eval_expr(node._0, vs...));
+            return expr_detail::dispatch_eval(Op{}, __RAZE_VX_NS::eval_expr(node._0, vs...));
         else if constexpr (Clean::arity == 2)
-            return expr_detail::dispatch_eval(Op{}, eval_expr(node._0, vs...), eval_expr(node._1, vs...));
+            return expr_detail::dispatch_eval(Op{}, __RAZE_VX_NS::eval_expr(node._0, vs...), __RAZE_VX_NS::eval_expr(node._1, vs...));
         else if constexpr (Clean::arity == 3)
-            return expr_detail::dispatch_eval(Op{}, eval_expr(node._0, vs...), eval_expr(node._1, vs...), eval_expr(node._2, vs...));
+            return expr_detail::dispatch_eval(Op{}, __RAZE_VX_NS::eval_expr(node._0, vs...), __RAZE_VX_NS::eval_expr(node._1, vs...), __RAZE_VX_NS::eval_expr(node._2, vs...));
         else if constexpr (Clean::arity == 4)
-            return expr_detail::dispatch_eval(Op{}, eval_expr(node._0, vs...), eval_expr(node._1, vs...), eval_expr(node._2, vs...), eval_expr(node._3, vs...));
+            return expr_detail::dispatch_eval(Op{}, __RAZE_VX_NS::eval_expr(node._0, vs...), __RAZE_VX_NS::eval_expr(node._1, vs...), __RAZE_VX_NS::eval_expr(node._2, vs...), __RAZE_VX_NS::eval_expr(node._3, vs...));
         else
-            return expr_detail::dispatch_eval(Op{}, eval_expr(node._0, vs...), eval_expr(node._1, vs...), eval_expr(node._2, vs...), eval_expr(node._3, vs...), eval_expr(node._4, vs...));
+            return expr_detail::dispatch_eval(Op{}, __RAZE_VX_NS::eval_expr(node._0, vs...), __RAZE_VX_NS::eval_expr(node._1, vs...), __RAZE_VX_NS::eval_expr(node._2, vs...), __RAZE_VX_NS::eval_expr(node._3, vs...), __RAZE_VX_NS::eval_expr(node._4, vs...));
     }
     else {
         return node;  
     }
 }
-
 __RAZE_VX_NAMESPACE_END
 
 #else

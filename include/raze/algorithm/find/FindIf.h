@@ -1,21 +1,18 @@
-#if !defined(RAZE_PASS_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_)
-#  define RAZE_PASS_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 0
-#endif
-
 #if defined(RAZE_TARGET_NAMESPACE)
-#  if RAZE_PASS_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ != RAZE_CURRENT_PASS_ID
-#    undef  RAZE_PASS_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_
-#    if   RAZE_CURRENT_PASS_ID == 10
-#      define RAZE_PASS_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 10
-#    elif RAZE_CURRENT_PASS_ID == 20
-#      define RAZE_PASS_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 20
-#    elif RAZE_CURRENT_PASS_ID == 30
-#      define RAZE_PASS_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 30
-#    elif RAZE_CURRENT_PASS_ID == 40
-#      define RAZE_PASS_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 40
-#    elif RAZE_CURRENT_PASS_ID == 50
-#      define RAZE_PASS_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 50
-#    endif
+#  if   RAZE_CURRENT_PASS_ID == 10 && !defined(RAZE_P10_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_)
+#    define RAZE_P10_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 1
+#    define __RAZE_HDR_ENTER__ 1
+#  elif RAZE_CURRENT_PASS_ID == 20 && !defined(RAZE_P20_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_)
+#    define RAZE_P20_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 1
+#    define __RAZE_HDR_ENTER__ 1
+#  elif RAZE_CURRENT_PASS_ID == 30 && !defined(RAZE_P30_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_)
+#    define RAZE_P30_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 1
+#    define __RAZE_HDR_ENTER__ 1
+#  elif RAZE_CURRENT_PASS_ID == 40 && !defined(RAZE_P40_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_)
+#    define RAZE_P40_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 1
+#    define __RAZE_HDR_ENTER__ 1
+#  elif RAZE_CURRENT_PASS_ID == 50 && !defined(RAZE_P50_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_)
+#    define RAZE_P50_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 1
 #    define __RAZE_HDR_ENTER__ 1
 #  else
 #    define __RAZE_HDR_ENTER__ 0
@@ -37,6 +34,8 @@
 #include <src/raze/math/MinMax.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
+
+struct find_if_tag {};
 
 template <class Traits>
 struct find_if_t : Traits, dispatchable<find_if_t<Traits>> {
@@ -134,13 +133,32 @@ struct find_if_t : Traits, dispatchable<find_if_t<Traits>> {
         }
     };
 
-    template <std::input_iterator It, std::sentinel_for<It> Sent,
+     template <std::input_iterator It, std::sentinel_for<It> Sent,
         class Predicate, class Projection = std::identity>
     raze_nodiscard constexpr raze_always_inline It
     operator()(It first, Sent sent, Predicate pred, Projection proj = {}) const
         requires(std::indirect_unary_predicate<Predicate, std::projected<It, Projection>>)
     {
-        return this->dispatch(get_source(std::move(first), std::move(sent)), 
+        if !consteval {
+#if !defined(RAZE_TARGET_NAMESPACE) && !defined(raze_cpp_msvc_only) && !defined(RAZE_NO_AUTO_MULTITARGET)
+            using ActualTraits = decltype(this->traits());
+            if constexpr (!options::is_fstatic<ActualTraits>() &&
+                          !options::is_fscalar<ActualTraits>() &&
+                          !options::is_fautovec<ActualTraits>() &&
+                          std::is_same_v<std::remove_cvref_t<decltype(this->traits())>,
+                                         options::traits_t<options::settings<>>>)
+            {
+                auto p_pred = vx::make_ast_pack(traits::fwd_fn(pred));
+                auto p_proj = vx::make_ast_pack(traits::fwd_fn(proj));
+
+                if constexpr (is_multitarget_safe_unary<decltype(p_pred), decltype(p_proj), It>()) {
+                    return multitarget_invoker<find_if_tag, It>::call(
+                        std::move(first), std::move(sent), std::move(p_pred), std::move(p_proj));
+                }
+            }
+#endif
+        }
+        return this->dispatch(get_source(std::move(first), std::move(sent)),
             traits::fwd_fn(pred), traits::fwd_fn(proj));
     }
 
@@ -149,6 +167,30 @@ struct find_if_t : Traits, dispatchable<find_if_t<Traits>> {
     operator()(R&& r, Predicate pred, Projection proj = {}) const
         requires(std::indirect_unary_predicate<Predicate, std::projected<std::ranges::iterator_t<R>, Projection>>)
     {
+        if !consteval {
+#if !defined(RAZE_TARGET_NAMESPACE) && !defined(raze_cpp_msvc_only) && !defined(RAZE_NO_AUTO_MULTITARGET)
+            using ActualTraits = decltype(this->traits());
+            if constexpr (!options::is_fstatic<ActualTraits>() &&
+                          !options::is_fscalar<ActualTraits>() &&
+                          !options::is_fautovec<ActualTraits>() &&
+                          std::is_same_v<std::remove_cvref_t<decltype(this->traits())>,
+                                         options::traits_t<options::settings<>>>)
+            {
+                auto p_pred = vx::make_ast_pack(traits::fwd_fn(pred));
+                auto p_proj = vx::make_ast_pack(traits::fwd_fn(proj));
+
+                if constexpr (is_multitarget_safe_unary<decltype(p_pred), decltype(p_proj), std::ranges::iterator_t<R>>()) {
+                    if constexpr (std::ranges::contiguous_range<R>) {
+                        auto* b = std::to_address(std::ranges::begin(r));
+                        auto* e = b + std::ranges::size(r);
+                        auto* res = multitarget_invoker<find_if_tag, decltype(b)>::call(
+                            b, e, std::move(p_pred), std::move(p_proj));
+                        return std::ranges::begin(r) + (res - b);
+                    }
+                }
+            }
+#endif
+        }
         return this->dispatch(get_source(std::forward<R>(r)), traits::fwd_fn(pred), traits::fwd_fn(proj));
     }
 };
@@ -236,4 +278,13 @@ constexpr inline auto find_if = options::function_with_traits<find_if_t>;
 __RAZE_ALGORITHM_NAMESPACE_END
 #else
 #  undef __RAZE_HDR_ENTER__
+#endif
+
+#if !defined(raze_cpp_msvc_only) && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_NO_AUTO_MULTITARGET)
+#  if !defined(RAZE_MT_FINDIF_H_)
+#    define RAZE_MT_FINDIF_H_ 1
+#    define RAZE_ALGO_HEADER <raze/algorithm/find/FindIf.h>
+#    include <src/raze/arch/AutoMultiTarget.h>
+RAZE_EXPORT_ALGO_MULTITARGET(find_if_tag, find_if)
+#  endif
 #endif

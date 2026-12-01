@@ -1,21 +1,18 @@
-#if !defined(RAZE_PASS_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_)
-#  define RAZE_PASS_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_ 0
-#endif
-
 #if defined(RAZE_TARGET_NAMESPACE)
-#  if RAZE_PASS_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_ != RAZE_CURRENT_PASS_ID
-#    undef  RAZE_PASS_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_
-#    if   RAZE_CURRENT_PASS_ID == 10
-#      define RAZE_PASS_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_ 10
-#    elif RAZE_CURRENT_PASS_ID == 20
-#      define RAZE_PASS_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_ 20
-#    elif RAZE_CURRENT_PASS_ID == 30
-#      define RAZE_PASS_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_ 30
-#    elif RAZE_CURRENT_PASS_ID == 40
-#      define RAZE_PASS_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_ 40
-#    elif RAZE_CURRENT_PASS_ID == 50
-#      define RAZE_PASS_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_ 50
-#    endif
+#  if   RAZE_CURRENT_PASS_ID == 10 && !defined(RAZE_P10_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_)
+#    define RAZE_P10_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_ 1
+#    define __RAZE_HDR_ENTER__ 1
+#  elif RAZE_CURRENT_PASS_ID == 20 && !defined(RAZE_P20_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_)
+#    define RAZE_P20_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_ 1
+#    define __RAZE_HDR_ENTER__ 1
+#  elif RAZE_CURRENT_PASS_ID == 30 && !defined(RAZE_P30_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_)
+#    define RAZE_P30_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_ 1
+#    define __RAZE_HDR_ENTER__ 1
+#  elif RAZE_CURRENT_PASS_ID == 40 && !defined(RAZE_P40_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_)
+#    define RAZE_P40_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_ 1
+#    define __RAZE_HDR_ENTER__ 1
+#  elif RAZE_CURRENT_PASS_ID == 50 && !defined(RAZE_P50_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_)
+#    define RAZE_P50_SRC_RAZE_ALGORITHM_VECTORIZABLEPREDICATE_H_ 1
 #    define __RAZE_HDR_ENTER__ 1
 #  else
 #    define __RAZE_HDR_ENTER__ 0
@@ -56,14 +53,14 @@ struct lazy_unary_callable : lazy_callable_base {
     raze_no_unique_address Ast    _ast;
 
     template <vx::simd_or_mask_type V>
-    raze_always_inline auto operator()(const V& v) const noexcept {
+    auto operator()(const V& v) const noexcept {
         return vx::eval_expr(_ast, v);
     }
 
     template <class X>
         requires (!vx::simd_or_mask_type<std::remove_cvref_t<X>> &&
                   !vx::expr_node<std::remove_cvref_t<X>>)
-    raze_always_inline constexpr decltype(auto) operator()(X&& x) const {
+    constexpr decltype(auto) operator()(X&& x) const {
         return std::invoke(_orig, std::forward<X>(x));
     }
 };
@@ -76,7 +73,7 @@ struct lazy_binary_callable : lazy_callable_base {
     template <class V1, class V2>
         requires (vx::simd_or_mask_type<std::remove_cvref_t<V1>> ||
                   vx::simd_or_mask_type<std::remove_cvref_t<V2>>)
-    raze_always_inline auto operator()(const V1& v1, const V2& v2) const noexcept {
+    auto operator()(const V1& v1, const V2& v2) const noexcept {
         return vx::eval_expr(_ast, v1, v2);
     }
 
@@ -85,7 +82,7 @@ struct lazy_binary_callable : lazy_callable_base {
                   !vx::simd_or_mask_type<std::remove_cvref_t<Y>> &&
                   !vx::expr_node<std::remove_cvref_t<X>> &&
                   !vx::expr_node<std::remove_cvref_t<Y>>)
-    raze_always_inline constexpr decltype(auto) operator()(X&& x, Y&& y) const {
+    constexpr decltype(auto) operator()(X&& x, Y&& y) const {
         return std::invoke(_orig, std::forward<X>(x), std::forward<Y>(y));
     }
 };
@@ -97,21 +94,21 @@ struct lazy_dual_callable : lazy_callable_base {
     raze_no_unique_address Ast2   _ast2;
 
     template <vx::simd_or_mask_type V>
-    raze_always_inline auto operator()(const V& v) const noexcept {
+    auto operator()(const V& v) const noexcept {
         return vx::eval_expr(_ast1, v);
     }
 
     template <class V1, class V2>
         requires (vx::simd_or_mask_type<std::remove_cvref_t<V1>> ||
                   vx::simd_or_mask_type<std::remove_cvref_t<V2>>)
-    raze_always_inline auto operator()(const V1& v1, const V2& v2) const noexcept {
+    auto operator()(const V1& v1, const V2& v2) const noexcept {
         return vx::eval_expr(_ast2, v1, v2);
     }
 
     template <class... Xs>
         requires (!(vx::simd_or_mask_type<std::remove_cvref_t<Xs>> || ...) &&
                   !(vx::expr_node<std::remove_cvref_t<Xs>> || ...))
-    raze_always_inline constexpr decltype(auto) operator()(Xs&&... xs) const {
+    constexpr decltype(auto) operator()(Xs&&... xs) const {
         return std::invoke(_orig, std::forward<Xs>(xs)...);
     }
 };

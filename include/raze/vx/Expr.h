@@ -256,15 +256,35 @@ __RAZE_EXPR_BIN_OP(||, logical_or_op)
 #undef __RAZE_EXPR_BIN_OP
 
 struct ast_pack_base {};
+struct no_ast {};
 
 template <class OrigFn, class UnaryAst, class BinaryAst>
 struct ast_pack : ast_pack_base {
     raze_no_unique_address OrigFn    _orig;
     raze_no_unique_address UnaryAst  _ast1;
     raze_no_unique_address BinaryAst _ast2;
+
+    raze_always_inline constexpr auto operator()(placeholder<0>) const noexcept
+        requires (!std::same_as<UnaryAst, no_ast>)
+    {
+        return _ast1;
+    }
+
+    raze_always_inline constexpr auto operator()(placeholder<0>, placeholder<1>) const noexcept
+        requires (!std::same_as<BinaryAst, no_ast>)
+    {
+        return _ast2;
+    }
+
+    template <class... Args>
+        requires ((!(expr_node<std::remove_cvref_t<Args>> || ...)) &&
+    (!(requires { typename std::remove_cvref_t<Args>::abi_type; } || ...)) &&
+        std::invocable<const OrigFn&, Args...>)
+        raze_always_inline constexpr decltype(auto) operator()(Args&&... args) const {
+        return std::invoke(_orig, std::forward<Args>(args)...);
+    }
 };
 
-struct no_ast {};
 
 template <class T>
 concept is_ast_pack = std::derived_from<std::remove_cvref_t<T>, ast_pack_base>;

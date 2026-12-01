@@ -1,21 +1,18 @@
-#if !defined(RAZE_PASS_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_)
-#  define RAZE_PASS_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_ 0
-#endif
-
 #if defined(RAZE_TARGET_NAMESPACE)
-#  if RAZE_PASS_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_ != RAZE_CURRENT_PASS_ID
-#    undef  RAZE_PASS_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_
-#    if   RAZE_CURRENT_PASS_ID == 10
-#      define RAZE_PASS_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_ 10
-#    elif RAZE_CURRENT_PASS_ID == 20
-#      define RAZE_PASS_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_ 20
-#    elif RAZE_CURRENT_PASS_ID == 30
-#      define RAZE_PASS_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_ 30
-#    elif RAZE_CURRENT_PASS_ID == 40
-#      define RAZE_PASS_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_ 40
-#    elif RAZE_CURRENT_PASS_ID == 50
-#      define RAZE_PASS_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_ 50
-#    endif
+#  if   RAZE_CURRENT_PASS_ID == 10 && !defined(RAZE_P10_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_)
+#    define RAZE_P10_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_ 1
+#    define __RAZE_HDR_ENTER__ 1
+#  elif RAZE_CURRENT_PASS_ID == 20 && !defined(RAZE_P20_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_)
+#    define RAZE_P20_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_ 1
+#    define __RAZE_HDR_ENTER__ 1
+#  elif RAZE_CURRENT_PASS_ID == 30 && !defined(RAZE_P30_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_)
+#    define RAZE_P30_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_ 1
+#    define __RAZE_HDR_ENTER__ 1
+#  elif RAZE_CURRENT_PASS_ID == 40 && !defined(RAZE_P40_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_)
+#    define RAZE_P40_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_ 1
+#    define __RAZE_HDR_ENTER__ 1
+#  elif RAZE_CURRENT_PASS_ID == 50 && !defined(RAZE_P50_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_)
+#    define RAZE_P50_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_ 1
 #    define __RAZE_HDR_ENTER__ 1
 #  else
 #    define __RAZE_HDR_ENTER__ 0
@@ -30,6 +27,46 @@
 #if __RAZE_HDR_ENTER__
 #undef __RAZE_HDR_ENTER__
 
+#if !defined(RAZE_EXPORT_ALGO_MULTITARGET)
+#  define RAZE_EXPORT_ALGO_MULTITARGET(TAG, OBJ)                                          \
+    __RAZE_ALGORITHM_NAMESPACE_BEGIN                                                       \
+    template <class Dummy>                                                                 \
+    struct multitarget_invoker<TAG, Dummy> {                                               \
+        template <class... CallArgs>                                                       \
+        raze_always_inline static auto call(CallArgs&&... args) {                          \
+            using FnPtr = decltype(&__RAZE_NS_SSE2::algorithm::__run_algo_target<          \
+                __RAZE_NS_SSE2::algorithm::OBJ, std::remove_cvref_t<CallArgs>...>);        \
+            static const FnPtr chosen = []() noexcept -> FnPtr {                           \
+                const ::raze::i32 all = ::raze::arch::ProcessorFeatures::all();            \
+                if constexpr (__RAZE_RUN_AVX512VLBWDQ) {                                   \
+                    if (::raze::vx_dispatch_detail::supports_avx512vlbwdq(all))            \
+                        return &__RAZE_NS_AVX512VLBWDQ::algorithm::__run_algo_target<      \
+                            __RAZE_NS_AVX512VLBWDQ::algorithm::OBJ,                        \
+                            std::remove_cvref_t<CallArgs>...>;                             \
+                }                                                                          \
+                if constexpr (__RAZE_RUN_AVX2FMA3) {                                       \
+                    if (::raze::vx_dispatch_detail::supports_avx2fma3(all))                \
+                        return &__RAZE_NS_AVX2FMA3::algorithm::__run_algo_target<          \
+                            __RAZE_NS_AVX2FMA3::algorithm::OBJ,                            \
+                            std::remove_cvref_t<CallArgs>...>;                             \
+                }                                                                          \
+                if constexpr (__RAZE_RUN_SSE42) {                                          \
+                    if (::raze::vx_dispatch_detail::supports_sse42(all))                   \
+                        return &__RAZE_NS_SSE42::algorithm::__run_algo_target<             \
+                            __RAZE_NS_SSE42::algorithm::OBJ,                               \
+                            std::remove_cvref_t<CallArgs>...>;                             \
+                }                                                                          \
+                return &__RAZE_NS_SSE2::algorithm::__run_algo_target<                      \
+                    __RAZE_NS_SSE2::algorithm::OBJ,                                        \
+                    std::remove_cvref_t<CallArgs>...>;                                     \
+            }();                                                                           \
+            return chosen(std::forward<CallArgs>(args)...);                                \
+        }                                                                                  \
+    };                                                                                     \
+    __RAZE_ALGORITHM_NAMESPACE_END
+#endif
+
+#include <src/raze/arch/TargetDispatchCore.h>
 #include <src/raze/algorithm/Autovectorizable.h>
 #include <src/raze/algorithm/VectorizablePredicate.h>
 #include <src/raze/algorithm/DataSource.h>
@@ -42,6 +79,30 @@ __RAZE_ALGORITHM_NAMESPACE_BEGIN
 #if defined(raze_cpp_msvc)
 #pragma strict_gs_check(off)
 #endif
+
+template <class AlgoTag, class Dummy = void>
+struct multitarget_invoker;
+
+template <const auto& AlgoObj, class... CallArgs>
+raze_never_inline auto __run_algo_target(CallArgs... args) {
+    return AlgoObj(std::move(args)...);
+}
+
+template <class Pred, class Proj, class It>
+consteval bool is_multitarget_safe_unary() noexcept {
+    constexpr bool pred_ok = vx::is_ast_pack<std::remove_cvref_t<Pred>> ||
+                             always_scalar_unary<Pred, It>;
+    constexpr bool proj_ok = vx::is_ast_pack<std::remove_cvref_t<Proj>> ||
+                             std::is_same_v<std::remove_cvref_t<traits::function_unwrapped<Proj>>, std::identity> ||
+                             !std::invocable<traits::function_unwrapped<Proj>, simd_value_t<It>>;
+    return pred_ok && proj_ok;
+}
+
+template <class Pred, class It1, class It2 = It1>
+consteval bool is_multitarget_safe_binary() noexcept {
+    return vx::is_ast_pack<std::remove_cvref_t<Pred>> ||
+           always_scalar_binary<Pred, It1, It2>;
+}
 
 template <arch::ISA First, arch::ISA ... Rest>
 consteval arch::ISA find_best_isa() {
