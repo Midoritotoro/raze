@@ -142,21 +142,21 @@ raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::shuffle_op
 
 template <bool R>
 raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::rcp_op<R>) noexcept {
-    if constexpr (R) return (rcp[raw]);
+    if constexpr (R) return rcp[raw];
     else             return (rcp);
 }
 
 template <bool R>
 raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::rsqrt_op<R>) noexcept {
-    if constexpr (R) return (rsqrt[raw]);
+    if constexpr (R) return rsqrt[raw];
     else             return (rsqrt);
 }
 
 template <class To, bool S, bool I>
 raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::convert_op<To, S, I>) noexcept {
-    if constexpr (S && I) return (convert<To>[saturated, ignore_unsupported]);
-    else if constexpr (S) return (convert<To>[saturated]);
-    else if constexpr (I) return (convert<To>[ignore_unsupported]);
+    if constexpr (S && I) return convert<To>[saturated, ignore_unsupported];
+    else if constexpr (S) return convert<To>[saturated];
+    else if constexpr (I) return convert<To>[ignore_unsupported];
     else                  return (convert<To>);
 }
 
@@ -265,8 +265,9 @@ raze_always_inline auto invoke_masked_z(const M& m, const Args&... args) noexcep
 
 template <class BaseOp, class M, class Alt, class... Args>
 raze_always_inline auto invoke_masked_m(const M& m, const Alt& alt, const Args&... args) noexcept {
-    using V = simd<typename M::value_type, typename M::abi_type>;
-    const auto& src = broadcast_if_scalar<V>(alt);
+    using RawT = first_simd_or_mask_t<Args...>;
+    using T = std::conditional_t<std::is_void_v<RawT>, simd<typename M::value_type, typename M::abi_type>, RawT>;
+    const auto& src = broadcast_if_scalar<T>(alt);
 
     if constexpr (std::same_as<BaseOp, expr_ops::shl_op>) {
         auto&& [a, b] = std::tie(args...);
@@ -277,12 +278,11 @@ raze_always_inline auto invoke_masked_m(const M& m, const Alt& alt, const Args&.
         return bit_shr[m, src](a, static_cast<u32>(b));
     }
     else if constexpr (is_ternarylogic_op<BaseOp>::value) {
-        using T = first_simd_or_mask_t<Args...>;
-        return ternarylogic[m, broadcast_if_scalar<T>(alt)](
+        return ternarylogic[m, src](
             broadcast_if_scalar<T>(args)..., std::integral_constant<u8, BaseOp::imm>{});
     }
     else if constexpr (std::same_as<BaseOp, expr_ops::clamp_op>) {
-        return clamp[m, src](broadcast_if_scalar<V>(args)...);
+        return clamp[m, src](broadcast_if_scalar<T>(args)...);
     }
     else {
         return resolve_functor(BaseOp{})[m, src](args...);

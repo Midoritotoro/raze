@@ -6,6 +6,10 @@
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
+#if defined(RAZE_TARGET_NAMESPACE)
+using ::raze::algorithm::strategy_mode;
+using ::raze::algorithm::strategy;
+#else
 enum class strategy_mode : u8 {
     manual,
     autovec,
@@ -73,6 +77,7 @@ struct strategy {
         return strategy<M, M, M, M>{};
     }
 };
+#endif
 
 __RAZE_ALGORITHM_NAMESPACE_END
 #endif

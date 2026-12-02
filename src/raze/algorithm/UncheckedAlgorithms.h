@@ -1,9 +1,10 @@
 #ifndef RAZE_GUARD_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_
 #define RAZE_GUARD_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_
-#include <src/raze/arch/TargetDispatchCore.h>
+#include <src/raze/arch/MultiTargetDispatch.h>
 #include <src/raze/algorithm/Autovectorizable.h>
 #include <src/raze/algorithm/VectorizablePredicate.h>
 #include <src/raze/algorithm/DataSource.h>
+#include <src/raze/algorithm/Destination.h>
 #include <src/raze/options/Unroller.h>
 #include <src/raze/vx/dispatch/SizedSimdDispatcher.h>
 #include <src/raze/arch/CpuFeature.h>
@@ -14,74 +15,82 @@ __RAZE_ALGORITHM_NAMESPACE_BEGIN
 #pragma strict_gs_check(off)
 #endif
 
-template <template <class> class AlgoTpl, class Dummy = void>
-struct multitarget_invoker;
-
-template <class F, class Dummy = void>
-struct extract_algo_invoker { using type = void; };
-
-template <template <class> class AlgoTpl, class SupportsTraits, class Dummy>
-struct extract_algo_invoker<AlgoTpl<SupportsTraits>, Dummy> {
-    using type = multitarget_invoker<AlgoTpl, Dummy>;
-};
-
-template <class F, class Dummy = void>
-using extract_algo_invoker_t = typename extract_algo_invoker<std::remove_cvref_t<F>, Dummy>::type;
-
-#if defined(_WIN32)
-constexpr inline sizetype __algo_reg_limit = sizeof(void*);
-#else
-constexpr inline sizetype __algo_reg_limit = 2 * sizeof(void*);
-#endif
-
-template <class T>
-using __algo_param_t = std::conditional_t<
-    (sizeof(std::remove_cvref_t<T>) <= __algo_reg_limit &&
-     std::is_trivially_copyable_v<std::remove_cvref_t<T>>),
-    std::remove_cvref_t<T>,
-    const std::remove_cvref_t<T>&>;
+template <template <class> class AlgoTpl, class TraitsObj, class... CallArgs>
+raze_never_inline auto __run_algo_target_stateless(::raze::algorithm::__algo_param_t<CallArgs>... args) {
+    using TargetSupports = options::supports_traits<AlgoTpl, const TraitsObj>;
+    return AlgoTpl<TargetSupports>{ TargetSupports(TraitsObj{}) }.dispatch(auto(args)...);
+}
 
 template <template <class> class AlgoTpl, class TraitsObj, class... CallArgs>
-raze_never_inline auto __run_algo_target(__algo_param_t<TraitsObj> traits_obj, __algo_param_t<CallArgs>... args) {
+raze_never_inline auto __run_algo_target_stateful(
+    ::raze::algorithm::__algo_param_t<TraitsObj> traits_obj,
+    ::raze::algorithm::__algo_param_t<CallArgs>... args)
+{
     using TargetSupports = options::supports_traits<AlgoTpl, const TraitsObj>;
     return AlgoTpl<TargetSupports>{ TargetSupports(traits_obj) }.dispatch(auto(args)...);
 }
 
+#if !defined(RAZE_TARGET_NAMESPACE) && RAZE_AUTO_MULTITARGET_ENABLED
+template <class Arg>
+consteval bool is_passthrough_multitarget_arg() noexcept {
+    using Clean = std::remove_cvref_t<Arg>;
+    using Unwrapped = std::remove_cvref_t<traits::function_unwrapped<Clean>>;
+
+    return source<Clean> ||
+           destination<Clean> ||
+           std::is_arithmetic_v<Clean> ||
+           std::is_enum_v<Clean> ||
+           std::is_pointer_v<Clean> ||
+           std::is_member_pointer_v<Clean> ||
+           std::same_as<Unwrapped, std::identity> ||
+           vx::is_ast_pack<Clean> ||
+           is_lazy_callable<Clean> ||
+           vx::simd_or_mask_type<Clean>;
+}
+
+template <class Arg>
+raze_always_inline constexpr decltype(auto) pack_arg_for_multitarget(Arg&& arg) {
+    using Clean = std::remove_cvref_t<Arg>;
+    using Unwrapped = std::remove_cvref_t<traits::function_unwrapped<Clean>>;
+
+    if constexpr (is_passthrough_multitarget_arg<Clean>()) {
+        return std::forward<Arg>(arg);
+    }
+    else if constexpr (std::invocable<const Unwrapped&, vx::placeholder<0>> ||
+                       std::invocable<const Unwrapped&, vx::placeholder<0>, vx::placeholder<1>>)
+    {
+        return vx::make_ast_pack(std::forward<Arg>(arg));
+    }
+    else {
+        return std::forward<Arg>(arg);
+    }
+}
+
 template <class Value, class Arg>
 consteval bool is_arg_multitarget_safe() noexcept {
-    using Unwrapped = std::remove_cvref_t<traits::function_unwrapped<std::remove_cvref_t<Arg>>>;
-    using Wrapped = std::remove_cvref_t<decltype(__RAZE_ALGORITHM_NS::wrap_lazy_arg(std::declval<Arg>()))>;
-
-    if constexpr (is_lazy_callable<Wrapped> || std::same_as<Unwrapped, std::identity>) {
-        return true;
+    using Clean = std::remove_cvref_t<Arg>;
+    if constexpr (!std::is_copy_constructible_v<Clean>) {
+        return false;
     }
-    else if constexpr (!vectorizable_value_type<Value>) {
+    else if constexpr (is_passthrough_multitarget_arg<Clean>() || !vectorizable_value_type<Value>) {
         return true;
     }
     else {
-        using ProbeV = vx::simd<Value, vx::default_abi>;
-        return !std::invocable<Unwrapped, ProbeV> &&
-            !std::invocable<Unwrapped, ProbeV&> &&
-            !std::invocable<Unwrapped, ProbeV, ProbeV> &&
-            !std::invocable<Unwrapped, ProbeV&, ProbeV&>;
+        using Packed = std::remove_cvref_t<decltype(pack_arg_for_multitarget(std::declval<Arg>()))>;
+        if constexpr (vx::is_ast_pack<Packed>) {
+            return std::is_copy_constructible_v<Packed>;
+        }
+        else {
+            using Unwrapped = std::remove_cvref_t<traits::function_unwrapped<Clean>>;
+            using ProbeV = vx::simd<Value, vx::default_abi>;
+            return !std::invocable<Unwrapped&, ProbeV> &&
+                   !std::invocable<Unwrapped&, ProbeV&> &&
+                   !std::invocable<Unwrapped&, ProbeV, ProbeV> &&
+                   !std::invocable<Unwrapped&, ProbeV&, ProbeV&>;
+        }
     }
 }
-
-template <class Pred, class Proj, class It>
-consteval bool is_multitarget_safe_unary() noexcept {
-    constexpr bool pred_ok = vx::is_ast_pack<std::remove_cvref_t<Pred>> ||
-                             always_scalar_unary<Pred, It>;
-    constexpr bool proj_ok = vx::is_ast_pack<std::remove_cvref_t<Proj>> ||
-                             std::is_same_v<std::remove_cvref_t<traits::function_unwrapped<Proj>>, std::identity> ||
-                             !std::invocable<traits::function_unwrapped<Proj>, simd_value_t<It>>;
-    return pred_ok && proj_ok;
-}
-
-template <class Pred, class It1, class It2 = It1>
-consteval bool is_multitarget_safe_binary() noexcept {
-    return vx::is_ast_pack<std::remove_cvref_t<Pred>> ||
-           always_scalar_binary<Pred, It1, It2>;
-}
+#endif
 
 template <arch::ISA First, arch::ISA ... Rest>
 consteval arch::ISA find_best_isa() {
@@ -160,90 +169,6 @@ public:
     }
 };
 
-struct tier_desc {
-    arch::ISA isa;
-    bool      enabled;
-    bool    (*supports)(i32) noexcept;
-};
-
-constexpr inline std::array<tier_desc, 5> __all_tiers = {{
-    { arch::ISA::AVX512VBMI2VLDQ, __RAZE_RUN_AVX512VBMI2VLDQ != 0, &vx_dispatch_detail::supports_avx512vbmi2vldq },
-    { arch::ISA::AVX512VLBWDQ,    __RAZE_RUN_AVX512VLBWDQ    != 0, &vx_dispatch_detail::supports_avx512vlbwdq    },
-    { arch::ISA::AVX2FMA3,        __RAZE_RUN_AVX2FMA3        != 0, &vx_dispatch_detail::supports_avx2fma3        },
-    { arch::ISA::SSE42,           __RAZE_RUN_SSE42           != 0, &vx_dispatch_detail::supports_sse42           },
-    { arch::ISA::SSE2,            __RAZE_RUN_SSE2            != 0, nullptr                                        },
-}};
-
-template <class TargetPolicy, class Value>
-consteval std::array<bool, 5> make_tier_mask() noexcept {
-    std::array<bool, 5> active{};
-    arch::ISA prev = arch::ISA::None;
-    bool has_any = false;
-
-    for (int i = 4; i >= 0; --i) {
-        if (!__all_tiers[i].enabled)
-            continue;
-        const arch::ISA resolved = TargetPolicy::template resolve_for_tier<Value>(__all_tiers[i].isa);
-        if (!has_any || resolved != prev) {
-            active[i] = true;
-            prev = resolved;
-            has_any = true;
-        }
-    }
-    return active;
-}
-
-template <class Binder, class TargetPolicy, class Value, class... CallArgs>
-struct multitarget_dispatcher {
-    static constexpr auto mask = make_tier_mask<TargetPolicy, Value>();
-
-    static consteval int lowest_tier() noexcept {
-        for (int i = 4; i >= 0; --i)
-            if (mask[i]) return i;
-        return 4;
-    }
-
-    static consteval int active_count() noexcept {
-        int n = 0;
-        for (bool b : mask) n += b;
-        return n;
-    }
-
-    static consteval u32 allowed_tier_bits() noexcept {
-        u32 bits = 0;
-        for (int i = 0; i < 5; ++i)
-            if (mask[i]) bits |= (1u << i);
-        return bits;
-    }
-
-    using FnPtr = decltype(Binder::template entry<lowest_tier(), CallArgs...>());
-    using Ret   = std::invoke_result_t<FnPtr, __algo_param_t<CallArgs>...>;
-
-    template <int I>
-    static constexpr FnPtr entry_or_null() noexcept {
-        if constexpr (mask[I])
-            return Binder::template entry<I, CallArgs...>();
-        else
-            return nullptr;
-    }
-
-    template <int... Is>
-    static constexpr std::array<FnPtr, 5> make_table(std::integer_sequence<int, Is...>) noexcept {
-        return { entry_or_null<Is>()... };
-    }
-
-    static Ret init_and_call(__algo_param_t<CallArgs>... args) {
-        static constexpr auto table = make_table(std::make_integer_sequence<int, 5>{});
-        const u32 hits = (::raze::arch::ProcessorFeatures::tier_mask() & allowed_tier_bits()) |
-                         (1u << lowest_tier());
-        FnPtr chosen = table[static_cast<sizetype>(std::countr_zero(hits))];
-        ptr.store(chosen, std::memory_order_relaxed);
-        return chosen(args...);
-    }
-
-    static inline std::atomic<FnPtr> ptr{ &init_and_call };
-};
-
 template <class F>
 class dispatchable {
     template <class Kernel>
@@ -254,28 +179,14 @@ class dispatchable {
 public:
     template <class ... Args>
     constexpr raze_always_inline auto dispatch(Args&& ... args) const {
-        auto work = typename F::kernel(__RAZE_ALGORITHM_NS::wrap_lazy_arg(auto(args))...);
-
         using Traits = decltype(static_cast<const F*>(this)->traits());
-        using Kernel = decltype(work);
+        using Kernel = decltype(typename F::kernel(__RAZE_ALGORITHM_NS::unpack_ast_arg(std::declval<Args>())...));
         using Value = typename Kernel::vector_value_type;
 
-        if constexpr (requires { work.exit(); } && requires { work.default_result(); }) {
-            if (work.exit()) return work.default_result();
-        }
-
-        if constexpr (requires { work.expects(); } && raze::is_debug) work.expects();
-
-        if !consteval {
-            constexpr bool can_use_native = requires { work(native_tag{}); } && []() constexpr {
-                if constexpr (requires { Kernel::native(); }) return Kernel::native();
-                else return false;
-            }();
-            if constexpr (can_use_native && !options::is_fscalar<Traits>()) {
-                work(native_tag{});
-                return work.result();
-            }
-        }
+        constexpr bool can_use_native = requires(Kernel& w) { w(native_tag{}); } && []() consteval {
+            if constexpr (requires { Kernel::native(); }) return Kernel::native();
+            else return false;
+        }();
 
         constexpr auto target_policy = get_targets<Kernel>();
         constexpr bool has_best = target_policy.template have_best_isa<Value, Kernel>();
@@ -304,43 +215,73 @@ public:
             else return Kernel::vectorizable();
         }();
 
+#if defined(RAZE_TARGET_NAMESPACE)
+        constexpr bool in_target_pass = true;
+#else
+        constexpr bool in_target_pass = false;
+#endif
+
+#if !defined(RAZE_TARGET_NAMESPACE) && RAZE_AUTO_MULTITARGET_ENABLED
+        if constexpr (can_manual_vectorize && !(can_use_native && !options::is_fscalar<Traits>()) &&
+                      !has_best && !options::is_fstatic<Traits>())
+        {
+            using Invoker = ::raze::algorithm::extract_algo_invoker_t<F, Value>;
+            if constexpr (!std::is_void_v<Invoker>) {
+                if constexpr (Invoker::is_exported) {
+                    using Plan = ::raze::algorithm::tier_plan<decltype(target_policy), Value>;
+                    constexpr arch::ISA static_isa = target_policy.template resolve_static_isa<Value>();
+                    constexpr bool need_mt = (Plan::active_count() > 1) ||
+                        (Plan::active_count() == 1 &&
+                         !(target_policy.template resolve_for_tier<Value>(Plan::lowest_tier_isa) == static_isa &&
+                           vx::single_satisfies<Plan::lowest_tier_isa, vx::target_isa()>()));
+
+                    if constexpr (need_mt && (is_arg_multitarget_safe<Value, Args>() && ...)) {
+                        if !consteval {
+                            return Invoker::template call<decltype(target_policy), Value>(
+                                static_cast<const F*>(this)->traits(),
+                                pack_arg_for_multitarget(std::forward<Args>(args))...);
+                        }
+                    }
+                }
+            }
+        }
+#endif
+
+        auto work = typename F::kernel(__RAZE_ALGORITHM_NS::unpack_ast_arg(std::forward<Args>(args))...);
+
+        if constexpr (requires { work.exit(); } && requires { work.default_result(); }) {
+            if (work.exit()) return work.default_result();
+        }
+
+        if constexpr (requires { work.expects(); } && raze::is_debug) work.expects();
+
+        if !consteval {
+            if constexpr (can_use_native && !options::is_fscalar<Traits>()) {
+                work(native_tag{});
+                return work.result();
+            }
+        }
+
         if constexpr (can_manual_vectorize) {
             if !consteval {
                 constexpr arch::ISA static_isa = target_policy.template resolve_static_isa<Value>();
                 constexpr bool has_supported_isa = (static_isa != arch::ISA::None);
 
-#if defined(RAZE_TARGET_NAMESPACE)
-                constexpr bool in_target_pass = true;
-#else
-                constexpr bool in_target_pass = false;
-#endif
-
                 if constexpr (!has_supported_isa && (in_target_pass || options::is_fstatic<Traits>())) {
                     return options::unroller<Traits, vx::scalar_tag>(work);
                 }
                 else {
-#if !defined(RAZE_TARGET_NAMESPACE) && !defined(raze_cpp_msvc_only) && !defined(RAZE_NO_AUTO_MULTITARGET)
-                    using Invoker = extract_algo_invoker_t<F, Value>;
-                    constexpr bool all_args_safe = (is_arg_multitarget_safe<Value, Args>() && ...);
-
-                    if constexpr (!has_best && !options::is_fstatic<Traits>() &&
-                        all_args_safe && requires { Invoker::is_exported; })
-                    {
-                        return Invoker::template call<decltype(target_policy), Value>(
-                            static_cast<const F*>(this)->traits(),
-                            vx::make_ast_pack(std::forward<Args>(args))...);
-                    }
-#endif
-                    constexpr bool is_fstatic = (is_gcc_or_clang && has_supported_isa && (
-                        !options::get_strategy<Traits>().is_autovec() || !autovectorizable_kernel<Kernel>))
-                        || (has_best || options::is_fstatic<Traits>());
+                    constexpr bool is_fstatic = in_target_pass ||
+                        (is_gcc_or_clang && has_supported_isa && (
+                            !options::get_strategy<Traits>().is_autovec() || !autovectorizable_kernel<Kernel>))
+                        || has_best || options::is_fstatic<Traits>();
 
                     constexpr auto dispatcher = target_policy.template make_dispatcher<Value, Traits, Kernel, is_fstatic, static_isa>();
                     return dispatcher(work.size(), work);
                 }
             }
         }
-        else if constexpr (can_auto_vectorize) return invoke_scalar_autovec<options::is_fstatic<Traits>()>(work);
+        else if constexpr (can_auto_vectorize) return invoke_scalar_autovec<in_target_pass || options::is_fstatic<Traits>()>(work);
 
         return options::unroller<Traits, vx::scalar_tag>(work);
     }

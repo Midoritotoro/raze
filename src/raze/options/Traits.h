@@ -13,6 +13,58 @@
 
 __RAZE_OPTIONS_NAMESPACE_BEGIN
 
+#if defined(RAZE_TARGET_NAMESPACE)
+using ::raze::options::traits_t;
+using ::raze::options::unwrap_traits;
+using ::raze::options::unwrap_traits_t;
+using ::raze::options::unroll_key_t;
+using ::raze::options::unroll_key;
+using ::raze::options::index;
+using ::raze::options::unroll;
+using ::raze::options::valid_alignment;
+using ::raze::options::alignment_pack;
+using ::raze::options::is_alignment_pack;
+using ::raze::options::is_alignment_pack_v;
+using ::raze::options::aligned_key_t;
+using ::raze::options::aligned_key;
+using ::raze::options::unaligned;
+using ::raze::options::aligned;
+using ::raze::options::strategy_key_t;
+using ::raze::options::strategy_key;
+using ::raze::options::strategy;
+using ::raze::options::fscalar_mode;
+using ::raze::options::fscalar;
+using ::raze::options::fautovec_mode;
+using ::raze::options::fautovec;
+using ::raze::options::fstatic_mode;
+using ::raze::options::fstatic;
+using ::raze::options::par_mode;
+using ::raze::options::par;
+using ::raze::options::grain_size_key_t;
+using ::raze::options::grain_size_key;
+using ::raze::options::grain_size;
+using ::raze::options::threads_key_t;
+using ::raze::options::threads_key;
+using ::raze::options::threads;
+using ::raze::options::strict_types_mode;
+using ::raze::options::strict_types;
+using ::raze::options::no_traits;
+using ::raze::options::get_unrolling;
+using ::raze::options::alignment_pack_of;
+using ::raze::options::get_alignment;
+using ::raze::options::alignment_of;
+using ::raze::options::get_strategy;
+using ::raze::options::is_fscalar;
+using ::raze::options::is_fautovec;
+using ::raze::options::is_fstatic;
+using ::raze::options::is_par;
+using ::raze::options::get_grain_size;
+using ::raze::options::get_threads;
+using ::raze::options::is_strict_types;
+using ::raze::options::drop_alignment;
+using ::raze::options::rebind_alignment;
+using ::raze::options::select_alignment;
+#else
 template <class Settings>
 struct traits_t : Settings {
     constexpr traits_t() noexcept
@@ -497,56 +549,15 @@ constexpr inline auto strict_types = flag(strict_types_mode{});
 
 constexpr inline auto no_traits = traits_t<settings<>>();
 
-template <template <class> class F, class Traits>
-struct supports_traits {
-    using traits_type = Traits;
-
-    raze_always_inline constexpr Traits traits() const {
-        return _traits;
-    }
-
-    constexpr supports_traits() {}
-    constexpr explicit supports_traits(Traits trs):
-        _traits(trs)
-    {}
-
-    template <class Settings>
-    raze_always_inline constexpr auto operator[](traits_t<Settings> tr) const {
-        using SettingsType = decltype(merge(tr, _traits));
-        auto sum = traits_t<SettingsType>(merge(tr, _traits));
-
-        using ReboundType = supports_traits<F, decltype(sum)>;
-        return F<ReboundType>(ReboundType(sum));
-    }
-
-    template <concepts::option Trait>
-    raze_always_inline constexpr auto operator[](Trait tr) const {
-        return operator[](traits_t<settings<Trait>>(tr));
-    }
-private:
-    raze_no_unique_address Traits _traits;
-};
-
-template <template <class> class F>
-static inline constexpr auto function_with_traits = F<supports_traits<F, decltype(no_traits)>>();
-
-template <class Settings>
-auto adl_get_unrolling(const traits_t<Settings>*)
-    -> fetch_t<(unroll_key | index<1>), traits_t<Settings>>;
-
 template <class Traits>
 constexpr sizetype get_unrolling() noexcept {
     using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
-    return decltype(adl_get_unrolling(static_cast<const Raw*>(nullptr))){};
+    return fetch_t<(unroll_key | index<1>), Raw>{};
 }
 
-template <class Settings>
-auto adl_alignment_pack_of(const traits_t<Settings>*)
-    -> fetch_t<(aligned_key | alignment_pack<1>{}), traits_t<Settings>>;
-
 template <class Traits>
-using alignment_pack_of = decltype(
-    adl_alignment_pack_of(static_cast<const std::remove_cvref_t<unwrap_traits_t<Traits>>*>(nullptr)));
+using alignment_pack_of = fetch_t<(aligned_key | alignment_pack<1>{}),
+    std::remove_cvref_t<unwrap_traits_t<Traits>>>;
 
 template <class Traits>
 constexpr sizetype get_alignment() noexcept {
@@ -562,119 +573,115 @@ consteval sizetype alignment_of() noexcept {
     return pack::template at<Index>();
 }
 
-template <class Settings>
-auto adl_get_strategy(const traits_t<Settings>*)
-    -> fetch_t<(strategy_key | algorithm::strategy{}), traits_t<Settings>>;
-
 template <class Traits>
 constexpr auto get_strategy() noexcept {
     using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
-    return decltype(adl_get_strategy(static_cast<const Raw*>(nullptr))){};
+    return fetch_t<(strategy_key | algorithm::strategy{}), Raw>{};
 }
-
-template <class Settings>
-auto adl_is_fscalar(const traits_t<Settings>*)
-    -> std::bool_constant<traits_t<Settings>::contains(fscalar)>;
 
 template <class Traits>
 constexpr bool is_fscalar() noexcept {
     using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
-    return decltype(adl_is_fscalar(static_cast<const Raw*>(nullptr)))::value;
+    return Raw::contains(fscalar);
 }
-
-template <class Settings>
-auto adl_is_fautovec(const traits_t<Settings>*)
-    -> std::bool_constant<traits_t<Settings>::contains(fautovec)>;
 
 template <class Traits>
 constexpr bool is_fautovec() noexcept {
     using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
-    return decltype(adl_is_fautovec(static_cast<const Raw*>(nullptr)))::value;
+    return Raw::contains(fautovec);
 }
-
-template <class Settings>
-auto adl_is_fstatic(const traits_t<Settings>*)
-    -> std::bool_constant<traits_t<Settings>::contains(fstatic)>;
 
 template <class Traits>
 constexpr bool is_fstatic() noexcept {
     using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
-    return decltype(adl_is_fstatic(static_cast<const Raw*>(nullptr)))::value;
+    return Raw::contains(fstatic);
 }
-
-template <class Settings>
-auto adl_is_par(const traits_t<Settings>*)
-    -> std::bool_constant<traits_t<Settings>::contains(par)>;
 
 template <class Traits>
 constexpr bool is_par() noexcept {
     using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
-    return decltype(adl_is_par(static_cast<const Raw*>(nullptr)))::value;
+    return Raw::contains(par);
 }
-
-template <class Settings>
-auto adl_get_grain_size(const traits_t<Settings>*)
-    -> fetch_t<(grain_size_key | index<0>), traits_t<Settings>>;
 
 template <class Traits>
 constexpr sizetype get_grain_size() noexcept {
     using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
-    return decltype(adl_get_grain_size(static_cast<const Raw*>(nullptr))){};
+    return fetch_t<(grain_size_key | index<0>), Raw>{};
 }
-
-template <class Settings>
-auto adl_get_threads(const traits_t<Settings>*)
-    -> fetch_t<(threads_key | index<0>), traits_t<Settings>>;
 
 template <class Traits>
 constexpr sizetype get_threads() noexcept {
     using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
-    return decltype(adl_get_threads(static_cast<const Raw*>(nullptr))){};
+    return fetch_t<(threads_key | index<0>), Raw>{};
 }
-
-template <class Settings>
-auto adl_is_strict_types(const traits_t<Settings>*)
-    -> std::bool_constant<traits_t<Settings>::contains(strict_types)>;
 
 template <class Traits>
 constexpr bool is_strict_types() noexcept {
     using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
-    return decltype(adl_is_strict_types(static_cast<const Raw*>(nullptr)))::value;
+    return Raw::contains(strict_types);
 }
 
 template <class Settings>
-raze_nodiscard constexpr raze_always_inline auto adl_drop_alignment(const traits_t<Settings>& tr) noexcept {
+raze_nodiscard constexpr raze_always_inline auto drop_alignment(const traits_t<Settings>& tr) noexcept {
     if constexpr (traits_t<Settings>::contains(aligned_key)) return traits_t(drop(aligned_key, tr));
     else return tr;
 }
 
-template <class TraitsObj>
-raze_nodiscard constexpr raze_always_inline auto drop_alignment(const TraitsObj& tr) noexcept {
-    return adl_drop_alignment(tr);
+template <class Traits>
+    requires (std::default_initializable<std::remove_cvref_t<unwrap_traits_t<Traits>>>)
+raze_nodiscard constexpr raze_always_inline auto drop_alignment() noexcept {
+    return drop_alignment(std::remove_cvref_t<unwrap_traits_t<Traits>>{});
 }
 
 template <sizetype... Ns, class Settings>
-raze_nodiscard constexpr raze_always_inline auto adl_rebind_alignment(
-    std::index_sequence<Ns...>, const traits_t<Settings>& tr) noexcept
+raze_nodiscard constexpr raze_always_inline auto rebind_alignment(const traits_t<Settings>& tr) noexcept
+    requires (sizeof...(Ns) > 0 && (valid_alignment<Ns> && ...))
 {
     if constexpr (!traits_t<Settings>::contains(aligned_key)) return tr;
     else if constexpr (((Ns == 1) && ...)) return traits_t(drop(aligned_key, tr));
     else return traits_t(merge(settings(aligned<Ns...>), tr));
 }
 
-template <sizetype... Ns, class TraitsObj>
-raze_nodiscard constexpr raze_always_inline auto rebind_alignment(const TraitsObj& tr) noexcept
-    requires (sizeof...(Ns) > 0 && (valid_alignment<Ns> && ...))
-{
-    return adl_rebind_alignment(std::index_sequence<Ns...>{}, tr);
-}
-
-template <sizetype Arity, sizetype... Indices, class TraitsObj>
-raze_nodiscard constexpr raze_always_inline auto select_alignment(const TraitsObj& tr) noexcept
+template <sizetype Arity, sizetype... Indices, class Settings>
+raze_nodiscard constexpr raze_always_inline auto select_alignment(const traits_t<Settings>& tr) noexcept
     requires (sizeof...(Indices) > 0 && ((Indices < Arity) && ...))
 {
-    return rebind_alignment<alignment_of<TraitsObj, Indices, Arity>()...>(tr);
+    return rebind_alignment<alignment_of<traits_t<Settings>, Indices, Arity>()...>(tr);
 }
+#endif // !defined(RAZE_TARGET_NAMESPACE)
+
+template <template <class> class F, class Traits>
+struct supports_traits {
+    using traits_type = Traits;
+
+    raze_always_inline constexpr Traits traits() const {
+        return _traits;
+    }
+
+    constexpr supports_traits() {}
+    constexpr explicit supports_traits(Traits trs):
+        _traits(trs)
+    {}
+
+    template <class Settings>
+    raze_always_inline constexpr auto operator[](::raze::options::traits_t<Settings> tr) const {
+        using SettingsType = decltype(::raze::options::merge(tr, _traits));
+        auto sum = ::raze::options::traits_t<SettingsType>(::raze::options::merge(tr, _traits));
+
+        using ReboundType = supports_traits<F, decltype(sum)>;
+        return F<ReboundType>(ReboundType(sum));
+    }
+
+    template <::raze::options::concepts::option Trait>
+    raze_always_inline constexpr auto operator[](Trait tr) const {
+        return operator[](::raze::options::traits_t<::raze::options::settings<Trait>>(tr));
+    }
+private:
+    raze_no_unique_address Traits _traits;
+};
+
+template <template <class> class F>
+static inline constexpr auto function_with_traits = F<supports_traits<F, decltype(no_traits)>>();
 
 template <vx::simd_type V, sizetype N>
 constexpr inline auto aligned_for = []() consteval {

@@ -15,8 +15,9 @@ using simd_value_t = vx::simd<std::iter_value_t<It>, vx::default_abi>;
 template <class It>
 using simd_mask_value_t = vx::simd_mask<std::iter_value_t<It>, vx::default_abi>;
 
-struct lazy_callable_base {};
-
+// operator() must NOT be marked raze_always_inline: these wrappers are instantiated inside
+// target-attributed namespaces (e.g. N_SSE42, N_AVX2FMA3) and invoked via baseline std::invoke,
+// which Clang and GCC reject when always_inline meets a target-feature mismatch.
 template <class OrigFn, class Ast>
 struct lazy_unary_callable {
     raze_no_unique_address OrigFn _orig;
@@ -92,10 +93,8 @@ template <class T>
 concept is_lazy_callable = is_lazy_callable_trait<std::remove_cvref_t<T>>::value;
 
 template <class Arg>
-raze_always_inline constexpr decltype(auto) wrap_lazy_arg(Arg&& arg) noexcept {
-#if defined(raze_cpp_msvc_only)
-    return std::forward<Arg>(arg);
-#else
+raze_always_inline constexpr decltype(auto) unpack_ast_arg(Arg&& arg) noexcept {
+#if !defined(raze_cpp_msvc_only)
     using Clean = std::remove_cvref_t<Arg>;
 
     if constexpr (vx::is_ast_pack<Clean>) {
@@ -110,40 +109,11 @@ raze_always_inline constexpr decltype(auto) wrap_lazy_arg(Arg&& arg) noexcept {
         else
             return lazy_binary_callable<Orig, Ast2>{ arg.orig(), arg.ast2() };
     }
-    else if constexpr (is_lazy_callable<Clean> ||
-                       std::is_same_v<Clean, std::identity> ||
-                       std::is_arithmetic_v<Clean> ||
-                       std::is_pointer_v<Clean> ||
-                       vx::simd_or_mask_type<Clean>)
+    else
+#endif
     {
         return std::forward<Arg>(arg);
     }
-    else {
-        auto packed = vx::make_ast_pack(std::forward<Arg>(arg));
-        if constexpr (vx::is_ast_pack<decltype(packed)>)
-            return wrap_lazy_arg(std::move(packed));
-        else
-            return std::forward<Arg>(arg);
-    }
-#endif
-}
-
-template <class Pred, class Proj, class Value>
-consteval bool is_lazy_simd_predicate() noexcept {
-    if constexpr (std::invocable<Proj&, vx::placeholder<0>> &&
-                  std::invocable<Pred&, decltype(std::declval<Proj&>()(vx::placeholder<0>{}))>)
-    {
-        using Ast = std::remove_cvref_t<decltype(
-            std::declval<Pred&>()(std::declval<Proj&>()(vx::placeholder<0>{})))>;
-
-        if constexpr (vx::expr_node<Ast>) {
-            using ProbeV = vx::simd<Value, vx::runtime_abi<arch::ISA::SSE2, 16 / sizeof(Value)>>;
-            using EvalR  = std::remove_cvref_t<decltype(
-                vx::eval_expr(std::declval<const Ast&>(), std::declval<const ProbeV&>()))>;
-            return vx::simd_mask_type<EvalR>;
-        }
-    }
-    return false;
 }
 
  /**
@@ -225,9 +195,10 @@ concept vectorizable_binary_function = vectorizable_value_type<std::iter_value_t
 template <class Proj, class It>
 concept vectorizable_projection =
     std::is_same_v<std::remove_cvref_t<traits::function_unwrapped<Proj>>, std::identity> ||
-    (is_lazy_callable<traits::function_unwrapped<Proj>> &&
-     vx::simd_type<std::remove_cvref_t<decltype(
-         std::invoke(std::declval<traits::function_unwrapped<Proj>>(), std::declval<simd_value_t<It>>()))>>);
+    (vectorizable_value_type<std::iter_value_t<It>> && requires {
+        { std::invoke(std::declval<traits::function_unwrapped<std::remove_cvref_t<Proj>>>(),
+                      std::declval<simd_value_t<It>>()) } -> vx::simd_type;
+    });
 
 template <class Comp, class T = void>
 struct is_std_equal : std::false_type {};

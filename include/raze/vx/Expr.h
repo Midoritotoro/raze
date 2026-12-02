@@ -22,12 +22,12 @@ struct is_placeholder<placeholder<Id>> : std::true_type {};
 template <class T>
 constexpr inline bool is_placeholder_v = is_placeholder<std::remove_cvref_t<T>>::value;
 template <sizetype Slot, class T,
-    bool Empty = std::is_empty_v<T> && !std::is_final_v<T>&& std::is_trivially_default_constructible_v<T>>
-    struct expr_slot {
+    bool Empty = std::is_empty_v<T> && !std::is_final_v<T> && std::is_trivially_default_constructible_v<T>>
+struct expr_slot {
     T _value;
-    constexpr expr_slot() noexcept = default;
-    constexpr explicit expr_slot(const T& v) noexcept : _value(v) {}
-    constexpr explicit expr_slot(T&& v) noexcept : _value(std::move(v)) {}
+    constexpr expr_slot() noexcept(std::is_nothrow_default_constructible_v<T>) = default;
+    constexpr explicit expr_slot(const T& v) noexcept(std::is_nothrow_copy_constructible_v<T>) : _value(v) {}
+    constexpr explicit expr_slot(T&& v) noexcept(std::is_nothrow_move_constructible_v<T>) : _value(std::move(v)) {}
     raze_always_inline constexpr const T& get() const noexcept { return _value; }
 };
 
@@ -45,7 +45,8 @@ template <class Op, class A0>
 struct expr<Op, A0> : expr_slot<0, A0> {
     using op_type = Op;
     static constexpr sizetype arity = 1;
-    constexpr explicit expr(const A0& a0) noexcept : expr_slot<0, A0>(a0) {}
+    constexpr explicit expr(const A0& a0) noexcept(std::is_nothrow_copy_constructible_v<A0>)
+        : expr_slot<0, A0>(a0) {}
     raze_always_inline constexpr decltype(auto) arg0() const noexcept { return expr_slot<0, A0>::get(); }
 };
 
@@ -53,7 +54,9 @@ template <class Op, class A0, class A1>
 struct expr<Op, A0, A1> : expr_slot<0, A0>, expr_slot<1, A1> {
     using op_type = Op;
     static constexpr sizetype arity = 2;
-    constexpr expr(const A0& a0, const A1& a1) noexcept : expr_slot<0, A0>(a0), expr_slot<1, A1>(a1) {}
+    constexpr expr(const A0& a0, const A1& a1)
+        noexcept(std::is_nothrow_copy_constructible_v<A0> && std::is_nothrow_copy_constructible_v<A1>)
+        : expr_slot<0, A0>(a0), expr_slot<1, A1>(a1) {}
     raze_always_inline constexpr decltype(auto) arg0() const noexcept { return expr_slot<0, A0>::get(); }
     raze_always_inline constexpr decltype(auto) arg1() const noexcept { return expr_slot<1, A1>::get(); }
 };
@@ -62,7 +65,9 @@ template <class Op, class A0, class A1, class A2>
 struct expr<Op, A0, A1, A2> : expr_slot<0, A0>, expr_slot<1, A1>, expr_slot<2, A2> {
     using op_type = Op;
     static constexpr sizetype arity = 3;
-    constexpr expr(const A0& a0, const A1& a1, const A2& a2) noexcept
+    constexpr expr(const A0& a0, const A1& a1, const A2& a2)
+        noexcept(std::is_nothrow_copy_constructible_v<A0> && std::is_nothrow_copy_constructible_v<A1> &&
+                 std::is_nothrow_copy_constructible_v<A2>)
         : expr_slot<0, A0>(a0), expr_slot<1, A1>(a1), expr_slot<2, A2>(a2) {}
     raze_always_inline constexpr decltype(auto) arg0() const noexcept { return expr_slot<0, A0>::get(); }
     raze_always_inline constexpr decltype(auto) arg1() const noexcept { return expr_slot<1, A1>::get(); }
@@ -73,7 +78,9 @@ template <class Op, class A0, class A1, class A2, class A3>
 struct expr<Op, A0, A1, A2, A3> : expr_slot<0, A0>, expr_slot<1, A1>, expr_slot<2, A2>, expr_slot<3, A3> {
     using op_type = Op;
     static constexpr sizetype arity = 4;
-    constexpr expr(const A0& a0, const A1& a1, const A2& a2, const A3& a3) noexcept
+    constexpr expr(const A0& a0, const A1& a1, const A2& a2, const A3& a3)
+        noexcept(std::is_nothrow_copy_constructible_v<A0> && std::is_nothrow_copy_constructible_v<A1> &&
+                 std::is_nothrow_copy_constructible_v<A2> && std::is_nothrow_copy_constructible_v<A3>)
         : expr_slot<0, A0>(a0), expr_slot<1, A1>(a1), expr_slot<2, A2>(a2), expr_slot<3, A3>(a3) {}
     raze_always_inline constexpr decltype(auto) arg0() const noexcept { return expr_slot<0, A0>::get(); }
     raze_always_inline constexpr decltype(auto) arg1() const noexcept { return expr_slot<1, A1>::get(); }
@@ -85,7 +92,10 @@ template <class Op, class A0, class A1, class A2, class A3, class A4>
 struct expr<Op, A0, A1, A2, A3, A4> : expr_slot<0, A0>, expr_slot<1, A1>, expr_slot<2, A2>, expr_slot<3, A3>, expr_slot<4, A4> {
     using op_type = Op;
     static constexpr sizetype arity = 5;
-    constexpr expr(const A0& a0, const A1& a1, const A2& a2, const A3& a3, const A4& a4) noexcept
+    constexpr expr(const A0& a0, const A1& a1, const A2& a2, const A3& a3, const A4& a4)
+        noexcept(std::is_nothrow_copy_constructible_v<A0> && std::is_nothrow_copy_constructible_v<A1> &&
+                 std::is_nothrow_copy_constructible_v<A2> && std::is_nothrow_copy_constructible_v<A3> &&
+                 std::is_nothrow_copy_constructible_v<A4>)
         : expr_slot<0, A0>(a0), expr_slot<1, A1>(a1), expr_slot<2, A2>(a2), expr_slot<3, A3>(a3), expr_slot<4, A4>(a4) {}
     raze_always_inline constexpr decltype(auto) arg0() const noexcept { return expr_slot<0, A0>::get(); }
     raze_always_inline constexpr decltype(auto) arg1() const noexcept { return expr_slot<1, A1>::get(); }
@@ -104,7 +114,9 @@ template <class T>
 constexpr inline bool is_expr_v = is_expr<std::remove_cvref_t<T>>::value;
 
 template <class Op, class... Args>
-raze_nodiscard raze_always_inline constexpr auto make_expr(Args&&... args) noexcept {
+raze_nodiscard raze_always_inline constexpr auto make_expr(Args&&... args)
+    noexcept(noexcept(expr<Op, std::unwrap_ref_decay_t<Args>...>(std::forward<Args>(args)...)))
+{
     return expr<Op, std::unwrap_ref_decay_t<Args>...>(std::forward<Args>(args)...);
 }
 
@@ -281,7 +293,10 @@ struct no_ast {};
 
 template <class OrigFn, class UnaryAst, class BinaryAst>
 struct ast_pack : expr_slot<0, OrigFn>, expr_slot<1, UnaryAst>, expr_slot<2, BinaryAst> {
-    constexpr ast_pack(OrigFn orig, UnaryAst ast1, BinaryAst ast2) noexcept
+    constexpr ast_pack(OrigFn orig, UnaryAst ast1, BinaryAst ast2)
+        noexcept(std::is_nothrow_move_constructible_v<OrigFn> &&
+                 std::is_nothrow_move_constructible_v<UnaryAst> &&
+                 std::is_nothrow_move_constructible_v<BinaryAst>)
         : expr_slot<0, OrigFn>(std::move(orig)),
           expr_slot<1, UnaryAst>(std::move(ast1)),
           expr_slot<2, BinaryAst>(std::move(ast2)) {}
@@ -319,38 +334,39 @@ template <class T>
 concept is_ast_pack = is_ast_pack_trait<std::remove_cvref_t<T>>::value;
 
 template <class Fn>
-raze_always_inline constexpr decltype(auto) make_ast_pack(Fn&& fn) noexcept {
+raze_always_inline constexpr decltype(auto) make_ast_pack(Fn&& fn) {
     using Clean = std::remove_cvref_t<Fn>;
-    if constexpr (std::is_arithmetic_v<Clean> || std::is_pointer_v<Clean> ||
+    if constexpr (std::is_arithmetic_v<Clean> || std::is_enum_v<Clean> ||
+                  std::is_pointer_v<Clean> || std::is_member_pointer_v<Clean> ||
                   std::is_same_v<Clean, std::identity> || is_ast_pack<Clean>)
     {
         return std::forward<Fn>(fn);
     }
     else {
-        constexpr bool can1 = requires(Clean& f) {
+        constexpr bool can1 = requires(const Clean& f) {
             { std::invoke(f, placeholder<0>{}) } -> expr_node;
         };
-        constexpr bool can2 = requires(Clean& f) {
+        constexpr bool can2 = requires(const Clean& f) {
             { std::invoke(f, placeholder<0>{}, placeholder<1>{}) } -> expr_node;
         };
 
         if constexpr (can1 && can2) {
-            return ast_pack<Clean,
-                decltype(std::invoke(fn, placeholder<0>{})),
-                decltype(std::invoke(fn, placeholder<0>{}, placeholder<1>{}))>(
-                std::forward<Fn>(fn),
-                std::invoke(fn, placeholder<0>{}),
-                std::invoke(fn, placeholder<0>{}, placeholder<1>{})
+            auto ast1 = std::invoke(std::as_const(fn), placeholder<0>{});
+            auto ast2 = std::invoke(std::as_const(fn), placeholder<0>{}, placeholder<1>{});
+            return ast_pack<Clean, decltype(ast1), decltype(ast2)>(
+                std::forward<Fn>(fn), std::move(ast1), std::move(ast2)
             );
         }
         else if constexpr (can1) {
-            return ast_pack<Clean, decltype(std::invoke(fn, placeholder<0>{})), no_ast>(
-                std::forward<Fn>(fn), std::invoke(fn, placeholder<0>{}), no_ast{}
+            auto ast1 = std::invoke(std::as_const(fn), placeholder<0>{});
+            return ast_pack<Clean, decltype(ast1), no_ast>(
+                std::forward<Fn>(fn), std::move(ast1), no_ast{}
             );
         }
         else if constexpr (can2) {
-            return ast_pack<Clean, no_ast, decltype(std::invoke(fn, placeholder<0>{}, placeholder<1>{}))>(
-                std::forward<Fn>(fn), no_ast{}, std::invoke(fn, placeholder<0>{}, placeholder<1>{})
+            auto ast2 = std::invoke(std::as_const(fn), placeholder<0>{}, placeholder<1>{});
+            return ast_pack<Clean, no_ast, decltype(ast2)>(
+                std::forward<Fn>(fn), no_ast{}, std::move(ast2)
             );
         }
         else {

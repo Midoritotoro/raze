@@ -1,6 +1,8 @@
 #if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_)) || \
     ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_FINDIF_H_))
-#define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 1
+#if !defined(__RAZE_IN_FOREACH_PASS)
+#  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 1
+#endif
 #include <raze/vx/Algorithm.h>
 #include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
@@ -8,8 +10,6 @@
 #include <src/raze/math/MinMax.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
-
-struct find_if_tag {};
 
 template <class Traits>
 struct find_if_t : Traits, dispatchable<find_if_t<Traits>> {
@@ -85,6 +85,7 @@ struct find_if_t : Traits, dispatchable<find_if_t<Traits>> {
 
         template <vectorizable_tag Tag>
         raze_always_inline void operator()(Tag, tail_mask_type auto const& ignore) {
+            if (ignore.tail_bytes() == 0) return;
             auto* ptr = std::to_address(_iterator);
             const auto mask = _predicate(_proj(vx::load<Tag>[ignore](ptr)));
 
@@ -209,11 +210,9 @@ constexpr inline auto find_if = options::function_with_traits<find_if_t>;
 __RAZE_ALGORITHM_NAMESPACE_END
 #endif
 
-#if !defined(raze_cpp_msvc_only) && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_NO_AUTO_MULTITARGET)
-#  if !defined(RAZE_MT_FINDIF_H_)
-#    define RAZE_ALGO_HEADER <raze/algorithm/find/FindIf.h>
-#    define RAZE_ALGO_TPL    find_if_t
-#    include <src/raze/arch/AutoMultiTarget.h>
-#    define RAZE_MT_FINDIF_H_ 1
-#  endif
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_FINDIF_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/find/FindIf.h>
+#  define RAZE_ALGO_TPL    find_if_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_FINDIF_H_ 1
 #endif

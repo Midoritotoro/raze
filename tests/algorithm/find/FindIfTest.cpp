@@ -1,5 +1,6 @@
 #include <tests/rts/rts.h>
 #include <raze/algorithm/find/FindIf.h>
+#include <raze/math/Math.h>
 #include <src/raze/algorithm/EqualTo.h>
 
 #include <algorithm>
@@ -25,6 +26,12 @@ namespace {
     template <class T>
     struct equal_pred {
         T target;
+        constexpr auto operator()(auto x) const { return x == target; }
+    };
+
+    struct heavy_pred {
+        std::array<int, 8> pad{};
+        int target;
         constexpr auto operator()(auto x) const { return x == target; }
     };
 
@@ -325,5 +332,83 @@ RTTS_CASE("raze::algorithm::find_if views and edge cases") {
 
         const std::vector<rtts::test_item> items = { { 1, 10 }, { 5, 50 }, { 9, 90 } };
         RTTS_EXPECT(raze::algorithm::find_if(items, [](int k) { return k >= 5; }, &rtts::test_item::key) == items.begin() + 1);
+    }
+};
+
+RTTS_CASE("raze::algorithm::find_if dynamic dispatch edge cases") {
+    {
+        std::vector<int> vi(129, 1);
+        vi[97] = 41;
+        auto it = raze::algorithm::find_if(vi, [](auto x) { return x == 42; }, [](auto x) { return x + 1; });
+        RTTS_EXPECT(it == vi.begin() + 97);
+
+        std::vector<float> vf(129, 1.0f);
+        vf[97] = -42.0f;
+        auto fit = raze::algorithm::find_if(vf, [](auto x) { return x == 42.0f; }, [](auto x) { return raze::math::abs(x); });
+        RTTS_EXPECT(fit == vf.begin() + 97);
+    }
+
+    {
+        std::vector<float> vc(130, 1.5f);
+        vc[99] = 0.0f;
+        auto cit = raze::algorithm::find_if(vc, [](auto x) { return raze::math::cos(x) == 1.0f; });
+        RTTS_EXPECT(cit == vc.begin() + 99);
+    }
+
+    {
+        static_assert(sizeof(heavy_pred) > 16);
+
+        std::vector<int> vh(257, 1);
+        vh[200] = 77;
+        RTTS_EXPECT(raze::algorithm::find_if(vh, heavy_pred{ {}, 77 }) == vh.begin() + 200);
+        RTTS_EXPECT(raze::algorithm::find_if(vh, heavy_pred{ {}, 999 }) == vh.end());
+    }
+
+    {
+        std::vector<int> vm(70, 1);
+        vm[65] = 7;
+        auto mit = raze::algorithm::find_if(vm, [calls = 0](auto x) mutable { ++calls; return x == 7; });
+        RTTS_EXPECT(mit == vm.begin() + 65);
+    }
+
+    for (size_t n : { size_t(0), size_t(16), size_t(32), size_t(64), size_t(128) }) {
+        std::vector<int> v(n, 3);
+        RTTS_EXPECT(raze::algorithm::find_if(v, [](auto x) { return x == 99; }) == v.end());
+        if (n > 0) {
+            v[n - 1] = 99;
+            RTTS_EXPECT(raze::algorithm::find_if(v, [](auto x) { return x == 99; }) == v.begin() + (n - 1));
+        }
+    }
+
+    {
+        std::vector<int> vexpr(150, 3);
+        vexpr[100] = 8;
+        vexpr[131] = 12;
+        auto eit = raze::algorithm::find_if(vexpr, [](auto x) { return ((x & 1) == 0) && (x > 10); });
+        RTTS_EXPECT(eit == vexpr.begin() + 131);
+    }
+
+    {
+        const int lo = 100;
+        const int hi = 5;
+        auto pred = [lo, hi](auto x) {
+            return raze::math::abs(x - lo) < hi && ((x & 1) == 0);
+        };
+
+        std::vector<int> v_body(257, 1);
+        v_body[10] = 99;
+        v_body[20] = 105;
+        v_body[131] = 101;
+        v_body[132] = 98;
+        RTTS_EXPECT(raze::algorithm::find_if[raze::options::unroll<2>](v_body.data(), v_body.data() + v_body.size(), pred) == v_body.data() + 132);
+
+        std::vector<int> v_tail(71, 1);
+        v_tail[5] = 101;
+        v_tail[69] = 102;
+        RTTS_EXPECT(raze::algorithm::find_if[raze::options::unroll<2>](v_tail.data(), v_tail.data() + v_tail.size(), pred) == v_tail.data() + 69);
+
+        std::vector<int> v_none(130, 99);
+        v_none[10] = 94;
+        RTTS_EXPECT(raze::algorithm::find_if[raze::options::unroll<2>](v_none.data(), v_none.data() + v_none.size(), pred) == v_none.data() + v_none.size());
     }
 };
