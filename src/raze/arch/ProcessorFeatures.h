@@ -281,14 +281,16 @@ ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexce
         (1u << static_cast<u32>(features::POPCNT)) |
         (1u << static_cast<u32>(features::BMI1)) |
         (1u << static_cast<u32>(features::BMI2)) |
-        (1u << static_cast<u32>(features::LZCNT));
+        (1u << static_cast<u32>(features::LZCNT) |
+        (1u << static_cast<u32>(features::AVX512CD)));
 
     constexpr u32 vbmi2_mask =
         feature_mask_of(ISA::AVX512VBMI2VLDQ) |
         (1u << static_cast<u32>(features::POPCNT)) |
         (1u << static_cast<u32>(features::BMI1)) |
         (1u << static_cast<u32>(features::BMI2)) |
-        (1u << static_cast<u32>(features::LZCNT));
+        (1u << static_cast<u32>(features::LZCNT) |
+        (1u << static_cast<u32>(features::AVX512CD)));
 
     const u32 uall = static_cast<u32>(_all);
     _tier_mask =

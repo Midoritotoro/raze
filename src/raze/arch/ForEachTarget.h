@@ -20,7 +20,7 @@
 #include <raze/vx/EvalExpr.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <src/raze/algorithm/RangesSize.h>
-#  include <src/raze/algorithm/EqualTo.h>
+#include <src/raze/algorithm/EqualTo.h>
 
 #undef  __RAZE_TARGET_ACTIVE
 #define __RAZE_TARGET_ACTIVE 1
