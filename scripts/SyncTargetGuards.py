@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 import pathlib
 import re
 import sys
@@ -26,6 +25,10 @@ SKIP_NAMES = {
     "Types.h",
     "Expr.h",
     "CompressTables.h",
+}
+
+SKIP_REL_PATHS = {
+
 }
 
 INCLUDE_RX = re.compile(r'^[ \t]*#[ \t]*include[ \t]*[<"]([^>"]+)[>"]', re.M)
@@ -66,7 +69,7 @@ DUAL_HEAD_TPL = """\
 #  if   RAZE_CURRENT_PASS_ID == 10 && !defined(RAZE_P10_{u}_)
 #    define RAZE_P10_{u}_ 1
 #    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 20 && !defined(RAZE_P20_{u}_)
+#  elif RAZE_CURRENT_PASS_ID == 20 && !defined(RAZE_P20_{u}_)3
 #    define RAZE_P20_{u}_ 1
 #    define __RAZE_HDR_ENTER__ 1
 #  elif RAZE_CURRENT_PASS_ID == 30 && !defined(RAZE_P30_{u}_)
@@ -104,7 +107,7 @@ def is_target_file(rp: pathlib.Path) -> bool:
         rel = rp.relative_to(ROOT).as_posix()
     except ValueError:
         return False
-    if rp.name in SKIP_NAMES:
+    if rel in SKIP_REL_PATHS or rp.name in SKIP_NAMES:
         return False
     parts = pathlib.PurePosixPath(rel).parts
     if len(parts) < 2:

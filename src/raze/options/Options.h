@@ -6,7 +6,6 @@
 #include <src/raze/options/Drop.h>
 #include <tuple>
 
-
 __RAZE_OPTIONS_NAMESPACE_BEGIN
 
 template <concepts::settings Settings = settings<>>
@@ -74,9 +73,9 @@ constexpr static raze_always_inline auto merge_prefer_first(
         return base;
     }
     else {
-        auto result_options = merge(new_options, base);
+        auto result_options = __RAZE_OPTIONS_NS::merge(new_options, base);
         return options<decltype(result_options)>{result_options};
-    }
+    }   
 }
 
 template <class T>
@@ -90,7 +89,7 @@ struct exact_option {
     constexpr raze_always_inline auto process(auto const& base, 
         concepts::exactly<Decorator> auto const& opts) const noexcept
     {
-        return merge_prefer_first(base, make_options(opts));
+        return __RAZE_OPTIONS_NS::merge_prefer_first(base, make_options(opts));
     }
 
      constexpr raze_always_inline auto default_to(auto const& base) const {

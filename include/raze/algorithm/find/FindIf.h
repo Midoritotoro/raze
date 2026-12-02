@@ -1,32 +1,6 @@
-#if defined(RAZE_TARGET_NAMESPACE)
-#  if   RAZE_CURRENT_PASS_ID == 10 && !defined(RAZE_P10_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_)
-#    define RAZE_P10_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 20 && !defined(RAZE_P20_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_)
-#    define RAZE_P20_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 30 && !defined(RAZE_P30_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_)
-#    define RAZE_P30_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 40 && !defined(RAZE_P40_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_)
-#    define RAZE_P40_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 50 && !defined(RAZE_P50_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_)
-#    define RAZE_P50_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  else
-#    define __RAZE_HDR_ENTER__ 0
-#  endif
-#elif !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_)
-#  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 1
-#  define __RAZE_HDR_ENTER__ 1
-#else
-#  define __RAZE_HDR_ENTER__ 0
-#endif
-
-#if __RAZE_HDR_ENTER__
-#undef __RAZE_HDR_ENTER__
-
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_FINDIF_H_))
+#define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_FINDIF_H_ 1
 #include <raze/vx/Algorithm.h>
 #include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
@@ -233,13 +207,13 @@ struct find_if_t : Traits, dispatchable<find_if_t<Traits>> {
 constexpr inline auto find_if = options::function_with_traits<find_if_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
-#if !defined(__RAZE_IN_FOREACH_PASS)
-#  define RAZE_ALGO_HEADER <raze/algorithm/find/FindIf.h>
-#  define RAZE_ALGO_TPL    find_if_t
-#  include <src/raze/arch/AutoMultiTarget.h>
 #endif
 
-#else
-#  undef __RAZE_HDR_ENTER__
+#if !defined(raze_cpp_msvc_only) && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_NO_AUTO_MULTITARGET)
+#  if !defined(RAZE_MT_FINDIF_H_)
+#    define RAZE_ALGO_HEADER <raze/algorithm/find/FindIf.h>
+#    define RAZE_ALGO_TPL    find_if_t
+#    include <src/raze/arch/AutoMultiTarget.h>
+#    define RAZE_MT_FINDIF_H_ 1
+#  endif
 #endif

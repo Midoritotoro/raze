@@ -1,6 +1,5 @@
 #ifndef RAZE_GUARD_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_
 #define RAZE_GUARD_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_
-
 #include <src/raze/arch/TargetDispatchCore.h>
 #include <src/raze/algorithm/Autovectorizable.h>
 #include <src/raze/algorithm/VectorizablePredicate.h>
@@ -42,9 +41,10 @@ using __algo_param_t = std::conditional_t<
     std::remove_cvref_t<T>,
     const std::remove_cvref_t<T>&>;
 
-template <const auto& AlgoObj, class... CallArgs>
-raze_never_inline auto __run_algo_target(__algo_param_t<CallArgs>... args) {
-    return AlgoObj.dispatch(auto(args)...);
+template <template <class> class AlgoTpl, class TraitsObj, class... CallArgs>
+raze_never_inline auto __run_algo_target(__algo_param_t<TraitsObj> traits_obj, __algo_param_t<CallArgs>... args) {
+    using TargetSupports = options::supports_traits<AlgoTpl, const TraitsObj>;
+    return AlgoTpl<TargetSupports>{ TargetSupports(traits_obj) }.dispatch(auto(args)...);
 }
 
 template <class Value, class Arg>
@@ -327,6 +327,7 @@ public:
                         all_args_safe && requires { Invoker::is_exported; })
                     {
                         return Invoker::template call<decltype(target_policy), Value>(
+                            static_cast<const F*>(this)->traits(),
                             vx::make_ast_pack(std::forward<Args>(args))...);
                     }
 #endif

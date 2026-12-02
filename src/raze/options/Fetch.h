@@ -3,7 +3,6 @@
 #include <src/raze/options/Concepts.h>
 #include <src/raze/options/TypeOr.h>
 
-
 __RAZE_OPTIONS_NAMESPACE_BEGIN
 
 template <concepts::keyword Keyword, concepts::option ... Options>

@@ -1,5 +1,6 @@
 #ifndef RAZE_GUARD_SRC_RAZE_OPTIONS_CONCEPTS_H_
 #define RAZE_GUARD_SRC_RAZE_OPTIONS_CONCEPTS_H_
+ 
 #include <src/raze/options/Keys.h>
 #include <concepts>
 

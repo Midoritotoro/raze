@@ -92,7 +92,7 @@ concept conditional_expression = requires {
 
 struct conditional_option {
     raze_always_inline constexpr auto process(const auto& base, concepts::exactly<condition_key> auto const& opts) const noexcept {
-        return merge_prefer_first(base, make_options(opts));
+        return __RAZE_OPTIONS_NS::merge_prefer_first(base, make_options(opts));
     }
 
     raze_always_inline constexpr auto process(const auto& base, vx::simd_mask_type auto const& o) const noexcept {
@@ -111,7 +111,7 @@ struct conditional_option {
         if constexpr (std::remove_cvref_t<decltype(base)>::contains(condition_key))
             return base;
         else
-            return merge_prefer_first(make_options(condition_key = ignore_none), base);
+            return __RAZE_OPTIONS_NS::merge_prefer_first(make_options(condition_key = ignore_none), base);
     }
 };
 

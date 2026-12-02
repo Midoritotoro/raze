@@ -18,9 +18,7 @@
 #include <raze/vx/DynamicSimd.h>
 #include <raze/vx/Algorithm.h>
 #include <raze/vx/EvalExpr.h>
-#include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <src/raze/algorithm/RangesSize.h>
-#include <src/raze/algorithm/EqualTo.h>
+#include <src/raze/arch/CoreAlgorithmIncludes.h>    
 
 #undef  __RAZE_TARGET_ACTIVE
 #define __RAZE_TARGET_ACTIVE 1
@@ -37,9 +35,7 @@
 #  include <raze/vx/DynamicSimd.h>
 #  include <raze/vx/Algorithm.h>
 #  include <raze/vx/EvalExpr.h>
-#  include <src/raze/algorithm/UncheckedAlgorithms.h>
-#  include <src/raze/algorithm/RangesSize.h>
-#  include <src/raze/algorithm/EqualTo.h>
+#  include <src/raze/arch/CoreAlgorithmIncludes.h>
    __RAZE_POP_TARGET()
 #  undef RAZE_TARGET_BMI2_OVERRIDE
 #  undef RAZE_TARGET_BMI1_OVERRIDE
@@ -60,9 +56,7 @@
 #  include <raze/vx/DynamicSimd.h>
 #  include <raze/vx/Algorithm.h>
 #  include <raze/vx/EvalExpr.h>
-#  include <src/raze/algorithm/UncheckedAlgorithms.h>
-#  include <src/raze/algorithm/EqualTo.h>
-#  include <src/raze/algorithm/RangesSize.h>
+#include <src/raze/arch/CoreAlgorithmIncludes.h>
    __RAZE_POP_TARGET()
 #  undef RAZE_TARGET_BMI2_OVERRIDE
 #  undef RAZE_TARGET_BMI1_OVERRIDE
@@ -83,9 +77,7 @@
 #  include <raze/vx/DynamicSimd.h>
 #  include <raze/vx/Algorithm.h>
 #  include <raze/vx/EvalExpr.h>
-#  include <src/raze/algorithm/UncheckedAlgorithms.h>
-#  include <src/raze/algorithm/RangesSize.h>
-#  include <src/raze/algorithm/EqualTo.h>
+#include <src/raze/arch/CoreAlgorithmIncludes.h>
    __RAZE_POP_TARGET()
 #  undef RAZE_TARGET_BMI2_OVERRIDE
 #  undef RAZE_TARGET_BMI1_OVERRIDE
@@ -106,9 +98,7 @@
 #  include <raze/vx/DynamicSimd.h>
 #  include <raze/vx/Algorithm.h>
 #  include <raze/vx/EvalExpr.h>
-#  include <src/raze/algorithm/UncheckedAlgorithms.h>
-#  include <src/raze/algorithm/RangesSize.h>
-#  include <src/raze/algorithm/EqualTo.h>
+#include <src/raze/arch/CoreAlgorithmIncludes.h>
    __RAZE_POP_TARGET()
 #  undef RAZE_TARGET_BMI2_OVERRIDE
 #  undef RAZE_TARGET_BMI1_OVERRIDE
@@ -129,9 +119,7 @@
 #  include <raze/vx/DynamicSimd.h>
 #  include <raze/vx/Algorithm.h>
 #  include <raze/vx/EvalExpr.h>
-#  include <src/raze/algorithm/UncheckedAlgorithms.h>
-#  include <src/raze/algorithm/RangesSize.h>
-#  include <src/raze/algorithm/EqualTo.h>
+#include <src/raze/arch/CoreAlgorithmIncludes.h>
    __RAZE_POP_TARGET()
 #  undef RAZE_TARGET_BMI2_OVERRIDE
 #  undef RAZE_TARGET_BMI1_OVERRIDE
