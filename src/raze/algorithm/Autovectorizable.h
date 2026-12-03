@@ -9,6 +9,8 @@
 #include <src/raze/vx/hw/x86/cast/SimdIntegralTypesCheck.h>
 #include <src/raze/math/MinMax.h>
 #include <src/raze/arch/ProcessorFeatures.h>
+#include <src/raze/arch/TargetDispatchCore.h>
+#include <atomic>
 #include <concepts>
 #include <iterator>
 
@@ -146,6 +148,8 @@ raze_always_inline constexpr void for_novec2(It1& first1, Sent1 last1,
 
 #if defined(raze_cpp_clang) || defined(raze_cpp_gnu)
 
+#if !defined(RAZE_TARGET_NAMESPACE)
+
 #if defined(raze_cpp_gnu) && !defined(raze_cpp_clang)
 #  define RAZE_AUTOVEC_TARGET(isa_str) __attribute__((target(isa_str), optimize("vect-cost-model=cheap"), noinline))
 #else
@@ -154,87 +158,129 @@ raze_always_inline constexpr void for_novec2(It1& first1, Sent1 last1,
 
 template <class Work>
 struct invoke_autovec_helper_t {
-    using value_type = typename Work::vector_value_type;
-
-    static constexpr bool is_wide = []() consteval {
-        if constexpr (std::same_as<value_type, void>) return false;
-        else return sizeof(value_type) >= 4;
-    }();
-
-    Work& _work;
-    constexpr explicit invoke_autovec_helper_t(Work& w) noexcept : _work(w) {}
-
     static consteval bool compile_has_avx512() noexcept {
-        return is_wide ? vx::has_avx512f<vx::target_isa()>
-            : vx::has_avx512bw<vx::target_isa()>;
+        return vx::has_avx512f<vx::target_isa()> &&
+               vx::has_avx512bw<vx::target_isa()> &&
+               vx::has_avx512dq<vx::target_isa()> &&
+               vx::has_avx512vl<vx::target_isa()>;
     }
 
-    static raze_always_inline bool runtime_has_avx512(i32 all) noexcept {
-        if constexpr (is_wide) return arch::ProcessorFeatures::has<arch::features::AVX512F>(all);
-        else return arch::ProcessorFeatures::has<arch::features::AVX512F>(all) &&
-            arch::ProcessorFeatures::has<arch::features::AVX512BW>(all);
+    static consteval bool compile_has_avx2() noexcept {
+        return compile_has_avx512() ||
+               (vx::has_avx2<vx::target_isa()> && vx::has_fma3<vx::target_isa()>);
     }
 
-    RAZE_AUTOVEC_TARGET("avx512f") void run_avx512f() { _work(autovectorizable_tag{}); }
-    RAZE_AUTOVEC_TARGET("avx512f,avx512bw") void run_avx512bw() { _work(autovectorizable_tag{}); }
-    RAZE_AUTOVEC_TARGET("avx2") void run_avx2() { _work(autovectorizable_tag{}); }
-    RAZE_AUTOVEC_TARGET("sse4.2") void run_sse42() { _work(autovectorizable_tag{}); }
+    static consteval bool compile_has_sse42() noexcept {
+        return compile_has_avx2() || vx::has_sse42<vx::target_isa()>;
+    }
 
-    raze_always_inline void operator()() {
-        if constexpr (compile_has_avx512()) {
-            _work(autovectorizable_tag{});
+#if RAZE_AUTO_MULTITARGET_ENABLED
+    static constexpr bool allow_avx512 =
+#  if !defined(RAZE_DISABLE_AVX512)
+        !compile_has_avx512();
+#  else
+        false;
+#  endif
+
+    static constexpr bool allow_avx2 =
+#  if !defined(RAZE_DISABLE_AVX2)
+        !compile_has_avx2();
+#  else
+        false;
+#  endif
+
+    static constexpr bool allow_sse42 =
+#  if !defined(RAZE_DISABLE_SSE42)
+        !compile_has_sse42();
+#  else
+        false;
+#  endif
+
+    static constexpr bool needs_dispatch = allow_avx512 || allow_avx2 || allow_sse42;
+
+    RAZE_AUTOVEC_TARGET("avx512f,avx512bw,avx512dq,avx512vl,avx512cd,fma,bmi,bmi2,lzcnt,popcnt") static void run_avx512(Work& w) {
+        w(autovectorizable_tag{});
+    }
+
+    RAZE_AUTOVEC_TARGET("avx2,fma,bmi,bmi2,lzcnt,popcnt") static void run_avx2(Work& w) {
+        w(autovectorizable_tag{});
+    }
+
+    RAZE_AUTOVEC_TARGET("sse4.2,popcnt") static void run_sse42(Work& w) {
+        w(autovectorizable_tag{});
+    }
+
+    static void run_baseline(Work& w) {
+        w(autovectorizable_tag{});
+    }
+
+    using FnPtr = void(*)(Work&);
+    static_assert(std::atomic<FnPtr>::is_always_lock_free);
+
+    raze_never_inline static void init_and_call(Work& w) {
+        const u32 mask = arch::ProcessorFeatures::tier_mask();
+        FnPtr chosen = &run_baseline;
+
+        if constexpr (allow_avx512) {
+            if (mask & (1u << static_cast<u8>(arch::dispatch_tier::avx512))) {
+                chosen = &run_avx512;
+                ptr.store(chosen, std::memory_order_relaxed);
+                return chosen(w);
+            }
+        }
+        if constexpr (allow_avx2) {
+            if (mask & (1u << static_cast<u8>(arch::dispatch_tier::avx2))) {
+                chosen = &run_avx2;
+                ptr.store(chosen, std::memory_order_relaxed);
+                return chosen(w);
+            }
+        }
+        if constexpr (allow_sse42) {
+            if (mask & (1u << static_cast<u8>(arch::dispatch_tier::sse42))) {
+                chosen = &run_sse42;
+                ptr.store(chosen, std::memory_order_relaxed);
+                return chosen(w);
+            }
+        }
+
+        ptr.store(chosen, std::memory_order_relaxed);
+        return chosen(w);
+    }
+
+    static inline std::atomic<FnPtr> ptr{ &init_and_call };
+#endif
+
+    raze_always_inline static void call(Work& w) {
+#if RAZE_AUTO_MULTITARGET_ENABLED
+        if constexpr (needs_dispatch) {
+            ptr.load(std::memory_order_relaxed)(w);
         }
         else {
-            const i32 all = arch::ProcessorFeatures::all();
-
-            if (runtime_has_avx512(all)) {
-                if constexpr (is_wide) run_avx512f();
-                else run_avx512bw();
-                return;
-            }
-
-            if constexpr (vx::has_avx2<vx::target_isa()>) {
-                _work(autovectorizable_tag{});
-            }
-            else {
-                if (arch::ProcessorFeatures::has<arch::features::AVX2>(all)) {
-                    run_avx2();
-                    return;
-                }
-
-                if constexpr (vx::has_sse42<vx::target_isa()>) {
-                    _work(autovectorizable_tag{});
-                }
-                else {
-                    if (arch::ProcessorFeatures::has<arch::features::SSE42>(all)) {
-                        run_sse42();
-                        return;
-                    }
-
-                    _work(autovectorizable_tag{});
-                }
-            }
+            w(autovectorizable_tag{});
         }
+#else
+        w(autovectorizable_tag{});
+#endif
     }
 };
 
 #undef RAZE_AUTOVEC_TARGET
 
-template <class Work>
-raze_always_inline auto invoke_scalar_autovec_impl(Work& w) {
-    auto c = invoke_autovec_helper_t<Work>(w);
-    c();
-}
+#endif // !defined(RAZE_TARGET_NAMESPACE)
 
 template <bool IsFstatic = false, class Work>
 raze_always_inline constexpr auto invoke_scalar_autovec(Work&& w) {
     if not consteval {
+#if defined(RAZE_TARGET_NAMESPACE)
+        w(autovectorizable_tag{});
+#else
         if constexpr (IsFstatic) {
             w(autovectorizable_tag{});
         }
         else {
-            invoke_scalar_autovec_impl(w);
+            invoke_autovec_helper_t<std::remove_cvref_t<Work>>::call(w);
         }
+#endif
     }
     else { w(); }
 

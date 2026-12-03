@@ -1,31 +1,8 @@
-#if defined(RAZE_TARGET_NAMESPACE)
-#  if   RAZE_CURRENT_PASS_ID == 10 && !defined(RAZE_P10_INCLUDE_RAZE_ALGORITHM_BATCH_FOREACH_H_)
-#    define RAZE_P10_INCLUDE_RAZE_ALGORITHM_BATCH_FOREACH_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 20 && !defined(RAZE_P20_INCLUDE_RAZE_ALGORITHM_BATCH_FOREACH_H_)
-#    define RAZE_P20_INCLUDE_RAZE_ALGORITHM_BATCH_FOREACH_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 30 && !defined(RAZE_P30_INCLUDE_RAZE_ALGORITHM_BATCH_FOREACH_H_)
-#    define RAZE_P30_INCLUDE_RAZE_ALGORITHM_BATCH_FOREACH_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 40 && !defined(RAZE_P40_INCLUDE_RAZE_ALGORITHM_BATCH_FOREACH_H_)
-#    define RAZE_P40_INCLUDE_RAZE_ALGORITHM_BATCH_FOREACH_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 50 && !defined(RAZE_P50_INCLUDE_RAZE_ALGORITHM_BATCH_FOREACH_H_)
-#    define RAZE_P50_INCLUDE_RAZE_ALGORITHM_BATCH_FOREACH_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  else
-#    define __RAZE_HDR_ENTER__ 0
-#  endif
-#elif !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_BATCH_FOREACH_H_)
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_BATCH_FOREACH_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_FOREACH_H_))
+#if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_BATCH_FOREACH_H_ 1
-#  define __RAZE_HDR_ENTER__ 1
-#else
-#  define __RAZE_HDR_ENTER__ 0
 #endif
-
-#if __RAZE_HDR_ENTER__
-#undef __RAZE_HDR_ENTER__
 #include <algorithm>
 #include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/VectorizablePredicate.h>
@@ -38,11 +15,6 @@
 #include <memory>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
-
-constexpr auto for_each_strategy = options::strategy<strategy<>()
-	.for_gcc<strategy_mode::autovec>()
-	.for_clang<strategy_mode::autovec>()
-	.for_icpx<strategy_mode::autovec>()>;
 
 template <class Traits>
 struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
@@ -134,8 +106,11 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 			source_type::from_ptr(_iterator, ptr);
 		}
 
-		constexpr raze_always_inline std::ranges::for_each_result<iterator_type, F> result() {
-			return { _source.wrap(std::move(_iterator)), std::move(_f) };
+		constexpr raze_always_inline auto result() {
+			if constexpr (is_lazy_callable<F>)
+				return std::ranges::for_each_result<iterator_type, decltype(_f._orig)>{ _source.wrap(std::move(_iterator)), std::move(_f._orig) };
+			else
+				return std::ranges::for_each_result<iterator_type, F>{ _source.wrap(std::move(_iterator)), std::move(_f) };
 		}
 
 		raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size()
@@ -217,7 +192,7 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
  *
  * ### Options
  * Accepts standard modifiers from @ref raze_options (see @ref dynamic_dispatch and @ref vectorization_semantics).
- * - **Defaults:** `raze::options::unroll<4>`; `for_each_strategy` (`strategy_mode::autovec` on GCC, Clang, and ICPX).
+ * - **Defaults:** `raze::options::unroll<4>`.
  * - **`raze::options::aligned<N>`:** Declares alignment for the contiguous range (1 range).
  * - **Auto-vectorization:** Provides an `autovec` kernel supporting scalar-typed callables, `const` ranges,
  *   and custom projections (see @ref autovec_behavior).
@@ -278,9 +253,14 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
  * - @ref vectorization_semantics
  * - `raze::algorithm::for_each_n`
 */
-constexpr inline auto for_each = options::function_with_traits<for_each_t>[options::unroll<4>][for_each_strategy];
+constexpr inline auto for_each = options::function_with_traits<for_each_t>[options::unroll<4>];
 
 __RAZE_ALGORITHM_NAMESPACE_END
-#else
-#  undef __RAZE_HDR_ENTER__
+#endif
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_FOREACH_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/batch/ForEach.h>
+#  define RAZE_ALGO_TPL    for_each_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_FOREACH_H_ 1
 #endif

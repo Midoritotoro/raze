@@ -1,31 +1,8 @@
-#if defined(RAZE_TARGET_NAMESPACE)
-#  if   RAZE_CURRENT_PASS_ID == 10 && !defined(RAZE_P10_INCLUDE_RAZE_ALGORITHM_EXTREME_MAX_H_)
-#    define RAZE_P10_INCLUDE_RAZE_ALGORITHM_EXTREME_MAX_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 20 && !defined(RAZE_P20_INCLUDE_RAZE_ALGORITHM_EXTREME_MAX_H_)
-#    define RAZE_P20_INCLUDE_RAZE_ALGORITHM_EXTREME_MAX_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 30 && !defined(RAZE_P30_INCLUDE_RAZE_ALGORITHM_EXTREME_MAX_H_)
-#    define RAZE_P30_INCLUDE_RAZE_ALGORITHM_EXTREME_MAX_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 40 && !defined(RAZE_P40_INCLUDE_RAZE_ALGORITHM_EXTREME_MAX_H_)
-#    define RAZE_P40_INCLUDE_RAZE_ALGORITHM_EXTREME_MAX_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 50 && !defined(RAZE_P50_INCLUDE_RAZE_ALGORITHM_EXTREME_MAX_H_)
-#    define RAZE_P50_INCLUDE_RAZE_ALGORITHM_EXTREME_MAX_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  else
-#    define __RAZE_HDR_ENTER__ 0
-#  endif
-#elif !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_EXTREME_MAX_H_)
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_EXTREME_MAX_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_MAX_H_))
+#if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_EXTREME_MAX_H_ 1
-#  define __RAZE_HDR_ENTER__ 1
-#else
-#  define __RAZE_HDR_ENTER__ 0
 #endif
-
-#if __RAZE_HDR_ENTER__
-#undef __RAZE_HDR_ENTER__
 #include <raze/vx/Algorithm.h>
 #include <src/raze/math/MinMax.h>
 #include <src/raze/algorithm/RangesSize.h>
@@ -39,11 +16,6 @@
 #include <functional>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
-
-constexpr auto max_strategy = options::strategy<strategy<>()
-    .for_gcc<strategy_mode::autovec>()
-    .for_clang<strategy_mode::autovec>()
-    .for_icpx<strategy_mode::autovec>()>;
 
 template <class Traits>
 struct max_t : Traits, dispatchable<max_t<Traits>> {
@@ -100,6 +72,21 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
             }
         }
 
+        raze_always_inline constexpr void merge_value(value_type&& v) {
+            if (!has_value()) {
+                store_value(std::move(v));
+                return;
+            }
+            if constexpr (use_flat_storage) {
+                if (std::invoke(_comp, std::invoke(_proj, _value), std::invoke(_proj, v)))
+                    _value = std::move(v);
+            }
+            else {
+                if (std::invoke(_comp, std::invoke(_proj, *_value), std::invoke(_proj, v)))
+                    *_value = std::move(v);
+            }
+        }
+
         constexpr explicit kernel(Source&& source, Comp comp, Projection proj)
             : _source(std::forward<Source>(source)),
               _iterator(_source.ubegin()),
@@ -137,11 +124,17 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
         }
 
         raze_always_inline constexpr void operator()() {
-            auto best = has_value() ? take_value() : value_type(std::move(*_iterator));
-            ++_iterator;
+            if (_iterator == _sentinel) return;
+
+            value_type best = [&]() -> value_type {
+                if (has_value()) return take_value();
+                value_type first_val = *_iterator;
+                ++_iterator;
+                return first_val;
+            }();
 
             raze_novec_loop((; _iterator != _sentinel; ++_iterator), {
-                if (_comp(_proj(best), _proj(*_iterator)))
+                if (std::invoke(_comp, std::invoke(_proj, best), std::invoke(_proj, *_iterator)))
                     best = *_iterator;
             })
 
@@ -164,16 +157,16 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
 
                 if constexpr (is_less_comparator<Comp, value_type>) vmax = vx::vertical_max(_proj(vmax), _proj(loaded));
                 else if constexpr (is_greater_comparator<Comp, value_type>) vmax = vx::vertical_min(_proj(vmax), _proj(loaded));
-			    else vmax = vx::select[_comp(_proj(vmax), _proj(loaded)  ), _proj(loaded)](_proj(vmax));
+                else vmax = vx::select(_comp(_proj(vmax), _proj(loaded)), loaded, vmax);
 
                 ptr += Tag::size();
             }
 
-            if constexpr (is_less_comparator<Comp, value_type>) store_value(vx::horizontal_max(vmax));
-            else if constexpr (is_greater_comparator<Comp, value_type>) store_value(vx::horizontal_min(vmax));
-			else store_value(vx::fold(vmax, [comp = _comp, proj = _proj] (const auto& x, const auto& y) raze_always_inline_lambda {
-				return vx::select[comp(proj(x), proj(y)), y](x);
-			}));
+            if constexpr (is_less_comparator<Comp, value_type>) merge_value(vx::horizontal_max(vmax));
+            else if constexpr (is_greater_comparator<Comp, value_type>) merge_value(vx::horizontal_min(vmax));
+            else merge_value(vx::fold(vmax, [comp = _comp, proj = _proj] (const auto& x, const auto& y) raze_always_inline_lambda {
+                return vx::select(comp(proj(x), proj(y)), y, x);
+            }));
             
             source_type::from_ptr(_iterator, ptr);
         }
@@ -323,9 +316,14 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
  * - `raze::algorithm::minmax`
  * - `raze::algorithm::max_element`
 */
-constexpr inline auto max = options::function_with_traits<max_t>[options::unroll<4>][max_strategy];
+constexpr inline auto max = options::function_with_traits<max_t>[options::unroll<4>];
 
 __RAZE_ALGORITHM_NAMESPACE_END
-#else
-#  undef __RAZE_HDR_ENTER__
+#endif
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_MAX_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/extreme/Max.h>
+#  define RAZE_ALGO_TPL    max_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_MAX_H_ 1
 #endif

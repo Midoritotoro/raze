@@ -1,31 +1,8 @@
-#if defined(RAZE_TARGET_NAMESPACE)
-#  if   RAZE_CURRENT_PASS_ID == 10 && !defined(RAZE_P10_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPYIF_H_)
-#    define RAZE_P10_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPYIF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 20 && !defined(RAZE_P20_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPYIF_H_)
-#    define RAZE_P20_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPYIF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 30 && !defined(RAZE_P30_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPYIF_H_)
-#    define RAZE_P30_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPYIF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 40 && !defined(RAZE_P40_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPYIF_H_)
-#    define RAZE_P40_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPYIF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 50 && !defined(RAZE_P50_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPYIF_H_)
-#    define RAZE_P50_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPYIF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  else
-#    define __RAZE_HDR_ENTER__ 0
-#  endif
-#elif !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPYIF_H_)
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPYIF_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_REPLACECOPYIF_H_))
+#if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPYIF_H_ 1
-#  define __RAZE_HDR_ENTER__ 1
-#else
-#  define __RAZE_HDR_ENTER__ 0
 #endif
-
-#if __RAZE_HDR_ENTER__
-#undef __RAZE_HDR_ENTER__
 #include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/VectorizablePredicate.h>
 #include <src/raze/algorithm/EqualTo.h>
@@ -35,11 +12,6 @@
 #include <algorithm>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
-
-constexpr auto replace_copy_strategy = options::strategy<strategy<>()
-	.for_gcc<strategy_mode::autovec>()
-	.for_clang<strategy_mode::autovec>()
-	.for_icpx<strategy_mode::autovec>()>;
 
 template <class Traits>
 struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
@@ -269,7 +241,7 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
  *
  * ### Options
  * Accepts standard modifiers from @ref raze_options (see @ref dynamic_dispatch and @ref vectorization_semantics).
- * - **Defaults:** `raze::options::unroll<4>`; `replace_copy_strategy` (`strategy_mode::autovec` on GCC, Clang, and ICPX).
+ * - **Defaults:** `raze::options::unroll<4>`.
  * - **`raze::options::aligned<...>`:** Supports broadcast `aligned<N>` and positional `aligned<In, Out>` (2 ranges).
  * - **Auto-vectorization:** Provides an `autovec` kernel (see @ref autovec_behavior).
  *
@@ -315,9 +287,14 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
  * - `raze::algorithm::replace_if`
  * - `raze::algorithm::replace`
 */
-constexpr inline auto replace_copy_if = options::function_with_traits<replace_copy_if_t>[options::unroll<4>][replace_copy_strategy];
+constexpr inline auto replace_copy_if = options::function_with_traits<replace_copy_if_t>[options::unroll<4>];
 
 __RAZE_ALGORITHM_NAMESPACE_END
-#else
-#  undef __RAZE_HDR_ENTER__
+#endif
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_REPLACECOPYIF_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/replace/ReplaceCopyIf.h>
+#  define RAZE_ALGO_TPL    replace_copy_if_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_REPLACECOPYIF_H_ 1
 #endif

@@ -33,6 +33,7 @@ SKIP_REL_PATHS = {
 
 INCLUDE_RX = re.compile(r'^[ \t]*#[ \t]*include[ \t]*[<"]([^>"]+)[>"]', re.M)
 PRAGMA_ONCE_RX = re.compile(r"^[ \t]*#[ \t]*pragma[ \t]+once[^\n]*\n?", re.M)
+LEADING_COMMENTS_RX = re.compile(r"^(?:[ \t]*//[^\n]*\n|[ \t]*/\*.*?\*/[ \t]*\n|[ \t]*\n)*", re.S)
 
 MT_TAIL_RX = re.compile(
     r"\n(#if\s+(?:RAZE_AUTO_MULTITARGET_ENABLED|!defined\(raze_cpp_msvc_only\)).*?AutoMultiTarget\.h.*)\Z",
@@ -63,39 +64,6 @@ DUAL_BOT_RX = re.compile(
     r"\n?#else\s*\n#\s*undef\s+__(?:RAZE_HDR_ENTER|RAZE_CONFIG_ENTER)__\s*\n#endif[^\n]*\s*$",
     re.S,
 )
-
-DUAL_HEAD_TPL = """\
-#if defined(RAZE_TARGET_NAMESPACE)
-#  if   RAZE_CURRENT_PASS_ID == 10 && !defined(RAZE_P10_{u}_)
-#    define RAZE_P10_{u}_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 20 && !defined(RAZE_P20_{u}_)
-#    define RAZE_P20_{u}_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 30 && !defined(RAZE_P30_{u}_)
-#    define RAZE_P30_{u}_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 40 && !defined(RAZE_P40_{u}_)
-#    define RAZE_P40_{u}_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 50 && !defined(RAZE_P50_{u}_)
-#    define RAZE_P50_{u}_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  else
-#    define __RAZE_HDR_ENTER__ 0
-#  endif
-#elif !defined(RAZE_GUARD_{u}_)
-#  define RAZE_GUARD_{u}_ 1
-#  define __RAZE_HDR_ENTER__ 1
-#else
-#  define __RAZE_HDR_ENTER__ 0
-#endif
-
-#if __RAZE_HDR_ENTER__
-#undef __RAZE_HDR_ENTER__
-"""
-
-DUAL_TAIL = "\n#else\n#  undef __RAZE_HDR_ENTER__\n#endif\n"
 
 
 def make_uid(rel_posix: str) -> str:
@@ -163,23 +131,27 @@ def compute_core_closure(src_algo_headers: list[pathlib.Path]) -> set[pathlib.Pa
     return {p for p in closure if is_target_file(p)}
 
 
-def strip_guard(text: str) -> tuple[str, str]:
-    if DUAL_TOP_RX.search(text) and DUAL_BOT_RX.search(text):
-        body = DUAL_TOP_RX.sub("", text, count=1)
+def strip_guard(text: str) -> tuple[str, str, str]:
+    m = LEADING_COMMENTS_RX.match(text)
+    prefix = m.group(0) if m else ""
+    rest = text[len(prefix):]
+
+    if DUAL_TOP_RX.search(rest) and DUAL_BOT_RX.search(rest):
+        body = DUAL_TOP_RX.sub("", rest, count=1)
         body = DUAL_BOT_RX.sub("", body, count=1)
-        return body, "dual"
-    if SHORT_ALGO_TOP_RX.search(text) and SIMPLE_BOT_RX.search(text):
-        body = SHORT_ALGO_TOP_RX.sub("", text, count=1)
+        return prefix, body, "dual"
+    if SHORT_ALGO_TOP_RX.search(rest) and SIMPLE_BOT_RX.search(rest):
+        body = SHORT_ALGO_TOP_RX.sub("", rest, count=1)
         body = SIMPLE_BOT_RX.sub("", body, count=1)
-        return body, "short_algo"
-    if SIMPLE_TOP_RX.search(text) and SIMPLE_BOT_RX.search(text):
-        body = SIMPLE_TOP_RX.sub("", text, count=1)
+        return prefix, body, "short_algo"
+    if SIMPLE_TOP_RX.search(rest) and SIMPLE_BOT_RX.search(rest):
+        body = SIMPLE_TOP_RX.sub("", rest, count=1)
         body = SIMPLE_BOT_RX.sub("", body, count=1)
-        return body, "simple"
-    if PRAGMA_ONCE_RX.search(text):
-        body = PRAGMA_ONCE_RX.sub("", text, count=1)
-        return body, "pragma"
-    return text, "none"
+        return prefix, body, "simple"
+    if PRAGMA_ONCE_RX.search(rest):
+        body = PRAGMA_ONCE_RX.sub("", rest, count=1)
+        return prefix, body, "pragma"
+    return "", text, "none"
 
 
 def fix_mt_tail_define_order(mt_tail: str) -> tuple[str, str | None]:
@@ -239,13 +211,13 @@ def main() -> int:
         text = rp.read_text(encoding="utf-8-sig")
 
         if rp in core_closure:
-            body, kind = strip_guard(text)
+            prefix, body, kind = strip_guard(text)
             if kind == "none":
                 if text.strip():
                     unrecognized_core.append(rel)
                 continue
             guards.append(guard)
-            new_text = f"#ifndef {guard}\n#define {guard}\n" + body.lstrip("\n").rstrip() + "\n#endif\n"
+            new_text = prefix + f"#ifndef {guard}\n#define {guard}\n" + body.lstrip("\n").rstrip() + "\n#endif\n"
             if new_text != text:
                 rp.write_text(new_text, encoding="utf-8")
                 changed += 1
@@ -254,11 +226,12 @@ def main() -> int:
             if mt_match:
                 main_part = text[:mt_match.start()]
                 mt_tail, mt_macro = fix_mt_tail_define_order(mt_match.group(1))
-                body, kind = strip_guard(main_part)
+                prefix, body, kind = strip_guard(main_part)
                 if kind == "none" or mt_macro is None:
                     continue
                 new_main = (
-                    f"#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined({guard})) || \\\n"
+                    prefix
+                    + f"#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined({guard})) || \\\n"
                     f"    ( defined(__RAZE_IN_FOREACH_PASS) && !defined({mt_macro}))\n"
                     f"#if !defined(__RAZE_IN_FOREACH_PASS)\n"
                     f"#  define {guard} 1\n"
@@ -268,12 +241,10 @@ def main() -> int:
                 )
                 new_text = new_main + "\n" + mt_tail.rstrip() + "\n"
             else:
-                if "RAZE_P10_" in text:
-                    continue
-                body, kind = strip_guard(text)
+                prefix, body, kind = strip_guard(text)
                 if kind == "none":
                     continue
-                new_text = DUAL_HEAD_TPL.format(u=uid) + body.lstrip("\n").rstrip() + DUAL_TAIL
+                new_text = prefix + f"#ifndef {guard}\n#define {guard}\n" + body.lstrip("\n").rstrip() + "\n#endif\n"
 
             if new_text != text:
                 rp.write_text(new_text, encoding="utf-8")

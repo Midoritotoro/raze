@@ -45,6 +45,7 @@ template <class Op, class A0>
 struct expr<Op, A0> : expr_slot<0, A0> {
     using op_type = Op;
     static constexpr sizetype arity = 1;
+    constexpr expr() = default;
     constexpr explicit expr(const A0& a0) noexcept(std::is_nothrow_copy_constructible_v<A0>)
         : expr_slot<0, A0>(a0) {}
     raze_always_inline constexpr decltype(auto) arg0() const noexcept { return expr_slot<0, A0>::get(); }
@@ -54,6 +55,7 @@ template <class Op, class A0, class A1>
 struct expr<Op, A0, A1> : expr_slot<0, A0>, expr_slot<1, A1> {
     using op_type = Op;
     static constexpr sizetype arity = 2;
+    constexpr expr() = default;
     constexpr expr(const A0& a0, const A1& a1)
         noexcept(std::is_nothrow_copy_constructible_v<A0> && std::is_nothrow_copy_constructible_v<A1>)
         : expr_slot<0, A0>(a0), expr_slot<1, A1>(a1) {}
@@ -65,6 +67,7 @@ template <class Op, class A0, class A1, class A2>
 struct expr<Op, A0, A1, A2> : expr_slot<0, A0>, expr_slot<1, A1>, expr_slot<2, A2> {
     using op_type = Op;
     static constexpr sizetype arity = 3;
+    constexpr expr() = default;
     constexpr expr(const A0& a0, const A1& a1, const A2& a2)
         noexcept(std::is_nothrow_copy_constructible_v<A0> && std::is_nothrow_copy_constructible_v<A1> &&
                  std::is_nothrow_copy_constructible_v<A2>)
@@ -78,6 +81,7 @@ template <class Op, class A0, class A1, class A2, class A3>
 struct expr<Op, A0, A1, A2, A3> : expr_slot<0, A0>, expr_slot<1, A1>, expr_slot<2, A2>, expr_slot<3, A3> {
     using op_type = Op;
     static constexpr sizetype arity = 4;
+    constexpr expr() = default;
     constexpr expr(const A0& a0, const A1& a1, const A2& a2, const A3& a3)
         noexcept(std::is_nothrow_copy_constructible_v<A0> && std::is_nothrow_copy_constructible_v<A1> &&
                  std::is_nothrow_copy_constructible_v<A2> && std::is_nothrow_copy_constructible_v<A3>)
@@ -92,6 +96,7 @@ template <class Op, class A0, class A1, class A2, class A3, class A4>
 struct expr<Op, A0, A1, A2, A3, A4> : expr_slot<0, A0>, expr_slot<1, A1>, expr_slot<2, A2>, expr_slot<3, A3>, expr_slot<4, A4> {
     using op_type = Op;
     static constexpr sizetype arity = 5;
+    constexpr expr() = default;
     constexpr expr(const A0& a0, const A1& a1, const A2& a2, const A3& a3, const A4& a4)
         noexcept(std::is_nothrow_copy_constructible_v<A0> && std::is_nothrow_copy_constructible_v<A1> &&
                  std::is_nothrow_copy_constructible_v<A2> && std::is_nothrow_copy_constructible_v<A3> &&

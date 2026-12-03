@@ -1,31 +1,8 @@
-#if defined(RAZE_TARGET_NAMESPACE)
-#  if   RAZE_CURRENT_PASS_ID == 10 && !defined(RAZE_P10_INCLUDE_RAZE_ALGORITHM_REMOVE_REMOVEIF_H_)
-#    define RAZE_P10_INCLUDE_RAZE_ALGORITHM_REMOVE_REMOVEIF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 20 && !defined(RAZE_P20_INCLUDE_RAZE_ALGORITHM_REMOVE_REMOVEIF_H_)
-#    define RAZE_P20_INCLUDE_RAZE_ALGORITHM_REMOVE_REMOVEIF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 30 && !defined(RAZE_P30_INCLUDE_RAZE_ALGORITHM_REMOVE_REMOVEIF_H_)
-#    define RAZE_P30_INCLUDE_RAZE_ALGORITHM_REMOVE_REMOVEIF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 40 && !defined(RAZE_P40_INCLUDE_RAZE_ALGORITHM_REMOVE_REMOVEIF_H_)
-#    define RAZE_P40_INCLUDE_RAZE_ALGORITHM_REMOVE_REMOVEIF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 50 && !defined(RAZE_P50_INCLUDE_RAZE_ALGORITHM_REMOVE_REMOVEIF_H_)
-#    define RAZE_P50_INCLUDE_RAZE_ALGORITHM_REMOVE_REMOVEIF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  else
-#    define __RAZE_HDR_ENTER__ 0
-#  endif
-#elif !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REMOVE_REMOVEIF_H_)
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REMOVE_REMOVEIF_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_REMOVEIF_H_))
+#if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REMOVE_REMOVEIF_H_ 1
-#  define __RAZE_HDR_ENTER__ 1
-#else
-#  define __RAZE_HDR_ENTER__ 0
 #endif
-
-#if __RAZE_HDR_ENTER__
-#undef __RAZE_HDR_ENTER__
 #include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/VectorizablePredicate.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
@@ -34,10 +11,6 @@
 #include <raze/algorithm/find/FindIf.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
-
-constexpr auto remove_strategy = options::strategy<strategy<>()
-	.for_gcc<strategy_mode::manual>()
-	.for_clang<strategy_mode::manual>()>;
 
 template <class Traits>
 struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
@@ -185,7 +158,6 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
  *
  * ### Options
  * Accepts standard modifiers from @ref raze_options (see @ref dynamic_dispatch and @ref vectorization_semantics).
- * - **Defaults:** `remove_strategy` (`strategy_mode::manual` on GCC and Clang).
  *
  * ### Notes
  * - Removing shifts surviving elements forward without changing the underlying container's physical size;
@@ -227,9 +199,14 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
  * - `raze::algorithm::remove_copy_if`
  * - `raze::algorithm::copy_if`
 */
-constexpr inline auto remove_if = options::function_with_traits<remove_if_t>[remove_strategy];
+constexpr inline auto remove_if = options::function_with_traits<remove_if_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-#else
-#  undef __RAZE_HDR_ENTER__
+#endif
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_REMOVEIF_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/remove/RemoveIf.h>
+#  define RAZE_ALGO_TPL    remove_if_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_REMOVEIF_H_ 1
 #endif

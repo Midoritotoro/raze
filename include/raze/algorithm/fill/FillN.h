@@ -1,31 +1,5 @@
-#if defined(RAZE_TARGET_NAMESPACE)
-#  if   RAZE_CURRENT_PASS_ID == 10 && !defined(RAZE_P10_INCLUDE_RAZE_ALGORITHM_FILL_FILLN_H_)
-#    define RAZE_P10_INCLUDE_RAZE_ALGORITHM_FILL_FILLN_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 20 && !defined(RAZE_P20_INCLUDE_RAZE_ALGORITHM_FILL_FILLN_H_)
-#    define RAZE_P20_INCLUDE_RAZE_ALGORITHM_FILL_FILLN_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 30 && !defined(RAZE_P30_INCLUDE_RAZE_ALGORITHM_FILL_FILLN_H_)
-#    define RAZE_P30_INCLUDE_RAZE_ALGORITHM_FILL_FILLN_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 40 && !defined(RAZE_P40_INCLUDE_RAZE_ALGORITHM_FILL_FILLN_H_)
-#    define RAZE_P40_INCLUDE_RAZE_ALGORITHM_FILL_FILLN_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 50 && !defined(RAZE_P50_INCLUDE_RAZE_ALGORITHM_FILL_FILLN_H_)
-#    define RAZE_P50_INCLUDE_RAZE_ALGORITHM_FILL_FILLN_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  else
-#    define __RAZE_HDR_ENTER__ 0
-#  endif
-#elif !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FILL_FILLN_H_)
-#  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FILL_FILLN_H_ 1
-#  define __RAZE_HDR_ENTER__ 1
-#else
-#  define __RAZE_HDR_ENTER__ 0
-#endif
-
-#if __RAZE_HDR_ENTER__
-#undef __RAZE_HDR_ENTER__
+#ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FILL_FILLN_H_
+#define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FILL_FILLN_H_
 #include <raze/algorithm/fill/Fill.h>
 #include <iterator>
 
@@ -84,8 +58,7 @@ struct fill_n_t : Traits {
  * ### Options
  * Accepts standard modifiers from @ref raze_options (forwarded to `raze::algorithm::fill`;
  * see @ref dynamic_dispatch and @ref vectorization_semantics).
- * - **Defaults:** `raze::options::unroll<4>`; `fill_strategy` (`strategy_mode::manual` on GCC,
- *   `strategy_mode::autovec` on Clang and ICPX).
+ * - **Defaults:** `raze::options::unroll<4>`.
  * - **`raze::options::aligned<N>`:** Declares alignment for the contiguous range starting at `first` (1 range).
  * - **Auto-vectorization:** Inherits the `autovec` kernel from `raze::algorithm::fill` (see @ref autovec_behavior).
  *
@@ -124,9 +97,7 @@ struct fill_n_t : Traits {
  * - @ref vectorization_semantics
  * - `raze::algorithm::fill`
 */
-constexpr inline auto fill_n = options::function_with_traits<fill_n_t>[options::unroll<4>][fill_strategy];
+constexpr inline auto fill_n = options::function_with_traits<fill_n_t>[options::unroll<4>];
 
 __RAZE_ALGORITHM_NAMESPACE_END
-#else
-#  undef __RAZE_HDR_ENTER__
 #endif

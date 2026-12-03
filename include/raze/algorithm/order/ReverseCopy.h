@@ -1,31 +1,8 @@
-#if defined(RAZE_TARGET_NAMESPACE)
-#  if   RAZE_CURRENT_PASS_ID == 10 && !defined(RAZE_P10_INCLUDE_RAZE_ALGORITHM_ORDER_REVERSECOPY_H_)
-#    define RAZE_P10_INCLUDE_RAZE_ALGORITHM_ORDER_REVERSECOPY_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 20 && !defined(RAZE_P20_INCLUDE_RAZE_ALGORITHM_ORDER_REVERSECOPY_H_)
-#    define RAZE_P20_INCLUDE_RAZE_ALGORITHM_ORDER_REVERSECOPY_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 30 && !defined(RAZE_P30_INCLUDE_RAZE_ALGORITHM_ORDER_REVERSECOPY_H_)
-#    define RAZE_P30_INCLUDE_RAZE_ALGORITHM_ORDER_REVERSECOPY_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 40 && !defined(RAZE_P40_INCLUDE_RAZE_ALGORITHM_ORDER_REVERSECOPY_H_)
-#    define RAZE_P40_INCLUDE_RAZE_ALGORITHM_ORDER_REVERSECOPY_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 50 && !defined(RAZE_P50_INCLUDE_RAZE_ALGORITHM_ORDER_REVERSECOPY_H_)
-#    define RAZE_P50_INCLUDE_RAZE_ALGORITHM_ORDER_REVERSECOPY_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  else
-#    define __RAZE_HDR_ENTER__ 0
-#  endif
-#elif !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_ORDER_REVERSECOPY_H_)
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_ORDER_REVERSECOPY_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_REVERSECOPY_H_))
+#if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_ORDER_REVERSECOPY_H_ 1
-#  define __RAZE_HDR_ENTER__ 1
-#else
-#  define __RAZE_HDR_ENTER__ 0
 #endif
-
-#if __RAZE_HDR_ENTER__
-#undef __RAZE_HDR_ENTER__
 #include <src/raze/vx/hw/configurable/memory/Load.h>
 #include <src/raze/vx/hw/configurable/memory/Store.h>
 #include <src/raze/vx/hw/configurable/shuffle/Reverse.h>
@@ -241,6 +218,11 @@ struct reverse_copy_t : Traits, dispatchable<reverse_copy_t<Traits>> {
 constexpr inline auto reverse_copy = options::function_with_traits<reverse_copy_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-#else
-#  undef __RAZE_HDR_ENTER__
+#endif
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_REVERSECOPY_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/order/ReverseCopy.h>
+#  define RAZE_ALGO_TPL    reverse_copy_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_REVERSECOPY_H_ 1
 #endif

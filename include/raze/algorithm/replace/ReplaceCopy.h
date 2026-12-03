@@ -1,31 +1,5 @@
-#if defined(RAZE_TARGET_NAMESPACE)
-#  if   RAZE_CURRENT_PASS_ID == 10 && !defined(RAZE_P10_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPY_H_)
-#    define RAZE_P10_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPY_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 20 && !defined(RAZE_P20_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPY_H_)
-#    define RAZE_P20_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPY_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 30 && !defined(RAZE_P30_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPY_H_)
-#    define RAZE_P30_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPY_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 40 && !defined(RAZE_P40_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPY_H_)
-#    define RAZE_P40_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPY_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 50 && !defined(RAZE_P50_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPY_H_)
-#    define RAZE_P50_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPY_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  else
-#    define __RAZE_HDR_ENTER__ 0
-#  endif
-#elif !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPY_H_)
-#  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPY_H_ 1
-#  define __RAZE_HDR_ENTER__ 1
-#else
-#  define __RAZE_HDR_ENTER__ 0
-#endif
-
-#if __RAZE_HDR_ENTER__
-#undef __RAZE_HDR_ENTER__
+#ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPY_H_
+#define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPY_H_
 #include <raze/algorithm/replace/ReplaceCopyIf.h>
 #include <src/raze/algorithm/ProjectedValue.h>
 
@@ -119,7 +93,7 @@ struct replace_copy_t : Traits {
  * ### Options
  * Accepts standard modifiers from @ref raze_options (forwarded to `raze::algorithm::replace_copy_if`;
  * see @ref dynamic_dispatch and @ref vectorization_semantics).
- * - **Defaults:** `raze::options::unroll<4>`; `replace_copy_strategy` (`strategy_mode::autovec` on GCC, Clang, and ICPX).
+ * - **Defaults:** `raze::options::unroll<4>`.
  * - **`raze::options::aligned<...>`:** Supports broadcast `aligned<N>` and positional `aligned<In, Out>` (2 ranges).
  * - **Auto-vectorization:** Inherits the `autovec` kernel from `raze::algorithm::replace_copy_if` (see @ref autovec_behavior).
  *
@@ -164,9 +138,7 @@ struct replace_copy_t : Traits {
  * - `raze::algorithm::replace`
  * - `raze::algorithm::replace_if`
 */
-constexpr inline auto replace_copy = options::function_with_traits<replace_copy_t>[options::unroll<4>][replace_copy_strategy];
+constexpr inline auto replace_copy = options::function_with_traits<replace_copy_t>[options::unroll<4>];
 
 __RAZE_ALGORITHM_NAMESPACE_END
-#else
-#  undef __RAZE_HDR_ENTER__
 #endif

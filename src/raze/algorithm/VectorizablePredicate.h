@@ -92,6 +92,14 @@ template <class O, class A1, class A2> struct is_lazy_callable_trait<lazy_dual_c
 template <class T>
 concept is_lazy_callable = is_lazy_callable_trait<std::remove_cvref_t<T>>::value;
 
+template <class T> struct unwrap_lazy_callable { using type = T; };
+template <class O, class A> struct unwrap_lazy_callable<lazy_unary_callable<O, A>> { using type = O; };
+template <class O, class A> struct unwrap_lazy_callable<lazy_binary_callable<O, A>> { using type = O; };
+template <class O, class A1, class A2> struct unwrap_lazy_callable<lazy_dual_callable<O, A1, A2>> { using type = O; };
+
+template <class T>
+using unwrap_lazy_callable_t = typename unwrap_lazy_callable<std::remove_cvref_t<T>>::type;
+
 template <class Arg>
 raze_always_inline constexpr decltype(auto) unpack_ast_arg(Arg&& arg) noexcept {
 #if !defined(raze_cpp_msvc_only)
@@ -216,7 +224,7 @@ template <class T>
 struct is_std_equal<std::ranges::equal_to, T> : std::true_type {};
 
 template <class Comp, class T = void>
-concept is_equal_comparator = is_std_equal<std::remove_cvref_t<traits::function_unwrapped<Comp>>, T>::value;
+concept is_equal_comparator = is_std_equal<std::remove_cvref_t<traits::function_unwrapped<unwrap_lazy_callable_t<Comp>>>, T>::value;
 
 template <class Comp, class T = void>
 struct is_std_less : std::false_type {};
@@ -249,10 +257,10 @@ template <class T>
 struct is_std_greater<std::ranges::greater, T> : std::true_type {};
 
 template <class Comp, class T = void>
-concept is_less_comparator = is_std_less<std::remove_cvref_t<traits::function_unwrapped<Comp>>, T>::value;
+concept is_less_comparator = is_std_less<std::remove_cvref_t<traits::function_unwrapped<unwrap_lazy_callable_t<Comp>>>, T>::value;
 
 template <class Comp, class T = void>
-concept is_greater_comparator = is_std_greater<std::remove_cvref_t<traits::function_unwrapped<Comp>>, T>::value;
+concept is_greater_comparator = is_std_greater<std::remove_cvref_t<traits::function_unwrapped<unwrap_lazy_callable_t<Comp>>>, T>::value;
 
 template <vx::simd_type Tag>
 consteval bool has_native_vertical_minmax() noexcept {

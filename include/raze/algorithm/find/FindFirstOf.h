@@ -1,31 +1,5 @@
-#if defined(RAZE_TARGET_NAMESPACE)
-#  if   RAZE_CURRENT_PASS_ID == 10 && !defined(RAZE_P10_INCLUDE_RAZE_ALGORITHM_FIND_FINDFIRSTOF_H_)
-#    define RAZE_P10_INCLUDE_RAZE_ALGORITHM_FIND_FINDFIRSTOF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 20 && !defined(RAZE_P20_INCLUDE_RAZE_ALGORITHM_FIND_FINDFIRSTOF_H_)
-#    define RAZE_P20_INCLUDE_RAZE_ALGORITHM_FIND_FINDFIRSTOF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 30 && !defined(RAZE_P30_INCLUDE_RAZE_ALGORITHM_FIND_FINDFIRSTOF_H_)
-#    define RAZE_P30_INCLUDE_RAZE_ALGORITHM_FIND_FINDFIRSTOF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 40 && !defined(RAZE_P40_INCLUDE_RAZE_ALGORITHM_FIND_FINDFIRSTOF_H_)
-#    define RAZE_P40_INCLUDE_RAZE_ALGORITHM_FIND_FINDFIRSTOF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 50 && !defined(RAZE_P50_INCLUDE_RAZE_ALGORITHM_FIND_FINDFIRSTOF_H_)
-#    define RAZE_P50_INCLUDE_RAZE_ALGORITHM_FIND_FINDFIRSTOF_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  else
-#    define __RAZE_HDR_ENTER__ 0
-#  endif
-#elif !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_FINDFIRSTOF_H_)
-#  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_FINDFIRSTOF_H_ 1
-#  define __RAZE_HDR_ENTER__ 1
-#else
-#  define __RAZE_HDR_ENTER__ 0
-#endif
-
-#if __RAZE_HDR_ENTER__
-#undef __RAZE_HDR_ENTER__
+#ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_FINDFIRSTOF_H_
+#define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_FINDFIRSTOF_H_
 #include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <src/raze/algorithm/DataSource.h>
@@ -197,6 +171,4 @@ struct find_first_of_t : Traits, dispatchable<find_first_of_t<Traits>> {
 constexpr inline auto find_first_of = options::function_with_traits<find_first_of_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
-#else
-#  undef __RAZE_HDR_ENTER__
 #endif

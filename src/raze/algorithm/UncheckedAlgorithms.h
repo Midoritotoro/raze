@@ -198,22 +198,24 @@ public:
 #endif
 
         constexpr bool force_scalar = options::is_fscalar<Traits>() || options::get_strategy<Traits>().is_scalar();
+        constexpr bool force_autovec = options::is_fautovec<Traits>() || options::get_strategy<Traits>().is_autovec();
+        constexpr bool use_native = can_use_native && !force_scalar && !force_autovec;
+
+        constexpr bool can_manual_vectorize = []() consteval {
+            if constexpr (force_scalar || force_autovec) return false;
+            else return Kernel::vectorizable();
+        }();
 
 #if defined(raze_cpp_clang) || defined(raze_cpp_gnu)
         constexpr bool can_auto_vectorize = []() consteval {
-            if constexpr (force_scalar) return false;
-            else if constexpr (!options::get_strategy<Traits>().is_autovec() && !options::is_fautovec<Traits>()) return false;
-            else return autovectorizable_kernel<Kernel>;
+            if constexpr (force_scalar || can_manual_vectorize) return false;
+            else if constexpr (!autovectorizable_kernel<Kernel>) return false;
+            else if constexpr (requires { Kernel::autovectorizable(); }) return Kernel::autovectorizable();
+            else return true;
         }();
 #else
         constexpr bool can_auto_vectorize = false;
 #endif
-
-        constexpr bool can_manual_vectorize = []() consteval {
-            if constexpr (force_scalar || options::is_fautovec<Traits>()) return false;
-            else if constexpr (!has_best && can_auto_vectorize) return false;
-            else return Kernel::vectorizable();
-        }();
 
 #if defined(RAZE_TARGET_NAMESPACE)
         constexpr bool in_target_pass = true;
@@ -222,7 +224,7 @@ public:
 #endif
 
 #if !defined(RAZE_TARGET_NAMESPACE) && RAZE_AUTO_MULTITARGET_ENABLED
-        if constexpr (can_manual_vectorize && !(can_use_native && !options::is_fscalar<Traits>()) &&
+        if constexpr (can_manual_vectorize && !use_native &&
                       !has_best && !options::is_fstatic<Traits>())
         {
             using Invoker = ::raze::algorithm::extract_algo_invoker_t<F, Value>;
@@ -256,7 +258,7 @@ public:
         if constexpr (requires { work.expects(); } && raze::is_debug) work.expects();
 
         if !consteval {
-            if constexpr (can_use_native && !options::is_fscalar<Traits>()) {
+            if constexpr (use_native) {
                 work(native_tag{});
                 return work.result();
             }
@@ -272,9 +274,8 @@ public:
                 }
                 else {
                     constexpr bool is_fstatic = in_target_pass ||
-                        (is_gcc_or_clang && has_supported_isa && (
-                            !options::get_strategy<Traits>().is_autovec() || !autovectorizable_kernel<Kernel>))
-                        || has_best || options::is_fstatic<Traits>();
+                        (is_gcc_or_clang && has_supported_isa) ||
+                        has_best || options::is_fstatic<Traits>();
 
                     constexpr auto dispatcher = target_policy.template make_dispatcher<Value, Traits, Kernel, is_fstatic, static_isa>();
                     return dispatcher(work.size(), work);

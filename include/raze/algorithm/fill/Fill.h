@@ -1,42 +1,14 @@
-#if defined(RAZE_TARGET_NAMESPACE)
-#  if   RAZE_CURRENT_PASS_ID == 10 && !defined(RAZE_P10_INCLUDE_RAZE_ALGORITHM_FILL_FILL_H_)
-#    define RAZE_P10_INCLUDE_RAZE_ALGORITHM_FILL_FILL_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 20 && !defined(RAZE_P20_INCLUDE_RAZE_ALGORITHM_FILL_FILL_H_)
-#    define RAZE_P20_INCLUDE_RAZE_ALGORITHM_FILL_FILL_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 30 && !defined(RAZE_P30_INCLUDE_RAZE_ALGORITHM_FILL_FILL_H_)
-#    define RAZE_P30_INCLUDE_RAZE_ALGORITHM_FILL_FILL_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 40 && !defined(RAZE_P40_INCLUDE_RAZE_ALGORITHM_FILL_FILL_H_)
-#    define RAZE_P40_INCLUDE_RAZE_ALGORITHM_FILL_FILL_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  elif RAZE_CURRENT_PASS_ID == 50 && !defined(RAZE_P50_INCLUDE_RAZE_ALGORITHM_FILL_FILL_H_)
-#    define RAZE_P50_INCLUDE_RAZE_ALGORITHM_FILL_FILL_H_ 1
-#    define __RAZE_HDR_ENTER__ 1
-#  else
-#    define __RAZE_HDR_ENTER__ 0
-#  endif
-#elif !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FILL_FILL_H_)
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FILL_FILL_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_FILL_H_))
+#if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FILL_FILL_H_ 1
-#  define __RAZE_HDR_ENTER__ 1
-#else
-#  define __RAZE_HDR_ENTER__ 0
 #endif
-
-#if __RAZE_HDR_ENTER__
-#undef __RAZE_HDR_ENTER__
 #include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <src/raze/algorithm/memory/Memset.h>
 #include <raze/vx/Algorithm.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
-
-constexpr auto fill_strategy = options::strategy<strategy<>()
-	.for_gcc<strategy_mode::manual>()
-	.for_clang<strategy_mode::autovec>()
-	.for_icpx<strategy_mode::autovec>()>;
 
 template <class Traits>
 struct fill_t : Traits, dispatchable<fill_t<Traits>> {
@@ -230,8 +202,7 @@ struct fill_t : Traits, dispatchable<fill_t<Traits>> {
  *
  * ### Options
  * Accepts standard modifiers from @ref raze_options (see @ref dynamic_dispatch and @ref vectorization_semantics).
- * - **Defaults:** `raze::options::unroll<4>`; `fill_strategy` (`strategy_mode::manual` on GCC,
- *   `strategy_mode::autovec` on Clang and ICPX).
+ * - **Defaults:** `raze::options::unroll<4>`.
  * - **`raze::options::aligned<N>`:** Declares alignment for the contiguous destination range (1 range).
  * - **Auto-vectorization:** Provides an `autovec` kernel for vectorizable contiguous buffers (see @ref autovec_behavior).
  *
@@ -276,9 +247,14 @@ struct fill_t : Traits, dispatchable<fill_t<Traits>> {
  * - @ref vectorization_semantics
  * - `raze::algorithm::fill_n`
 */
-constexpr inline auto fill = options::function_with_traits<fill_t>[options::unroll<4>][fill_strategy];
+constexpr inline auto fill = options::function_with_traits<fill_t>[options::unroll<4>];
 
 __RAZE_ALGORITHM_NAMESPACE_END
-#else
-#  undef __RAZE_HDR_ENTER__
+#endif
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_FILL_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/fill/Fill.h>
+#  define RAZE_ALGO_TPL    fill_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_FILL_H_ 1
 #endif

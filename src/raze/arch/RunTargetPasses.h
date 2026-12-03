@@ -1,6 +1,5 @@
 // Intentionally has no include guard: included by ForEachTarget.h for core and algorithm passes.
 #if __RAZE_RUN_SSE2
-#  define RAZE_CURRENT_PASS_ID       10
 #  define RAZE_TARGET_NAMESPACE      N_SSE2
 #  define RAZE_TARGET_ISA_OVERRIDE   ::raze::arch::ISA::SSE2
 #  define RAZE_TARGET_BMI1_OVERRIDE  0
@@ -10,7 +9,6 @@
 #endif
 
 #if __RAZE_RUN_SSE42
-#  define RAZE_CURRENT_PASS_ID       20
 #  define RAZE_TARGET_NAMESPACE      N_SSE42
 #  define RAZE_TARGET_ISA_OVERRIDE   ::raze::arch::ISA::SSE42
 #  define RAZE_TARGET_BMI1_OVERRIDE  0
@@ -20,7 +18,6 @@
 #endif
 
 #if __RAZE_RUN_AVX2FMA3
-#  define RAZE_CURRENT_PASS_ID       30
 #  define RAZE_TARGET_NAMESPACE      N_AVX2FMA3
 #  define RAZE_TARGET_ISA_OVERRIDE   ::raze::arch::ISA::AVX2FMA3
 #  define RAZE_TARGET_BMI1_OVERRIDE  1
@@ -30,7 +27,6 @@
 #endif
 
 #if __RAZE_RUN_AVX512VLBWDQ
-#  define RAZE_CURRENT_PASS_ID       40
 #  define RAZE_TARGET_NAMESPACE      N_AVX512VLBWDQ
 #  define RAZE_TARGET_ISA_OVERRIDE   ::raze::arch::ISA::AVX512VLBWDQ
 #  define RAZE_TARGET_BMI1_OVERRIDE  1
@@ -40,7 +36,6 @@
 #endif
 
 #if __RAZE_RUN_AVX512VBMI2VLDQ
-#  define RAZE_CURRENT_PASS_ID       50
 #  define RAZE_TARGET_NAMESPACE      N_AVX512VBMI2VLDQ
 #  define RAZE_TARGET_ISA_OVERRIDE   ::raze::arch::ISA::AVX512VBMI2VLDQ
 #  define RAZE_TARGET_BMI1_OVERRIDE  1
