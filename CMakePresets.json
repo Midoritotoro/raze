@@ -480,6 +480,87 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
+    },
+    {
+      "name": "linux-riscv64-gcc-base",
+      "hidden": true,
+      "inherits": "linux-base",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/riscv64-linux-gcc.cmake",
+      "cacheVariables": {
+        "RAZE_USE_QEMU": "ON",
+        "RAZE_BUILD_BENCHMARKS": "OFF"
+      }
+    },
+    {
+      "name": "Linux-RISCV64-GCC-Debug",
+      "inherits": "linux-riscv64-gcc-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "Linux-RISCV64-GCC-Release",
+      "inherits": "linux-riscv64-gcc-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "linux-riscv64-clang-base",
+      "hidden": true,
+      "inherits": "linux-base",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/riscv64-linux-clang.cmake",
+      "cacheVariables": {
+        "RAZE_USE_QEMU": "ON",
+        "RAZE_BUILD_BENCHMARKS": "OFF"
+      }
+    },
+    {
+      "name": "Linux-RISCV64-Clang-Debug",
+      "inherits": "linux-riscv64-clang-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "Linux-RISCV64-Clang-Release",
+      "inherits": "linux-riscv64-clang-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+
+    {
+      "name": "linux-ppc64le-gcc-base",
+      "hidden": true,
+      "inherits": "linux-base",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/ppc64le-linux-gcc.cmake",
+      "cacheVariables": {
+        "RAZE_USE_QEMU": "ON",
+        "RAZE_BUILD_BENCHMARKS": "OFF"
+      }
+    },
+    {
+      "name": "Linux-PPC64LE-GCC-Debug",
+      "inherits": "linux-ppc64le-gcc-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "Linux-PPC64LE-GCC-Release",
+      "inherits": "linux-ppc64le-gcc-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "linux-ppc64le-clang-base",
+      "hidden": true,
+      "inherits": "linux-base",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/ppc64le-linux-clang.cmake",
+      "cacheVariables": {
+        "RAZE_USE_QEMU": "ON",
+        "RAZE_BUILD_BENCHMARKS": "OFF"
+      }
+    },
+    {
+      "name": "Linux-PPC64LE-Clang-Debug",
+      "inherits": "linux-ppc64le-clang-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "Linux-PPC64LE-Clang-Release",
+      "inherits": "linux-ppc64le-clang-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     }
   ],
   "buildPresets": [
@@ -606,6 +687,38 @@
     {
       "name": "arm64-Release",
       "configurePreset": "arm64-Release"
+    },
+    {
+      "name": "Linux-RISCV64-GCC-Debug",
+      "configurePreset": "Linux-RISCV64-GCC-Debug"
+    },
+    {
+      "name": "Linux-RISCV64-GCC-Release",
+      "configurePreset": "Linux-RISCV64-GCC-Release"
+    },
+    {
+      "name": "Linux-RISCV64-Clang-Debug",
+      "configurePreset": "Linux-RISCV64-Clang-Debug"
+    },
+    {
+      "name": "Linux-RISCV64-Clang-Release",
+      "configurePreset": "Linux-RISCV64-Clang-Release"
+    },
+    {
+      "name": "Linux-PPC64LE-GCC-Debug",
+      "configurePreset": "Linux-PPC64LE-GCC-Debug"
+    },
+    {
+      "name": "Linux-PPC64LE-GCC-Release",
+      "configurePreset": "Linux-PPC64LE-GCC-Release"
+    },
+    {
+      "name": "Linux-PPC64LE-Clang-Debug",
+      "configurePreset": "Linux-PPC64LE-Clang-Debug"
+    },
+    {
+      "name": "Linux-PPC64LE-Clang-Release",
+      "configurePreset": "Linux-PPC64LE-Clang-Release"
     }
   ],
   "testPresets": [
@@ -623,19 +736,75 @@
     },
     {
       "name": "Linux-AArch64-Clang-Debug",
-      "configurePreset": "Linux-AArch64-Clang-Debug"
+      "configurePreset": "Linux-AArch64-Clang-Debug",
+      "output": { "outputOnFailure": true },
+      "execution": { "jobs": 0 }
     },
     {
       "name": "Linux-AArch64-Clang-Release",
-      "configurePreset": "Linux-AArch64-Clang-Release"
+      "configurePreset": "Linux-AArch64-Clang-Release",
+      "output": { "outputOnFailure": true },
+      "execution": { "jobs": 0 }
     },
     {
       "name": "arm64-Debug",
-      "configurePreset": "arm64-Debug"
+      "configurePreset": "arm64-Debug",
+      "output": { "outputOnFailure": true },
+      "execution": { "jobs": 0 }
     },
     {
       "name": "arm64-Release",
-      "configurePreset": "arm64-Release"
+      "configurePreset": "arm64-Release",
+      "output": { "outputOnFailure": true },
+      "execution": { "jobs": 0 }
+    },
+    {
+      "name": "Linux-RISCV64-GCC-Debug",
+      "configurePreset": "Linux-RISCV64-GCC-Debug",
+      "output": { "outputOnFailure": true },
+      "execution": { "jobs": 0 }
+    },
+    {
+      "name": "Linux-RISCV64-GCC-Release",
+      "configurePreset": "Linux-RISCV64-GCC-Release",
+      "output": { "outputOnFailure": true },
+      "execution": { "jobs": 0 }
+    },
+    {
+      "name": "Linux-RISCV64-Clang-Debug",
+      "configurePreset": "Linux-RISCV64-Clang-Debug",
+      "output": { "outputOnFailure": true },
+      "execution": { "jobs": 0 }
+    },
+    {
+      "name": "Linux-RISCV64-Clang-Release",
+      "configurePreset": "Linux-RISCV64-Clang-Release",
+      "output": { "outputOnFailure": true },
+      "execution": { "jobs": 0 }
+    },
+    {
+      "name": "Linux-PPC64LE-GCC-Debug",
+      "configurePreset": "Linux-PPC64LE-GCC-Debug",
+      "output": { "outputOnFailure": true },
+      "execution": { "jobs": 0 }
+    },
+    {
+      "name": "Linux-PPC64LE-GCC-Release",
+      "configurePreset": "Linux-PPC64LE-GCC-Release",
+      "output": { "outputOnFailure": true },
+      "execution": { "jobs": 0 }
+    },
+    {
+      "name": "Linux-PPC64LE-Clang-Debug",
+      "configurePreset": "Linux-PPC64LE-Clang-Debug",
+      "output": { "outputOnFailure": true },
+      "execution": { "jobs": 0 }
+    },
+    {
+      "name": "Linux-PPC64LE-Clang-Release",
+      "configurePreset": "Linux-PPC64LE-Clang-Release",
+      "output": { "outputOnFailure": true },
+      "execution": { "jobs": 0 }
     }
   ]
 }

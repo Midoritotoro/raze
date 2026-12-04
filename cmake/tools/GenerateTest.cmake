@@ -78,7 +78,19 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^riscv64$")
             "RVV10_B|-march=rv64gcv_zba_zbb| | | |vlen128@-cpu rv64,v=true,zba=true,zbb=true,vlen=128,elen=64::vlen256@-cpu rv64,v=true,zba=true,zbb=true,vlen=256,elen=64::vlen512@-cpu rv64,v=true,zba=true,zbb=true,vlen=512,elen=64"
         )
     endif()
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(ppc64le|powerpc64le)$")
+    set(_RAZE_TARGET_ARCH_FAMILY "ppc64le")
+    set(_RAZE_DEFAULT_QEMU_NAMES qemu-ppc64le qemu-ppc64le-static)
+    set(_RAZE_DEFAULT_QEMU_CPU_ARGS "-cpu power10")
+    set(_RAZE_DEFAULT_SYSROOT "/usr/powerpc64le-linux-gnu")
 
+    if(NOT DEFINED RAZE_TEST_ARCH_CONFIGS)
+        set(RAZE_TEST_ARCH_CONFIGS
+            "POWER8|-mcpu=power8 -mvsx| | | |default@-cpu power8"
+            "POWER9|-mcpu=power9 -mvsx| | | |default@-cpu power9"
+            "POWER10|-mcpu=power10 -mvsx| | | |default@-cpu power10"
+        )
+    endif()
 else()
     set(_RAZE_TARGET_ARCH_FAMILY "generic")
     set(_RAZE_DEFAULT_QEMU_NAMES "")
