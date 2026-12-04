@@ -409,45 +409,6 @@
     },
 
     {
-      "name": "Linux-GCC-TigerLake-Release",
-      "inherits": "Linux-GCC-Release",
-      "cacheVariables": {
-        "CMAKE_C_FLAGS": "-march=tigerlake",
-        "CMAKE_CXX_FLAGS": "-march=tigerlake",
-        "RAZE_TEST_ISAS": "AVX512VBMI2VLDQ",
-        "RAZE_BUILD_BENCHMARKS": "OFF"
-      }
-    },
-    {
-      "name": "Linux-Clang-TigerLake-Release",
-      "inherits": "Linux-Clang-Release",
-      "cacheVariables": {
-        "CMAKE_C_FLAGS": "-march=tigerlake",
-        "CMAKE_CXX_FLAGS": "-march=tigerlake",
-        "RAZE_TEST_ISAS": "AVX512VBMI2VLDQ",
-        "RAZE_BUILD_BENCHMARKS": "OFF"
-      }
-    },
-    {
-      "name": "Linux-Clang-TigerLake-SDE-Release",
-      "inherits": "Linux-Clang-TigerLake-Release",
-      "cacheVariables": {
-        "CMAKE_TEST_LAUNCHER": "sde;-tgl;--"
-      }
-    },
-    {
-      "name": "Clang-TigerLake-SDE-Release",
-      "inherits": "Clang-Release",
-      "cacheVariables": {
-        "CMAKE_C_FLAGS": "-march=tigerlake",
-        "CMAKE_CXX_FLAGS": "-march=tigerlake",
-        "RAZE_TEST_ISAS": "AVX512VBMI2VLDQ",
-        "RAZE_BUILD_BENCHMARKS": "OFF",
-        "CMAKE_TEST_LAUNCHER": "sde.exe;-tgl;--"
-      }
-    },
-
-    {
       "name": "arm64-msvc-base",
       "hidden": true,
       "inherits": "win-base",
