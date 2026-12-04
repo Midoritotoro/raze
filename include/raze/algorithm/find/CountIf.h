@@ -35,8 +35,8 @@ struct count_if_t : Traits, dispatchable<count_if_t<Traits>> {
         static consteval bool vectorizable() noexcept {
             return contiguous_source<source_type>
                 && !traits::is_iterator_volatile_v<iterator_type>
-                && vectorizable_unary_predicate<Predicate, unchecked_iterator_type>
-                && vectorizable_projection<Projection, unchecked_iterator_type>;
+                && vectorizable_projection<Projection, unchecked_iterator_type>
+                && vectorizable_unary_predicate<Predicate, projected_simd_t<unchecked_iterator_type, Projection>>;
         }
 
         constexpr explicit kernel(Source&& src, Predicate pred, Projection proj)
@@ -62,7 +62,7 @@ struct count_if_t : Traits, dispatchable<count_if_t<Traits>> {
 
             if constexpr (!vx::counter<Tag>::needs_chunking()) {
                 raze_disable_unrolling do {
-                    counter.count(_predicate(_proj(vx::load<Tag>(ptr))));
+                    counter.count(vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>(ptr)))));
                     advance_bytes(ptr, sizeof(Tag));
                 } while (ptr != aligned_end);
 
@@ -81,7 +81,7 @@ struct count_if_t : Traits, dispatchable<count_if_t<Traits>> {
                     const auto chunk_end = bytes_pointer_offset(ptr, portion_bytes);
 
                     raze_disable_unrolling do {
-                        counter.count(_predicate(_proj(vx::load<Tag>(ptr))));
+                        counter.count(vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>(ptr)))));
                         advance_bytes(ptr, sizeof(Tag));
                     } while (ptr != chunk_end);
 
@@ -97,7 +97,7 @@ struct count_if_t : Traits, dispatchable<count_if_t<Traits>> {
         raze_always_inline void operator()(Tag, tail_mask_type auto const& ignore) {
             if (ignore.tail_bytes() == 0) return;
 
-            _count += vx::count_set[ignore](_predicate(_proj(vx::load<Tag>[ignore](std::to_address(_iterator)))));
+            _count += vx::count_set[ignore](vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[ignore](std::to_address(_iterator))))));
         }
 
         raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size() noexcept

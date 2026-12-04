@@ -16,6 +16,7 @@ else()
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
 endif()
 
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CLANG_DEFAULT_RTLIB compiler-rt)
@@ -159,12 +160,19 @@ message(STATUS "RAZE compiler: ${CMAKE_CXX_COMPILER_ID}")
 message(STATUS "RAZE system processor: ${CMAKE_SYSTEM_PROCESSOR}")
 
 if(PROJECT_IS_TOP_LEVEL)
-    enable_testing()
+    include(CTest)
 
-    add_subdirectory(tests)
-    add_subdirectory(benchmarks)
+    option(RAZE_BUILD_TESTS "Build unit tests" ON)
+    option(RAZE_BUILD_BENCHMARKS "Build benchmarks" OFF)
+
+    if(RAZE_BUILD_TESTS)
+        add_subdirectory(tests)
+    endif()
+
+    if(RAZE_BUILD_BENCHMARKS)
+        add_subdirectory(benchmarks)
+    endif()
 endif()
-
 if(RAZE_INSTALL AND NOT CMAKE_SKIP_INSTALL_RULES)
     include(cmake/Util_InstallRules.cmake)
 endif()

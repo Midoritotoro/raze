@@ -32,8 +32,8 @@ struct adjacent_find_t : Traits, dispatchable<adjacent_find_t<Traits>> {
         static consteval bool vectorizable() noexcept {
             return contiguous_source<source_type>
                 && !traits::is_iterator_volatile_v<iterator_type>
-                && vectorizable_binary_predicate<Predicate, unchecked_iterator_type>
-                && vectorizable_projection<Projection, unchecked_iterator_type>;
+                && vectorizable_projection<Projection, unchecked_iterator_type>
+                && vectorizable_binary_predicate<Predicate, projected_simd_t<unchecked_iterator_type, Projection>>;
         }
 
         constexpr explicit kernel(Source&& source, Predicate pred, Projection proj)

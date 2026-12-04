@@ -32,8 +32,8 @@ struct find_last_if_t : Traits, dispatchable<find_last_if_t<Traits>> {
 
         static consteval bool vectorizable() noexcept {
             return contiguous_source<source_type> && !traits::is_iterator_volatile_v<iterator_type>
-                && vectorizable_unary_predicate<Predicate, unchecked_iterator_type>
-                && vectorizable_projection<Projection, unchecked_iterator_type>;
+                && vectorizable_projection<Projection, unchecked_iterator_type>
+                && vectorizable_unary_predicate<Predicate, projected_simd_t<unchecked_iterator_type, Projection>>;
         }
 
         source_type _source;
@@ -111,7 +111,7 @@ struct find_last_if_t : Traits, dispatchable<find_last_if_t<Traits>> {
             }
 
             auto* ptr = std::to_address(_iterator);
-            const auto mask = _predicate(_proj(vx::load<Tag>[ignore](ptr)));
+            const auto mask = vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[ignore](ptr))));
             const auto pos = vx::find_last_set[ignore](mask);
 
             const auto target = static_cast<sizetype>(pos) < static_cast<sizetype>(Tag::size())

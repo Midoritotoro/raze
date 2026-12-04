@@ -1,30 +1,192 @@
-set(RAZE_TEST_ARCH_CONFIGS
-    "SSE2|-msse2| |RAZE_HAS_SSE2_SUPPORT=1|-tp=px"
-    "SSE3|-msse3| |RAZE_HAS_SSE3_SUPPORT=1|-tp=px"
-    "SSSE3|-mssse3| |RAZE_HAS_SSSE3_SUPPORT=1|-tp=px"
-    "SSE41|-msse4.1| |RAZE_HAS_SSE41_SUPPORT=1|-tp=px"
-    "SSE42|-msse4.2| |RAZE_HAS_SSE42_SUPPORT=1|-tp=px"
-    "AVX|-mavx|/arch:AVX|RAZE_HAS_AVX_SUPPORT=1|-tp=sandybridge"
-    "FMA3|-mfma -mavx|/arch:AVX|RAZE_HAS_FMA3_SUPPORT=1|-tp=haswell"
-    "AVX2|-mavx2|/arch:AVX2|RAZE_HAS_AVX2_SUPPORT=1|-tp=haswell"
-    "AVX2BMI2|-mavx2 -mbmi2 -mbmi|/arch:AVX2|RAZE_HAS_AVX2_SUPPORT=1|-tp=haswell"
-    "AVX512F|-mavx512f|/arch:AVX2|RAZE_HAS_AVX512F_SUPPORT=1|-tp=skylake"
-    "AVX512BW|-mavx512f -mavx512bw|/arch:AVX2|RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512F_SUPPORT=1|-tp=skylake"
-    "AVX512DQ|-mavx512f -mavx512dq|/arch:AVX2|RAZE_HAS_AVX512DQ_SUPPORT=1,RAZE_HAS_AVX512F_SUPPORT=1|-tp=skylake"
-    "AVX512BWDQ|-mavx512f -mavx512bw -mavx512dq|/arch:AVX2|RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512DQ_SUPPORT=1|-tp=skylake"
-    "AVX512VLBWDQ|-mavx512f -mavx512vl -mavx512bw -mavx512dq|/arch:AVX2|RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512DQ_SUPPORT=1,RAZE_HAS_AVX512VL_SUPPORT=1|-tp=skylake"
-    "AVX512VLDQ|-mavx512f -mavx512vl -mavx512dq|/arch:AVX2|RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512DQ_SUPPORT=1,RAZE_HAS_AVX512VL_SUPPORT=1|-tp=skylake"
-    "AVX512VLBW|-mavx512f -mavx512vl -mavx512bw|/arch:AVX2|RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512VL_SUPPORT=1|-tp=skylake"
-    "AVX512VLF|-mavx512f -mavx512vl|/arch:AVX2|RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512VL_SUPPORT=1|-tp=skylake"
-    "AVX512VBMI|-mavx512f -mavx512vbmi -mavx512bw|/arch:AVX2|RAZE_HAS_AVX512VBMI_SUPPORT=1,RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512VBMI_SUPPORT=1|-tp=icelake"
-    "AVX512VBMI2|-mavx512f -mavx512vbmi2 -mavx512vbmi -mavx512bw|/arch:AVX2|RAZE_HAS_AVX512VBMI2_SUPPORT=1,RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512VBMI_SUPPORT=1,RAZE_HAS_AVX512VBMI2_SUPPORT=1|-tp=icelake"
-    "AVX512VBMIVL|-mavx512f -mavx512vbmi -mavx512vl|/arch:AVX2|RAZE_HAS_AVX512VBMI_SUPPORT=1,RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512VL_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1|-tp=icelake"
-    "AVX512VBMI2VL|-mavx512f -mavx512vbmi2 -mavx512vbmi -mavx512vl|/arch:AVX2|RAZE_HAS_AVX512VBMI2_SUPPORT=1,RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512VL_SUPPORT=1,RAZE_HAS_AVX512VBMI_SUPPORT=1|-tp=icelake"
-    "AVX512VBMIDQ|-mavx512f -mavx512vbmi -mavx512bw -mavx512dq|/arch:AVX2|RAZE_HAS_AVX512VBMI_SUPPORT=1,RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512DQ_SUPPORT=1|-tp=icelake"
-    "AVX512VBMI2DQ|-mavx512f -mavx512vbmi2 -mavx512vbmi -mavx512bw -mavx512dq|/arch:AVX2|RAZE_HAS_AVX512VBMI2_SUPPORT=1,RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512DQ_SUPPORT=1,RAZE_HAS_AVX512VBMI_SUPPORT=1|-tp=icelake"
-    "AVX512VBMIVLDQ|-mavx512f -mavx512vbmi -mavx512bw -mavx512dq -mavx512vl|/arch:AVX2|RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512DQ_SUPPORT=1,RAZE_HAS_AVX512VL_SUPPORT=1,RAZE_HAS_AVX512VBMI_SUPPORT=1|-tp=icelake"
-    "AVX512VBMI2VLDQ|-mavx512f -mavx512vbmi2 -mavx512vbmi -mavx512bw -mavx512dq -mavx512vl|/arch:AVX2|RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512DQ_SUPPORT=1,RAZE_HAS_AVX512VL_SUPPORT=1,RAZE_HAS_AVX512VBMI_SUPPORT=1,RAZE_HAS_AVX512VBMI2_SUPPORT=1|-tp=icelake"
-)
+include(CheckCXXCompilerFlag)
+
+option(RAZE_USE_QEMU "Run unit tests through QEMU user-mode emulator" ${CMAKE_CROSSCOMPILING})
+option(RAZE_QEMU_STATIC "Link unit test executables statically when running under QEMU" OFF)
+
+set(_raze_default_launchers ON)
+if(CMAKE_CROSSCOMPILING)
+    set(_raze_default_launchers OFF)
+endif()
+option(RAZE_BUILD_TEST_LAUNCHERS "Build tiny native CTest launcher targets for IDE Startup Item (e.g. Visual Studio)" ${_raze_default_launchers})
+
+set(RAZE_QEMU_EXECUTABLE "" CACHE FILEPATH "Path to qemu-user executable (auto-detected when RAZE_USE_QEMU=ON)")
+set(RAZE_QEMU_SYSROOT "${CMAKE_SYSROOT}" CACHE PATH "Target sysroot passed to QEMU via -L (ignored if RAZE_QEMU_STATIC=ON)")
+set(RAZE_QEMU_COMMON_ARGS "" CACHE STRING "Extra common arguments passed to QEMU before per-ISA -cpu flags")
+set(RAZE_TEST_ISAS "" CACHE STRING "Optional semicolon-separated allowlist of ISA config names to build and test")
+
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|i[3-6]86|x86)$")
+    set(_RAZE_TARGET_ARCH_FAMILY "x86")
+    set(_RAZE_DEFAULT_QEMU_NAMES qemu-x86_64 qemu-x86_64-static)
+    set(_RAZE_DEFAULT_QEMU_CPU_ARGS "-cpu max")
+    set(_RAZE_DEFAULT_SYSROOT "")
+
+    if(NOT DEFINED RAZE_TEST_ARCH_CONFIGS)
+        set(RAZE_TEST_ARCH_CONFIGS
+            "SSE2|-msse2| |RAZE_HAS_SSE2_SUPPORT=1|-tp=px|default@-cpu max"
+            "SSE3|-msse3| |RAZE_HAS_SSE3_SUPPORT=1|-tp=px|default@-cpu max"
+            "SSSE3|-mssse3| |RAZE_HAS_SSSE3_SUPPORT=1|-tp=px|default@-cpu max"
+            "SSE41|-msse4.1| |RAZE_HAS_SSE41_SUPPORT=1|-tp=px|default@-cpu max"
+            "SSE42|-msse4.2| |RAZE_HAS_SSE42_SUPPORT=1|-tp=px|default@-cpu max"
+            "AVX|-mavx|/arch:AVX|RAZE_HAS_AVX_SUPPORT=1|-tp=sandybridge|default@-cpu max"
+            "FMA3|-mfma -mavx|/arch:AVX|RAZE_HAS_FMA3_SUPPORT=1|-tp=haswell|default@-cpu max"
+            "AVX2|-mavx2|/arch:AVX2|RAZE_HAS_AVX2_SUPPORT=1|-tp=haswell|default@-cpu max"
+            "AVX2BMI2|-mavx2 -mbmi2 -mbmi|/arch:AVX2|RAZE_HAS_AVX2_SUPPORT=1|-tp=haswell|default@-cpu max"
+            "AVX512F|-mavx512f|/arch:AVX2|RAZE_HAS_AVX512F_SUPPORT=1|-tp=skylake|default@-cpu max"
+            "AVX512BW|-mavx512f -mavx512bw|/arch:AVX2|RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512F_SUPPORT=1|-tp=skylake|default@-cpu max"
+            "AVX512DQ|-mavx512f -mavx512dq|/arch:AVX2|RAZE_HAS_AVX512DQ_SUPPORT=1,RAZE_HAS_AVX512F_SUPPORT=1|-tp=skylake|default@-cpu max"
+            "AVX512BWDQ|-mavx512f -mavx512bw -mavx512dq|/arch:AVX2|RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512DQ_SUPPORT=1|-tp=skylake|default@-cpu max"
+            "AVX512VLBWDQ|-mavx512f -mavx512vl -mavx512bw -mavx512dq|/arch:AVX2|RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512DQ_SUPPORT=1,RAZE_HAS_AVX512VL_SUPPORT=1|-tp=skylake|default@-cpu max"
+            "AVX512VLDQ|-mavx512f -mavx512vl -mavx512dq|/arch:AVX2|RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512DQ_SUPPORT=1,RAZE_HAS_AVX512VL_SUPPORT=1|-tp=skylake|default@-cpu max"
+            "AVX512VLBW|-mavx512f -mavx512vl -mavx512bw|/arch:AVX2|RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512VL_SUPPORT=1|-tp=skylake|default@-cpu max"
+            "AVX512VLF|-mavx512f -mavx512vl|/arch:AVX2|RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512VL_SUPPORT=1|-tp=skylake|default@-cpu max"
+            "AVX512VBMI|-mavx512f -mavx512vbmi -mavx512bw|/arch:AVX2|RAZE_HAS_AVX512VBMI_SUPPORT=1,RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1|-tp=icelake|default@-cpu max"
+            "AVX512VBMI2|-mavx512f -mavx512vbmi2 -mavx512vbmi -mavx512bw|/arch:AVX2|RAZE_HAS_AVX512VBMI2_SUPPORT=1,RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512VBMI_SUPPORT=1|-tp=icelake|default@-cpu max"
+            "AVX512VBMIVL|-mavx512f -mavx512vbmi -mavx512vl|/arch:AVX2|RAZE_HAS_AVX512VBMI_SUPPORT=1,RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512VL_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1|-tp=icelake|default@-cpu max"
+            "AVX512VBMI2VL|-mavx512f -mavx512vbmi2 -mavx512vbmi -mavx512vl|/arch:AVX2|RAZE_HAS_AVX512VBMI2_SUPPORT=1,RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512VL_SUPPORT=1,RAZE_HAS_AVX512VBMI_SUPPORT=1|-tp=icelake|default@-cpu max"
+            "AVX512VBMIDQ|-mavx512f -mavx512vbmi -mavx512bw -mavx512dq|/arch:AVX2|RAZE_HAS_AVX512VBMI_SUPPORT=1,RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512DQ_SUPPORT=1|-tp=icelake|default@-cpu max"
+            "AVX512VBMI2DQ|-mavx512f -mavx512vbmi2 -mavx512vbmi -mavx512bw -mavx512dq|/arch:AVX2|RAZE_HAS_AVX512VBMI2_SUPPORT=1,RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512DQ_SUPPORT=1,RAZE_HAS_AVX512VBMI_SUPPORT=1|-tp=icelake|default@-cpu max"
+            "AVX512VBMIVLDQ|-mavx512f -mavx512vbmi -mavx512bw -mavx512dq -mavx512vl|/arch:AVX2|RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512DQ_SUPPORT=1,RAZE_HAS_AVX512VL_SUPPORT=1,RAZE_HAS_AVX512VBMI_SUPPORT=1|-tp=icelake|default@-cpu max"
+            "AVX512VBMI2VLDQ|-mavx512f -mavx512vbmi2 -mavx512vbmi -mavx512bw -mavx512dq -mavx512vl|/arch:AVX2|RAZE_HAS_AVX512F_SUPPORT=1,RAZE_HAS_AVX512BW_SUPPORT=1,RAZE_HAS_AVX512DQ_SUPPORT=1,RAZE_HAS_AVX512VL_SUPPORT=1,RAZE_HAS_AVX512VBMI_SUPPORT=1,RAZE_HAS_AVX512VBMI2_SUPPORT=1|-tp=icelake|default@-cpu max"
+        )
+    endif()
+
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|AARCH64|arm64|ARM64)$")
+    set(_RAZE_TARGET_ARCH_FAMILY "aarch64")
+    set(_RAZE_DEFAULT_QEMU_NAMES qemu-aarch64 qemu-aarch64-static)
+    set(_RAZE_DEFAULT_QEMU_CPU_ARGS "-cpu max")
+    set(_RAZE_DEFAULT_SYSROOT "/usr/aarch64-linux-gnu")
+
+    if(NOT DEFINED RAZE_TEST_ARCH_CONFIGS)
+        set(RAZE_TEST_ARCH_CONFIGS
+            "ASIMD|-march=armv8-a| | | |default@-cpu max,sve=off,sme=off"
+            "ASIMD_DOT|-march=armv8.2-a+dotprod+fp16| | | |default@-cpu max,sve=off,sme=off"
+            "SVE|-march=armv8-a+sve| | | |vl128@-cpu max,sme=off,sve-default-vector-length=16::vl256@-cpu max,sme=off,sve-default-vector-length=32::vl512@-cpu max,sme=off,sve-default-vector-length=64"
+            "SVE2|-march=armv9-a| | | |vl128@-cpu max,sme=off,sve-default-vector-length=16::vl256@-cpu max,sme=off,sve-default-vector-length=32::vl512@-cpu max,sme=off,sve-default-vector-length=64"
+            "SME|-march=armv9-a+sme| | | |svl128@-cpu max,sme=on,sme-default-vector-length=16::svl256@-cpu max,sme=on,sme-default-vector-length=32::svl512@-cpu max,sme=on,sme-default-vector-length=64"
+        )
+    endif()
+
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^riscv64$")
+    set(_RAZE_TARGET_ARCH_FAMILY "riscv64")
+    set(_RAZE_DEFAULT_QEMU_NAMES qemu-riscv64 qemu-riscv64-static)
+    set(_RAZE_DEFAULT_QEMU_CPU_ARGS "-cpu rv64,v=true,vlen=256,elen=64")
+    set(_RAZE_DEFAULT_SYSROOT "/usr/riscv64-linux-gnu")
+
+    if(NOT DEFINED RAZE_TEST_ARCH_CONFIGS)
+        set(RAZE_TEST_ARCH_CONFIGS
+            "RVV10|-march=rv64gcv| | | |vlen128@-cpu rv64,v=true,vlen=128,elen=64::vlen256@-cpu rv64,v=true,vlen=256,elen=64::vlen512@-cpu rv64,v=true,vlen=512,elen=64"
+            "RVV10_B|-march=rv64gcv_zba_zbb| | | |vlen128@-cpu rv64,v=true,zba=true,zbb=true,vlen=128,elen=64::vlen256@-cpu rv64,v=true,zba=true,zbb=true,vlen=256,elen=64::vlen512@-cpu rv64,v=true,zba=true,zbb=true,vlen=512,elen=64"
+        )
+    endif()
+
+else()
+    set(_RAZE_TARGET_ARCH_FAMILY "generic")
+    set(_RAZE_DEFAULT_QEMU_NAMES "")
+    set(_RAZE_DEFAULT_QEMU_CPU_ARGS "")
+    set(_RAZE_DEFAULT_SYSROOT "")
+    if(NOT DEFINED RAZE_TEST_ARCH_CONFIGS)
+        set(RAZE_TEST_ARCH_CONFIGS "DEFAULT| | | | |default@ ")
+    endif()
+endif()
+
+set(_RAZE_QEMU_CMD_PREFIX "")
+set(_RAZE_QEMU_HAS_SME TRUE)
+
+if(RAZE_USE_QEMU OR RAZE_QEMU_EXECUTABLE)
+    if(NOT RAZE_QEMU_EXECUTABLE AND _RAZE_DEFAULT_QEMU_NAMES)
+        find_program(_raze_found_qemu NAMES ${_RAZE_DEFAULT_QEMU_NAMES})
+        if(_raze_found_qemu)
+            set(RAZE_QEMU_EXECUTABLE "${_raze_found_qemu}" CACHE FILEPATH "" FORCE)
+        else()
+            message(FATAL_ERROR
+                "RAZE_USE_QEMU is ON for '${CMAKE_SYSTEM_PROCESSOR}', but none of "
+                "[${_RAZE_DEFAULT_QEMU_NAMES}] were found. Set RAZE_QEMU_EXECUTABLE explicitly."
+            )
+        endif()
+    endif()
+
+    if(RAZE_QEMU_EXECUTABLE)
+        list(APPEND _RAZE_QEMU_CMD_PREFIX "${RAZE_QEMU_EXECUTABLE}")
+
+        if(NOT RAZE_QEMU_STATIC)
+            set(_effective_sysroot "${RAZE_QEMU_SYSROOT}")
+            if(NOT _effective_sysroot AND _RAZE_DEFAULT_SYSROOT AND EXISTS "${_RAZE_DEFAULT_SYSROOT}")
+                set(_effective_sysroot "${_RAZE_DEFAULT_SYSROOT}")
+            endif()
+            if(_effective_sysroot)
+                list(APPEND _RAZE_QEMU_CMD_PREFIX -L "${_effective_sysroot}")
+            endif()
+        endif()
+
+        if(RAZE_QEMU_COMMON_ARGS)
+            if(RAZE_QEMU_COMMON_ARGS MATCHES ";")
+                list(APPEND _RAZE_QEMU_CMD_PREFIX ${RAZE_QEMU_COMMON_ARGS})
+            else()
+                separate_arguments(_raze_qemu_common_parsed UNIX_COMMAND "${RAZE_QEMU_COMMON_ARGS}")
+                list(APPEND _RAZE_QEMU_CMD_PREFIX ${_raze_qemu_common_parsed})
+            endif()
+        endif()
+
+        if(_RAZE_TARGET_ARCH_FAMILY STREQUAL "aarch64")
+            execute_process(
+                COMMAND "${RAZE_QEMU_EXECUTABLE}" -cpu "max,help"
+                OUTPUT_VARIABLE _raze_qemu_cpu_help
+                ERROR_VARIABLE _raze_qemu_cpu_help_err
+                RESULT_VARIABLE _raze_qemu_help_rc
+            )
+            set(_raze_qemu_help_all "${_raze_qemu_cpu_help}\n${_raze_qemu_cpu_help_err}")
+            if(_raze_qemu_help_rc EQUAL 0 AND _raze_qemu_help_all)
+                if(NOT _raze_qemu_help_all MATCHES "sme-default-vector-length")
+                    set(_RAZE_QEMU_HAS_SME FALSE)
+                    message(STATUS "RAZE: ${RAZE_QEMU_EXECUTABLE} does not advertise SME support; skipping SME test configs")
+                endif()
+            endif()
+        endif()
+
+        message(STATUS "RAZE QEMU runner: ${_RAZE_QEMU_CMD_PREFIX}")
+    endif()
+endif()
+
+set(_RAZE_ACTIVE_TEST_ARCH_CONFIGS "")
+
+set(_raze_saved_try_compile_type "${CMAKE_TRY_COMPILE_TARGET_TYPE}")
+if(CMAKE_CROSSCOMPILING)
+    set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+endif()
+
+foreach(_arch_config IN LISTS RAZE_TEST_ARCH_CONFIGS)
+    string(REPLACE "|" ";" _cfg "${_arch_config}")
+    list(GET _cfg 0 _arch_name)
+    list(GET _cfg 1 _arch_gcc_flags)
+    string(STRIP "${_arch_gcc_flags}" _arch_gcc_flags)
+
+    if(RAZE_TEST_ISAS AND NOT (_arch_name IN_LIST RAZE_TEST_ISAS))
+        continue()
+    endif()
+
+    if(_arch_name MATCHES "^SME" AND NOT _RAZE_QEMU_HAS_SME)
+        continue()
+    endif()
+
+    if(NOT _RAZE_TARGET_ARCH_FAMILY STREQUAL "x86"
+       AND NOT CMAKE_CXX_COMPILER_ID STREQUAL "MSVC"
+       AND _arch_gcc_flags)
+        string(REGEX REPLACE "[^A-Za-z0-9_]" "_" _flag_var "RAZE_CXX_FLAG_${_arch_name}")
+        check_cxx_compiler_flag("${_arch_gcc_flags}" ${_flag_var})
+        if(NOT ${${_flag_var}})
+            message(STATUS "RAZE: compiler does not support '${_arch_gcc_flags}'; skipping ${_arch_name} tests")
+            continue()
+        endif()
+    endif()
+
+    list(APPEND _RAZE_ACTIVE_TEST_ARCH_CONFIGS "${_arch_config}")
+endforeach()
+
+if(_raze_saved_try_compile_type)
+    set(CMAKE_TRY_COMPILE_TARGET_TYPE "${_raze_saved_try_compile_type}")
+else()
+    unset(CMAKE_TRY_COMPILE_TARGET_TYPE)
+endif()
 
 function(raze_set_cxx23 target)
     if("cxx_std_23" IN_LIST CMAKE_CXX_COMPILE_FEATURES)
@@ -59,637 +221,74 @@ function(raze_add_parent_target target)
     endif()
 endfunction()
 
-function(raze_generate_test_runner runner_source arch_names)
+function(_raze_register_ctest_runs test_base arch_name isa_target qemu_runs_spec)
+    string(STRIP "${qemu_runs_spec}" qemu_runs_spec)
 
-    set(isa_names_cpp "")
+    if(_RAZE_QEMU_CMD_PREFIX AND qemu_runs_spec)
+        string(REPLACE "::" ";" _runs_list "${qemu_runs_spec}")
+        list(LENGTH _runs_list _runs_count)
 
-    foreach(arch_name IN LISTS arch_names)
-        string(APPEND isa_names_cpp
-            "        \"${arch_name}\",\n"
-        )
-    endforeach()
+        foreach(_run_entry IN LISTS _runs_list)
+            string(FIND "${_run_entry}" "@" _at_pos)
+            if(_at_pos EQUAL -1)
+                set(_run_suffix "default")
+                set(_run_args_str "${_run_entry}")
+            else()
+                string(SUBSTRING "${_run_entry}" 0 ${_at_pos} _run_suffix)
+                math(EXPR _args_start "${_at_pos} + 1")
+                string(SUBSTRING "${_run_entry}" ${_args_start} -1 _run_args_str)
+            endif()
 
-    file(WRITE "${runner_source}" [=[
-#include <chrono>
-#include <filesystem>
-#include <iomanip>
-#include <iostream>
-#include <string>
-#include <string_view>
-#include <utility>
-#include <vector>
+            string(STRIP "${_run_suffix}" _run_suffix)
+            string(STRIP "${_run_args_str}" _run_args_str)
 
-#ifdef _WIN32
-#    include <windows.h>
-#else
-#    include <cstdio>
-#    include <sys/wait.h>
-#endif
+            set(_run_args_list "")
+            if(_run_args_str)
+                separate_arguments(_run_args_list UNIX_COMMAND "${_run_args_str}")
+            endif()
 
-namespace {
+            if(_runs_count EQUAL 1 AND _run_suffix STREQUAL "default")
+                set(_ctest_name "${test_base}.${arch_name}")
+                set(_ctest_labels "${test_base};${arch_name}")
+            else()
+                set(_ctest_name "${test_base}.${arch_name}.${_run_suffix}")
+                set(_ctest_labels "${test_base};${arch_name};${arch_name}.${_run_suffix}")
+            endif()
 
-std::string format_number(std::string value)
-{
-    if (value.size() <= 3) {
-        return value;
-    }
-
-    for (std::ptrdiff_t i =
-             static_cast<std::ptrdiff_t>(value.size()) - 3;
-         i > 0;
-         i -= 3)
-    {
-        value.insert(
-            static_cast<std::size_t>(i),
-            ","
-        );
-    }
-
-    return value;
-}
-
-std::string extract_test_count(std::string_view output)
-{
-    constexpr std::string_view prefix = "Results: ";
-
-    const auto begin = output.find(prefix);
-
-    if (begin == std::string_view::npos) {
-        return {};
-    }
-
-    const auto tests_begin =
-        begin + prefix.size();
-
-    const auto tests_end =
-        output.find(" tests", tests_begin);
-
-    if (tests_end == std::string_view::npos) {
-        return {};
-    }
-
-    return format_number(
-        std::string(
-            output.substr(
-                tests_begin,
-                tests_end - tests_begin
+            add_test(
+                NAME "${_ctest_name}"
+                COMMAND ${_RAZE_QEMU_CMD_PREFIX}
+                        ${_run_args_list}
+                        "$<TARGET_FILE:${isa_target}>"
+                WORKING_DIRECTORY "$<TARGET_FILE_DIR:${isa_target}>"
             )
+            set_tests_properties("${_ctest_name}" PROPERTIES LABELS "${_ctest_labels}")
+        endforeach()
+    elseif(_RAZE_QEMU_CMD_PREFIX)
+        set(_default_cpu_list "")
+        if(_RAZE_DEFAULT_QEMU_CPU_ARGS)
+            separate_arguments(_default_cpu_list UNIX_COMMAND "${_RAZE_DEFAULT_QEMU_CPU_ARGS}")
+        endif()
+
+        set(_ctest_name "${test_base}.${arch_name}")
+        add_test(
+            NAME "${_ctest_name}"
+            COMMAND ${_RAZE_QEMU_CMD_PREFIX}
+                    ${_default_cpu_list}
+                    "$<TARGET_FILE:${isa_target}>"
+            WORKING_DIRECTORY "$<TARGET_FILE_DIR:${isa_target}>"
         )
-    );
-}
-
-std::string extract_isa_name(std::string_view executable_name)
-{
-    const auto pos =
-        executable_name.rfind('.');
-
-    if (pos == std::string_view::npos) {
-        return std::string(executable_name);
-    }
-
-    return std::string(
-        executable_name.substr(pos + 1)
-    );
-}
-
-void print_indented_output(std::string_view output)
-{
-    std::size_t begin = 0;
-
-    while (begin < output.size()) {
-        auto end =
-            output.find('\n', begin);
-
-        if (end == std::string_view::npos) {
-            end = output.size();
-        }
-
-        std::string_view line =
-            output.substr(
-                begin,
-                end - begin
-            );
-
-        if (!line.empty() &&
-            line.back() == '\r')
-        {
-            line.remove_suffix(1);
-        }
-
-        std::cout
-            << "    "
-            << line
-            << '\n';
-
-        begin = end;
-
-        if (begin < output.size()) {
-            ++begin;
-        }
-    }
-}
-
-struct process_result
-{
-    bool started = false;
-    int exit_code = -1;
-    std::string output;
-};
-
-#ifdef _WIN32
-
-std::filesystem::path current_executable_path()
-{
-    std::wstring buffer(32768, L'\0');
-
-    const DWORD length =
-        GetModuleFileNameW(
-            nullptr,
-            buffer.data(),
-            static_cast<DWORD>(buffer.size())
-        );
-
-    if (length == 0) {
-        return {};
-    }
-
-    if (length >= buffer.size()) {
-        std::cerr
-            << "ERROR: GetModuleFileNameW buffer is too small\n";
-
-        return {};
-    }
-
-    buffer.resize(length);
-
-    return std::filesystem::absolute(
-        std::filesystem::path(buffer)
-    );
-}
-
-#else
-
-std::filesystem::path current_executable_path(
-    const char* argv0
-)
-{
-    if (argv0 == nullptr || *argv0 == '\0') {
-        return {};
-    }
-
-    return std::filesystem::absolute(
-        std::filesystem::path(argv0)
-    );
-}
-
-#endif
-
-#ifdef _WIN32
-
-process_result run_process(
-    const std::filesystem::path& executable
-)
-{
-    process_result result;
-
-    SECURITY_ATTRIBUTES security_attributes{};
-    security_attributes.nLength =
-        sizeof(SECURITY_ATTRIBUTES);
-
-    security_attributes.bInheritHandle = TRUE;
-    security_attributes.lpSecurityDescriptor = nullptr;
-
-    HANDLE read_pipe = nullptr;
-    HANDLE write_pipe = nullptr;
-
-    if (!CreatePipe(
-            &read_pipe,
-            &write_pipe,
-            &security_attributes,
-            0))
-    {
-        return result;
-    }
-
-    SetHandleInformation(
-        read_pipe,
-        HANDLE_FLAG_INHERIT,
-        0
-    );
-
-    STARTUPINFOW startup_info{};
-    startup_info.cb =
-        sizeof(STARTUPINFOW);
-
-    startup_info.dwFlags =
-        STARTF_USESTDHANDLES;
-
-    startup_info.hStdInput =
-        GetStdHandle(STD_INPUT_HANDLE);
-
-    startup_info.hStdOutput =
-        write_pipe;
-
-    startup_info.hStdError =
-        write_pipe;
-
-    PROCESS_INFORMATION process_info{};
-
-    std::wstring command_line =
-        L"\"" +
-        executable.wstring() +
-        L"\"";
-
-    std::vector<wchar_t> command_buffer(
-        command_line.begin(),
-        command_line.end()
-    );
-
-    command_buffer.push_back(L'\0');
-
-    const BOOL created =
-        CreateProcessW(
-            nullptr,
-            command_buffer.data(),
-            nullptr,
-            nullptr,
-            TRUE,
-            CREATE_NO_WINDOW,
-            nullptr,
-            nullptr,
-            &startup_info,
-            &process_info
-        );
-
-    CloseHandle(write_pipe);
-
-    if (!created) {
-        CloseHandle(read_pipe);
-        return result;
-    }
-
-    result.started = true;
-
-    std::string output;
-    char buffer[4096];
-
-    for (;;) {
-        DWORD bytes_read = 0;
-
-        const BOOL ok =
-            ReadFile(
-                read_pipe,
-                buffer,
-                sizeof(buffer),
-                &bytes_read,
-                nullptr
-            );
-
-        if (!ok || bytes_read == 0) {
-            break;
-        }
-
-        output.append(
-            buffer,
-            buffer + bytes_read
-        );
-    }
-
-    CloseHandle(read_pipe);
-
-    WaitForSingleObject(
-        process_info.hProcess,
-        INFINITE
-    );
-
-    DWORD exit_code = 1;
-
-    if (!GetExitCodeProcess(
-            process_info.hProcess,
-            &exit_code))
-    {
-        exit_code = 1;
-    }
-
-    CloseHandle(
-        process_info.hThread
-    );
-
-    CloseHandle(
-        process_info.hProcess
-    );
-
-    result.exit_code =
-        static_cast<int>(exit_code);
-
-    result.output =
-        std::move(output);
-
-    return result;
-}
-
-#else
-
-process_result run_process(
-    const std::filesystem::path& executable
-)
-{
-    process_result result;
-
-    const std::string command =
-        "\"" +
-        executable.string() +
-        "\" 2>&1";
-
-    FILE* pipe =
-        popen(
-            command.c_str(),
-            "r"
-        );
-
-    if (!pipe) {
-        return result;
-    }
-
-    result.started = true;
-
-    char buffer[4096];
-
-    while (fgets(
-        buffer,
-        sizeof(buffer),
-        pipe))
-    {
-        result.output += buffer;
-    }
-
-    const int status =
-        pclose(pipe);
-
-    if (WIFEXITED(status)) {
-        result.exit_code =
-            WEXITSTATUS(status);
-    }
-    else {
-        result.exit_code = 1;
-    }
-
-    return result;
-}
-
-#endif
-
-}
-
-int main(int argc, char** argv)
-{
-    namespace fs = std::filesystem;
-    using clock = std::chrono::steady_clock;
-
-#ifdef _WIN32
-    const fs::path self =
-        current_executable_path();
-#else
-    const fs::path self =
-        current_executable_path(
-            argc > 0 ? argv[0] : nullptr
-        );
-#endif
-
-    if (self.empty()) {
-        std::cerr
-            << "ERROR: unable to determine runner executable path\n";
-
-        return 1;
-    }
-
-    const fs::path test_directory =
-        self.parent_path();
-
-    const char* isa_names[] = {
-]=])
-
-    file(APPEND "${runner_source}" "${isa_names_cpp}")
-
-    file(APPEND "${runner_source}" [=[
-        nullptr
-    };
-
-    std::size_t total = 0;
-
-    for (const char* executable_name : isa_names) {
-        if (executable_name == nullptr) {
-            break;
-        }
-
-        ++total;
-    }
-
-    std::size_t passed = 0;
-    std::size_t failed = 0;
-    std::size_t index = 0;
-
-    const auto suite_start =
-        clock::now();
-
-    std::cout
-        << '\n'
-        << "RAZE TEST: "
-        << total
-        << " ISA configurations\n"
-        << '\n';
-
-    for (const char* executable_name : isa_names) {
-        if (executable_name == nullptr) {
-            break;
-        }
-
-        ++index;
-
-        const std::string isa =
-            extract_isa_name(
-                executable_name
-            );
-
-        fs::path executable =
-            test_directory / executable_name;
-
-#ifdef _WIN32
-        executable += ".exe";
-#endif
-
-        std::cout
-            << "["
-            << std::right
-            << std::setw(2)
-            << index
-            << "/"
-            << std::setw(2)
-            << total
-            << "] "
-            << std::left
-            << std::setw(18)
-            << isa
-            << std::flush;
-
-        if (!fs::exists(executable)) {
-            std::cout
-                << std::left
-                << std::setw(7)
-                << "FAIL"
-                << "executable not found\n";
-
-            ++failed;
-            continue;
-        }
-
-        const auto start =
-            clock::now();
-
-        const process_result result =
-            run_process(executable);
-
-        const auto end =
-            clock::now();
-
-        const auto elapsed_ms =
-            std::chrono::duration_cast<
-                std::chrono::milliseconds
-            >(end - start).count();
-
-        if (!result.started) {
-            std::cout
-                << std::left
-                << std::setw(7)
-                << "FAIL"
-                << "could not start process\n";
-
-            ++failed;
-            continue;
-        }
-
-        if (result.exit_code == 0) {
-            ++passed;
-
-            const std::string test_count =
-                extract_test_count(
-                    result.output
-                );
-
-            std::cout
-                << std::left
-                << std::setw(7)
-                << "PASS";
-
-            if (!test_count.empty()) {
-                std::cout
-                    << std::right
-                    << std::setw(10)
-                    << test_count
-                    << " tests";
-            }
-            else {
-                std::cout
-                    << std::right
-                    << std::setw(17)
-                    << "completed";
-            }
-
-            std::cout
-                << std::right
-                << std::setw(9)
-                << elapsed_ms
-                << " ms\n";
-        }
-        else {
-            ++failed;
-
-            const std::string test_count =
-                extract_test_count(
-                    result.output
-                );
-
-            std::cout
-                << std::left
-                << std::setw(7)
-                << "FAIL";
-
-            if (!test_count.empty()) {
-                std::cout
-                    << std::right
-                    << std::setw(10)
-                    << test_count
-                    << " tests";
-            }
-            else {
-                std::cout
-                    << std::right
-                    << std::setw(17)
-                    << ("exit " +
-                        std::to_string(
-                            result.exit_code
-                        ));
-            }
-
-            std::cout
-                << std::right
-                << std::setw(9)
-                << elapsed_ms
-                << " ms\n";
-
-            if (!result.output.empty()) {
-                std::cout
-                    << '\n'
-                    << "    ----------------------------------------------------------\n"
-                    << "    Output from "
-                    << isa
-                    << '\n'
-                    << "    ----------------------------------------------------------\n";
-
-                print_indented_output(
-                    result.output
-                );
-
-                std::cout
-                    << "    ----------------------------------------------------------\n";
-            }
-        }
-    }
-
-    const auto suite_end =
-        clock::now();
-
-    const auto total_ms =
-        std::chrono::duration_cast<
-            std::chrono::milliseconds
-        >(suite_end - suite_start).count();
-
-    std::cout
-        << '\n'
-        << "============================================================\n"
-        << "RAZE TEST SUMMARY\n"
-        << "============================================================\n"
-        << "Passed: "
-        << passed
-        << '\n'
-        << "Failed: "
-        << failed
-        << '\n'
-        << "Total:  "
-        << total
-        << '\n'
-        << "Time:   "
-        << total_ms
-        << " ms\n"
-        << "============================================================\n"
-        << std::flush;
-
-    return failed == 0 ? 0 : 1;
-}
-]=])
-
+        set_tests_properties("${_ctest_name}" PROPERTIES LABELS "${test_base};${arch_name}")
+    else()
+        set(_ctest_name "${test_base}.${arch_name}")
+        add_test(
+            NAME "${_ctest_name}"
+            COMMAND ${isa_target}
+            WORKING_DIRECTORY "$<TARGET_FILE_DIR:${isa_target}>"
+        )
+        set_tests_properties("${_ctest_name}" PROPERTIES LABELS "${test_base};${arch_name}")
+    endif()
 endfunction()
-
 
 function(raze_generate_test root main_source rootpath file)
     if(ARGC GREATER 4)
@@ -737,27 +336,24 @@ function(raze_generate_test root main_source rootpath file)
             /MP
         )
     elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-        target_compile_options(
-            ${main_target}
-            PRIVATE
-                -Werror -Wshadow -Wall -Wpedantic -Wextra -fdiagnostics-color=always -Wno-reserved-macro-identifier
-                -Wno-ignored-attributes
+        target_compile_options(${main_target} PRIVATE
+            -Werror -Wshadow -Wall -Wpedantic -Wextra -fdiagnostics-color=always
+            -Wno-reserved-macro-identifier
+            -Wno-ignored-attributes
         )
     elseif(CMAKE_CXX_COMPILER_ID STREQUAL "NVHPC")
         target_compile_options(${main_target} PRIVATE
-            -noswitcherror  
+            -noswitcherror
         )
     else()
         target_compile_options(${main_target} PRIVATE
-           -Wno-reserved-macro-identifier
+            -Wno-reserved-macro-identifier
         )
     endif()
 
-    set(isa_targets)
-    set(isa_names)
+    set(isa_targets "")
 
-    foreach(arch_config IN LISTS RAZE_TEST_ARCH_CONFIGS)
-
+    foreach(arch_config IN LISTS _RAZE_ACTIVE_TEST_ARCH_CONFIGS)
         string(REPLACE "|" ";" config_list "${arch_config}")
 
         list(GET config_list 0 arch_name)
@@ -765,6 +361,17 @@ function(raze_generate_test root main_source rootpath file)
         list(GET config_list 2 msvc_arch_flag)
         list(GET config_list 3 msvc_defs)
         list(GET config_list 4 nvhpc_tp_flag)
+        list(LENGTH config_list _cfg_len)
+        if(_cfg_len GREATER 5)
+            list(GET config_list 5 qemu_runs_spec)
+        else()
+            set(qemu_runs_spec "")
+        endif()
+
+        string(STRIP "${gcc_and_llvm_flags}" gcc_and_llvm_flags)
+        string(STRIP "${msvc_arch_flag}" msvc_arch_flag)
+        string(STRIP "${msvc_defs}" msvc_defs)
+        string(STRIP "${nvhpc_tp_flag}" nvhpc_tp_flag)
 
         set(isa_target "${test}.${arch_name}")
 
@@ -783,7 +390,6 @@ function(raze_generate_test root main_source rootpath file)
             RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/unit"
             EXCLUDE_FROM_DEFAULT_BUILD TRUE
             EXCLUDE_FROM_ALL TRUE
-
             OUTPUT_NAME "${test}.${arch_name}"
         )
 
@@ -803,109 +409,97 @@ function(raze_generate_test root main_source rootpath file)
         )
 
         if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+            if(msvc_defs)
+                string(REPLACE "," ";" msvc_defs_list "${msvc_defs}")
+                target_compile_definitions(${isa_target} PRIVATE ${msvc_defs_list})
+            endif()
 
-            string(REPLACE "," ";" msvc_defs_list "${msvc_defs}")
-
-            target_compile_definitions(
-                ${isa_target}
-                PRIVATE
-                    ${msvc_defs_list}
+            target_compile_options(${isa_target} PRIVATE
+                /bigobj
+                /permissive-
+                /Od
+                /MP
+                $<$<BOOL:${msvc_arch_flag}>:${msvc_arch_flag}>
             )
-
-            target_compile_options(
-                ${isa_target}
-                PRIVATE
-                    /bigobj
-                    /permissive-
-                    /Od
-                    /MP
-                    ${msvc_arch_flag}
-            )
-
         elseif(CMAKE_CXX_COMPILER_ID STREQUAL "NVHPC")
+            set(flags_list "")
+            if(gcc_and_llvm_flags)
+                separate_arguments(flags_list UNIX_COMMAND "${gcc_and_llvm_flags}")
+            endif()
 
-            separate_arguments(
-                flags_list
-                UNIX_COMMAND
-                "${gcc_and_llvm_flags}"
+            target_compile_options(${isa_target} PRIVATE
+                $<$<BOOL:${nvhpc_tp_flag}>:${nvhpc_tp_flag}>
+                ${flags_list}
+                -noswitcherror
+                -g
             )
-
-            target_compile_options(
-                ${isa_target}
-                PRIVATE
-                    ${nvhpc_tp_flag}
-                    ${flags_list}
-                    -noswitcherror
-                    -g
-            )
-
         else()
-            separate_arguments(
-                flags_list
-                UNIX_COMMAND
-                "${gcc_and_llvm_flags}"
+            set(flags_list "")
+            if(gcc_and_llvm_flags)
+                separate_arguments(flags_list UNIX_COMMAND "${gcc_and_llvm_flags}")
+            endif()
+
+            target_compile_options(${isa_target} PRIVATE
+                ${flags_list}
+                -g
+                -Wno-psabi
             )
 
-            target_compile_options(
-                ${isa_target}
-                PRIVATE
-                    ${flags_list}
-                    -g -Wno-psabi
-            )
-
+            if(RAZE_QEMU_STATIC AND _RAZE_QEMU_CMD_PREFIX)
+                target_link_options(${isa_target} PRIVATE -static)
+            endif()
         endif()
 
-        target_link_libraries(
-            ${isa_target}
-            PRIVATE
-                raze::raze
-        )
+        target_link_libraries(${isa_target} PRIVATE raze::raze)
+
+        _raze_register_ctest_runs("${test}" "${arch_name}" "${isa_target}" "${qemu_runs_spec}")
 
         list(APPEND isa_targets ${isa_target})
-        list(APPEND isa_names "${test}.${arch_name}")
-
     endforeach()
 
-    set(runner_source
-        "${CMAKE_CURRENT_BINARY_DIR}/${test}.all_isa.cpp"
-    )
+    if(RAZE_BUILD_TEST_LAUNCHERS AND NOT CMAKE_CROSSCOMPILING)
+        set(_launcher_source "${CMAKE_CURRENT_BINARY_DIR}/${test}.ctest_launcher.cpp")
+        string(REPLACE "." "\\." _test_label_regex "${test}")
 
-    raze_generate_test_runner(
-        "${runner_source}"
-        "${isa_names}"
-    )
+        get_property(_is_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+        if(_is_multi_config)
+            set(_ctest_cfg_flag " -C $<CONFIG>")
+        else()
+            set(_ctest_cfg_flag "")
+        endif()
 
-    add_executable(
-        ${test}
-        "${runner_source}"
-    )
+        if(WIN32)
+            file(TO_NATIVE_PATH "${CMAKE_CTEST_COMMAND}" _raze_ctest_native)
+            file(TO_NATIVE_PATH "${CMAKE_BINARY_DIR}" _raze_binary_dir_native)
+            set(_ctest_cmd "\"\"${_raze_ctest_native}\" --test-dir \"${_raze_binary_dir_native}\"${_ctest_cfg_flag} --output-on-failure --parallel -L \"^${_test_label_regex}$\"\"")
+        else()
+            set(_ctest_cmd "'${CMAKE_CTEST_COMMAND}' --test-dir '${CMAKE_BINARY_DIR}'${_ctest_cfg_flag} --output-on-failure --parallel -L '^${_test_label_regex}$'")
+        endif()
 
-    set_target_properties(${test} PROPERTIES
-        RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/unit"
+        file(GENERATE
+            OUTPUT "${_launcher_source}"
+            CONTENT "#include <cstdlib>\n#ifndef _WIN32\n#include <sys/wait.h>\n#endif\nint main() {\n    const int rc = std::system(R\"raze_cmd(${_ctest_cmd})raze_cmd\");\n#ifdef _WIN32\n    return rc;\n#else\n    return (rc != -1 && WIFEXITED(rc)) ? WEXITSTATUS(rc) : 1;\n#endif\n}\n"
+        )
 
-        OUTPUT_NAME "${test}"
-
-        FOLDER "Tests"
-    )
-
-    raze_set_cxx23(${test})
-
-    add_dependencies(${test} ${isa_targets})
-
-    add_test(
-        NAME ${test}
-        COMMAND ${test}
-        WORKING_DIRECTORY "$<TARGET_FILE_DIR:${test}>"
-    )
+        add_executable(${test} "${_launcher_source}")
+        set_target_properties(${test} PROPERTIES
+            RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/unit"
+            OUTPUT_NAME "${test}"
+            FOLDER "Tests"
+            CXX_SCAN_FOR_MODULES OFF
+        )
+        add_dependencies(${test} ${isa_targets})
+    else()
+        add_custom_target(${test} ALL DEPENDS ${isa_targets})
+        set_target_properties(${test} PROPERTIES FOLDER "Tests")
+    endif()
 
     if(NOT TARGET ${parent_target})
         add_custom_target(${parent_target})
     endif()
 
     add_dependencies(${parent_target} ${test})
-
     raze_add_parent_target(${test})
-
 endfunction()
 
 function(raze_glob_unit root relative pattern)
@@ -974,8 +568,11 @@ function(raze_configure_test_target target)
     else()
         target_compile_options(${target} PRIVATE -Wno-reserved-macro-identifier)
     endif()
-endfunction()
 
+    if(RAZE_QEMU_STATIC AND _RAZE_QEMU_CMD_PREFIX AND NOT CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+        target_link_options(${target} PRIVATE -static)
+    endif()
+endfunction()
 
 function(raze_configure_default_arch_test_target target)
     raze_configure_test_target(${target})
@@ -986,7 +583,6 @@ function(raze_configure_default_arch_test_target target)
             RAZE_TEST_ARCH_NAMESPACE=raze_test_default_arch
     )
 endfunction()
-
 
 function(raze_generate_default_arch_test root main_source rootpath file)
     if(ARGC GREATER 4)
@@ -1007,7 +603,7 @@ function(raze_generate_default_arch_test root main_source rootpath file)
 
     if(NOT EXISTS "${main_source}")
         message(FATAL_ERROR
-            "raze_generate_native_test: main.cpp not found: ${main_source}"
+            "raze_generate_default_arch_test: main.cpp not found: ${main_source}"
         )
     endif()
 
@@ -1019,19 +615,34 @@ function(raze_generate_default_arch_test root main_source rootpath file)
 
     set_target_properties(${test} PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/unit"
-
         OUTPUT_NAME "${test}"
-
         FOLDER "Tests"
     )
 
     raze_configure_default_arch_test_target(${test})
 
-    add_test(
-        NAME ${test}
-        COMMAND ${test}
-        WORKING_DIRECTORY "$<TARGET_FILE_DIR:${test}>"
-    )
+    if(_RAZE_QEMU_CMD_PREFIX)
+        set(_default_cpu_list "")
+        if(_RAZE_DEFAULT_QEMU_CPU_ARGS)
+            separate_arguments(_default_cpu_list UNIX_COMMAND "${_RAZE_DEFAULT_QEMU_CPU_ARGS}")
+        endif()
+
+        add_test(
+            NAME ${test}
+            COMMAND ${_RAZE_QEMU_CMD_PREFIX}
+                    ${_default_cpu_list}
+                    "$<TARGET_FILE:${test}>"
+            WORKING_DIRECTORY "$<TARGET_FILE_DIR:${test}>"
+        )
+    else()
+        add_test(
+            NAME ${test}
+            COMMAND ${test}
+            WORKING_DIRECTORY "$<TARGET_FILE_DIR:${test}>"
+        )
+    endif()
+
+    set_tests_properties(${test} PROPERTIES LABELS "${test};default_arch")
 
     raze_add_parent_target(${test})
 
@@ -1041,7 +652,6 @@ function(raze_generate_default_arch_test root main_source rootpath file)
 
     add_dependencies(${parent_target} ${test})
 endfunction()
-
 
 function(raze_glob_default_arch_unit root relative pattern)
     if(ARGC GREATER 3)

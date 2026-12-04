@@ -29,8 +29,8 @@ struct is_sorted_t : Traits, dispatchable<is_sorted_t<Traits>> {
 		static consteval bool vectorizable() noexcept {
 			return contiguous_source<Source> &&
 				!traits::is_iterator_volatile_v<iterator_type> &&
-				vectorizable_binary_predicate<Comp, iterator_type> &&
-				vectorizable_projection<Projection, iterator_type>;
+				vectorizable_projection<Projection, iterator_type> &&
+				vectorizable_binary_predicate<Comp, projected_simd_t<iterator_type, Projection>>;
 		}
 
 		raze_no_unique_address source_type _source;

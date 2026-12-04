@@ -9,7 +9,7 @@ CORE_ENTRIES = (
     "include/raze/vx/Simd.h",
     "include/raze/vx/DynamicSimd.h",
     "include/raze/vx/Algorithm.h",
-    "include/raze/vx/EvalExpr.h",
+    "include/raze/meta/EvalExpr.h",
 )
 
 SCAN_ROOTS = ("src/raze", "include/raze", "include")
@@ -26,6 +26,10 @@ SKIP_NAMES = {
     "Expr.h",
     "CompressTables.h",
 }
+
+SKIP_DIR_PREFIXES = (
+    "src/raze/meta/expr/ast/",
+)
 
 SKIP_REL_PATHS = {
 
@@ -75,7 +79,7 @@ def is_target_file(rp: pathlib.Path) -> bool:
         rel = rp.relative_to(ROOT).as_posix()
     except ValueError:
         return False
-    if rel in SKIP_REL_PATHS or rp.name in SKIP_NAMES:
+    if rel in SKIP_REL_PATHS or rp.name in SKIP_NAMES or any(rel.startswith(p) for p in SKIP_DIR_PREFIXES):
         return False
     parts = pathlib.PurePosixPath(rel).parts
     if len(parts) < 2:

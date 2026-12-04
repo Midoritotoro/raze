@@ -31,8 +31,8 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 			return contiguous_source<Source> && modifiable_source<Source> &&
 				!traits::is_iterator_volatile_v<iterator_type> &&
 				std::convertible_to<const Value&, vector_value_type> &&
-				vectorizable_unary_predicate<Predicate, iterator_type> &&
-				vectorizable_projection<Projection, iterator_type>;
+				vectorizable_projection<Projection, iterator_type> &&
+				vectorizable_unary_predicate<Predicate, projected_simd_t<iterator_type, Projection>>;
 		}
 
 		raze_no_unique_address source_type _source;
@@ -88,7 +88,7 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 
 			raze_disable_unrolling do {
 				const auto data = vx::load<Tag>[alignment](ptr);
-				vx::store[alignment](ptr, vx::select[_predicate(_proj(data)), data](broadcasted));
+				vx::store[alignment](ptr, vx::select[vx::convert<vector_value_type>(_predicate(_proj(data))), data](broadcasted));
 				advance_bytes(ptr, sizeof(Tag));
 			} while (ptr != aligned_end);
 
@@ -101,7 +101,7 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 
 			constexpr auto alignment = align::template policy_for<0, Tag>;
 			auto* ptr = std::to_address(_iterator);
-			const auto mask = _predicate(_proj(vx::load<Tag>[ignore][alignment](ptr))) & ignore();
+			const auto mask = vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[ignore][alignment](ptr)))) & ignore();
 			vx::store[mask][alignment](ptr, Tag(static_cast<vector_value_type>(_new_value)));
 
 			advance_bytes(ptr, ignore.tail_bytes());

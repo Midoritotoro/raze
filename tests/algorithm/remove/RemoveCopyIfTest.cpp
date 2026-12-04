@@ -144,7 +144,7 @@ RTTS_CASE("raze::algorithm::remove_copy_if.mixed") {
     namespace opt = raze::options;
     auto cfg = rtts::algorithm::config::thorough();
 
-    auto pos = [](auto x) { return x > decltype(x)(0); };
+    auto pos = [](auto x) { return x > 0; };
     auto even = [](auto x) { return (x & 1) == 0; };
     auto pos_branching = [](auto x) { if (x > decltype(x)(0)) return true; return false; };
 

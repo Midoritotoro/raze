@@ -43,8 +43,8 @@ consteval bool is_passthrough_multitarget_arg() noexcept {
            std::is_pointer_v<Clean> ||
            std::is_member_pointer_v<Clean> ||
            std::same_as<Unwrapped, std::identity> ||
-           vx::is_ast_pack<Clean> ||
-           is_lazy_callable<Clean> ||
+           meta::is_ast_pack<Clean> ||
+           meta::is_lazy_callable<Clean> ||
            vx::simd_or_mask_type<Clean>;
 }
 
@@ -56,10 +56,10 @@ raze_always_inline constexpr decltype(auto) pack_arg_for_multitarget(Arg&& arg) 
     if constexpr (is_passthrough_multitarget_arg<Clean>()) {
         return std::forward<Arg>(arg);
     }
-    else if constexpr (std::invocable<const Unwrapped&, vx::placeholder<0>> ||
-                       std::invocable<const Unwrapped&, vx::placeholder<0>, vx::placeholder<1>>)
+    else if constexpr (std::invocable<const Unwrapped&, meta::placeholder<0>> ||
+                       std::invocable<const Unwrapped&, meta::placeholder<0>, meta::placeholder<1>>)
     {
-        return vx::make_ast_pack(std::forward<Arg>(arg));
+        return meta::make_ast_pack(std::forward<Arg>(arg));
     }
     else {
         return std::forward<Arg>(arg);
@@ -77,7 +77,7 @@ consteval bool is_arg_multitarget_safe() noexcept {
     }
     else {
         using Packed = std::remove_cvref_t<decltype(pack_arg_for_multitarget(std::declval<Arg>()))>;
-        if constexpr (vx::is_ast_pack<Packed>) {
+        if constexpr (meta::is_ast_pack<Packed>) {
             return std::is_copy_constructible_v<Packed>;
         }
         else {
@@ -180,7 +180,7 @@ public:
     template <class ... Args>
     constexpr raze_always_inline auto dispatch(Args&& ... args) const {
         using Traits = decltype(static_cast<const F*>(this)->traits());
-        using Kernel = decltype(typename F::kernel(__RAZE_ALGORITHM_NS::unpack_ast_arg(std::declval<Args>())...));
+        using Kernel = decltype(typename F::kernel(__RAZE_META_NS::unpack_ast_arg(std::declval<Args>())...));
         using Value = typename Kernel::vector_value_type;
 
         constexpr bool can_use_native = requires(Kernel& w) { w(native_tag{}); } && []() consteval {
@@ -249,7 +249,7 @@ public:
         }
 #endif
 
-        auto work = typename F::kernel(__RAZE_ALGORITHM_NS::unpack_ast_arg(std::forward<Args>(args))...);
+        auto work = typename F::kernel(__RAZE_META_NS::unpack_ast_arg(std::forward<Args>(args))...);
 
         if constexpr (requires { work.exit(); } && requires { work.default_result(); }) {
             if (work.exit()) return work.default_result();
@@ -282,7 +282,7 @@ public:
                 }
             }
         }
-        else if constexpr (can_auto_vectorize) return invoke_scalar_autovec<in_target_pass || options::is_fstatic<Traits>()>(work);
+        else if constexpr (can_auto_vectorize) return __RAZE_ALGORITHM_NS::invoke_scalar_autovec<in_target_pass || options::is_fstatic<Traits>()>(work);
 
         return options::unroller<Traits, vx::scalar_tag>(work);
     }

@@ -4,13 +4,11 @@
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_EXTREME_MAX_H_ 1
 #endif
 #include <raze/vx/Algorithm.h>
-#include <src/raze/math/MinMax.h>
 #include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <src/raze/algorithm/DataSource.h>
 #include <src/raze/algorithm/VectorizablePredicate.h>
 #include <src/raze/algorithm/Localize.h>
-#include <src/raze/math/IntegralTypesConversions.h>
 #include <initializer_list>
 #include <optional>
 #include <functional>
@@ -34,8 +32,8 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
         static consteval bool vectorizable() noexcept {
             return contiguous_source<source_type> &&
                 !traits::is_iterator_volatile_v<iterator_type> &&
-                vectorizable_binary_predicate<Comp, unchecked_iterator_type> &&
-                vectorizable_projection<Projection, unchecked_iterator_type>;
+                vectorizable_projection<Projection, unchecked_iterator_type> &&
+                vectorizable_binary_predicate<Comp, projected_simd_t<unchecked_iterator_type, Projection>>;
         }
 
         static constexpr bool use_flat_storage = std::is_trivially_default_constructible_v<value_type> &&
@@ -109,15 +107,15 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
             auto [first, last] = source_type::to_raw_range(_iterator, _sentinel);
             first = align::template assume<0>(first);
 
-			auto [comp, proj] = localize(_comp, _proj);
+            auto [comp, proj] = localize(_comp, _proj);
 
-            auto best = std::move(*first);
+            value_type best = *first;
             ++first;
 
             const sizetype len = last - first;
 
             raze_vectorize for (sizetype i = 0; i < len; ++i)
-                best = comp(proj(best), proj(first[i])) ? first[i] : best;
+                best = std::invoke(comp, std::invoke(proj, best), std::invoke(proj, first[i])) ? first[i] : best;
 
             store_value(std::move(best));
             source_type::from_ptr(_iterator, last);
@@ -144,35 +142,63 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
         template <vectorizable_tag Tag>
         raze_always_inline void operator()(Tag, sizetype aligned_size) {
             constexpr auto alignment = align::template policy_for<0, Tag>;
+            // Returning unprojected elements preserves original values; only identity projections can accumulate in vertical_max/min.
+            constexpr bool identity_proj = std::same_as<
+                std::remove_cvref_t<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Projection>>>,
+                std::identity>;
             auto* ptr = std::to_address(_iterator);
-
             const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
 
-            auto vmax = vx::load<Tag>[alignment](ptr);
-            ptr += Tag::size();
-
-            raze_disable_unrolling
-            while (ptr != aligned_end) {
-                const auto loaded = vx::load<Tag>[alignment](ptr);
-
-                if constexpr (is_less_comparator<Comp, value_type>) vmax = vx::vertical_max(_proj(vmax), _proj(loaded));
-                else if constexpr (is_greater_comparator<Comp, value_type>) vmax = vx::vertical_min(_proj(vmax), _proj(loaded));
-                else vmax = vx::select(_comp(_proj(vmax), _proj(loaded)), loaded, vmax);
-
+            if constexpr (is_less_comparator<Comp, value_type> && identity_proj) {
+                auto vmax = vx::load<Tag>[alignment](ptr);
                 ptr += Tag::size();
+
+                raze_disable_unrolling
+                while (ptr != aligned_end) {
+                    vmax = vx::vertical_max(vmax, vx::load<Tag>[alignment](ptr));
+                    ptr += Tag::size();
+                }
+
+                merge_value(vx::horizontal_max(vmax));
+            }
+            else if constexpr (is_greater_comparator<Comp, value_type> && identity_proj) {
+                auto vmax = vx::load<Tag>[alignment](ptr);
+                ptr += Tag::size();
+
+                raze_disable_unrolling
+                while (ptr != aligned_end) {
+                    vmax = vx::vertical_min(vmax, vx::load<Tag>[alignment](ptr));
+                    ptr += Tag::size();
+                }
+
+                merge_value(vx::horizontal_min(vmax));
+            }
+            else {
+                auto vmax = vx::load<Tag>[alignment](ptr);
+                auto pmax = _proj(vmax);
+                ptr += Tag::size();
+
+                raze_disable_unrolling
+                while (ptr != aligned_end) {
+                    const auto loaded = vx::load<Tag>[alignment](ptr);
+                    const auto ploaded = _proj(loaded);
+                    const auto better = _comp(pmax, ploaded);
+                    vmax = vx::select(vx::convert<value_type>(better), loaded, vmax);
+                    pmax = vx::select(better, ploaded, pmax);
+                    ptr += Tag::size();
+                }
+
+                merge_value(vx::fold(vmax, [comp = _comp, proj = _proj](const auto& x, const auto& y) raze_always_inline_lambda {
+                    return vx::select(vx::convert<value_type>(comp(proj(x), proj(y))), y, x);
+                }));
             }
 
-            if constexpr (is_less_comparator<Comp, value_type>) merge_value(vx::horizontal_max(vmax));
-            else if constexpr (is_greater_comparator<Comp, value_type>) merge_value(vx::horizontal_min(vmax));
-            else merge_value(vx::fold(vmax, [comp = _comp, proj = _proj] (const auto& x, const auto& y) raze_always_inline_lambda {
-                return vx::select(comp(proj(x), proj(y)), y, x);
-            }));
-            
             source_type::from_ptr(_iterator, ptr);
         }
 
         raze_nodiscard constexpr raze_always_inline std::optional<value_type> result() const {
-            if constexpr (use_flat_storage) return std::optional<value_type>{std::in_place, _value};
+            if constexpr (use_flat_storage)
+                return _has_value ? std::optional<value_type>{std::in_place, _value} : std::nullopt;
             else return _value;
         }
 
@@ -282,9 +308,9 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
  * - **Auto-vectorization:** Provides an `autovec` kernel (see @ref autovec_behavior).
  *
  * ### Notes
- * - Explicit `raze::vx` SIMD uses hardware `vertical_max`/`horizontal_max` with masked tail reduction for
- *   standard comparators (`std::less`/`std::greater`), and index-tracked SIMD folding to preserve exact
- *   first-occurrence tie-breaking for custom vectorizable comparators.
+ * - Explicit `raze::vx` SIMD uses hardware `vertical_max`/`horizontal_max` for standard comparators
+ *   (`std::less`/`std::greater`) with identity projection, and vector `vx::fold` for custom vectorizable
+ *   comparators or projections.
  *
  * ### Example
  * ```cpp

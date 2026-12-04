@@ -34,8 +34,8 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 		static consteval bool vectorizable() noexcept {
 			return contiguous_source<Source> && modifiable_source<Source> &&
 				!traits::is_iterator_volatile_v<iterator_type> &&
-				vectorizable_unary_function<F, iterator_type> &&
-				vectorizable_projection<Proj, iterator_type>;
+				vectorizable_projection<Proj, iterator_type> &&
+				vectorizable_unary_function<F, projected_simd_t<iterator_type, Proj>>;
 		}
 
 		source_type _source;
@@ -83,9 +83,11 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 			const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
 
 			raze_disable_unrolling do {
-				auto projected = _proj(vx::load<Tag>[alignment](ptr));
+				auto loaded = vx::load<Tag>[alignment](ptr);
+				auto&& projected = _proj(loaded);
 				_f(projected);
-				vx::store[alignment](ptr, projected);
+				if constexpr (std::is_lvalue_reference_v<decltype(projected)>)
+					vx::store[alignment](ptr, loaded);
 				ptr += Tag::size();
 			} while (ptr != aligned_end);
 
@@ -98,16 +100,18 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 			constexpr auto alignment = align::template policy_for<0, Tag>;
 			auto* ptr = std::to_address(_iterator);
 
-			auto projected = _proj(vx::load<Tag>[ignore][alignment](ptr));
+			auto loaded = vx::load<Tag>[ignore][alignment](ptr);
+			auto&& projected = _proj(loaded);
 			_f(projected);
-			vx::store[ignore][alignment](ptr, projected);
+			if constexpr (std::is_lvalue_reference_v<decltype(projected)>)
+				vx::store[ignore][alignment](ptr, loaded);
 
 			advance_bytes(ptr, ignore.tail_bytes());
 			source_type::from_ptr(_iterator, ptr);
 		}
 
 		constexpr raze_always_inline auto result() {
-			if constexpr (is_lazy_callable<F>)
+			if constexpr (meta::is_lazy_callable<F>)
 				return std::ranges::for_each_result<iterator_type, decltype(_f._orig)>{ _source.wrap(std::move(_iterator)), std::move(_f._orig) };
 			else
 				return std::ranges::for_each_result<iterator_type, F>{ _source.wrap(std::move(_iterator)), std::move(_f) };
@@ -199,7 +203,7 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
  *
  * ### Notes
  * - Explicit `raze::vx` SIMD requires a contiguous modifiable range, a `vx::simd`-compatible callable,
- *   and `std::identity` projection; remaining elements are handled via masked SIMD tail loads/stores.
+ *   and vectorizable projection; remaining elements are handled via masked SIMD tail loads/stores.
  * - For stateful or order-dependent callables, attach `raze::options::fscalar` (see @ref scalar_fallback).
  *
  * ### Example

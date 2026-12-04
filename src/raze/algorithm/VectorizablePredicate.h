@@ -3,7 +3,7 @@
 #include <src/raze/compatibility/Compatibility.h>
 #include <src/raze/traits/FunctionPass.h>
 #include <src/raze/traits/SimdTypeCheck.h>
-#include <raze/vx/EvalExpr.h>
+#include <raze/meta/EvalExpr.h>
 #include <src/raze/vx/Concepts.h>
 #include <raze/vx/Abi.h>
 
@@ -15,198 +15,159 @@ using simd_value_t = vx::simd<std::iter_value_t<It>, vx::default_abi>;
 template <class It>
 using simd_mask_value_t = vx::simd_mask<std::iter_value_t<It>, vx::default_abi>;
 
-// operator() must NOT be marked raze_always_inline: these wrappers are instantiated inside
-// target-attributed namespaces (e.g. N_SSE42, N_AVX2FMA3) and invoked via baseline std::invoke,
-// which Clang and GCC reject when always_inline meets a target-feature mismatch.
-template <class OrigFn, class Ast>
-struct lazy_unary_callable {
-    raze_no_unique_address OrigFn _orig;
-    raze_no_unique_address Ast    _ast;
-
-    template <vx::simd_or_mask_type V>
-    constexpr auto operator()(const V& v) const noexcept {
-        return vx::eval_expr(_ast, v);
-    }
-
-    template <class X>
-        requires (!vx::simd_or_mask_type<std::remove_cvref_t<X>> &&
-                  !vx::expr_node<std::remove_cvref_t<X>>)
-    constexpr decltype(auto) operator()(X&& x) const {
-        return _orig(std::forward<X>(x));
-    }
-};
-
-template <class OrigFn, class Ast>
-struct lazy_binary_callable {
-    raze_no_unique_address OrigFn _orig;
-    raze_no_unique_address Ast    _ast;
-
-    template <class V1, class V2>
-        requires (vx::simd_or_mask_type<std::remove_cvref_t<V1>> ||
-                  vx::simd_or_mask_type<std::remove_cvref_t<V2>>)
-    constexpr auto operator()(const V1& v1, const V2& v2) const noexcept {
-        return vx::eval_expr(_ast, v1, v2);
-    }
-
-    template <class X, class Y>
-        requires (!vx::simd_or_mask_type<std::remove_cvref_t<X>> &&
-                  !vx::simd_or_mask_type<std::remove_cvref_t<Y>> &&
-                  !vx::expr_node<std::remove_cvref_t<X>> &&
-                  !vx::expr_node<std::remove_cvref_t<Y>>)
-    constexpr decltype(auto) operator()(X&& x, Y&& y) const {
-        return _orig(std::forward<X>(x), std::forward<Y>(y));
-    }
-};
-
-template <class OrigFn, class Ast1, class Ast2>
-struct lazy_dual_callable {
-    raze_no_unique_address OrigFn _orig;
-    raze_no_unique_address Ast1   _ast1;
-    raze_no_unique_address Ast2   _ast2;
-
-    template <vx::simd_or_mask_type V>
-    constexpr auto operator()(const V& v) const noexcept {
-        return vx::eval_expr(_ast1, v);
-    }
-
-    template <class V1, class V2>
-        requires (vx::simd_or_mask_type<std::remove_cvref_t<V1>> ||
-                  vx::simd_or_mask_type<std::remove_cvref_t<V2>>)
-    constexpr auto operator()(const V1& v1, const V2& v2) const noexcept {
-        return vx::eval_expr(_ast2, v1, v2);
-    }
-
-    template <class... Xs>
-        requires (!(vx::simd_or_mask_type<std::remove_cvref_t<Xs>> || ...) &&
-                  !(vx::expr_node<std::remove_cvref_t<Xs>> || ...))
-    constexpr decltype(auto) operator()(Xs&&... xs) const {
-        return _orig(std::forward<Xs>(xs)...);
-    }
-};
-
-template <class T> struct is_lazy_callable_trait : std::false_type {};
-template <class O, class A> struct is_lazy_callable_trait<lazy_unary_callable<O, A>> : std::true_type {};
-template <class O, class A> struct is_lazy_callable_trait<lazy_binary_callable<O, A>> : std::true_type {};
-template <class O, class A1, class A2> struct is_lazy_callable_trait<lazy_dual_callable<O, A1, A2>> : std::true_type {};
-
-template <class T>
-concept is_lazy_callable = is_lazy_callable_trait<std::remove_cvref_t<T>>::value;
-
-template <class T> struct unwrap_lazy_callable { using type = T; };
-template <class O, class A> struct unwrap_lazy_callable<lazy_unary_callable<O, A>> { using type = O; };
-template <class O, class A> struct unwrap_lazy_callable<lazy_binary_callable<O, A>> { using type = O; };
-template <class O, class A1, class A2> struct unwrap_lazy_callable<lazy_dual_callable<O, A1, A2>> { using type = O; };
-
-template <class T>
-using unwrap_lazy_callable_t = typename unwrap_lazy_callable<std::remove_cvref_t<T>>::type;
-
-template <class Arg>
-raze_always_inline constexpr decltype(auto) unpack_ast_arg(Arg&& arg) noexcept {
-#if !defined(raze_cpp_msvc_only)
-    using Clean = std::remove_cvref_t<Arg>;
-
-    if constexpr (vx::is_ast_pack<Clean>) {
-        using Orig = std::remove_cvref_t<decltype(std::declval<Clean>().orig())>;
-        using Ast1 = std::remove_cvref_t<decltype(std::declval<Clean>().ast1())>;
-        using Ast2 = std::remove_cvref_t<decltype(std::declval<Clean>().ast2())>;
-
-        if constexpr (!std::same_as<Ast1, vx::no_ast> && !std::same_as<Ast2, vx::no_ast>)
-            return lazy_dual_callable<Orig, Ast1, Ast2>{ arg.orig(), arg.ast1(), arg.ast2() };
-        else if constexpr (!std::same_as<Ast1, vx::no_ast>)
-            return lazy_unary_callable<Orig, Ast1>{ arg.orig(), arg.ast1() };
-        else
-            return lazy_binary_callable<Orig, Ast2>{ arg.orig(), arg.ast2() };
-    }
-    else
-#endif
-    {
-        return std::forward<Arg>(arg);
-    }
-}
-
- /**
-  * @brief Checks if decayed type `T` is supported as a SIMD element type (arithmetic except `bool`,
-  *        pointers, or `std::nullptr_t`).
-*/
+/**
+ * @brief Checks if decayed type `T` is supported as a SIMD element type (arithmetic except `bool`).
+ */
 template <class T>
 concept vectorizable_value_type = traits::is_vector_type_supported_v<std::decay_t<T>> &&
     std::is_arithmetic_v<std::decay_t<T>>;
 
+template <class Value, class VecValue, class It, class T>
+concept vectorizable_fill_target =
+    !std::is_void_v<Value> &&
+    !std::is_void_v<VecValue> &&
+    std::is_trivially_copyable_v<Value> &&
+    std::is_trivially_assignable_v<std::iter_reference_t<It>, const T&> &&
+    std::convertible_to<const T&, Value> &&
+    (sizeof(Value) <= 8) && (sizeof(Value) != 0) &&
+    ((sizeof(Value) & (sizeof(Value) - 1)) == 0);
+
 /**
- * @brief Checks if unary predicate `Pred` cannot be vectorized (either not invocable with `simd_value_t<It>`
+ * @brief Checks if projection `Proj` can be lowered in vectorized loops for iterator `It`.
+ */
+template <class Proj, class It>
+concept vectorizable_projection =
+    vectorizable_value_type<std::iter_value_t<It>> && requires {
+        { std::invoke(std::declval<traits::function_unwrapped<std::remove_cvref_t<Proj>>>(),
+                      std::declval<simd_value_t<It>>()) } -> vx::simd_type;
+    };
+
+/**
+ * @brief Yields the `vx::simd` type produced by applying `Proj` to `simd_value_t<It>`,
+ *        or `void` if `Proj` is not vectorizable for `It`.
+ */
+template <class It, class Proj, bool Valid = vectorizable_projection<Proj, It>>
+struct projected_simd {
+    using type = void;
+};
+
+template <class It, class Proj>
+struct projected_simd<It, Proj, true> {
+    using type = std::remove_cvref_t<std::invoke_result_t<
+        traits::function_unwrapped<std::remove_cvref_t<Proj>>, simd_value_t<It>>>;
+};
+
+template <class It, class Proj>
+using projected_simd_t = typename projected_simd<It, Proj>::type;
+
+/**
+ * @brief Maps either a `vx::simd_type` (such as `projected_simd_t`) or a vectorizable iterator
+ *        `It` to its corresponding `vx::simd` vector type, or `void` if not vectorizable.
+ */
+template <class T>
+struct simd_target {
+    using type = void;
+};
+
+template <vx::simd_type V>
+struct simd_target<V> {
+    using type = std::remove_cvref_t<V>;
+};
+
+template <std::indirectly_readable It>
+    requires (!vx::simd_type<It> && vectorizable_value_type<std::iter_value_t<It>>)
+struct simd_target<It> {
+    using type = simd_value_t<It>;
+};
+
+template <class T>
+using simd_target_t = typename simd_target<std::remove_cvref_t<T>>::type;
+
+template <class T>
+concept valid_simd_target = vx::simd_type<simd_target_t<T>>;
+
+template <class T>
+using simd_target_mask_t = typename simd_target_t<T>::mask_type;
+
+template <class T, bool Valid = valid_simd_target<T>>
+struct simd_element_or_void {
+    using type = void;
+};
+
+template <class T>
+struct simd_element_or_void<T, true> {
+    using type = typename simd_target_t<T>::value_type;
+};
+
+template <class T>
+using simd_element_or_void_t = typename simd_element_or_void<T>::type;
+
+/**
+ * @brief Checks if unary predicate `Pred` cannot be vectorized (either not invocable with `simd_target_t<T>`
  *        or returns a scalar `bool`-convertible result instead of a `simd_mask`).
-*/
-template <class Pred, class It>
-concept always_scalar_unary = vectorizable_value_type<std::iter_value_t<It>> && (
-    !std::invocable<std::remove_cvref_t<Pred>, simd_value_t<It>> ||
-    requires { { std::invoke(std::declval<std::remove_cvref_t<Pred>>(), std::declval<simd_value_t<It>>()) } -> std::convertible_to<bool>; });
+ */
+template <class Pred, class T>
+concept always_scalar_unary = valid_simd_target<T> && (
+    !std::invocable<traits::function_unwrapped<std::remove_cvref_t<Pred>>, simd_target_t<T>> ||
+    requires { { std::invoke(std::declval<traits::function_unwrapped<std::remove_cvref_t<Pred>>>(),
+        std::declval<simd_target_t<T>>()) } -> std::convertible_to<bool>; });
 
 /**
  * @brief Checks if binary predicate `Pred` cannot be vectorized.
  * @see always_scalar_unary
-*/
-template <class Pred, class It1, class It2 = It1>
-concept always_scalar_binary = vectorizable_value_type<std::iter_value_t<It1>> && 
-    vectorizable_value_type<std::iter_value_t<It2>> && (
-    !std::invocable<std::remove_cvref_t<Pred>, simd_value_t<It1>, simd_value_t<It2>> ||
-        requires { { std::invoke(std::declval<std::remove_cvref_t<Pred>>(), 
-            std::declval<simd_value_t<It1>>(), std::declval<simd_value_t<It2>>()) } -> std::convertible_to<bool>; });
-
+ */
+template <class Pred, class T1, class T2 = T1>
+concept always_scalar_binary = valid_simd_target<T1> && valid_simd_target<T2> && (
+    !std::invocable<traits::function_unwrapped<std::remove_cvref_t<Pred>>,
+        simd_target_t<T1>, simd_target_t<T2>> ||
+    requires { { std::invoke(std::declval<traits::function_unwrapped<std::remove_cvref_t<Pred>>>(),
+        std::declval<simd_target_t<T1>>(),
+        std::declval<simd_target_t<T2>>()) } -> std::convertible_to<bool>; });
 
 /**
- * @brief Checks if unary predicate `Pred` is invocable with `simd_value_t<It>` and yields a
- *        `simd_mask_value_t<It>` (not implicitly convertible to `bool`).
-*/
-template <class Pred, class It>
-concept vectorizable_unary_predicate = !always_scalar_unary<Pred, It> && 
-    vectorizable_value_type<std::iter_value_t<It>> && requires {
-        { std::invoke(std::declval<traits::function_unwrapped<std::remove_cvref_t<Pred>>>(), std::declval<simd_value_t<It>>()) }
-            -> std::convertible_to<simd_mask_value_t<It>>;
+ * @brief Checks if unary predicate `Pred` is invocable with `simd_target_t<T>` and yields a
+ *        `simd_mask` (not implicitly convertible to `bool`).
+ */
+template <class Pred, class T>
+concept vectorizable_unary_predicate = valid_simd_target<T> &&
+    !always_scalar_unary<Pred, T> && requires {
+        { std::invoke(std::declval<traits::function_unwrapped<std::remove_cvref_t<Pred>>>(),
+            std::declval<simd_target_t<T>>()) }
+            -> std::convertible_to<simd_target_mask_t<T>>;
+    };
+
+/**
+ * @brief Checks if binary predicate `Pred` is invocable with two `simd_target_t` arguments and
+ *        yields a `simd_mask`.
+ */
+template <class Pred, class T1, class T2 = T1>
+concept vectorizable_binary_predicate = valid_simd_target<T1> && valid_simd_target<T2> &&
+    !always_scalar_binary<Pred, T1, T2> && requires {
+        { std::invoke(std::declval<traits::function_unwrapped<std::remove_cvref_t<Pred>>>(),
+            std::declval<simd_target_t<T1>>(),
+            std::declval<simd_target_t<T2>>()) }
+            -> std::convertible_to<simd_target_mask_t<T1>>;
+    };
+
+/**
+ * @brief Checks if unary callable `F` can be invoked with `simd_target_t<T>&`.
+ */
+template <class F, class T>
+concept vectorizable_unary_function = valid_simd_target<T> && requires {
+    { std::invoke(std::declval<traits::function_unwrapped<std::remove_cvref_t<F>>>(),
+        std::declval<simd_target_t<T>&>()) };
 };
 
-
 /**
- * @brief Checks if binary predicate `Pred` is invocable with two `simd_value_t` arguments and
- *        yields a `simd_mask_value_t<It1>`.
-*/
-template <class Pred, class It1, class It2 = It1>
-concept vectorizable_binary_predicate = !always_scalar_binary<Pred, It1, It2> && 
-    vectorizable_value_type<std::iter_value_t<It1>> && 
-    vectorizable_value_type<std::iter_value_t<It2>> && requires {
-        { std::invoke(std::declval<traits::function_unwrapped<std::remove_cvref_t<Pred>>>(), 
-            std::declval<simd_value_t<It1>>(),
-            std::declval<simd_value_t<It2>>()) } -> std::convertible_to<simd_mask_value_t<It1>>;
-};
-
-
-/**
- * @brief Checks if unary callable `F` can be invoked with `simd_value_t<It>&`.
-*/
-template <class F, class It>
-concept vectorizable_unary_function = vectorizable_value_type<std::iter_value_t<It>> && requires {
-    { std::invoke(std::declval<traits::function_unwrapped<std::remove_cvref_t<F>>>(), std::declval<simd_value_t<It>&>()) };
-};
-
-/**
- * @brief Checks if binary callable `F` can be invoked with two `simd_value_t` references of matching element type.
-*/
-template <class F, class It1, class It2 = It1>
-concept vectorizable_binary_function = vectorizable_value_type<std::iter_value_t<It1>> && 
-    vectorizable_value_type<std::iter_value_t<It2>> && std::same_as<std::iter_value_t<It1>, std::iter_value_t<It2>> && requires {
+ * @brief Checks if binary callable `F` can be invoked with two `simd_target_t` references of matching element type.
+ */
+template <class F, class T1, class T2 = T1>
+concept vectorizable_binary_function = valid_simd_target<T1> && valid_simd_target<T2> &&
+    std::same_as<simd_element_or_void_t<T1>, simd_element_or_void_t<T2>> && requires {
         { std::invoke(std::declval<traits::function_unwrapped<std::remove_cvref_t<F>>>(),
-            std::declval<simd_value_t<It1>&>(), std::declval<simd_value_t<It2>&>()) };
-};
-
-/**
- * @brief Checks if projection `Proj` can be lowered in vectorized loops (currently requires `std::identity`).
-*/
-template <class Proj, class It>
-concept vectorizable_projection =
-    std::is_same_v<std::remove_cvref_t<traits::function_unwrapped<Proj>>, std::identity> ||
-    (vectorizable_value_type<std::iter_value_t<It>> && requires {
-        { std::invoke(std::declval<traits::function_unwrapped<std::remove_cvref_t<Proj>>>(),
-                      std::declval<simd_value_t<It>>()) } -> vx::simd_type;
-    });
+            std::declval<simd_target_t<T1>&>(),
+            std::declval<simd_target_t<T2>&>()) };
+    };
 
 template <class Comp, class T = void>
 struct is_std_equal : std::false_type {};
@@ -224,7 +185,7 @@ template <class T>
 struct is_std_equal<std::ranges::equal_to, T> : std::true_type {};
 
 template <class Comp, class T = void>
-concept is_equal_comparator = is_std_equal<std::remove_cvref_t<traits::function_unwrapped<unwrap_lazy_callable_t<Comp>>>, T>::value;
+concept is_equal_comparator = is_std_equal<std::remove_cvref_t<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Comp>>>, T>::value;
 
 template <class Comp, class T = void>
 struct is_std_less : std::false_type {};
@@ -257,27 +218,10 @@ template <class T>
 struct is_std_greater<std::ranges::greater, T> : std::true_type {};
 
 template <class Comp, class T = void>
-concept is_less_comparator = is_std_less<std::remove_cvref_t<traits::function_unwrapped<unwrap_lazy_callable_t<Comp>>>, T>::value;
+concept is_less_comparator = is_std_less<std::remove_cvref_t<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Comp>>>, T>::value;
 
 template <class Comp, class T = void>
-concept is_greater_comparator = is_std_greater<std::remove_cvref_t<traits::function_unwrapped<unwrap_lazy_callable_t<Comp>>>, T>::value;
-
-template <vx::simd_type Tag>
-consteval bool has_native_vertical_minmax() noexcept {
-    using T = typename Tag::value_type;
-    constexpr auto ISA = vx::abi_t<Tag>::isa;
-    constexpr auto reg_bytes = sizeof(Tag) / meta::size_v<Tag>;
-
-    if constexpr (std::floating_point<T>) return true;
-    else if constexpr (reg_bytes == 64) return sizeof(T) >= 4 || vx::has_avx512bw<ISA>;
-    else if constexpr (reg_bytes == 32) return sizeof(T) <= 4 ? vx::has_avx2<ISA> : vx::has_avx512vl<ISA>;
-    else if constexpr (reg_bytes == 16) {
-        if constexpr (std::same_as<T, i16> || std::same_as<T, u8>) return true;
-        else if constexpr (sizeof(T) <= 4) return vx::has_sse41<ISA>;
-        else return vx::has_avx512vl<ISA>;
-    }
-    else return false;
-}
+concept is_greater_comparator = is_std_greater<std::remove_cvref_t<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Comp>>>, T>::value;
 
 template <class T, class U>
 concept has_common_type = requires { typename std::common_type<T, U>::type; };
@@ -286,7 +230,7 @@ template <class T, class U, bool HasCommon = has_common_type<T, U>>
 struct common_type_or_void;
 
 template <class T, class U>
-struct common_type_or_void<T, U, false> { 
+struct common_type_or_void<T, U, false> {
     using type = void;
 };
 
@@ -298,47 +242,42 @@ struct common_type_or_void<T, U, true> {
 template <class T, class U>
 using common_type_or_void_t = typename common_type_or_void<T, U>::type;
 
-template <class It1, class It2>
-concept has_common_iter_value = has_common_type<
-    std::iter_value_t<It1>, std::iter_value_t<It2>>;
+template <class T1, class T2>
+concept has_common_simd_value = valid_simd_target<T1> && valid_simd_target<T2> &&
+    has_common_type<simd_element_or_void_t<T1>, simd_element_or_void_t<T2>>;
 
-template <class It1, class It2>
+template <class T1, class T2>
 using simd_common_value_t = vx::simd<
-    common_type_or_void_t<std::iter_value_t<It1>, std::iter_value_t<It2>>,
+    common_type_or_void_t<simd_element_or_void_t<T1>, simd_element_or_void_t<T2>>,
     vx::default_abi>;
 
-template <class It1, class It2>
+template <class T1, class T2>
 using simd_common_mask_t = vx::simd_mask<
-    common_type_or_void_t<std::iter_value_t<It1>, std::iter_value_t<It2>>,
+    common_type_or_void_t<simd_element_or_void_t<T1>, simd_element_or_void_t<T2>>,
     vx::default_abi>;
-
 
 /**
  * @brief Variants of @ref vectorizable_binary_predicate and @ref vectorizable_binary_function
- *        operating on the `std::common_type_t` of two iterator value types.
+ *        operating on the `std::common_type_t` of two `simd_target_t` element types.
  */
- ///@{
-template <class Pred, class It1, class It2 = It1>
-concept vectorizable_binary_common_predicate = 
-    has_common_iter_value<It1, It2> &&
-    vectorizable_value_type<std::iter_value_t<It1>> && 
-    vectorizable_value_type<std::iter_value_t<It2>> && requires {
+///@{
+template <class Pred, class T1, class T2 = T1>
+concept vectorizable_binary_common_predicate =
+    has_common_simd_value<T1, T2> && requires {
         { std::invoke(
             std::declval<traits::function_unwrapped<std::remove_cvref_t<Pred>>>(),
-            std::declval<simd_common_value_t<It1, It2>&>(),
-            std::declval<simd_common_value_t<It1, It2>&>()) }
-            -> std::convertible_to<simd_common_mask_t<It1, It2>>;
+            std::declval<simd_common_value_t<T1, T2>&>(),
+            std::declval<simd_common_value_t<T1, T2>&>()) }
+            -> std::convertible_to<simd_common_mask_t<T1, T2>>;
     };
 
-template <class F, class It1, class It2 = It1>
-concept vectorizable_binary_common_function = 
-    has_common_iter_value<It1, It2> &&
-    vectorizable_value_type<std::iter_value_t<It1>> && 
-    vectorizable_value_type<std::iter_value_t<It2>> && requires {
+template <class F, class T1, class T2 = T1>
+concept vectorizable_binary_common_function =
+    has_common_simd_value<T1, T2> && requires {
         { std::invoke(
             std::declval<traits::function_unwrapped<std::remove_cvref_t<F>>>(),
-            std::declval<simd_common_value_t<It1, It2>&>(),
-            std::declval<simd_common_value_t<It1, It2>&>()) };
+            std::declval<simd_common_value_t<T1, T2>&>(),
+            std::declval<simd_common_value_t<T1, T2>&>()) };
     };
 ///@}
 

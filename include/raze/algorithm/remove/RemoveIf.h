@@ -26,8 +26,8 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
 		static consteval bool vectorizable() noexcept {
 			return contiguous_source<Source> &&
 				!traits::is_iterator_volatile_v<iterator_type> &&
-				vectorizable_unary_predicate<Predicate, iterator_type> &&
-				vectorizable_projection<Projection, iterator_type>;
+				vectorizable_projection<Projection, iterator_type> &&
+				vectorizable_unary_predicate<Predicate, projected_simd_t<iterator_type, Projection>>;
 		}
 
 		raze_no_unique_address source_type _source;
@@ -62,7 +62,7 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
 			raze_disable_unrolling
 			do {
 				const auto loaded = vx::load<Tag>(in_ptr);
-				const auto mask = _predicate(_proj(loaded));
+				const auto mask = vx::convert<vector_value_type>(_predicate(_proj(loaded)));
 				out_ptr = vx::compress_store(out_ptr, loaded, mask);
 				advance_bytes(in_ptr, sizeof(Tag));
 			} while (in_ptr != aligned_end);

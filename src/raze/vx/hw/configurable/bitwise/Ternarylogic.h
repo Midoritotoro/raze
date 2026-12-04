@@ -12,14 +12,14 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <class Options>
 struct configurable_ternarylogic_t: options::conditional_callable<configurable_ternarylogic_t, Options> {
     template <class A, class B, class C, u8 Op>
-        requires (::raze::vx::any_expr_node_v<A, B, C> &&
+        requires (::raze::meta::any_expr_node_v<A, B, C> &&
     !::raze::vx::simd_or_mask_type<A> &&
         !::raze::vx::simd_or_mask_type<B> &&
         !::raze::vx::simd_or_mask_type<C>)
         raze_nodiscard raze_always_inline constexpr auto operator()(
             const A& x, const B& y, const C& z, std::integral_constant<u8, Op>) const noexcept
     {
-        return ::raze::vx::make_expr<::raze::vx::expr_ops::ternarylogic_op<Op>>(x, y, z);
+        return ::raze::meta::make_expr<::raze::meta::expr_ops::ternarylogic_op<Op>>(x, y, z);
     }
 
     template <simd_or_mask_type T, u8 Op>

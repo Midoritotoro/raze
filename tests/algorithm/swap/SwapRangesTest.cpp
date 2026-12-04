@@ -88,7 +88,15 @@ RTTS_CASE("raze::algorithm::swap_ranges mixed arithmetic types") {
     check.template operator()<int64_t, double>(raze::algorithm::swap_ranges);
     check.template operator()<double, int64_t>(raze::algorithm::swap_ranges);
     check.template operator()<int8_t, int16_t>(raze::algorithm::swap_ranges);
-    check.template operator()<uint32_t, float>(raze::algorithm::swap_ranges);
+    run<range, uint32_t, float>(cfg,
+        [](auto c) {
+            for (auto it = c.first2(); it != c.last2(); ++it) if (*it < 0.0f) *it = -*it;
+            return raze::algorithm::swap_ranges(c.first(), c.last(), c.first2(), c.last2());
+        },
+        [](auto c) {
+            for (auto it = c.first2(); it != c.last2(); ++it) if (*it < 0.0f) *it = -*it;
+            return std::ranges::swap_ranges(c.first(), c.last(), c.first2(), c.last2());
+        });
     check.template operator()<int32_t, float>(raze::algorithm::swap_ranges[opt::fscalar]);
     check.template operator()<int32_t, float>(raze::algorithm::swap_ranges[opt::fautovec]);
 

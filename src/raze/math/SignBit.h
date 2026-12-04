@@ -1,22 +1,44 @@
 #ifndef RAZE_GUARD_SRC_RAZE_MATH_SIGNBIT_H_
 #define RAZE_GUARD_SRC_RAZE_MATH_SIGNBIT_H_
-#include <src/raze/compatibility/Compatibility.h>
-#include <climits>
-#include <concepts>
-#include <type_traits>
+#include <src/raze/math/MathDispatch.h>
+
+#if defined(raze_processor_x86)
+#  include <src/raze/vx/hw/x86/compare/SignBit.h>
+#endif // defined(raze_processor_x86)
 
 __RAZE_MATH_NAMESPACE_BEGIN
 
-template <std::integral T>
-raze_always_inline constexpr auto sign_bit() noexcept {
-    if constexpr (std::same_as<T, bool>) {
-        return true;
+struct signbit_kernel {
+    template <class Options>
+    using expr_op_t = ::raze::meta::expr_ops::signbit_op;
+
+    template <std::floating_point T>
+    raze_nodiscard static raze_always_inline constexpr bool apply_scalar(T x) noexcept {
+        if constexpr (sizeof(T) == 4 || sizeof(T) == 8) {
+            using Bits = fp_bits<T>;
+            return (Bits::to_bits(x) >> Bits::sign_shift) != 0;
+        }
+        else {
+            return std::signbit(x);
+        }
     }
-    else {
-        using U = std::make_unsigned_t<T>;
-        return static_cast<U>(static_cast<U>(1) << (sizeof(T) * CHAR_BIT - 1));
+
+    template <arch::ISA ISA, std::floating_point Value, class ... Args>
+    raze_nodiscard static raze_always_inline auto apply_vec(Args&& ... args) noexcept {
+        return vx::signbit_<ISA, Value>(std::forward<Args>(args)...);
     }
-}
+};
+
+/**
+ * @ingroup raze_math
+ * @memberof raze::math
+ * @hideinitializer
+ * @brief Checks element-wise whether the sign bit of a floating-point scalar or SIMD lane is set (negative, `-0.0`, `-Inf`, or `-NaN`).
+ *
+ * ### Mask semantics
+ * Supports **only** maskz forms (`[m]` for vectors, `[cond]` for scalars).
+*/
+constexpr inline auto signbit = options::functor<unary_fp_predicate_factory<signbit_kernel>::template callable>;
 
 __RAZE_MATH_NAMESPACE_END
 #endif

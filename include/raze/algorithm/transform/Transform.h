@@ -53,8 +53,8 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 				!traits::is_iterator_volatile_v<iterator_type> &&
 				!traits::is_iterator_volatile_v<destination_iterator_type> &&
 				vectorizable_value_type<vt_out> &&
-				vectorizable_unary_function<Function, iterator_type> &&
 				vectorizable_projection<Projection, iterator_type> &&
+				vectorizable_unary_function<Function, projected_simd_t<iterator_type, Projection>> &&
 				has_common_type<vector_value_type, vt_out>;
 		}
 
@@ -188,7 +188,16 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 		using vt_in2 = std::iter_value_t<unchecked_iterator2_type>;
 		using vt_out = destination_value_t<destination_type>;
 
-		using common_in_t = common_type_or_void_t<vt_in1, vt_in2>;
+		template <class Tag>
+		using projected_v1_t = std::remove_cvref_t<decltype(std::declval<Projection1&>()(std::declval<Tag>()))>;
+		template <class Tag>
+		using projected_v2_t = std::remove_cvref_t<decltype(std::declval<Projection2&>()(
+			std::declval<vx::rebind_simd_lanes_t<vt_in2, Tag>>()))>;
+		template <class Tag>
+		using common_proj_t = common_type_or_void_t<
+			typename projected_v1_t<Tag>::value_type,
+			typename projected_v2_t<Tag>::value_type>;
+
 		using vector_value_type = vt_in1;
 		using align = options::alignments<Traits, 3>;
 		static_assert(sizeof(align) > 0);
@@ -198,12 +207,16 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 				!traits::is_iterator_volatile_v<iterator1_type> && !traits::is_iterator_volatile_v<iterator2_type> &&
 				!traits::is_iterator_volatile_v<destination_iterator_type> &&
 				vectorizable_value_type<vt_out> &&
-				(options::is_strict_types<options::unwrap_traits_t<Traits>>()
-					? vectorizable_binary_function<Function, iterator1_type, iterator2_type>
-					: vectorizable_binary_common_function<Function, iterator1_type, iterator2_type>) &&
-				has_common_type<vt_in1, vt_out> && has_common_type<vt_in2, vt_out> &&
 				vectorizable_projection<Projection1, iterator1_type> &&
-				vectorizable_projection<Projection2, iterator2_type>;
+				vectorizable_projection<Projection2, iterator2_type> &&
+				(options::is_strict_types<options::unwrap_traits_t<Traits>>()
+					? vectorizable_binary_function<Function,
+						projected_simd_t<iterator1_type, Projection1>,
+						projected_simd_t<iterator2_type, Projection2>>
+					: vectorizable_binary_common_function<Function,
+						projected_simd_t<iterator1_type, Projection1>,
+						projected_simd_t<iterator2_type, Projection2>>) &&
+				has_common_type<vt_in1, vt_out> && has_common_type<vt_in2, vt_out>;
 		}
 
 		raze_no_unique_address destination_type _destination;
@@ -275,16 +288,17 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 
 		template <vectorizable_tag Tag>
 		raze_always_inline void operator()(Tag, sizetype aligned_size)
-			requires(vx::supports_fast_conversion<Tag, common_in_t> &&
-				vx::supports_fast_conversion<vx::rebind_simd_lanes_t<vt_in2, Tag>, common_in_t> &&
+			requires(vx::supports_fast_conversion<projected_v1_t<Tag>, common_proj_t<Tag>> &&
+				vx::supports_fast_conversion<projected_v2_t<Tag>, common_proj_t<Tag>> &&
 				vx::supports_fast_conversion<
-					std::remove_cvref_t<decltype(_function(std::declval<vx::rebind_simd_lanes_t<common_in_t, Tag>>(),
-						std::declval<vx::rebind_simd_lanes_t<common_in_t, Tag>>()))>,
+					std::remove_cvref_t<decltype(_function(std::declval<vx::rebind_simd_lanes_t<common_proj_t<Tag>, Tag>>(),
+						std::declval<vx::rebind_simd_lanes_t<common_proj_t<Tag>, Tag>>()))>,
 					vt_out>)
 		{
 			using V1 = Tag;
 			using V2 = vx::rebind_simd_lanes_t<vt_in2, Tag>;
-			using CommonV = vx::rebind_simd_lanes_t<common_in_t, Tag>;
+			using CommonT = common_proj_t<Tag>;
+			using CommonV = vx::rebind_simd_lanes_t<CommonT, Tag>;
 			using ResV = std::remove_cvref_t<decltype(_function(std::declval<CommonV>(), std::declval<CommonV>()))>;
 			using OutV = decltype(vx::convert<vt_out>(std::declval<ResV>()));
 
@@ -298,8 +312,8 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			const auto aligned_end = bytes_pointer_offset(in1_ptr, aligned_size);
 
 			raze_disable_unrolling do {
-				const auto v1 = vx::convert<common_in_t>(_proj1(vx::load<V1>[in1_policy](in1_ptr)));
-				const auto v2 = vx::convert<common_in_t>(_proj2(vx::load<V2>[in2_policy](in2_ptr)));
+				const auto v1 = vx::convert<CommonT>(_proj1(vx::load<V1>[in1_policy](in1_ptr)));
+				const auto v2 = vx::convert<CommonT>(_proj2(vx::load<V2>[in2_policy](in2_ptr)));
 				vx::store[out_policy](out_ptr, vx::convert<vt_out>(_function(v1, v2)));
 				in1_ptr += Tag::size();
 				in2_ptr += Tag::size();
@@ -314,11 +328,16 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 		template <vectorizable_tag Tag>
 		raze_always_inline void operator()(Tag, tail_mask_type auto const& ignore)
 			requires(std::same_as<vt_out, vt_in1> && std::same_as<vt_out, vt_in2> &&
+				vx::supports_fast_conversion<projected_v1_t<Tag>, common_proj_t<Tag>> &&
+				vx::supports_fast_conversion<projected_v2_t<Tag>, common_proj_t<Tag>> &&
 				vx::supports_fast_conversion<
-					std::remove_cvref_t<decltype(_function(std::declval<Tag>(), std::declval<Tag>()))>, vt_out>)
+					std::remove_cvref_t<decltype(_function(std::declval<vx::rebind_simd_lanes_t<common_proj_t<Tag>, Tag>>(),
+						std::declval<vx::rebind_simd_lanes_t<common_proj_t<Tag>, Tag>>()))>,
+					vt_out>)
 		{
 			if (ignore.tail_bytes() == 0) return;
 
+			using CommonT = common_proj_t<Tag>;
 			constexpr auto in1_policy = align::template policy_for<0, Tag>;
 			constexpr auto in2_policy = align::template policy_for<1, Tag>;
 			constexpr auto out_policy = align::template policy_for<2, Tag>;
@@ -329,7 +348,8 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 
 			const auto data1 = vx::load<Tag>[ignore][in1_policy](in1_ptr);
 			const auto data2 = vx::load<Tag>[ignore][in2_policy](in2_ptr);
-			vx::store[ignore][out_policy](out_ptr, vx::convert<vt_out>(_function(_proj1(data1), _proj2(data2))));
+			vx::store[ignore][out_policy](out_ptr, vx::convert<vt_out>(
+				_function(vx::convert<CommonT>(_proj1(data1)), vx::convert<CommonT>(_proj2(data2)))));
 
 			const auto tail_len = ignore.tail_elements();
 			source1_type::from_ptr(_in1_iterator, in1_ptr + tail_len);

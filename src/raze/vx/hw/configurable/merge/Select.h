@@ -12,24 +12,24 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_select_t: options::conditional_callable<configurable_select_t, Options> {
-    using expr_op = ::raze::vx::expr_ops::select_identity_op;  
+    using expr_op = ::raze::meta::expr_ops::select_identity_op;  
 
     template <class M, class A, class B>
-        requires (Options::size() == 0 && ::raze::vx::any_expr_node_v<M, A, B> &&
+        requires (Options::size() == 0 && ::raze::meta::any_expr_node_v<M, A, B> &&
     !::raze::vx::simd_mask_type<M> && !::raze::vx::simd_type<A> && !::raze::vx::simd_type<B>)
         raze_nodiscard raze_always_inline constexpr auto operator()(
             const M& mask, const A& if_true, const B& if_false) const noexcept
     {
-        return ::raze::vx::make_expr<::raze::vx::expr_ops::select_op>(mask, if_true, if_false);
+        return ::raze::meta::make_expr<::raze::meta::expr_ops::select_op>(mask, if_true, if_false);
     }
 
     template <class M, class A>
-        requires (Options::size() == 0 && ::raze::vx::any_expr_node_v<M, A> &&
+        requires (Options::size() == 0 && ::raze::meta::any_expr_node_v<M, A> &&
     !::raze::vx::simd_mask_type<M> && !::raze::vx::simd_type<A>)
         raze_nodiscard raze_always_inline constexpr auto operator()(
             const M& mask, const A& if_true) const noexcept
     {
-        return ::raze::vx::make_expr<::raze::vx::expr_ops::selectz_op>(mask, if_true);
+        return ::raze::meta::make_expr<::raze::meta::expr_ops::selectz_op>(mask, if_true);
     }
 
     template <simd_type V>

@@ -37,18 +37,9 @@ struct fill_t : Traits, dispatchable<fill_t<Traits>> {
 		}
 
 		static consteval bool vectorizable() noexcept {
-			if constexpr (std::is_void_v<value_type> || std::is_void_v<vector_value_type>) {
-				return false;
-			}
-			else {
-				return contiguous_source<Source> &&
-					!traits::is_iterator_volatile_v<iterator_type> &&
-					std::is_trivially_copyable_v<value_type> &&
-					std::is_trivially_assignable_v<std::iter_reference_t<iterator_type>, const T&> &&
-					std::convertible_to<const T&, value_type> &&
-					(sizeof(value_type) <= 8) && (sizeof(value_type) != 0) &&
-					((sizeof(value_type) & (sizeof(value_type) - 1)) == 0);
-			}
+			return contiguous_source<Source> &&
+				!traits::is_iterator_volatile_v<iterator_type> &&
+				vectorizable_fill_target<value_type, vector_value_type, iterator_type, T>;
 		}
 
 		raze_no_unique_address source_type _source;

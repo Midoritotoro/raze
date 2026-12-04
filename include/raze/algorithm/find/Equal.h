@@ -47,9 +47,11 @@ struct equal_t : Traits, dispatchable<equal_t<Traits>> {
             return contiguous_source<source1_type> && contiguous_source<source2_type>
                 && !traits::is_iterator_volatile_v<iterator1_type> && !traits::is_iterator_volatile_v<iterator2_type>
                 && std::same_as<std::iter_value_t<unchecked_iterator1_type>, std::iter_value_t<unchecked_iterator2_type>>
-                && vectorizable_binary_predicate<Predicate, unchecked_iterator1_type, unchecked_iterator2_type>
                 && vectorizable_projection<Projection1, unchecked_iterator1_type>
-                && vectorizable_projection<Projection2, unchecked_iterator2_type>;
+                && vectorizable_projection<Projection2, unchecked_iterator2_type>
+                && vectorizable_binary_predicate<Predicate,
+                    projected_simd_t<unchecked_iterator1_type, Projection1>,
+                    projected_simd_t<unchecked_iterator2_type, Projection2>>;
         }
 
         constexpr explicit kernel(Source1&& src1, Source2&& src2,
@@ -121,8 +123,8 @@ struct equal_t : Traits, dispatchable<equal_t<Traits>> {
             auto* ptr1 = std::to_address(_iterator1);
             auto* ptr2 = std::to_address(_iterator2);
 
-            _result = vx::all_of[ignore](_predicate(_proj1(vx::load<Tag>[ignore](ptr1)),
-                _proj2(vx::load<Tag>[ignore](ptr2))));
+            _result = vx::all_of[ignore](vx::convert<vector_value_type>(_predicate(
+                _proj1(vx::load<Tag>[ignore](ptr1)), _proj2(vx::load<Tag>[ignore](ptr2)))));
 
             advance_bytes(ptr1, ptr2, ignore.tail_bytes());
             source1_type::from_ptr(_iterator1, ptr1);

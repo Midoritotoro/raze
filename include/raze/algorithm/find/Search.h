@@ -72,9 +72,11 @@ struct search_t : Traits, dispatchable<search_t<Traits>> {
                 !traits::is_iterator_volatile_v<iterator1_type> &&
                 !traits::is_iterator_volatile_v<iterator2_type> &&
                 std::same_as<value_type, std::iter_value_t<unchecked_iterator2_type>> &&
-                vectorizable_binary_predicate<Predicate, unchecked_iterator1_type, unchecked_iterator2_type> &&
                 vectorizable_projection<Projection1, unchecked_iterator1_type> &&
-                vectorizable_projection<Projection2, unchecked_iterator2_type>;
+                vectorizable_projection<Projection2, unchecked_iterator2_type> &&
+                vectorizable_binary_predicate<Predicate,
+                    projected_simd_t<unchecked_iterator1_type, Projection1>,
+                    projected_simd_t<unchecked_iterator2_type, Projection2>>;
         }
 
         raze_no_unique_address source1_type _source1;
@@ -319,7 +321,7 @@ struct search_t : Traits, dispatchable<search_t<Traits>> {
 
                 const auto equal_last = _predicate(
                     _proj1(vx::load<Tag>(bytes_pointer_offset(ptr, last_offset))), last_vec);
-                const auto combined = equal_first & equal_last;
+                const auto combined = vx::convert<value_type>(equal_first & equal_last);
 
                 if (vx::any_of(combined)) {
                     sizetype chunk_base = 0;

@@ -74,29 +74,32 @@ raze_always_inline constexpr decltype(auto) with_equal_to(const T& value, Fn&& f
     using DecayedElem = std::remove_cvref_t<ElemT>;
     using DecayedVal = std::decay_t<const T&>;
 
-    if constexpr (std::same_as<std::remove_cvref_t<Proj>, std::identity> &&
-                  vx::arithmetic_type<DecayedElem> &&
-                  std::is_arithmetic_v<DecayedVal> &&
-                  !std::same_as<DecayedElem, DecayedVal>)
-    {
-        if constexpr (std::integral<DecayedElem> && std::integral<DecayedVal> &&
-                      !std::same_as<DecayedElem, bool> && !std::same_as<DecayedVal, bool> &&
-                      (std::is_signed_v<DecayedElem> == std::is_signed_v<DecayedVal> ||
-                       (sizeof(DecayedElem) < sizeof(DecayedVal) && std::is_signed_v<DecayedVal>)))
+    if constexpr (std::invocable<Proj&, DecayedElem&>) {
+        using ProjectedElem = std::remove_cvref_t<std::invoke_result_t<Proj&, DecayedElem&>>;
+
+        if constexpr (vx::arithmetic_type<ProjectedElem> &&
+                      std::is_arithmetic_v<DecayedVal> &&
+                      !std::same_as<ProjectedElem, DecayedVal>)
         {
-            if (in_integral_range<DecayedElem>(value))
-                return fn(equal_to<DecayedElem>(static_cast<DecayedElem>(value)));
-            return fn(equal_to<DecayedVal>(value));
-        }
-        else if constexpr (std::floating_point<DecayedElem> && std::floating_point<DecayedVal>) {
-            if (value >= static_cast<DecayedVal>(std::numeric_limits<DecayedElem>::lowest()) &&
-                value <= static_cast<DecayedVal>(std::numeric_limits<DecayedElem>::max()))
+            if constexpr (std::integral<ProjectedElem> && std::integral<DecayedVal> &&
+                          !std::same_as<ProjectedElem, bool> && !std::same_as<DecayedVal, bool> &&
+                          (std::is_signed_v<ProjectedElem> == std::is_signed_v<DecayedVal> ||
+                           (sizeof(ProjectedElem) < sizeof(DecayedVal) && std::is_signed_v<DecayedVal>)))
             {
-                const auto narrowed = static_cast<DecayedElem>(value);
-                if (static_cast<DecayedVal>(narrowed) == value)
-                    return fn(equal_to<DecayedElem>(narrowed));
+                if (in_integral_range<ProjectedElem>(value))
+                    return fn(equal_to<ProjectedElem>(static_cast<ProjectedElem>(value)));
+                return fn(equal_to<DecayedVal>(value));
             }
-            return fn(equal_to<DecayedVal>(value));
+            else if constexpr (std::floating_point<ProjectedElem> && std::floating_point<DecayedVal>) {
+                if (value >= static_cast<DecayedVal>(std::numeric_limits<ProjectedElem>::lowest()) &&
+                    value <= static_cast<DecayedVal>(std::numeric_limits<ProjectedElem>::max()))
+                {
+                    const auto narrowed = static_cast<ProjectedElem>(value);
+                    if (static_cast<DecayedVal>(narrowed) == value)
+                        return fn(equal_to<ProjectedElem>(narrowed));
+                }
+                return fn(equal_to<DecayedVal>(value));
+            }
         }
     }
 

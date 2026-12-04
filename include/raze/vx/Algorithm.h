@@ -16,7 +16,7 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-/* abs, fma, fms, fnma, fnms, sin, cos defined in raze/math/Math.h */
+/* math and floating-point classification functions are defined in raze/math/Math.h */
 
 /**
  * @class counter

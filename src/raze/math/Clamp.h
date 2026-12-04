@@ -1,0 +1,74 @@
+#ifndef RAZE_GUARD_SRC_RAZE_MATH_CLAMP_H_
+#define RAZE_GUARD_SRC_RAZE_MATH_CLAMP_H_
+#include <raze/vx/Simd.h>
+#include <src/raze/math/MinMax.h>
+#include <src/raze/options/DispatchCall.h>
+#include <src/raze/options/Functor.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
+#include <src/raze/vx/hw/configurable/arithmetic/VerticalMax.h>
+#include <src/raze/vx/hw/configurable/arithmetic/VerticalMin.h>
+
+__RAZE_MATH_NAMESPACE_BEGIN
+
+template <class Options>
+struct configurable_clamp_t : options::conditional_callable<configurable_clamp_t, Options> {
+    RAZE_LAZY_TERNARY_OP(clamp_op)
+
+    template <class A, class B, class C>
+        requires (vx::__valid_elementwise_args<false, vx::any_element, A, B, C>)
+    raze_nodiscard raze_always_inline auto operator()(const A& v, const B& low, const C& high) const noexcept {
+        using V = vx::__first_vector_t<false, A, B, C>;
+        return options::dispatch_call(*this,
+            vx::__normalize_arg<V>(v),
+            vx::__normalize_arg<V>(low),
+            vx::__normalize_arg<V>(high));
+    }
+
+    template <vx::arithmetic_type T1, vx::arithmetic_type T2, vx::arithmetic_type T3>
+    raze_nodiscard raze_always_inline constexpr std::common_type_t<T1, T2, T3>
+        operator()(const T1& v, const T2& low, const T3& high) const noexcept
+    {
+        using T = std::common_type_t<T1, T2, T3>;
+        return options::dispatch_call(*this, static_cast<T>(v), static_cast<T>(low), static_cast<T>(high));
+    }
+
+    template <vx::arithmetic_type T>
+    static raze_always_inline constexpr T deferred_call(auto opts, const T& v, const T& low, const T& high) noexcept {
+        using Mask = options::fetch_t<options::condition_key, Options>;
+
+        if constexpr (options::complete_mask<Mask>) {
+            auto condition = opts[options::condition_key];
+            const auto mask = condition.mask();
+
+            if constexpr (Mask::has_alternative)
+                return mask ? math::min(math::max(v, low), high) : static_cast<T>(condition.alternative());
+            else
+                return mask ? math::min(math::max(v, low), high) : T(0);
+        }
+        else {
+            return math::min(math::max(v, low), high);
+        }
+    }
+
+    template <vx::simd_type V>
+    static raze_always_inline V deferred_call(auto opts, const V& v, const V& low, const V& high) noexcept {
+        return vx::vmin[opts](vx::vmax[opts](v, low), high);
+    }
+};
+
+/**
+ * @ingroup raze_math
+ * @memberof raze::math
+ * @hideinitializer
+ * @brief Clamps a scalar or every lane of a SIMD vector between a lower and upper bound.
+ *
+ * Evaluates `min(max(v, low), high)` element-wise. Supports pure arithmetic scalars, SIMD vectors,
+ * and mixed vector/scalar combinations.
+ *
+ * ### Mask semantics
+ * Supports vector masks (`[m]`, `[m, src]`) and scalar boolean conditions (`[cond]`, `[cond, fallback]`).
+*/
+constexpr inline auto clamp = options::functor<configurable_clamp_t>;
+
+__RAZE_MATH_NAMESPACE_END
+#endif

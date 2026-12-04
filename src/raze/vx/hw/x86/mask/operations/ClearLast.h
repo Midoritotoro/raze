@@ -5,7 +5,7 @@
 #include <src/raze/vx/hw/x86/mask/operations/ToMask.h>
 #include <src/raze/vx/hw/x86/mask/operations/MaskAndnot.h>
 #include <src/raze/math/CountLeadingZeros.h>
-#include <src/raze/math/SignBit.h>
+#include <src/raze/math/SignBitMask.h>
 
 __RAZE_VX_NAMESPACE_BEGIN
 

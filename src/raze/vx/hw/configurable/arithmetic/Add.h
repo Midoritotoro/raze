@@ -12,7 +12,7 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 struct add_kernel_t {
-    using expr_op = ::raze::vx::expr_ops::add_op;
+    using expr_op = ::raze::meta::expr_ops::add_op;
 
     template <arch::ISA ISA, class T, class ... Args>
     raze_static_operator raze_always_inline auto operator()(Args&& ... args) raze_const_operator noexcept {

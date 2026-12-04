@@ -122,11 +122,11 @@ struct elementwise_factory {
          using expr_op = typename kernel_expr_op<Kernel>::type;
 
          template <class ... Args>
-             requires((sizeof...(Args) == Arity) && ::raze::vx::any_expr_node_v<Args...> &&
+             requires((sizeof...(Args) == Arity) && ::raze::meta::any_expr_node_v<Args...> &&
          !std::is_void_v<expr_op> &&
              !(::raze::vx::simd_or_mask_type<Args> || ...))
              raze_nodiscard raze_always_inline constexpr auto operator()(const Args& ... args) const noexcept {
-             return ::raze::vx::make_expr<expr_op>(args...);
+             return ::raze::meta::make_expr<expr_op>(args...);
          }
 
         template <class Opts, class V, class ... Rest>

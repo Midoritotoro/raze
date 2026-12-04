@@ -31,8 +31,8 @@ struct min_element_t : Traits, dispatchable<min_element_t<Traits>> {
         static consteval bool vectorizable() noexcept {
             return contiguous_source<source_type> &&
                 !traits::is_iterator_volatile_v<iterator_type> &&
-                vectorizable_binary_predicate<Comp, unchecked_iterator_type> &&
-                vectorizable_projection<Projection, unchecked_iterator_type>;
+                vectorizable_projection<Projection, unchecked_iterator_type> &&
+                vectorizable_binary_predicate<Comp, projected_simd_t<unchecked_iterator_type, Projection>>;
         }
 
         raze_no_unique_address source_type _source;
@@ -41,7 +41,6 @@ struct min_element_t : Traits, dispatchable<min_element_t<Traits>> {
         raze_no_unique_address Comp _comp;
         raze_no_unique_address Projection _proj;
         unchecked_iterator_type _best;
-        bool _started = false;
 
         constexpr explicit kernel(Source&& source, Comp comp, Projection proj)
             : _source(std::forward<Source>(source)),
@@ -61,15 +60,11 @@ struct min_element_t : Traits, dispatchable<min_element_t<Traits>> {
         }
 
         raze_always_inline constexpr void operator()() {
-            auto it = _iterator;
-            if (it == _sentinel) return;
+            if (_iterator == _sentinel) return;
 
+            auto it = _iterator;
             auto best = _best;
-            if (!_started) {
-                best = it;
-                ++it;
-                _started = true;
-            }
+            if (it == best) ++it;
 
             raze_novec_loop((; it != _sentinel; ++it), {
                 if (std::invoke(_comp, std::invoke(_proj, *it), std::invoke(_proj, *best)))
@@ -88,7 +83,6 @@ struct min_element_t : Traits, dispatchable<min_element_t<Traits>> {
             constexpr auto alignment = align::template policy_for<0, Tag>;
             auto* ptr = std::to_address(_iterator);
             auto* best_ptr = std::to_address(_best);
-            bool started = _started;
 
             constexpr bool needs_chunking = sizeof(unsigned_t) < sizeof(sizetype);
             constexpr sizetype max_portion_bytes = needs_chunking
@@ -104,46 +98,43 @@ struct min_element_t : Traits, dispatchable<min_element_t<Traits>> {
                 auto* portion_begin = ptr;
                 const auto stop_at = bytes_pointer_offset(ptr, portion_bytes);
 
-                auto best_vals = vx::load<Tag>[alignment](ptr);
+                auto best_vals = _proj(vx::load<Tag>[alignment](ptr));
+                using ProjTag = decltype(best_vals);
+                using proj_value_type = typename ProjTag::value_type;
+
                 auto best_idxs = vx::zero<index_simd_t>();
                 auto curr_idxs = vx::zero<index_simd_t>();
 
-                advance_bytes(ptr, sizeof(Tag));
+                ptr += Tag::size();
 
                 raze_disable_unrolling
                 while (ptr != stop_at) {
                     ++curr_idxs;
-                    const auto curr_vals = vx::load<Tag>[alignment](ptr);
+                    const auto curr_vals = _proj(vx::load<Tag>[alignment](ptr));
                     const auto better = _comp(curr_vals, best_vals);
 
                     best_idxs = vx::select(vx::convert<unsigned_t>(better), curr_idxs, best_idxs);
+                    best_vals = vx::select(better, curr_vals, best_vals);
 
-                    if constexpr (is_less_comparator<Comp, value_type> && has_native_vertical_minmax<Tag>())
-                        best_vals = vx::vertical_min(curr_vals, best_vals);
-                    else if constexpr (is_greater_comparator<Comp, value_type> && has_native_vertical_minmax<Tag>())
-                        best_vals = vx::vertical_max(curr_vals, best_vals);
-                    else
-                        best_vals = vx::select(better, curr_vals, best_vals);
-
-                    advance_bytes(ptr, sizeof(Tag));
+                    ptr += Tag::size();
                 }
 
-                value_type portion_min;
-                if constexpr (is_less_comparator<Comp, value_type>)
+                proj_value_type portion_min;
+                if constexpr (is_less_comparator<Comp, proj_value_type>)
                     portion_min = vx::horizontal_min(best_vals);
-                else if constexpr (is_greater_comparator<Comp, value_type>)
+                else if constexpr (is_greater_comparator<Comp, proj_value_type>)
                     portion_min = vx::horizontal_max(best_vals);
                 else
-                    portion_min = vx::fold(best_vals, [&](const auto& x, const auto& y) raze_always_inline_lambda {
-                        return vx::select(_comp(y, x), y, x);
+                    portion_min = vx::fold(best_vals, [comp = _comp](const auto& x, const auto& y) raze_always_inline_lambda {
+                        return vx::select(comp(y, x), y, x);
                     });
 
-                if (!started || std::invoke(_comp, portion_min, *best_ptr)) {
-                    typename Tag::mask_type eq_mask;
-                    if constexpr (is_less_comparator<Comp, value_type> || is_greater_comparator<Comp, value_type>)
+                if (std::invoke(_comp, portion_min, std::invoke(_proj, *best_ptr))) {
+                    typename ProjTag::mask_type eq_mask;
+                    if constexpr (is_less_comparator<Comp, proj_value_type> || is_greater_comparator<Comp, proj_value_type>)
                         eq_mask = (best_vals == portion_min);
                     else {
-                        const Tag min_vec(portion_min);
+                        const ProjTag min_vec(portion_min);
                         eq_mask = (!_comp(best_vals, min_vec)) & (!_comp(min_vec, best_vals));
                     }
 
@@ -152,19 +143,13 @@ struct min_element_t : Traits, dispatchable<min_element_t<Traits>> {
                         const auto masked_idxs = vx::select(idx_eq_mask, best_idxs, vx::all_bits<index_simd_t>());
                         const auto min_idx = vx::horizontal_min(masked_idxs);
                         const auto h_pos = vx::find_first_set[vx::not_null](masked_idxs == min_idx);
-                        const auto v_pos = static_cast<sizetype>(best_idxs[h_pos]);
+                        const auto v_pos = static_cast<sizetype>(min_idx);
 
-                        auto* candidate = bytes_pointer_offset(portion_begin,
-                            v_pos * sizeof(Tag) + static_cast<sizetype>(h_pos) * sizeof(value_type));
-
-                        if (!started || std::invoke(_comp, *candidate, *best_ptr))
-                            best_ptr = candidate;
+                        best_ptr = portion_begin + v_pos * Tag::size() + static_cast<sizetype>(h_pos);
                     }
-                    started = true;
                 }
             }
 
-            _started = started;
             source_type::from_ptr(_iterator, ptr);
             source_type::from_ptr(_best, best_ptr);
         }

@@ -12,10 +12,10 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_shl_t: options::conditional_callable<configurable_shl_t, Options> {
-    using expr_op = ::raze::vx::expr_ops::shl_op;
-    template <::raze::vx::expr_node E>
+    using expr_op = ::raze::meta::expr_ops::shl_op;
+    template <::raze::meta::expr_node E>
     raze_nodiscard raze_always_inline constexpr auto operator()(const E& x, u32 shift) const noexcept {
-        return ::raze::vx::make_expr<expr_op>(x, shift);
+        return ::raze::meta::make_expr<expr_op>(x, shift);
     }
 
     template <simd_type V>

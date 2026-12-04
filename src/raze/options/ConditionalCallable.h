@@ -3,7 +3,7 @@
 #include <src/raze/options/Callable.h>
 #include <src/raze/options/IgnoreNone.h>
 #include <src/raze/vx/Concepts.h>
-#include <raze/vx/Expr.h>
+#include <raze/meta/Expr.h>
 
 __RAZE_OPTIONS_NAMESPACE_BEGIN
 
@@ -31,21 +31,21 @@ struct conditional_callable_impl:  callable<F, OptionsValues, Options...> {
     using base_t::operator[];
 
     template <class M, class Self>
-        requires (::raze::vx::expr_node<M>&&
+        requires (::raze::meta::expr_node<M>&&
             requires { typename std::remove_cvref_t<Self>::expr_op; })
     raze_nodiscard raze_always_inline constexpr auto operator[](this const Self&, const M& mask) noexcept {
         using OpTag = typename std::remove_cvref_t<Self>::expr_op;
-        return ::raze::vx::lazy_masked_callable_z<OpTag, M>{ mask };
+        return ::raze::meta::lazy_masked_callable_z<OpTag, M>{ mask };
     }
 
     template <class M, class Alt, class Self>
-        requires (::raze::vx::any_expr_node_v<M, Alt> &&
-    (!std::is_empty_v<M> || ::raze::vx::expr_node<M>) &&
-        (!std::is_empty_v<Alt> || ::raze::vx::expr_node<Alt>) &&
+        requires (::raze::meta::any_expr_node_v<M, Alt> &&
+    (!std::is_empty_v<M> || ::raze::meta::expr_node<M>) &&
+        (!std::is_empty_v<Alt> || ::raze::meta::expr_node<Alt>) &&
         requires { typename std::remove_cvref_t<Self>::expr_op; })
     raze_nodiscard raze_always_inline constexpr auto operator[](this const Self&, const M& mask, const Alt& alt) noexcept {
         using OpTag = typename std::remove_cvref_t<Self>::expr_op;
-        return ::raze::vx::lazy_masked_callable_m<OpTag, M, Alt>{ mask, alt };
+        return ::raze::meta::lazy_masked_callable_m<OpTag, M, Alt>{ mask, alt };
     }
 
     template <condition_type Condition, class Alternative>

@@ -31,8 +31,8 @@ struct find_if_t : Traits, dispatchable<find_if_t<Traits>> {
 
         static consteval bool vectorizable() noexcept {
             return contiguous_source<source_type> && !traits::is_iterator_volatile_v<iterator_type>
-                && vectorizable_unary_predicate<Predicate, unchecked_iterator_type>
-                && vectorizable_projection<Projection, unchecked_iterator_type>;
+                && vectorizable_projection<Projection, unchecked_iterator_type>
+                && vectorizable_unary_predicate<Predicate, projected_simd_t<unchecked_iterator_type, Projection>>;
         }
 
         constexpr explicit kernel(Source&& source, Predicate pred, Projection proj)
@@ -87,7 +87,7 @@ struct find_if_t : Traits, dispatchable<find_if_t<Traits>> {
         raze_always_inline void operator()(Tag, tail_mask_type auto const& ignore) {
             if (ignore.tail_bytes() == 0) return;
             auto* ptr = std::to_address(_iterator);
-            const auto mask = _predicate(_proj(vx::load<Tag>[ignore](ptr)));
+            const auto mask = vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[ignore](ptr))));
 
             const auto offset = math::min(static_cast<sizetype>(vx::find_first_set[ignore](mask)), ignore.tail_elements());
             source_type::from_ptr(_iterator, ptr + offset);

@@ -38,8 +38,8 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
 				!traits::is_iterator_volatile_v<destination_iterator_type> &&
 				vectorizable_value_type<OutT> &&
 				std::convertible_to<const T&, OutT> &&
-				vectorizable_unary_predicate<Predicate, iterator_type> &&
-				vectorizable_projection<Projection, iterator_type>;
+				vectorizable_projection<Projection, iterator_type> &&
+				vectorizable_unary_predicate<Predicate, projected_simd_t<iterator_type, Projection>>;
 		}
 
 		raze_no_unique_address destination_type _destination;
@@ -142,7 +142,7 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
 			auto* out_ptr = std::to_address(_out_iterator);
 
 			const auto data = vx::load<Tag>[ignore][in_policy](in_ptr);
-			vx::store[ignore][out_policy](out_ptr, vx::select[_predicate(_proj(data)), data](Tag(static_cast<vector_value_type>(_new_value))));
+			vx::store[ignore][out_policy](out_ptr, vx::select[vx::convert<vector_value_type>(_predicate(_proj(data))), data](Tag(static_cast<vector_value_type>(_new_value))));
 
 			source_type::from_ptr(_in_iterator, in_ptr + ignore.tail_elements());
 			destination_type::from_ptr(_out_iterator, out_ptr + ignore.tail_elements());

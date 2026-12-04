@@ -77,9 +77,11 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
                 !traits::is_iterator_volatile_v<iterator1_type> &&
                 !traits::is_iterator_volatile_v<iterator2_type> &&
                 std::same_as<value_type, std::iter_value_t<unchecked_iterator2_type>> &&
-                vectorizable_binary_predicate<Predicate, unchecked_iterator1_type, unchecked_iterator2_type> &&
                 vectorizable_projection<Projection1, unchecked_iterator1_type> &&
-                vectorizable_projection<Projection2, unchecked_iterator2_type>;
+                vectorizable_projection<Projection2, unchecked_iterator2_type> &&
+                vectorizable_binary_predicate<Predicate,
+                    projected_simd_t<unchecked_iterator1_type, Projection1>,
+                    projected_simd_t<unchecked_iterator2_type, Projection2>>;
         }
 
         static constexpr unchecked_iterator1_type init_end1(
@@ -394,7 +396,7 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
                 if (vx::none_of(equal_last)) continue;
 
                 const auto equal_first = _predicate(_proj1(vx::load<Tag>(start_ptr)), first_vec);
-                const auto combined = equal_first & equal_last;
+                const auto combined = vx::convert<value_type>(equal_first & equal_last);
 
                 if (vx::any_of(combined)) {
                     sizetype chunk_base = Tag::size();

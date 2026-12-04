@@ -1,0 +1,117 @@
+#ifndef RAZE_GUARD_SRC_RAZE_META_EXPR_EVAL_LAZYCALLABLE_H_
+#define RAZE_GUARD_SRC_RAZE_META_EXPR_EVAL_LAZYCALLABLE_H_
+#include <src/raze/meta/expr/eval/Eval.h>
+
+__RAZE_META_NAMESPACE_BEGIN
+
+// operator() must NOT be marked raze_always_inline: these wrappers are instantiated inside
+// target-attributed namespaces (e.g. N_SSE42, N_AVX2FMA3) and invoked via baseline std::invoke,
+// which Clang and GCC reject when always_inline meets a target-feature mismatch.
+template <class OrigFn, class Ast>
+struct lazy_unary_callable {
+    raze_no_unique_address OrigFn _orig;
+    raze_no_unique_address Ast    _ast;
+
+    template <vx::simd_or_mask_type V>
+    constexpr auto operator()(const V& v) const noexcept {
+        return __RAZE_META_NS::eval_expr(_ast, v);
+    }
+
+    template <class X>
+        requires (!vx::simd_or_mask_type<std::remove_cvref_t<X>> &&
+                  !expr_node<std::remove_cvref_t<X>>)
+    constexpr decltype(auto) operator()(X&& x) const {
+        return _orig(std::forward<X>(x));
+    }
+};
+
+template <class OrigFn, class Ast>
+struct lazy_binary_callable {
+    raze_no_unique_address OrigFn _orig;
+    raze_no_unique_address Ast    _ast;
+
+    template <class V1, class V2>
+        requires (vx::simd_or_mask_type<std::remove_cvref_t<V1>> ||
+                  vx::simd_or_mask_type<std::remove_cvref_t<V2>>)
+    constexpr auto operator()(const V1& v1, const V2& v2) const noexcept {
+        return __RAZE_META_NS::eval_expr(_ast, v1, v2);
+    }
+
+    template <class X, class Y>
+        requires (!vx::simd_or_mask_type<std::remove_cvref_t<X>> &&
+                  !vx::simd_or_mask_type<std::remove_cvref_t<Y>> &&
+                  !expr_node<std::remove_cvref_t<X>> &&
+                  !expr_node<std::remove_cvref_t<Y>>)
+    constexpr decltype(auto) operator()(X&& x, Y&& y) const {
+        return _orig(std::forward<X>(x), std::forward<Y>(y));
+    }
+};
+
+template <class OrigFn, class Ast1, class Ast2>
+struct lazy_dual_callable {
+    raze_no_unique_address OrigFn _orig;
+    raze_no_unique_address Ast1   _ast1;
+    raze_no_unique_address Ast2   _ast2;
+
+    template <vx::simd_or_mask_type V>
+    constexpr auto operator()(const V& v) const noexcept {
+        return __RAZE_META_NS::eval_expr(_ast1, v);
+    }
+
+    template <class V1, class V2>
+        requires (vx::simd_or_mask_type<std::remove_cvref_t<V1>> ||
+                  vx::simd_or_mask_type<std::remove_cvref_t<V2>>)
+    constexpr auto operator()(const V1& v1, const V2& v2) const noexcept {
+        return __RAZE_META_NS::eval_expr(_ast2, v1, v2);
+    }
+
+    template <class... Xs>
+        requires (!(vx::simd_or_mask_type<std::remove_cvref_t<Xs>> || ...) &&
+                  !(expr_node<std::remove_cvref_t<Xs>> || ...))
+    constexpr decltype(auto) operator()(Xs&&... xs) const {
+        return _orig(std::forward<Xs>(xs)...);
+    }
+};
+
+template <class T> struct is_lazy_callable_trait : std::false_type {};
+template <class O, class A> struct is_lazy_callable_trait<lazy_unary_callable<O, A>> : std::true_type {};
+template <class O, class A> struct is_lazy_callable_trait<lazy_binary_callable<O, A>> : std::true_type {};
+template <class O, class A1, class A2> struct is_lazy_callable_trait<lazy_dual_callable<O, A1, A2>> : std::true_type {};
+
+template <class T>
+concept is_lazy_callable = is_lazy_callable_trait<std::remove_cvref_t<T>>::value;
+
+template <class T> struct unwrap_lazy_callable { using type = T; };
+template <class O, class A> struct unwrap_lazy_callable<lazy_unary_callable<O, A>> { using type = O; };
+template <class O, class A> struct unwrap_lazy_callable<lazy_binary_callable<O, A>> { using type = O; };
+template <class O, class A1, class A2> struct unwrap_lazy_callable<lazy_dual_callable<O, A1, A2>> { using type = O; };
+
+template <class T>
+using unwrap_lazy_callable_t = typename unwrap_lazy_callable<std::remove_cvref_t<T>>::type;
+
+template <class Arg>
+raze_always_inline constexpr decltype(auto) unpack_ast_arg(Arg&& arg) noexcept {
+#if !defined(raze_cpp_msvc_only)
+    using Clean = std::remove_cvref_t<Arg>;
+
+    if constexpr (is_ast_pack<Clean>) {
+        using Orig = std::remove_cvref_t<decltype(std::declval<Clean>().orig())>;
+        using Ast1 = std::remove_cvref_t<decltype(std::declval<Clean>().ast1())>;
+        using Ast2 = std::remove_cvref_t<decltype(std::declval<Clean>().ast2())>;
+
+        if constexpr (!std::same_as<Ast1, no_ast> && !std::same_as<Ast2, no_ast>)
+            return lazy_dual_callable<Orig, Ast1, Ast2>{ arg.orig(), arg.ast1(), arg.ast2() };
+        else if constexpr (!std::same_as<Ast1, no_ast>)
+            return lazy_unary_callable<Orig, Ast1>{ arg.orig(), arg.ast1() };
+        else
+            return lazy_binary_callable<Orig, Ast2>{ arg.orig(), arg.ast2() };
+    }
+    else
+#endif
+    {
+        return std::forward<Arg>(arg);
+    }
+}
+
+__RAZE_META_NAMESPACE_END
+#endif

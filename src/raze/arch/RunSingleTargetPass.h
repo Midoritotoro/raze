@@ -5,7 +5,7 @@
 #  include <raze/vx/Simd.h>
 #  include <raze/vx/DynamicSimd.h>
 #  include <raze/vx/Algorithm.h>
-#  include <raze/vx/EvalExpr.h>
+#  include <raze/meta/EvalExpr.h>
 #  include <src/raze/arch/CoreAlgorithmIncludes.h>
    __RAZE_POP_TARGET()
 #else

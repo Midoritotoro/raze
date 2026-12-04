@@ -20,7 +20,7 @@ struct tc_nontrivial {
 };
 
 namespace {
-    constexpr auto pos = [](auto v) { return v > decltype(v)(0); };
+    constexpr auto pos = [](auto v) { return v > 0; };
     constexpr auto pos_branching = [](auto v) { if (v > decltype(v)(0)) return true; return false; };
     constexpr auto even = [](auto v) { return (v & 1) == 0; };
     constexpr auto yes = [](auto) { return true; };
@@ -31,8 +31,8 @@ namespace {
 
     constexpr auto mod3 = [](auto v) { return (v & 3) == 0; };     
     constexpr auto mod7 = [](auto v) { return (v & 7) == 0; };  
-    constexpr auto eq42 = [](auto v) { return v == decltype(v)(42); };  
-    constexpr auto ne42 = [](auto v) { return v != decltype(v)(42); };  
+    constexpr auto eq42 = [](auto v) { return v == 42; };  
+    constexpr auto ne42 = [](auto v) { return v != 42; };  
 
     inline constexpr unsigned fuzz_seeds[] = { 42u, 0x9E3779B9u, 0xDEADBEEFu };
     inline constexpr size_t fuzz_cases = 200;      

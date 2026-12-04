@@ -26,11 +26,11 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
         using vector_value_type = std::iter_value_t<unchecked_iterator_type>;
 
         static consteval bool vectorizable() noexcept {
-            return std::same_as<std::remove_cvref_t<Value>, vector_value_type> &&
-                contiguous_source<source_type> &&
+            return contiguous_source<source_type> &&
                 !traits::is_iterator_volatile_v<iterator_type> &&
-                vectorizable_binary_predicate<Predicate, unchecked_iterator_type> &&
-                vectorizable_projection<Projection, unchecked_iterator_type>;
+                vectorizable_projection<Projection, unchecked_iterator_type> &&
+                vectorizable_binary_predicate<Predicate, projected_simd_t<unchecked_iterator_type, Projection>> &&
+                std::same_as<std::remove_cvref_t<Value>, simd_element_or_void_t<projected_simd_t<unchecked_iterator_type, Projection>>>;
         }
 
         source_type _source;
@@ -102,13 +102,14 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
 
         template <vectorizable_tag Tag, class Ptr>
         raze_always_inline SizeType trailing_matches(Ptr low, Ptr high, SizeType carry) {
+            using ProjTag = std::remove_cvref_t<decltype(_proj(std::declval<Tag>()))>;
             auto* p = high;
             SizeType matched_cnt = 0;
-            const auto target = Tag(_value);
+            const auto target = ProjTag(_value);
 
             while (p - low >= static_cast<std::ptrdiff_t>(Tag::size())) {
                 p -= Tag::size();
-                const auto not_mask = !_predicate(_proj(vx::load<Tag>(p)), target);
+                const auto not_mask = vx::convert<vector_value_type>(!_predicate(_proj(vx::load<Tag>(p)), target));
 
                 if (!vx::none_of(not_mask)) {
                     // `find_last_set` gives distance from chunk end to the last 0 == trailing 1-run length.
@@ -170,9 +171,10 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
 
                 // Extend rightward with SIMD chunks so dense/long runs don't degrade to scalar.
                 bool hit_zero = false;
-                const auto target = Tag(_value);
+                using ProjTag = std::remove_cvref_t<decltype(_proj(std::declval<Tag>()))>;
+                const auto target = ProjTag(_value);
                 while (limit - right >= static_cast<std::ptrdiff_t>(Tag::size())) {
-                    const auto not_mask = !_predicate(_proj(vx::load<Tag>(right)), target);
+                    const auto not_mask = vx::convert<vector_value_type>(!_predicate(_proj(vx::load<Tag>(right)), target));
 
                     if (!vx::none_of(not_mask)) {
                         right += vx::find_first_set[vx::not_null](not_mask);
@@ -231,10 +233,12 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
             const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
             auto cur = _current_count; // Invariant: [ptr - cur, ptr) all matched, 0 <= cur < _count.
 
+            using ProjTag = std::remove_cvref_t<decltype(_proj(std::declval<Tag>()))>;
+
             if (_count == 1) {
-                const auto target = Tag(_value);
+                const auto target = ProjTag(_value);
                 raze_disable_unrolling do {
-                    const auto mask = _predicate(_proj(vx::load<Tag>(ptr)), target);
+                    const auto mask = vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>(ptr)), target));
 
                     if (vx::any_of(mask)) {
                         auto* const match = ptr + vx::find_first_set[vx::not_null](mask);
@@ -269,9 +273,9 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
                 return stride_search<Tag>(ptr, aligned_end, cur);
             }
 
-            const auto target = Tag(_value);
+            const auto target = ProjTag(_value);
             raze_disable_unrolling do {
-                const auto mask = _predicate(_proj(vx::load<Tag>(ptr)), target);
+                const auto mask = vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>(ptr)), target));
 
                 if (vx::none_of(mask)) {
                     cur = 0;

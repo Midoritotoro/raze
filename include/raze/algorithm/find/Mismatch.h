@@ -45,9 +45,11 @@ struct mismatch_t : Traits, dispatchable<mismatch_t<Traits>> {
             return contiguous_source<source1_type> && contiguous_source<source2_type>
                 && !traits::is_iterator_volatile_v<iterator1_type> && !traits::is_iterator_volatile_v<iterator2_type>
                 && std::same_as<std::iter_value_t<unchecked_iterator1_type>, std::iter_value_t<unchecked_iterator2_type>>
-                && vectorizable_binary_predicate<Predicate, unchecked_iterator1_type, unchecked_iterator2_type>
                 && vectorizable_projection<Projection1, unchecked_iterator1_type>
-                && vectorizable_projection<Projection2, unchecked_iterator2_type>;
+                && vectorizable_projection<Projection2, unchecked_iterator2_type>
+                && vectorizable_binary_predicate<Predicate,
+                    projected_simd_t<unchecked_iterator1_type, Projection1>,
+                    projected_simd_t<unchecked_iterator2_type, Projection2>>;
         }
 
         constexpr explicit kernel(Source1&& src1, Source2&& src2,
