@@ -12,7 +12,12 @@
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Convert.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
-#include <src/raze/vx/hw/arm/neon/Mask.h>
+#include <src/raze/vx/hw/arm/neon/arithmetic/Convert.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Convert.h>
+#include <src/raze/vx/hw/arm/neon/mask/operations/ToMask.h>
+#include <src/raze/vx/hw/arm/sve/mask/operations/ToMask.h>
+#include <src/raze/vx/hw/arm/neon/mask/operations/ToVector.h>
+#include <src/raze/vx/hw/arm/sve/mask/operations/ToVector.h>
 #include <src/raze/vx/hw/x86/arithmetic/Convert.h>
 #include <src/raze/vx/hw/x86/mask/operations/ToMask.h>
 #include <src/raze/vx/hw/x86/mask/operations/ToVector.h>
@@ -194,7 +199,7 @@ struct configurable_convert_t {
                 }, res, x);
                 return res;
             }
-            else if constexpr (meta::size_v<M> == 1 && meta::size_v<ResultMask> == 1) {
+            else if constexpr (meta::size_v<M> == 1 && meta::size_v<ResultMask> == 1 && Abi::size <= 64) {
                 ResultMask res(uninitialized);
                 const auto src_raw = ustorage(meta::front(x));
                 using SrcRaw = std::remove_cvref_t<decltype(src_raw)>;

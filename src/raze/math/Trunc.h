@@ -4,7 +4,8 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
-#include <src/raze/vx/hw/arm/neon/Arithmetic.h>
+#include <src/raze/vx/hw/arm/neon/arithmetic/Trunc.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Trunc.h>
 #include <src/raze/vx/hw/x86/arithmetic/Trunc.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

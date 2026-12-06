@@ -1,0 +1,30 @@
+#ifndef RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_MASK_OPERATIONS_ALLOF_H_
+#define RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_MASK_OPERATIONS_ALLOF_H_
+#include <src/raze/vx/hw/arm/sve/SveCommon.h>
+#include <src/raze/vx/hw/arm/neon/mask/operations/AllOf.h>
+#include <src/raze/vx/hw/cpu/Mask.h>
+#include <src/raze/vx/hw/SimdMaskTypeCheck.h>
+
+#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+
+__RAZE_VX_NAMESPACE_BEGIN
+
+template <arch::ISA ISA, sizetype N, arithmetic_type T, sve_mask_type M>
+raze_nodiscard raze_always_inline bool all_of_(armsve_tag, M x) noexcept {
+    if constexpr (N == 0) return true;
+    const svbool_t pg = sve_whilelt<T>(0u, static_cast<u32>(N));
+    return !svptest_any(pg, svnot_b_z(pg, sve_to_pred<T>(x)));
+}
+
+template <arch::ISA ISA, sizetype N, arithmetic_type T, sve_mask_type M, sve_mask_type ControlMask>
+raze_nodiscard raze_always_inline bool all_of_(armsve_tag, M x, ControlMask mask) noexcept {
+    if constexpr (N == 0) return true;
+    const svbool_t pg_n = sve_whilelt<T>(0u, static_cast<u32>(N));
+    const svbool_t pg = svand_b_z(pg_n, pg_n, sve_to_pred<T>(mask));
+    return !svptest_any(pg, svnot_b_z(pg, sve_to_pred<T>(x)));
+}
+
+__RAZE_VX_NAMESPACE_END
+
+#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_MASK_OPERATIONS_ALLOF_H_

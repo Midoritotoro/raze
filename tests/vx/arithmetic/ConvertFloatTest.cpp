@@ -62,7 +62,12 @@ RTTS_CASE_TPL("raze::vx::convert float rounding", rtts::simd::all_simd_infos)
                 alignas(alignof(V)) T arrA[N];
                 T vals[] = { 0.5f, 1.5f, 2.5f, -0.5f, -1.5f, -2.5f, 0.99f, -0.99f };
 
-                for (size_t i = 0; i < N; ++i) arrA[i] = vals[i % 8];
+                for (size_t i = 0; i < N; ++i) {
+                    T v = vals[i % 8];
+                    if constexpr (std::is_unsigned_v<To>)
+                        v = v < T(0) ? -v : v;
+                    arrA[i] = v;
+                }
 
                 V a = raze::vx::load<V>(arrA);
                 auto r = raze::vx::convert<To>(a);

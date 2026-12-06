@@ -2,8 +2,13 @@
 #define RAZE_GUARD_SRC_RAZE_VX_STORAGE_BESTCHUNK_H_
 #include <src/raze/vx/storage/ElementWise.h>
 #include <src/raze/vx/hw/cpu/Access.h>
+#include <src/raze/vx/hw/arm/neon/access/Insert.h>
+#include <src/raze/vx/hw/arm/sve/access/Insert.h>
+#include <src/raze/vx/hw/arm/neon/access/Extract.h>
+#include <src/raze/vx/hw/arm/sve/access/Extract.h>
 #include <src/raze/vx/hw/x86/access/Insert.h>
 #include <src/raze/vx/hw/x86/access/Extract.h>
+#include <src/raze/vx/Concepts.h>
 #include <raze/vx/Abi.h>
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -72,23 +77,30 @@ struct best_chunk {
     static constexpr auto total_bytes = Remaining * sizeof(T);
     static constexpr auto max_isa_width = max_isa_width_v<Abi::isa>;
 
-    static consteval data_width() {
+    static consteval u32 select_width() noexcept {
+        constexpr u32 total_bits = static_cast<u32>(total_bytes * 8);
 #if defined(raze_processor_x86)
-        if constexpr (total_bytes >= 64) return 512;
-        else if constexpr (total_bytes >= 32) return 256;
-        else if constexpr (total_bytes >= 16) return 128;
-        else return 0;
+        constexpr u32 data_w =
+            (total_bits >= 512) ? 512 :
+            (total_bits >= 256) ? 256 :
+            (total_bits >= 128) ? 128 : 0;
+        return (data_w < max_isa_width) ? data_w : max_isa_width;
 #elif defined(raze_processor_arm_64)
-        if constexpr (total_bytes >= 256) return 2048;
-        else if constexpr (total_bytes >= 128) return 1024;
-	    else if constexpr (total_bytes >= 64) return 512;
-		else if constexpr (total_bytes >= 32) return 256;
-		else if constexpr (total_bytes >= 16) return 128;
-		else return 0;
+        if constexpr (has_sve<Abi::isa> && arch::arm_sve_bits > 0) {
+            if constexpr (total_bits >= arch::arm_sve_bits)
+                return arch::arm_sve_bits;
+        }
+        if constexpr (has_neon<Abi::isa>) {
+            if constexpr (total_bits >= 128)
+                return 128;
+        }
+        return 0;
+#else
+        return 0;
 #endif
     }
 
-    static constexpr auto width = math::min(data_width(), max_isa_width);
+    static constexpr u32 width = select_width();
     static constexpr auto length = width / raze_sizeof_in_bits(T);
 
     using intrin = traits::deduce_simd_vector_type<T, width>;

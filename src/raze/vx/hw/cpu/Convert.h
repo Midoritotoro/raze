@@ -3,6 +3,7 @@
 #include <raze/meta/Meta.h>
 #include <src/raze/vx/hw/cpu/CpuCommon.h>
 #include <src/raze/math/SaturatingCast.h>
+#include <cstdint>
 #include <utility>
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -19,30 +20,26 @@ consteval auto deduce_convert_return_type_() {
     }
     else {
         constexpr sizetype total_bytes = (sizeof(V) / sizeof(From)) * sizeof(To);
+        constexpr u32 target_bits = static_cast<u32>(total_bytes * 8);
 
         if constexpr (total_bytes <= 16) {
-            return traits::deduce_simd_vector_type<To, 128>{};
+            using V128 = traits::deduce_simd_vector_type<To, 128>;
+            if constexpr (intrin_type<V128>)
+                return V128{};
+            else
+                return To{};
         }
-        else if constexpr (total_bytes <= 32) {
-            if constexpr (max_w >= 256) {
-                return traits::deduce_simd_vector_type<To, 256>{};
+        else if constexpr (target_bits <= max_w && intrin_type<traits::deduce_simd_vector_type<To, target_bits>>) {
+            return traits::deduce_simd_vector_type<To, target_bits>{};
+        }
+        else if constexpr (total_bytes < (max_w / 8)) {
+            using V128 = traits::deduce_simd_vector_type<To, 128>;
+            if constexpr (intrin_type<V128>) {
+                constexpr sizetype num_chunks = total_bytes / 16;
+                return meta::repeat_tuple_t<V128, num_chunks>{};
             }
             else {
-                using V128 = traits::deduce_simd_vector_type<To, 128>;
-                return meta::repeat_tuple_t<V128, 2>{};
-            }
-        }
-        else if constexpr (total_bytes <= 64) {
-            if constexpr (max_w >= 512) {
-                return traits::deduce_simd_vector_type<To, 512>{};
-            }
-            else if constexpr (max_w >= 256) {
-                using V256 = traits::deduce_simd_vector_type<To, 256>;
-                return meta::repeat_tuple_t<V256, 2>{};
-            }
-            else {
-                using V128 = traits::deduce_simd_vector_type<To, 128>;
-                return meta::repeat_tuple_t<V128, 4>{};
+                return To{};
             }
         }
         else {

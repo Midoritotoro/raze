@@ -61,7 +61,13 @@ class simd : public vector_storage<T, Abi> {
 public:
     static constexpr auto isa = Abi::isa;
     static constexpr auto width = (Abi::size * sizeof(T) * 8);
-    static constexpr auto has_scalar_chunks = ((Abi::size * sizeof(T)) % 16) != 0 || (max_isa_width_v<Abi::isa> == 0);
+    static constexpr auto has_scalar_chunks = []() consteval {
+        using Tuple = typename vector_storage<T, Abi>::tuple_type;
+        if constexpr (meta::size_v<Tuple> == 0)
+            return false;
+        else
+            return !intrin_type<typename meta::element_t<meta::size_v<Tuple> - 1, Tuple>::unwrapped_type>;
+    }();
 
     using storage_type  = vector_storage<T, Abi>;
     using reference     = simd_element_reference<simd>;

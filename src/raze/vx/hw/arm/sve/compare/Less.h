@@ -1,0 +1,34 @@
+#ifndef RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_COMPARE_LESS_H_
+#define RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_COMPARE_LESS_H_
+#include <src/raze/vx/hw/arm/sve/SveCommon.h>
+#include <src/raze/vx/hw/arm/neon/compare/Less.h>
+
+#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+
+__RAZE_VX_NAMESPACE_BEGIN
+
+template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V>
+raze_nodiscard raze_always_inline sve_mask_vec_t<T> less_(armsve_tag, V x, V y) noexcept {
+    svbool_t p{};
+    if constexpr (std::is_same_v<T, f32>)      p = svcmplt_f32(svptrue_b32(), sve_f32(x), sve_f32(y));
+    else if constexpr (std::is_same_v<T, f64>) p = svcmplt_f64(svptrue_b64(), sve_f64(x), sve_f64(y));
+    else if constexpr (std::is_same_v<T, i8>)  p = svcmplt_s8(svptrue_b8(), sve_s8(x), sve_s8(y));
+    else if constexpr (std::is_same_v<T, u8>)  p = svcmplt_u8(svptrue_b8(), sve_u8(x), sve_u8(y));
+    else if constexpr (std::is_same_v<T, i16>) p = svcmplt_s16(svptrue_b16(), sve_s16(x), sve_s16(y));
+    else if constexpr (std::is_same_v<T, u16>) p = svcmplt_u16(svptrue_b16(), sve_u16(x), sve_u16(y));
+    else if constexpr (std::is_same_v<T, i32>) p = svcmplt_s32(svptrue_b32(), sve_s32(x), sve_s32(y));
+    else if constexpr (std::is_same_v<T, u32>) p = svcmplt_u32(svptrue_b32(), sve_u32(x), sve_u32(y));
+    else if constexpr (std::is_same_v<T, i64>) p = svcmplt_s64(svptrue_b64(), sve_s64(x), sve_s64(y));
+    else                                       p = svcmplt_u64(svptrue_b64(), sve_u64(x), sve_u64(y));
+    return sve_from_pred<sve_mask_vec_t<T>, T>(p);
+}
+
+template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, sve_mask_type M>
+raze_nodiscard raze_always_inline sve_mask_vec_t<T> less_(armsve_tag, V x, V y, M mask) noexcept {
+    return sve_selectz_raw(less_<ISA, T>(armsve_tag{}, x, y), as<sve_mask_vec_t<T>>(mask));
+}
+
+__RAZE_VX_NAMESPACE_END
+
+#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_COMPARE_LESS_H_

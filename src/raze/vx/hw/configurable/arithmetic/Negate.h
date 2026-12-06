@@ -5,7 +5,8 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
-#include <src/raze/vx/hw/arm/neon/Arithmetic.h>
+#include <src/raze/vx/hw/arm/neon/arithmetic/Negate.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Negate.h>
 #include <src/raze/vx/hw/x86/arithmetic/Negate.h>
 
 

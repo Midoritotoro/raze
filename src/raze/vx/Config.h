@@ -130,15 +130,25 @@
 #endif
 
 #if !defined(RAZE_HAS_NEON_SUPPORT)
-#  if defined(raze_processor_arm_64) && (defined(__ARM_NEON) || defined(__ARM_NEON__) || defined(_M_ARM64))
+#  if defined(raze_processor_arm_64) && (defined(__ARM_NEON) || defined(__ARM_NEON__) || (defined(_M_ARM64) && defined(raze_cpp_msvc_only)))
 #    define RAZE_HAS_NEON_SUPPORT 1
 #  else
 #    define RAZE_HAS_NEON_SUPPORT 0
 #  endif
 #endif
 
+#if !defined(RAZE_SVE_VECTOR_BITS)
+#  if defined(raze_processor_arm_64) && defined(__ARM_FEATURE_SVE) && defined(__ARM_FEATURE_SVE_BITS) && \
+        (__ARM_FEATURE_SVE_BITS == 128 || __ARM_FEATURE_SVE_BITS == 256 || __ARM_FEATURE_SVE_BITS == 512 || \
+         __ARM_FEATURE_SVE_BITS == 1024 || __ARM_FEATURE_SVE_BITS == 2048)
+#    define RAZE_SVE_VECTOR_BITS __ARM_FEATURE_SVE_BITS
+#  else
+#    define RAZE_SVE_VECTOR_BITS 0
+#  endif
+#endif
+
 #if !defined(RAZE_HAS_SVE_SUPPORT)
-#  if defined(__ARM_FEATURE_SVE)
+#  if defined(raze_processor_arm_64) && defined(__ARM_FEATURE_SVE) && (RAZE_SVE_VECTOR_BITS > 0)
 #    define RAZE_HAS_SVE_SUPPORT 1
 #  else
 #    define RAZE_HAS_SVE_SUPPORT 0
@@ -146,7 +156,7 @@
 #endif
 
 #if !defined(RAZE_HAS_SVE2_SUPPORT)
-#  if defined(__ARM_FEATURE_SVE2)
+#  if defined(raze_processor_arm_64) && defined(__ARM_FEATURE_SVE2) && (RAZE_SVE_VECTOR_BITS > 0)
 #    define RAZE_HAS_SVE2_SUPPORT 1
 #  else
 #    define RAZE_HAS_SVE2_SUPPORT 0

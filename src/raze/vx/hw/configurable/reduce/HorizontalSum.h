@@ -5,7 +5,8 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Reduce.h>
-#include <src/raze/vx/hw/arm/neon/Reduce.h>
+#include <src/raze/vx/hw/arm/neon/reduce/ReduceAdd.h>
+#include <src/raze/vx/hw/arm/sve/reduce/ReduceAdd.h>
 #include <src/raze/vx/hw/x86/reduce/ReduceAdd.h>
 
 

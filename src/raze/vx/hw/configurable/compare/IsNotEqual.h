@@ -6,7 +6,8 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Compare.h>
-#include <src/raze/vx/hw/arm/neon/Compare.h>
+#include <src/raze/vx/hw/arm/neon/compare/NotEqual.h>
+#include <src/raze/vx/hw/arm/sve/compare/NotEqual.h>
 #include <src/raze/vx/hw/x86/compare/NotEqual.h>
 
 

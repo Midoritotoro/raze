@@ -30,49 +30,109 @@ raze_nodiscard raze_always_inline auto cpu_fp_exp_mask() noexcept {
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, class Fn>
 raze_nodiscard raze_always_inline auto cpu_unary_cmp(V x, Fn fn) noexcept {
     constexpr sizetype N = cpu_lanes_v<T, V>;
+    using Res = cpu_cmp_result_t<ISA, T, V>;
     const auto ax = cpu_unpack<T>(x);
-    u64 bits = 0;
-    for (sizetype i = 0; i < N; ++i)
-        if (fn(ax[i]))
-            bits |= (u64(1) << i);
-    return cpu_pack_mask<cpu_cmp_result_t<ISA, T, V>, T, N>(bits);
+
+    if constexpr (intrin_type<Res>) {
+        using U = typename IntegerForSizeof<T>::Unsigned;
+        std::array<U, N> lanes{};
+        for (sizetype i = 0; i < N; ++i)
+            lanes[i] = fn(ax[i]) ? U(~U(0)) : U(0);
+        return cpu_pack<Res>(lanes);
+    }
+    else {
+        u64 bits = 0;
+        for (sizetype i = 0; i < N; ++i)
+            if (fn(ax[i]))
+                bits |= (u64(1) << i);
+        return cpu_pack_mask<Res, T, N>(bits);
+    }
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M, class Fn>
 raze_nodiscard raze_always_inline auto cpu_unary_cmp(V x, M mask, Fn fn) noexcept {
     constexpr sizetype N = cpu_lanes_v<T, V>;
-    const u64 mbits = cpu_unpack_mask<T, N>(mask);
+    using Res = cpu_cmp_result_t<ISA, T, V>;
     const auto ax = cpu_unpack<T>(x);
-    u64 bits = 0;
-    for (sizetype i = 0; i < N; ++i)
-        if (((mbits >> i) & 1ull) && fn(ax[i]))
-            bits |= (u64(1) << i);
-    return cpu_pack_mask<cpu_cmp_result_t<ISA, T, V>, T, N>(bits);
+
+    if constexpr (intrin_type<Res>) {
+        using U = typename IntegerForSizeof<T>::Unsigned;
+        std::array<U, N> lanes{};
+        if constexpr (intrin_type<M>) {
+            const auto am = cpu_unpack<U>(mask);
+            for (sizetype i = 0; i < N; ++i)
+                lanes[i] = (((am[i] >> (sizeof(U) * 8 - 1)) != 0) && fn(ax[i])) ? U(~U(0)) : U(0);
+        }
+        else {
+            const u64 mbits = cpu_unpack_mask<T, N>(mask);
+            for (sizetype i = 0; i < N; ++i)
+                lanes[i] = (((mbits >> i) & 1ull) && fn(ax[i])) ? U(~U(0)) : U(0);
+        }
+        return cpu_pack<Res>(lanes);
+    }
+    else {
+        const u64 mbits = cpu_unpack_mask<T, N>(mask);
+        u64 bits = 0;
+        for (sizetype i = 0; i < N; ++i)
+            if (((mbits >> i) & 1ull) && fn(ax[i]))
+                bits |= (u64(1) << i);
+        return cpu_pack_mask<Res, T, N>(bits);
+    }
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, class Fn>
 raze_nodiscard raze_always_inline auto cpu_binary_cmp(V x, V y, Fn fn) noexcept {
     constexpr sizetype N = cpu_lanes_v<T, V>;
+    using Res = cpu_cmp_result_t<ISA, T, V>;
     const auto ax = cpu_unpack<T>(x);
     const auto ay = cpu_unpack<T>(y);
-    u64 bits = 0;
-    for (sizetype i = 0; i < N; ++i)
-        if (fn(ax[i], ay[i]))
-            bits |= (u64(1) << i);
-    return cpu_pack_mask<cpu_cmp_result_t<ISA, T, V>, T, N>(bits);
+
+    if constexpr (intrin_type<Res>) {
+        using U = typename IntegerForSizeof<T>::Unsigned;
+        std::array<U, N> lanes{};
+        for (sizetype i = 0; i < N; ++i)
+            lanes[i] = fn(ax[i], ay[i]) ? U(~U(0)) : U(0);
+        return cpu_pack<Res>(lanes);
+    }
+    else {
+        u64 bits = 0;
+        for (sizetype i = 0; i < N; ++i)
+            if (fn(ax[i], ay[i]))
+                bits |= (u64(1) << i);
+        return cpu_pack_mask<Res, T, N>(bits);
+    }
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M, class Fn>
 raze_nodiscard raze_always_inline auto cpu_binary_cmp(V x, V y, M mask, Fn fn) noexcept {
     constexpr sizetype N = cpu_lanes_v<T, V>;
-    const u64 mbits = cpu_unpack_mask<T, N>(mask);
+    using Res = cpu_cmp_result_t<ISA, T, V>;
     const auto ax = cpu_unpack<T>(x);
     const auto ay = cpu_unpack<T>(y);
-    u64 bits = 0;
-    for (sizetype i = 0; i < N; ++i)
-        if (((mbits >> i) & 1ull) && fn(ax[i], ay[i]))
-            bits |= (u64(1) << i);
-    return cpu_pack_mask<cpu_cmp_result_t<ISA, T, V>, T, N>(bits);
+
+    if constexpr (intrin_type<Res>) {
+        using U = typename IntegerForSizeof<T>::Unsigned;
+        std::array<U, N> lanes{};
+        if constexpr (intrin_type<M>) {
+            const auto am = cpu_unpack<U>(mask);
+            for (sizetype i = 0; i < N; ++i)
+                lanes[i] = (((am[i] >> (sizeof(U) * 8 - 1)) != 0) && fn(ax[i], ay[i])) ? U(~U(0)) : U(0);
+        }
+        else {
+            const u64 mbits = cpu_unpack_mask<T, N>(mask);
+            for (sizetype i = 0; i < N; ++i)
+                lanes[i] = (((mbits >> i) & 1ull) && fn(ax[i], ay[i])) ? U(~U(0)) : U(0);
+        }
+        return cpu_pack<Res>(lanes);
+    }
+    else {
+        const u64 mbits = cpu_unpack_mask<T, N>(mask);
+        u64 bits = 0;
+        for (sizetype i = 0; i < N; ++i)
+            if (((mbits >> i) & 1ull) && fn(ax[i], ay[i]))
+                bits |= (u64(1) << i);
+        return cpu_pack_mask<Res, T, N>(bits);
+    }
 }
 
 #define RAZE_CPU_BINARY_CMP(NAME, EXPR)                                                                      \

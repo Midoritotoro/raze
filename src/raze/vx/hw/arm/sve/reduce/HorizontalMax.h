@@ -1,0 +1,37 @@
+#ifndef RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_REDUCE_HORIZONTALMAX_H_
+#define RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_REDUCE_HORIZONTALMAX_H_
+#include <src/raze/vx/hw/arm/sve/SveCommon.h>
+#include <src/raze/vx/hw/arm/neon/reduce/HorizontalMax.h>
+
+#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+
+__RAZE_VX_NAMESPACE_BEGIN
+
+template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V>
+raze_nodiscard raze_always_inline T horizontal_max_(armsve_tag, V x) noexcept {
+    if constexpr (std::is_same_v<T, f32>)      return svmaxnmv_f32(svptrue_b32(), sve_f32(x));
+    else if constexpr (std::is_same_v<T, f64>) return svmaxnmv_f64(svptrue_b64(), sve_f64(x));
+    else if constexpr (std::is_same_v<T, i8>)  return svmaxv_s8(svptrue_b8(), sve_s8(x));
+    else if constexpr (std::is_same_v<T, u8>)  return svmaxv_u8(svptrue_b8(), sve_u8(x));
+    else if constexpr (std::is_same_v<T, i16>) return svmaxv_s16(svptrue_b16(), sve_s16(x));
+    else if constexpr (std::is_same_v<T, u16>) return svmaxv_u16(svptrue_b16(), sve_u16(x));
+    else if constexpr (std::is_same_v<T, i32>) return svmaxv_s32(svptrue_b32(), sve_s32(x));
+    else if constexpr (std::is_same_v<T, u32>) return svmaxv_u32(svptrue_b32(), sve_u32(x));
+    else if constexpr (std::is_same_v<T, i64>) return svmaxv_s64(svptrue_b64(), sve_s64(x));
+    else                                       return svmaxv_u64(svptrue_b64(), sve_u64(x));
+}
+
+template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, sve_mask_type M>
+raze_nodiscard raze_always_inline T horizontal_max_(armsve_tag, V x, M mask) noexcept {
+    return horizontal_max_<ISA, T>(armsve_tag{}, sve_selectz_raw(x, mask));
+}
+
+template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, sve_mask_type M>
+raze_nodiscard raze_always_inline T horizontal_max_(armsve_tag, V x, M mask, V src) noexcept {
+    return horizontal_max_<ISA, T>(armsve_tag{}, sve_select_raw<T>(x, src, mask));
+}
+
+__RAZE_VX_NAMESPACE_END
+
+#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_REDUCE_HORIZONTALMAX_H_

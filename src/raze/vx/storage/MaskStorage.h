@@ -12,9 +12,13 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class T, class Abi>
 class mask_storage : public simd_mask_tuple_type<T, Abi> {
-    static constexpr std::size_t bytes = Abi::size * sizeof(T);
-    static constexpr bool use_native = (bytes == 16 && max_isa_width_v<Abi::isa> >= 128) ||
-        (bytes == 32 && max_isa_width_v<Abi::isa> >= 256) || (bytes == 64 && max_isa_width_v<Abi::isa> >= 512);
+    static constexpr bool use_native = []() consteval {
+        using Tuple = simd_mask_tuple_type<T, Abi>;
+        if constexpr (meta::size_v<Tuple> == 1)
+            return !std::is_same_v<std::remove_cvref_t<typename meta::element_t<0, Tuple>::unwrapped_type>, bool>;
+        else
+            return false;
+    }();
 public:
     using abi_type = Abi;
     using tuple_type = simd_mask_tuple_type<T, Abi>;

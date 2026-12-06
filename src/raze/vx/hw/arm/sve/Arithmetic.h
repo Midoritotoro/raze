@@ -1,0 +1,26 @@
+#ifndef RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_ARITHMETIC_H_
+#define RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_ARITHMETIC_H_
+#include <src/raze/vx/hw/arm/sve/arithmetic/Abs.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Add.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Ceil.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Convert.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/CopySign.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Div.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Floor.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Fma.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Fms.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Fnma.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Fnms.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Mul.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Nearest.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Negate.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Rcp.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Rem.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Round.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Rsqrt.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Sqrt.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Sub.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Trunc.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/VerticalMax.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/VerticalMin.h>
+#endif

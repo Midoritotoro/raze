@@ -12,6 +12,22 @@ raze_nodiscard raze_always_inline V zero_(cpu_tag) noexcept {
     return v;
 }
 
+template <arch::ISA ISA, intrin_or_arithmetic_type V, arithmetic_type T, raw_mask_type M>
+raze_nodiscard raze_always_inline V zero_(cpu_tag, M) noexcept {
+    return zero_<ISA, V, T>(cpu_tag{});
+}
+
+template <arch::ISA ISA, intrin_or_arithmetic_type V, arithmetic_type T, raw_mask_type M>
+raze_nodiscard raze_always_inline V zero_(cpu_tag, M mask, V src) noexcept {
+    constexpr sizetype N = cpu_lanes_v<T, V>;
+    const u64 bits = cpu_unpack_mask<T, N>(mask);
+    auto arr = cpu_unpack<T>(src);
+    for (sizetype i = 0; i < N; ++i)
+        if ((bits >> i) & 1ull)
+            arr[i] = T(0);
+    return cpu_pack<V>(arr);
+}
+
 template <arch::ISA ISA, intrin_or_arithmetic_type V, arithmetic_type T>
 raze_nodiscard raze_always_inline V all_bits_(cpu_tag) noexcept {
     if constexpr (arithmetic_type<V>) {
@@ -23,6 +39,30 @@ raze_nodiscard raze_always_inline V all_bits_(cpu_tag) noexcept {
         std::memset(&v, 0xFF, sizeof(V));
         return v;
     }
+}
+
+template <arch::ISA ISA, intrin_or_arithmetic_type V, arithmetic_type T, raw_mask_type M>
+raze_nodiscard raze_always_inline V all_bits_(cpu_tag, M mask) noexcept {
+    constexpr sizetype N = cpu_lanes_v<T, V>;
+    const u64 bits = cpu_unpack_mask<T, N>(mask);
+    const auto ones = cpu_unpack<T>(all_bits_<ISA, V, T>(cpu_tag{}));
+    std::array<T, N> arr{};
+    for (sizetype i = 0; i < N; ++i)
+        if ((bits >> i) & 1ull)
+            arr[i] = ones[i];
+    return cpu_pack<V>(arr);
+}
+
+template <arch::ISA ISA, intrin_or_arithmetic_type V, arithmetic_type T, raw_mask_type M>
+raze_nodiscard raze_always_inline V all_bits_(cpu_tag, M mask, V src) noexcept {
+    constexpr sizetype N = cpu_lanes_v<T, V>;
+    const u64 bits = cpu_unpack_mask<T, N>(mask);
+    const auto ones = cpu_unpack<T>(all_bits_<ISA, V, T>(cpu_tag{}));
+    auto arr = cpu_unpack<T>(src);
+    for (sizetype i = 0; i < N; ++i)
+        if ((bits >> i) & 1ull)
+            arr[i] = ones[i];
+    return cpu_pack<V>(arr);
 }
 
 template <arch::ISA ISA, intrin_or_arithmetic_type V, arithmetic_type T>

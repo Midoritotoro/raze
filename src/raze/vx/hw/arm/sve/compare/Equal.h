@@ -1,0 +1,30 @@
+#ifndef RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_COMPARE_EQUAL_H_
+#define RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_COMPARE_EQUAL_H_
+#include <src/raze/vx/hw/arm/sve/SveCommon.h>
+#include <src/raze/vx/hw/arm/neon/compare/Equal.h>
+
+#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+
+__RAZE_VX_NAMESPACE_BEGIN
+
+template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V>
+raze_nodiscard raze_always_inline sve_mask_vec_t<T> equal_(armsve_tag, V x, V y) noexcept {
+    svbool_t p{};
+    if constexpr (std::is_same_v<T, f32>)      p = svcmpeq_f32(svptrue_b32(), sve_f32(x), sve_f32(y));
+    else if constexpr (std::is_same_v<T, f64>) p = svcmpeq_f64(svptrue_b64(), sve_f64(x), sve_f64(y));
+    else if constexpr (sizeof(T) == 1)         p = svcmpeq_u8(svptrue_b8(), sve_u8(x), sve_u8(y));
+    else if constexpr (sizeof(T) == 2)         p = svcmpeq_u16(svptrue_b16(), sve_u16(x), sve_u16(y));
+    else if constexpr (sizeof(T) == 4)         p = svcmpeq_u32(svptrue_b32(), sve_u32(x), sve_u32(y));
+    else                                       p = svcmpeq_u64(svptrue_b64(), sve_u64(x), sve_u64(y));
+    return sve_from_pred<sve_mask_vec_t<T>, T>(p);
+}
+
+template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, sve_mask_type M>
+raze_nodiscard raze_always_inline sve_mask_vec_t<T> equal_(armsve_tag, V x, V y, M mask) noexcept {
+    return sve_selectz_raw(equal_<ISA, T>(armsve_tag{}, x, y), as<sve_mask_vec_t<T>>(mask));
+}
+
+__RAZE_VX_NAMESPACE_END
+
+#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_COMPARE_EQUAL_H_

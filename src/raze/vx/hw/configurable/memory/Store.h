@@ -8,9 +8,13 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Memory.h>
-#include <src/raze/vx/hw/arm/neon/Memory.h>
+#include <src/raze/vx/hw/arm/neon/memory/Store.h>
+#include <src/raze/vx/hw/arm/sve/memory/Store.h>
+#include <src/raze/vx/hw/arm/neon/memory/MaskStore.h>
+#include <src/raze/vx/hw/arm/sve/memory/MaskStore.h>
+#include <src/raze/vx/hw/arm/neon/merge/Select.h>
+#include <src/raze/vx/hw/arm/sve/merge/Select.h>
 #include <src/raze/vx/hw/cpu/Merge.h>
-#include <src/raze/vx/hw/arm/neon/Merge.h>
 #include <src/raze/vx/hw/x86/memory/Store.h>
 #include <src/raze/vx/hw/x86/memory/MaskStore.h>
 #include <src/raze/vx/hw/x86/merge/Select.h>

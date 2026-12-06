@@ -6,7 +6,8 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
-#include <src/raze/vx/hw/arm/neon/Arithmetic.h>
+#include <src/raze/vx/hw/arm/neon/arithmetic/Fnms.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Fnms.h>
 #include <src/raze/vx/hw/x86/arithmetic/Fnms.h>
 
 

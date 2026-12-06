@@ -2,6 +2,7 @@
 
 #include <raze/Types.h>
 #include <src/raze/RazeNamespace.h>
+#include <src/raze/arch/ProcessorDetection.h>
 #include <type_traits>
 
 
@@ -94,14 +95,12 @@ constexpr inline bool is_ppc_isa = is_ppc_vmx_isa<Feature>;
 template <ISA Feature>
 constexpr inline bool is_riscv_isa = Feature == ISA::RVV10 || Feature == ISA::RVV10_B;
 
-#if defined(RAZE_HAS_SVE_SUPPORT) 
-#if defined(__ARM_FEATURE_SVE_BITS) || defined(__ARM_FEATURE_SVE_BITS)
-  constexpr inline auto arm_sve_bits = __ARM_FEATURE_SVE_BITS;
+#if defined(raze_processor_arm_64) && defined(__ARM_FEATURE_SVE) && defined(__ARM_FEATURE_SVE_BITS) && \
+    (__ARM_FEATURE_SVE_BITS == 128 || __ARM_FEATURE_SVE_BITS == 256 || __ARM_FEATURE_SVE_BITS == 512 || \
+     __ARM_FEATURE_SVE_BITS == 1024 || __ARM_FEATURE_SVE_BITS == 2048)
+constexpr inline u32 arm_sve_bits = __ARM_FEATURE_SVE_BITS;
 #else
-  constexpr inline auto arm_sve_bits = 0;
-#endif
-#else 
-  constexpr inline auto arm_sve_bits = 0;
+constexpr inline u32 arm_sve_bits = 0;
 #endif
 
 __RAZE_ARCH_NAMESPACE_END

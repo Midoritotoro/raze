@@ -40,21 +40,17 @@ private:
 
 template <class T, class Abi, i32 Remaining>
 struct best_mask_chunk {
-    static constexpr auto max_isa_width = max_isa_width_v<Abi::isa>;
+    using ChunkInfo = best_chunk<typename IntegerForSizeof<T>::Unsigned, Abi, Remaining>;
+    using ChunkType = typename ChunkInfo::type;
 
-    static constexpr auto bytes = Remaining * sizeof(T);
-    static constexpr auto data_width = (bytes >= 64) ? 512 : (bytes >= 32) ? 256 : (bytes >= 16) ? 128 : 0;
-    
-    static constexpr auto width = (data_width < max_isa_width) ? data_width : max_isa_width;
+    static constexpr auto width = ChunkInfo::width;
     static constexpr auto use_kmask = (has_avx512f<Abi::isa> && width == 512 && sizeof(T) >= 4) ||
         (has_avx512bw<Abi::isa> && width == 512) || (has_avx512vl<Abi::isa> && sizeof(T) >= 4) ||
         (has_avx512bw<Abi::isa> && has_avx512vl<Abi::isa>);
 
-    static constexpr auto fits = (width != 0);
-    static constexpr auto elems_in_vector = (width == 0) ? Remaining : (width / 8) / sizeof(T);
-    static constexpr auto elements_count = fits ? elems_in_vector : 1;
-
-    using ChunkType = typename best_chunk<typename IntegerForSizeof<T>::Unsigned, Abi, Remaining>::type;
+    static constexpr auto fits = (width != 0 && intrin_type<typename ChunkType::unwrapped_type>);
+    static constexpr auto elems_in_vector = fits ? ChunkType::size : 1;
+    static constexpr auto elements_count = fits ? ChunkType::size : 1;
 
     using MaskIntrin = std::conditional_t<use_kmask && fits,
         mmask_for_elements_t<elems_in_vector>,

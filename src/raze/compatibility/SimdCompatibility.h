@@ -47,8 +47,12 @@
 #  include <emmintrin.h>
 #endif // defined(raze_processor_x86) && defined(__SSE2__)
 
-#if defined(raze_processor_arm_64) && (defined(__ARM_NEON) || defined(__ARM_NEON__) || defined(_M_ARM64))
+#if defined(raze_processor_arm_64) && (defined(__ARM_NEON) || defined(__ARM_NEON__) || (defined(_M_ARM64) && defined(raze_cpp_msvc_only)))
 #  include <arm_neon.h>
+#endif
+
+#if defined(raze_processor_arm_64) && defined(__ARM_FEATURE_SVE) && defined(__ARM_FEATURE_SVE_BITS) && (__ARM_FEATURE_SVE_BITS >= 128)
+#  include <arm_sve.h>
 #endif
 
 #if defined(raze_processor_x86) && defined(raze_cpp_nvhpc)

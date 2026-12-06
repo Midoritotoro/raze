@@ -1,8 +1,9 @@
-#ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_CAST_SIMDINTEGRALTYPESCHECK_H_
-#define RAZE_GUARD_SRC_RAZE_VX_HW_X86_CAST_SIMDINTEGRALTYPESCHECK_H_
+#ifndef RAZE_GUARD_SRC_RAZE_VX_HW_SIMDINTEGRALTYPESCHECK_H_
+#define RAZE_GUARD_SRC_RAZE_VX_HW_SIMDINTEGRALTYPESCHECK_H_
 #include <src/raze/arch/CpuFeature.h>
 
 #include <src/raze/traits/TypeCheck.h>
+#include <src/raze/traits/SimdTypeCheck.h>
 #include <src/raze/traits/IsVirtualBaseOf.h>
 #include <src/raze/vx/hw/SimdMaskTypeCheck.h>
 #if defined(raze_processor_x86)
@@ -15,18 +16,72 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <class T>
 constexpr bool is_intrin_type_v = traits::is_any_of_v<std::remove_cvref_t<T>,
 	__m128, __m128i, __m128d, __m256, __m256i, __m256d, __m512, __m512i, __m512d>;
-#elif defined(raze_processor_arm_64) && RAZE_HAS_NEON_SUPPORT
+#elif defined(raze_processor_arm_64)
+#  if RAZE_HAS_NEON_SUPPORT
+template <class T> struct is_neon_intrin_type : std::false_type {};
+template <> struct is_neon_intrin_type<int8x16_t>   : std::true_type {};
+template <> struct is_neon_intrin_type<uint8x16_t>  : std::true_type {};
+template <> struct is_neon_intrin_type<int16x8_t>   : std::true_type {};
+template <> struct is_neon_intrin_type<uint16x8_t>  : std::true_type {};
+template <> struct is_neon_intrin_type<int32x4_t>   : std::true_type {};
+template <> struct is_neon_intrin_type<uint32x4_t>  : std::true_type {};
+template <> struct is_neon_intrin_type<int64x2_t>   : std::true_type {};
+template <> struct is_neon_intrin_type<uint64x2_t>  : std::true_type {};
+template <> struct is_neon_intrin_type<float32x4_t> : std::true_type {};
+template <> struct is_neon_intrin_type<float64x2_t> : std::true_type {};
+
 template <class T>
-constexpr bool is_intrin_type_v = traits::is_any_of_v<std::remove_cvref_t<T>,
-	int8x16_t, uint8x16_t, int16x8_t, uint16x8_t, int32x4_t, uint32x4_t,
-	int64x2_t, uint64x2_t, float32x4_t, float64x2_t>;
+constexpr bool is_neon_intrin_type_v = is_neon_intrin_type<std::remove_cvref_t<T>>::value;
+#  else
+template <class T> struct is_neon_intrin_type : std::false_type {};
+
+template <class T>
+constexpr bool is_neon_intrin_type_v = false;
+#  endif
+#  if RAZE_HAS_SVE_SUPPORT
+template <class T> struct is_sve_intrin_type : std::false_type {};
+template <> struct is_sve_intrin_type<traits::sve_s8_t>  : std::true_type {};
+template <> struct is_sve_intrin_type<traits::sve_u8_t>  : std::true_type {};
+template <> struct is_sve_intrin_type<traits::sve_s16_t> : std::true_type {};
+template <> struct is_sve_intrin_type<traits::sve_u16_t> : std::true_type {};
+template <> struct is_sve_intrin_type<traits::sve_s32_t> : std::true_type {};
+template <> struct is_sve_intrin_type<traits::sve_u32_t> : std::true_type {};
+template <> struct is_sve_intrin_type<traits::sve_s64_t> : std::true_type {};
+template <> struct is_sve_intrin_type<traits::sve_u64_t> : std::true_type {};
+template <> struct is_sve_intrin_type<traits::sve_f32_t> : std::true_type {};
+template <> struct is_sve_intrin_type<traits::sve_f64_t> : std::true_type {};
+
+template <class T>
+constexpr bool is_sve_intrin_type_v = is_sve_intrin_type<std::remove_cvref_t<T>>::value;
+#  else
+template <class T> struct is_sve_intrin_type : std::false_type {};
+
+template <class T>
+constexpr bool is_sve_intrin_type_v = false;
+#  endif
+
+template <class T>
+struct is_intrin_type : std::bool_constant<
+    is_sve_intrin_type<std::remove_cvref_t<T>>::value ||
+    is_neon_intrin_type<std::remove_cvref_t<T>>::value> {};
+
+template <class T>
+constexpr bool is_intrin_type_v = is_intrin_type<T>::value;
 #else
+template <class T>
+struct is_intrin_type : std::false_type {};
+
 template <class T>
 constexpr bool is_intrin_type_v = false;
 #endif
 
+#if defined(raze_processor_arm_64)
+template <class T>
+concept intrin_type = is_intrin_type<T>::value;
+#else
 template <class T>
 concept intrin_type = is_intrin_type_v<T>;
+#endif
 
 template <class T>
 concept arithmetic_type = std::is_arithmetic_v<T>;
@@ -177,11 +232,21 @@ template <arch::ISA ISA>
 concept has_bmi2 = has_avx2<ISA> && __raze_cur_has_bmi2;
 
 template <arch::ISA ISA>
+concept has_neon = (RAZE_HAS_NEON_SUPPORT != 0) && arch::is_arm_neon_isa<ISA>;
+
+template <arch::ISA ISA>
+concept has_sve = (RAZE_HAS_SVE_SUPPORT != 0) && arch::is_arm_sve_isa<ISA>;
+
+template <arch::ISA ISA>
+concept has_sve2 = (RAZE_HAS_SVE2_SUPPORT != 0) && (ISA == arch::ISA::SVE2 || ISA == arch::ISA::SME);
+
+template <arch::ISA ISA>
 constexpr inline u32 max_isa_width_v =
     has_avx512f<ISA> ? 512 :
     has_avx<ISA> ? 256 :
     has_sse2<ISA> ? 128 :
-    (RAZE_HAS_NEON_SUPPORT && arch::is_arm_neon_isa<ISA>) ? 128 : 0;
+    has_sve<ISA> ? arch::arm_sve_bits :
+    has_neon<ISA> ? 128 : 0;
 
 __RAZE_VX_NAMESPACE_END
 #endif

@@ -4,7 +4,8 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Compare.h>
-#include <src/raze/vx/hw/arm/neon/Compare.h>
+#include <src/raze/vx/hw/arm/neon/compare/IsZero.h>
+#include <src/raze/vx/hw/arm/sve/compare/IsZero.h>
 #include <src/raze/vx/hw/x86/compare/IsZero.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

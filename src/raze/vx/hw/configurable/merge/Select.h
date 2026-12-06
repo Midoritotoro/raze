@@ -5,7 +5,8 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Merge.h>
-#include <src/raze/vx/hw/arm/neon/Merge.h>
+#include <src/raze/vx/hw/arm/neon/merge/Select.h>
+#include <src/raze/vx/hw/arm/sve/merge/Select.h>
 #include <src/raze/vx/hw/x86/merge/Select.h>
 
 

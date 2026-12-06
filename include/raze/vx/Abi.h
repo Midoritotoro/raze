@@ -5,6 +5,7 @@
 #include <src/raze/arch/CpuFeature.h>
 #include <src/raze/arch/ProcessorDetection.h>
 #include <src/raze/vx/Config.h>
+#include <src/raze/vx/hw/SimdIntegralTypesCheck.h>
 #include <src/raze/vx/hw/SimdMaskTypeCheck.h>
 #include <type_traits>
 
@@ -69,6 +70,15 @@ struct resize_abi {
 
 template <class	Abi, sizetype Elements>
 using resize_abi_t = typename resize_abi<Abi, Elements>::type;
+
+template <arch::ISA ISA>
+constexpr auto default_width = max_isa_width_v<ISA> != 0 ? max_isa_width_v<ISA> : 128;
+
+template <class T>
+constexpr auto native_size = (default_width<target_isa()> / 8) / sizeof(T);
+
+template <arch::ISA ISA>
+constexpr auto vector_default_size = default_width<ISA>;
 
 template <class Type>
 using native_abi = fixed_abi<native_size<Type>>;

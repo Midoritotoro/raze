@@ -7,7 +7,8 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
-#include <src/raze/vx/hw/arm/neon/Arithmetic.h>
+#include <src/raze/vx/hw/arm/neon/arithmetic/Abs.h>
+#include <src/raze/vx/hw/arm/sve/arithmetic/Abs.h>
 #include <src/raze/vx/hw/x86/arithmetic/Abs.h>
 
 

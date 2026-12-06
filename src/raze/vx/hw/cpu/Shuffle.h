@@ -134,6 +134,12 @@ raze_nodiscard raze_always_inline V slide_right_(cpu_tag, const V& x, i32 shift)
     return r;
 }
 
+template <class Pattern>
+raze_nodiscard raze_always_inline pattern_vector_t<Pattern> rotate_left_(cpu_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
+    constexpr sizetype sh = get_rotate_left_shift(p);
+    return rotate_left_(cpu_tag{}, x, std::integral_constant<sizetype, sh>{});
+}
+
 template <simd_type V, sizetype Shift>
 raze_nodiscard raze_always_inline V rotate_left_(cpu_tag, const V& x, std::integral_constant<sizetype, Shift>) noexcept {
     constexpr sizetype N = V::size();
@@ -152,6 +158,12 @@ raze_nodiscard raze_always_inline V rotate_left_(cpu_tag, const V& x, i32 shift)
     for (sizetype i = 0; i < N; ++i)
         r[static_cast<i32>(i)] = x[static_cast<i32>((i + sh) % N)];
     return r;
+}
+
+template <class Pattern>
+raze_nodiscard raze_always_inline pattern_vector_t<Pattern> rotate_right_(cpu_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
+    constexpr sizetype sh = get_rotate_right_shift(p);
+    return rotate_right_(cpu_tag{}, x, std::integral_constant<sizetype, sh>{});
 }
 
 template <simd_type V, sizetype Shift>

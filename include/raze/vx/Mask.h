@@ -7,6 +7,7 @@
 #include <src/raze/vx/hw/x86/memory/AlignmentPolicy.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
 #include <src/raze/vx/hw/arm/neon/Mask.h>
+#include <src/raze/vx/hw/arm/sve/Mask.h>
 #include <src/raze/vx/hw/x86/mask/operations/MaskBroadcast.h>
 #include <src/raze/vx/hw/x86/mask/operations/LoadMask.h>
 #include <src/raze/vx/hw/x86/mask/operations/StoreMask.h>

@@ -5,9 +5,11 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Bitwise.h>
-#include <src/raze/vx/hw/arm/neon/Bitwise.h>
+#include <src/raze/vx/hw/arm/neon/bitwise/BitAnd.h>
+#include <src/raze/vx/hw/arm/sve/bitwise/BitAnd.h>
+#include <src/raze/vx/hw/arm/neon/mask/operations/MaskAnd.h>
+#include <src/raze/vx/hw/arm/sve/mask/operations/MaskAnd.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
-#include <src/raze/vx/hw/arm/neon/Mask.h>
 #include <src/raze/vx/hw/x86/bitwise/BitAnd.h>
 #include <src/raze/vx/hw/x86/mask/operations/MaskAnd.h>
 

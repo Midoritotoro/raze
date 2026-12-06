@@ -9,16 +9,6 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 struct scalar_tag {};
 
-
-template <arch::ISA ISA>
-constexpr auto default_width = arch::is_zmm_v<ISA> ? 512 : arch::is_ymm_v<ISA> ? 256 : 128;
-
-template <class T>
-constexpr auto native_size = (default_width<target_isa()> / 8) / sizeof(T);
-
-template <arch::ISA ISA>
-constexpr auto vector_default_size = default_width<ISA>;
-
 template <class T, class Abi = fixed_abi<native_size<T>>>
 class simd;
 

@@ -1,8 +1,7 @@
-#ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_MASK_SIMDMASKTYPECHECK_H_
-#define RAZE_GUARD_SRC_RAZE_VX_HW_X86_MASK_SIMDMASKTYPECHECK_H_
+#ifndef RAZE_GUARD_SRC_RAZE_VX_HW_SIMDMASKTYPECHECK_H_
+#define RAZE_GUARD_SRC_RAZE_VX_HW_SIMDMASKTYPECHECK_H_
 #include <src/raze/traits/TypeCheck.h>
 #include <src/raze/traits/IsVirtualBaseOf.h>
-#include <src/raze/vx/Config.h>
 #include <src/raze/vx/Config.h>
 #if defined(raze_processor_x86)
 #  include <immintrin.h>

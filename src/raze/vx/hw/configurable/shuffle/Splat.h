@@ -6,7 +6,8 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Shuffle.h>
-#include <src/raze/vx/hw/arm/neon/Shuffle.h>
+#include <src/raze/vx/hw/arm/neon/shuffle/Splat.h>
+#include <src/raze/vx/hw/arm/sve/shuffle/Splat.h>
 #include <src/raze/vx/hw/x86/shuffle/Splat.h>
 
 

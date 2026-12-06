@@ -8,7 +8,12 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Memory.h>
-#include <src/raze/vx/hw/arm/neon/Memory.h>
+#include <src/raze/vx/hw/arm/neon/memory/Load.h>
+#include <src/raze/vx/hw/arm/sve/memory/Load.h>
+#include <src/raze/vx/hw/arm/neon/memory/MaskLoad.h>
+#include <src/raze/vx/hw/arm/sve/memory/MaskLoad.h>
+#include <src/raze/vx/hw/arm/neon/memory/MaskzLoad.h>
+#include <src/raze/vx/hw/arm/sve/memory/MaskzLoad.h>
 #include <src/raze/vx/hw/x86/memory/Load.h>
 #include <src/raze/vx/hw/x86/memory/MaskLoad.h>
 #include <src/raze/vx/hw/x86/memory/MaskzLoad.h>

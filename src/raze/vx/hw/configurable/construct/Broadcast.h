@@ -5,7 +5,8 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Construct.h>
-#include <src/raze/vx/hw/arm/neon/Construct.h>
+#include <src/raze/vx/hw/arm/neon/construct/Broadcast.h>
+#include <src/raze/vx/hw/arm/sve/construct/Broadcast.h>
 #include <src/raze/vx/hw/x86/construct/Broadcast.h>
 
 

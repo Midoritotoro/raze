@@ -5,7 +5,8 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Bitwise.h>
-#include <src/raze/vx/hw/arm/neon/Bitwise.h>
+#include <src/raze/vx/hw/arm/neon/bitwise/RightShift.h>
+#include <src/raze/vx/hw/arm/sve/bitwise/RightShift.h>
 #include <src/raze/vx/hw/x86/bitwise/RightShift.h>
 
 
