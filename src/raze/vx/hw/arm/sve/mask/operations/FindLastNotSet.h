@@ -26,4 +26,4 @@ raze_nodiscard raze_always_inline i32 find_last_not_set_(armsve_tag, M x, Contro
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
-#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_MASK_OPERATIONS_FINDLASTNOTSET_H_
+#endif

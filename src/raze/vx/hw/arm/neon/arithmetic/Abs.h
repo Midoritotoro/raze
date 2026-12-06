@@ -30,4 +30,4 @@ raze_nodiscard raze_always_inline V abs_(armneon_tag, V x, M mask, V src) noexce
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && RAZE_HAS_NEON_SUPPORT
-#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_NEON_ARITHMETIC_ABS_H_
+#endif

@@ -51,8 +51,14 @@
 #  include <arm_neon.h>
 #endif
 
-#if defined(raze_processor_arm_64) && defined(__ARM_FEATURE_SVE) && defined(__ARM_FEATURE_SVE_BITS) && (__ARM_FEATURE_SVE_BITS >= 128)
-#  include <arm_sve.h>
+#if defined(raze_processor_arm_64) && (defined(raze_cpp_clang) || defined(raze_cpp_gnu))
+#  if defined(__has_include)
+#    if __has_include(<arm_sve.h>)
+#      include <arm_sve.h>
+#    endif
+#  elif defined(__ARM_FEATURE_SVE) && defined(__ARM_FEATURE_SVE_BITS) && (__ARM_FEATURE_SVE_BITS >= 128)
+#    include <arm_sve.h>
+#  endif
 #endif
 
 #if defined(raze_processor_x86) && defined(raze_cpp_nvhpc)

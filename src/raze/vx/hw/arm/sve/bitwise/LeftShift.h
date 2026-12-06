@@ -60,4 +60,4 @@ raze_nodiscard raze_always_inline V left_shift_(armsve_tag, V x, std::integral_c
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
-#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_BITWISE_LEFTSHIFT_H_
+#endif

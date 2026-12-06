@@ -25,4 +25,4 @@ raze_nodiscard raze_always_inline M load_mask_(armsve_tag, const bool* mem, Poli
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
-#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_MASK_OPERATIONS_LOADMASK_H_
+#endif

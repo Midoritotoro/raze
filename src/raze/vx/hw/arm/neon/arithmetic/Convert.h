@@ -393,4 +393,4 @@ raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> c
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && RAZE_HAS_NEON_SUPPORT
-#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_NEON_ARITHMETIC_CONVERT_H_
+#endif

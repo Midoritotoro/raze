@@ -27,6 +27,16 @@ consteval u32 to_feature_mask() {
     constexpr u32 f_avx512vbmi = (1u << 14) | f_avx512bw;
     constexpr u32 f_avx512vbmi2 = (1u << 15) | f_avx512vbmi;
 
+    constexpr u32 f_neon = (1u << 16);
+    constexpr u32 f_neon_dot = (1u << 17) | f_neon;
+    constexpr u32 f_sve = (1u << 18) | f_neon;
+    constexpr u32 f_sve2 = (1u << 19) | f_sve;
+    constexpr u32 f_sve128 = (1u << 20) | f_sve;
+    constexpr u32 f_sve256 = (1u << 21) | f_sve;
+    constexpr u32 f_sve512 = (1u << 22) | f_sve;
+    constexpr u32 f_sve1024 = (1u << 23) | f_sve;
+    constexpr u32 f_sve2048 = (1u << 24) | f_sve;
+
     if constexpr (ISA == arch::ISA::None)            return f_none;
     else if constexpr (ISA == arch::ISA::SSE)             return f_sse;
     else if constexpr (ISA == arch::ISA::SSE2)            return f_sse2;
@@ -54,6 +64,15 @@ consteval u32 to_feature_mask() {
     else if constexpr (ISA == arch::ISA::AVX512VBMI2DQ)   return f_avx512vbmi2 | f_avx512dq;
     else if constexpr (ISA == arch::ISA::AVX512VBMIVLDQ)  return f_avx512vbmi | f_avx512vl | f_avx512dq;
     else if constexpr (ISA == arch::ISA::AVX512VBMI2VLDQ) return f_avx512vbmi2 | f_avx512vl | f_avx512dq;
+    else if constexpr (ISA == arch::ISA::NEON)            return f_neon;
+    else if constexpr (ISA == arch::ISA::NEON_DOT)        return f_neon_dot;
+    else if constexpr (ISA == arch::ISA::SVE)             return f_sve;
+    else if constexpr (ISA == arch::ISA::SVE2)            return f_sve2;
+    else if constexpr (ISA == arch::ISA::SVE128)          return f_sve128;
+    else if constexpr (ISA == arch::ISA::SVE256)          return f_sve256;
+    else if constexpr (ISA == arch::ISA::SVE512)          return f_sve512;
+    else if constexpr (ISA == arch::ISA::SVE1024)         return f_sve1024;
+    else if constexpr (ISA == arch::ISA::SVE2048)         return f_sve2048;
     else return 0;
 }
 

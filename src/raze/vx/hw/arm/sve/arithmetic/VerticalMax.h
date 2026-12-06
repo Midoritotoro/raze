@@ -34,4 +34,4 @@ raze_nodiscard raze_always_inline V vertical_max_(armsve_tag, V x, V y, M mask, 
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
-#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_ARITHMETIC_VERTICALMAX_H_
+#endif

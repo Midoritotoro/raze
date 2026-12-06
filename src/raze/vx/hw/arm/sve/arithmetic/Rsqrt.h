@@ -44,4 +44,4 @@ raze_nodiscard raze_always_inline V rsqrt_(armsve_tag, V x, M mask, V src) noexc
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
-#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_ARITHMETIC_RSQRT_H_
+#endif

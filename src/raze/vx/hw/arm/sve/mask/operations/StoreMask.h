@@ -24,4 +24,4 @@ raze_always_inline void store_mask_(armsve_tag, bool* mem, M mask, Policy = Poli
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
-#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_MASK_OPERATIONS_STOREMASK_H_
+#endif

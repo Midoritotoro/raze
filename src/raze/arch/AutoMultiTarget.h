@@ -26,6 +26,7 @@ struct multitarget_invoker<::raze::algorithm::RAZE_ALGO_TPL, Dependent> {
     struct stateless_binder {
         template <::raze::arch::dispatch_tier Tier, class... CallArgs>
         static constexpr auto entry() noexcept {
+#if defined(raze_processor_x86)
             if constexpr (Tier == ::raze::arch::dispatch_tier::avx512_vbmi2)
                 return __RAZE_MT_ENTRY(__RAZE_NS_AVX512VBMI2VLDQ, __run_algo_target_stateless, TraitsObj, CallArgs...);
             else if constexpr (Tier == ::raze::arch::dispatch_tier::avx512)
@@ -36,12 +37,27 @@ struct multitarget_invoker<::raze::algorithm::RAZE_ALGO_TPL, Dependent> {
                 return __RAZE_MT_ENTRY(__RAZE_NS_SSE42, __run_algo_target_stateless, TraitsObj, CallArgs...);
             else
                 return __RAZE_MT_ENTRY(__RAZE_NS_SSE2, __run_algo_target_stateless, TraitsObj, CallArgs...);
+#elif defined(raze_processor_arm_64)
+            if constexpr (Tier == ::raze::arch::dispatch_tier::sve2048)
+                return __RAZE_MT_ENTRY(__RAZE_NS_SVE2048, __run_algo_target_stateless, TraitsObj, CallArgs...);
+            else if constexpr (Tier == ::raze::arch::dispatch_tier::sve1024)
+                return __RAZE_MT_ENTRY(__RAZE_NS_SVE1024, __run_algo_target_stateless, TraitsObj, CallArgs...);
+            else if constexpr (Tier == ::raze::arch::dispatch_tier::sve512)
+                return __RAZE_MT_ENTRY(__RAZE_NS_SVE512, __run_algo_target_stateless, TraitsObj, CallArgs...);
+            else if constexpr (Tier == ::raze::arch::dispatch_tier::sve256)
+                return __RAZE_MT_ENTRY(__RAZE_NS_SVE256, __run_algo_target_stateless, TraitsObj, CallArgs...);
+            else if constexpr (Tier == ::raze::arch::dispatch_tier::sve128)
+                return __RAZE_MT_ENTRY(__RAZE_NS_SVE128, __run_algo_target_stateless, TraitsObj, CallArgs...);
+            else
+                return __RAZE_MT_ENTRY(__RAZE_NS_NEON, __run_algo_target_stateless, TraitsObj, CallArgs...);
+#endif
         }
     };
 
     struct stateful_binder {
         template <::raze::arch::dispatch_tier Tier, class TraitsObj, class... CallArgs>
         static constexpr auto entry() noexcept {
+#if defined(raze_processor_x86)
             if constexpr (Tier == ::raze::arch::dispatch_tier::avx512_vbmi2)
                 return __RAZE_MT_ENTRY(__RAZE_NS_AVX512VBMI2VLDQ, __run_algo_target_stateful, TraitsObj, CallArgs...);
             else if constexpr (Tier == ::raze::arch::dispatch_tier::avx512)
@@ -52,6 +68,20 @@ struct multitarget_invoker<::raze::algorithm::RAZE_ALGO_TPL, Dependent> {
                 return __RAZE_MT_ENTRY(__RAZE_NS_SSE42, __run_algo_target_stateful, TraitsObj, CallArgs...);
             else
                 return __RAZE_MT_ENTRY(__RAZE_NS_SSE2, __run_algo_target_stateful, TraitsObj, CallArgs...);
+#elif defined(raze_processor_arm_64)
+            if constexpr (Tier == ::raze::arch::dispatch_tier::sve2048)
+                return __RAZE_MT_ENTRY(__RAZE_NS_SVE2048, __run_algo_target_stateful, TraitsObj, CallArgs...);
+            else if constexpr (Tier == ::raze::arch::dispatch_tier::sve1024)
+                return __RAZE_MT_ENTRY(__RAZE_NS_SVE1024, __run_algo_target_stateful, TraitsObj, CallArgs...);
+            else if constexpr (Tier == ::raze::arch::dispatch_tier::sve512)
+                return __RAZE_MT_ENTRY(__RAZE_NS_SVE512, __run_algo_target_stateful, TraitsObj, CallArgs...);
+            else if constexpr (Tier == ::raze::arch::dispatch_tier::sve256)
+                return __RAZE_MT_ENTRY(__RAZE_NS_SVE256, __run_algo_target_stateful, TraitsObj, CallArgs...);
+            else if constexpr (Tier == ::raze::arch::dispatch_tier::sve128)
+                return __RAZE_MT_ENTRY(__RAZE_NS_SVE128, __run_algo_target_stateful, TraitsObj, CallArgs...);
+            else
+                return __RAZE_MT_ENTRY(__RAZE_NS_NEON, __run_algo_target_stateful, TraitsObj, CallArgs...);
+#endif
         }
     };
 

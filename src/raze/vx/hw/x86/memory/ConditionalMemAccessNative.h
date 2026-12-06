@@ -8,6 +8,9 @@ __RAZE_VX_NAMESPACE_BEGIN
 #if defined(raze_processor_x86)
   template <arch::ISA ISA, class T>
   concept native_conditional_memory_access = arithmetic_type<T> && ((has_avx<ISA> && sizeof(T) >= 4) || has_avx512bw<ISA>);
+#elif defined(raze_processor_arm_64)
+  template <arch::ISA ISA, class T>
+  concept native_conditional_memory_access = arithmetic_type<T> && has_sve<ISA>;
 #else
   template <arch::ISA ISA, class T>
   concept native_conditional_memory_access = false;

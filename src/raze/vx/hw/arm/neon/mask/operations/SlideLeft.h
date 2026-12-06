@@ -26,4 +26,4 @@ raze_nodiscard raze_always_inline M slide_left_(armneon_tag, M x, std::integral_
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && RAZE_HAS_NEON_SUPPORT
-#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_NEON_MASK_OPERATIONS_SLIDELEFT_H_
+#endif

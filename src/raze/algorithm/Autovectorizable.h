@@ -158,6 +158,7 @@ raze_always_inline constexpr void for_novec2(It1& first1, Sent1 last1,
 
 template <class Work>
 struct invoke_autovec_helper_t {
+#if defined(raze_processor_x86)
     static consteval bool compile_has_avx512() noexcept {
         return vx::has_avx512f<vx::target_isa()> &&
                vx::has_avx512bw<vx::target_isa()> &&
@@ -174,27 +175,27 @@ struct invoke_autovec_helper_t {
         return compile_has_avx2() || vx::has_sse42<vx::target_isa()>;
     }
 
-#if RAZE_AUTO_MULTITARGET_ENABLED
+#  if RAZE_AUTO_MULTITARGET_ENABLED
     static constexpr bool allow_avx512 =
-#  if !defined(RAZE_DISABLE_AVX512)
+#    if !defined(RAZE_DISABLE_AVX512)
         !compile_has_avx512();
-#  else
+#    else
         false;
-#  endif
+#    endif
 
     static constexpr bool allow_avx2 =
-#  if !defined(RAZE_DISABLE_AVX2)
+#    if !defined(RAZE_DISABLE_AVX2)
         !compile_has_avx2();
-#  else
+#    else
         false;
-#  endif
+#    endif
 
     static constexpr bool allow_sse42 =
-#  if !defined(RAZE_DISABLE_SSE42)
+#    if !defined(RAZE_DISABLE_SSE42)
         !compile_has_sse42();
-#  else
+#    else
         false;
-#  endif
+#    endif
 
     static constexpr bool needs_dispatch = allow_avx512 || allow_avx2 || allow_sse42;
 
@@ -248,6 +249,43 @@ struct invoke_autovec_helper_t {
     }
 
     static inline std::atomic<FnPtr> ptr{ &init_and_call };
+#  endif
+#elif defined(raze_processor_arm_64)
+#  if RAZE_AUTO_MULTITARGET_ENABLED
+    static constexpr bool allow_sve =
+#    if !defined(RAZE_DISABLE_SVE) && !defined(__ARM_FEATURE_SVE)
+        true;
+#    else
+        false;
+#    endif
+
+    static constexpr bool needs_dispatch = allow_sve;
+
+    RAZE_AUTOVEC_TARGET(__RAZE_ARM_SVE_TARGET_STR) static void run_sve(Work& w) {
+        w(autovectorizable_tag{});
+    }
+
+    static void run_baseline(Work& w) {
+        w(autovectorizable_tag{});
+    }
+
+    using FnPtr = void(*)(Work&);
+    static_assert(std::atomic<FnPtr>::is_always_lock_free);
+
+    raze_never_inline static void init_and_call(Work& w) {
+        FnPtr chosen = &run_baseline;
+        if constexpr (allow_sve) {
+            if (arch::ProcessorFeatures::SVE())
+                chosen = &run_sve;
+        }
+        ptr.store(chosen, std::memory_order_relaxed);
+        return chosen(w);
+    }
+
+    static inline std::atomic<FnPtr> ptr{ &init_and_call };
+#  endif
+#else
+    static constexpr bool needs_dispatch = false;
 #endif
 
     raze_always_inline static void call(Work& w) {

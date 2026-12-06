@@ -80,4 +80,4 @@ raze_nodiscard raze_always_inline V rem_(armneon_tag, V x, T y, M mask, V src) n
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && RAZE_HAS_NEON_SUPPORT
-#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_NEON_ARITHMETIC_REM_H_
+#endif

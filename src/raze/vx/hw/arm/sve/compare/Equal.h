@@ -27,4 +27,4 @@ raze_nodiscard raze_always_inline sve_mask_vec_t<T> equal_(armsve_tag, V x, V y,
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
-#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_COMPARE_EQUAL_H_
+#endif

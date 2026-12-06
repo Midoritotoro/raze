@@ -44,4 +44,4 @@ raze_nodiscard raze_always_inline V rotate_right_(armneon_tag, const V& x, i32 s
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && RAZE_HAS_NEON_SUPPORT
-#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_NEON_SHUFFLE_ROTATERIGHT_H_
+#endif

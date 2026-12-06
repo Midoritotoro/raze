@@ -32,12 +32,12 @@ raze_nodiscard raze_always_inline V ternarylogic_(armsve_tag, V x, V y, V z, std
     }
 #endif
     return sve_ret<V>(ternarylogic_emulated_(sve_u8(x), sve_u8(y), sve_u8(z), op,
-        [] (traits::sve_u8_t a, traits::sve_u8_t b) raze_always_inline_lambda -> traits::sve_u8_t { return svorr_u8_x(svptrue_b8(), a, b); },
-        [] (traits::sve_u8_t a, traits::sve_u8_t b) raze_always_inline_lambda -> traits::sve_u8_t { return sveor_u8_x(svptrue_b8(), a, b); },
-        [] (traits::sve_u8_t a, traits::sve_u8_t b) raze_always_inline_lambda -> traits::sve_u8_t { return svand_u8_x(svptrue_b8(), a, b); },
-        [] (traits::sve_u8_t a, traits::sve_u8_t b) raze_always_inline_lambda -> traits::sve_u8_t { return svbic_u8_x(svptrue_b8(), b, a); },
-        [] (traits::sve_u8_t a)                 raze_always_inline_lambda -> traits::sve_u8_t { return svnot_u8_x(svptrue_b8(), a); },
-        [] ()                                   raze_always_inline_lambda -> traits::sve_u8_t { return svdup_n_u8(0); }));
+        [] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return svorr_u8_x(svptrue_b8(), a, b); },
+        [] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return sveor_u8_x(svptrue_b8(), a, b); },
+        [] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return svand_u8_x(svptrue_b8(), a, b); },
+        [] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return svbic_u8_x(svptrue_b8(), b, a); },
+        [] (svuint8_t a)              raze_always_inline_lambda -> svuint8_t { return svnot_u8_x(svptrue_b8(), a); },
+        [] ()                         raze_always_inline_lambda -> svuint8_t { return svdup_n_u8(0); }));
 }
 
 template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, u8 Op, sve_mask_type M>
@@ -53,4 +53,4 @@ raze_nodiscard raze_always_inline V ternarylogic_(armsve_tag, V x, V y, V z, std
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
-#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_BITWISE_TERNARYLOGIC_H_
+#endif

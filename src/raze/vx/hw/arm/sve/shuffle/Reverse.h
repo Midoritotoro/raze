@@ -29,4 +29,4 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> reverse_(armsve_tag,
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
-#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_SHUFFLE_REVERSE_H_
+#endif

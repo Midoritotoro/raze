@@ -39,7 +39,8 @@ template <class T>
 constexpr bool is_neon_intrin_type_v = false;
 #  endif
 #  if RAZE_HAS_SVE_SUPPORT
-template <class T> struct is_sve_intrin_type : std::false_type {};
+template <class T> struct is_sve_intrin_type : std::bool_constant<traits::is_sve_fixed_vec_v<T>> {};
+#    if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
 template <> struct is_sve_intrin_type<traits::sve_s8_t>  : std::true_type {};
 template <> struct is_sve_intrin_type<traits::sve_u8_t>  : std::true_type {};
 template <> struct is_sve_intrin_type<traits::sve_s16_t> : std::true_type {};
@@ -50,6 +51,7 @@ template <> struct is_sve_intrin_type<traits::sve_s64_t> : std::true_type {};
 template <> struct is_sve_intrin_type<traits::sve_u64_t> : std::true_type {};
 template <> struct is_sve_intrin_type<traits::sve_f32_t> : std::true_type {};
 template <> struct is_sve_intrin_type<traits::sve_f64_t> : std::true_type {};
+#    endif
 
 template <class T>
 constexpr bool is_sve_intrin_type_v = is_sve_intrin_type<std::remove_cvref_t<T>>::value;
@@ -245,7 +247,7 @@ constexpr inline u32 max_isa_width_v =
     has_avx512f<ISA> ? 512 :
     has_avx<ISA> ? 256 :
     has_sse2<ISA> ? 128 :
-    has_sve<ISA> ? arch::arm_sve_bits :
+    has_sve<ISA> ? (arch::arm_sve_width_of(ISA) != 0 ? arch::arm_sve_width_of(ISA) : target_sve_bits()) :
     has_neon<ISA> ? 128 : 0;
 
 __RAZE_VX_NAMESPACE_END

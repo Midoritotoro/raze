@@ -60,4 +60,4 @@ raze_always_inline void store_(armneon_tag, void* mem, M mask, V x, Policy = Pol
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && RAZE_HAS_NEON_SUPPORT
-#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_NEON_MEMORY_MASKSTORE_H_
+#endif

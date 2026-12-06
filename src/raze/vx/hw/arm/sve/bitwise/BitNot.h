@@ -26,4 +26,4 @@ raze_nodiscard raze_always_inline V bit_not_(armsve_tag, V x, M mask, V src) noe
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
-#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_BITWISE_BITNOT_H_
+#endif

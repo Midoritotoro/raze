@@ -21,4 +21,4 @@ raze_nodiscard raze_always_inline M mask_broadcast_(armneon_tag, bool v) noexcep
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && RAZE_HAS_NEON_SUPPORT
-#endif // RAZE_GUARD_SRC_RAZE_VX_HW_ARM_NEON_MASK_OPERATIONS_MASKBROADCAST_H_
+#endif

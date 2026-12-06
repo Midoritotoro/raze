@@ -44,3 +44,57 @@
 #  include <src/raze/arch/RunSingleTargetPass.h>
 #endif
 
+#if __RAZE_RUN_SVE2048
+#  define RAZE_TARGET_NAMESPACE         N_SVE2048
+#  define RAZE_TARGET_ISA_OVERRIDE      ::raze::arch::ISA::SVE2048
+#  define RAZE_TARGET_SVE_BITS_OVERRIDE 2048
+#  define RAZE_TARGET_SVE2_OVERRIDE     __RAZE_ARM_SVE2_STATIC
+#  define RAZE_TARGET_ATTR_STR          __RAZE_ARM_SVE_TARGET_STR
+#  include <src/raze/arch/RunSingleTargetPass.h>
+#endif
+
+#if __RAZE_RUN_SVE1024
+#  define RAZE_TARGET_NAMESPACE         N_SVE1024
+#  define RAZE_TARGET_ISA_OVERRIDE      ::raze::arch::ISA::SVE1024
+#  define RAZE_TARGET_SVE_BITS_OVERRIDE 1024
+#  define RAZE_TARGET_SVE2_OVERRIDE     __RAZE_ARM_SVE2_STATIC
+#  define RAZE_TARGET_ATTR_STR          __RAZE_ARM_SVE_TARGET_STR
+#  include <src/raze/arch/RunSingleTargetPass.h>
+#endif
+
+#if __RAZE_RUN_SVE512
+#  define RAZE_TARGET_NAMESPACE         N_SVE512
+#  define RAZE_TARGET_ISA_OVERRIDE      ::raze::arch::ISA::SVE512
+#  define RAZE_TARGET_SVE_BITS_OVERRIDE 512
+#  define RAZE_TARGET_SVE2_OVERRIDE     __RAZE_ARM_SVE2_STATIC
+#  define RAZE_TARGET_ATTR_STR          __RAZE_ARM_SVE_TARGET_STR
+#  include <src/raze/arch/RunSingleTargetPass.h>
+#endif
+
+#if __RAZE_RUN_SVE256
+#  define RAZE_TARGET_NAMESPACE         N_SVE256
+#  define RAZE_TARGET_ISA_OVERRIDE      ::raze::arch::ISA::SVE256
+#  define RAZE_TARGET_SVE_BITS_OVERRIDE 256
+#  define RAZE_TARGET_SVE2_OVERRIDE     __RAZE_ARM_SVE2_STATIC
+#  define RAZE_TARGET_ATTR_STR          __RAZE_ARM_SVE_TARGET_STR
+#  include <src/raze/arch/RunSingleTargetPass.h>
+#endif
+
+#if __RAZE_RUN_SVE128
+#  define RAZE_TARGET_NAMESPACE         N_SVE128
+#  define RAZE_TARGET_ISA_OVERRIDE      ::raze::arch::ISA::SVE128
+#  define RAZE_TARGET_SVE_BITS_OVERRIDE 128
+#  define RAZE_TARGET_SVE2_OVERRIDE     __RAZE_ARM_SVE2_STATIC
+#  define RAZE_TARGET_ATTR_STR          __RAZE_ARM_SVE_TARGET_STR
+#  include <src/raze/arch/RunSingleTargetPass.h>
+#endif
+
+#if __RAZE_RUN_NEON
+#  define RAZE_TARGET_NAMESPACE         N_NEON
+#  define RAZE_TARGET_ISA_OVERRIDE      ::raze::arch::ISA::NEON
+#  define RAZE_TARGET_SVE_BITS_OVERRIDE 0
+#  define RAZE_TARGET_SVE2_OVERRIDE     0
+#  define RAZE_TARGET_ATTR_STR          __RAZE_ARM_NEON_TARGET_STR
+#  include <src/raze/arch/RunSingleTargetPass.h>
+#endif
+

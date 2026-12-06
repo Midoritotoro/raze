@@ -11,12 +11,23 @@
 #include <src/raze/compatibility/Inline.h>
 #include <src/raze/compatibility/Nodiscard.h>
 
+#if defined(raze_processor_arm_64) && defined(__linux__)
+#  include <sys/auxv.h>
+#  if !defined(HWCAP_SVE)
+#    define HWCAP_SVE (1UL << 22)
+#  endif
+#  if !defined(HWCAP2_SVE2)
+#    define HWCAP2_SVE2 (1UL << 1)
+#  endif
+#endif
+
 __RAZE_ARCH_NAMESPACE_BEGIN
 
 enum class features : u8 {
     ERMS, SSE, SSE2, SSE3, SSSE3, SSE41, SSE42, AVX, AVX2, FMA3,
     AVX512F, AVX512BW, AVX512PF, AVX512ER, AVX512CD, AVX512VL,
-    AVX512DQ, AVX512VBMI, AVX512VBMI2, POPCNT, BMI1, BMI2, LZCNT, UNKNOWN
+    AVX512DQ, AVX512VBMI, AVX512VBMI2, POPCNT, BMI1, BMI2, LZCNT,
+    NEON, SVE, SVE2, SVE128, SVE256, SVE512, SVE1024, SVE2048, UNKNOWN
 };
 
 consteval u32 feature_mask_of(ISA isa) noexcept {
@@ -51,6 +62,15 @@ consteval u32 feature_mask_of(ISA isa) noexcept {
         case ISA::AVX512VBMI2VL:  return bit(features::AVX512F) | bit(features::AVX512BW) | bit(features::AVX512VL) | bit(features::AVX512VBMI) | bit(features::AVX512VBMI2);
         case ISA::AVX512VBMIVLDQ: return bit(features::AVX512F) | bit(features::AVX512BW) | bit(features::AVX512VL) | bit(features::AVX512DQ) | bit(features::AVX512VBMI);
         case ISA::AVX512VBMI2VLDQ:return bit(features::AVX512F) | bit(features::AVX512BW) | bit(features::AVX512VL) | bit(features::AVX512DQ) | bit(features::AVX512VBMI) | bit(features::AVX512VBMI2);
+        case ISA::NEON:
+        case ISA::NEON_DOT:       return bit(features::NEON);
+        case ISA::SVE:            return bit(features::NEON) | bit(features::SVE);
+        case ISA::SVE2:           return bit(features::NEON) | bit(features::SVE) | bit(features::SVE2);
+        case ISA::SVE128:         return bit(features::NEON) | bit(features::SVE) | bit(features::SVE128);
+        case ISA::SVE256:         return bit(features::NEON) | bit(features::SVE) | bit(features::SVE256);
+        case ISA::SVE512:         return bit(features::NEON) | bit(features::SVE) | bit(features::SVE512);
+        case ISA::SVE1024:        return bit(features::NEON) | bit(features::SVE) | bit(features::SVE1024);
+        case ISA::SVE2048:        return bit(features::NEON) | bit(features::SVE) | bit(features::SVE2048);
         default:                  return bit(features::UNKNOWN);
     }
 }
@@ -72,10 +92,20 @@ consteval features feature_of(ISA isa) noexcept {
         case ISA::AVX512DQ: return features::AVX512DQ;
         case ISA::AVX512VBMI: return features::AVX512VBMI;
         case ISA::AVX512VBMI2: return features::AVX512VBMI2;
+        case ISA::NEON:
+        case ISA::NEON_DOT: return features::NEON;
+        case ISA::SVE: return features::SVE;
+        case ISA::SVE2: return features::SVE2;
+        case ISA::SVE128: return features::SVE128;
+        case ISA::SVE256: return features::SVE256;
+        case ISA::SVE512: return features::SVE512;
+        case ISA::SVE1024: return features::SVE1024;
+        case ISA::SVE2048: return features::SVE2048;
         default: return features::UNKNOWN;
     }
 }
 
+#if defined(raze_processor_x86)
 enum class dispatch_tier : u8 {
     avx512_vbmi2 = 0,
     avx512       = 1,
@@ -93,6 +123,37 @@ constexpr inline std::array<ISA, dispatch_tier_count> dispatch_tier_isas = {
     ISA::SSE42,
     ISA::SSE2
 };
+#elif defined(raze_processor_arm_64)
+enum class dispatch_tier : u8 {
+    sve2048 = 0,
+    sve1024 = 1,
+    sve512  = 2,
+    sve256  = 3,
+    sve128  = 4,
+    neon    = 5
+};
+
+constexpr inline sizetype dispatch_tier_count = 6;
+
+constexpr inline std::array<ISA, dispatch_tier_count> dispatch_tier_isas = {
+    ISA::SVE2048,
+    ISA::SVE1024,
+    ISA::SVE512,
+    ISA::SVE256,
+    ISA::SVE128,
+    ISA::NEON
+};
+#else
+enum class dispatch_tier : u8 {
+    baseline = 0
+};
+
+constexpr inline sizetype dispatch_tier_count = 1;
+
+constexpr inline std::array<ISA, dispatch_tier_count> dispatch_tier_isas = {
+    ISA::None
+};
+#endif
 
 consteval u32 tier_feature_mask(ISA tier) noexcept {
     constexpr auto bit = [](features f) constexpr noexcept -> u32 {
@@ -115,6 +176,13 @@ consteval u32 tier_feature_mask(ISA tier) noexcept {
             return feature_mask_of(ISA::AVX512VBMI2VLDQ) |
                 bit(features::AVX512CD) | bit(features::POPCNT) |
                 bit(features::BMI1) | bit(features::BMI2) | bit(features::LZCNT);
+        case ISA::NEON:
+        case ISA::SVE128:
+        case ISA::SVE256:
+        case ISA::SVE512:
+        case ISA::SVE1024:
+        case ISA::SVE2048:
+            return feature_mask_of(tier);
         default:
             return bit(features::UNKNOWN);
     }
@@ -145,10 +213,14 @@ public:
     raze_nodiscard raze_always_inline static bool AVX512VBMI2() noexcept;
     raze_nodiscard raze_always_inline static bool ERMS()        noexcept;
 
-    raze_nodiscard raze_always_inline static bool POPCNT()      noexcept;
-    raze_nodiscard raze_always_inline static bool BMI1()        noexcept;
-    raze_nodiscard raze_always_inline static bool BMI2()        noexcept;
-    raze_nodiscard raze_always_inline static bool LZCNT()       noexcept;
+    raze_nodiscard raze_always_inline static bool POPCNT()        noexcept;
+    raze_nodiscard raze_always_inline static bool BMI1()          noexcept;
+    raze_nodiscard raze_always_inline static bool BMI2()          noexcept;
+    raze_nodiscard raze_always_inline static bool LZCNT()         noexcept;
+    raze_nodiscard raze_always_inline static bool NEON()          noexcept;
+    raze_nodiscard raze_always_inline static bool SVE()           noexcept;
+    raze_nodiscard raze_always_inline static bool SVE2()          noexcept;
+    raze_nodiscard raze_always_inline static u32  SVEVectorBits() noexcept;
 
     raze_nodiscard raze_always_inline static u32 tier_mask() noexcept;
     
@@ -200,9 +272,27 @@ private:
         bool _bmi2 = false;
         bool _lzcnt = false;
 
+        bool _neon = false;
+        bool _sve = false;
+        bool _sve2 = false;
+        u32  _sve_bits = 0;
+
         u32 _tier_mask = 0;
         i32 _all = 0;
     };
+
+#if defined(raze_processor_arm_64) && (defined(__clang__) || defined(__GNUC__))
+#  if defined(__clang__)
+    __attribute__((target("sve"), noinline))
+#  else
+    __attribute__((target("+sve"), noinline))
+#  endif
+    static u32 query_runtime_sve_bits() noexcept {
+        u64 bytes = 0;
+        __asm__ volatile("cntb %0" : "=r"(bytes));
+        return static_cast<u32>(bytes * 8u);
+    }
+#endif
 
     raze_nodiscard static const ProcessorFeaturesInternal& instance() noexcept {
         static const ProcessorFeaturesInternal inst;
@@ -330,6 +420,51 @@ ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexce
         (u32((uall & avx2_mask)   == avx2_mask)   << static_cast<u32>(dispatch_tier::avx2)) |
         (u32((uall & sse42_mask)  == sse42_mask)  << static_cast<u32>(dispatch_tier::sse42)) |
         (u32(_sse2)                               << static_cast<u32>(dispatch_tier::sse2));
+#elif defined(raze_processor_arm_64)
+    _neon = true;
+#  if defined(__linux__)
+    const unsigned long hwcap = ::getauxval(AT_HWCAP);
+    const unsigned long hwcap2 = ::getauxval(AT_HWCAP2);
+    _sve = (hwcap & HWCAP_SVE) != 0;
+    _sve2 = _sve && ((hwcap2 & HWCAP2_SVE2) != 0);
+#  elif defined(__ARM_FEATURE_SVE)
+    _sve = true;
+#    if defined(__ARM_FEATURE_SVE2)
+    _sve2 = true;
+#    endif
+#  endif
+
+    if (_sve) {
+#  if defined(__clang__) || defined(__GNUC__)
+        _sve_bits = ProcessorFeatures::query_runtime_sve_bits();
+#  else
+        _sve_bits = arm_sve_bits;
+#  endif
+    }
+
+    const bool sve128  = (_sve_bits == 128);
+    const bool sve256  = (_sve_bits == 256);
+    const bool sve512  = (_sve_bits == 512);
+    const bool sve1024 = (_sve_bits == 1024);
+    const bool sve2048 = (_sve_bits == 2048);
+
+    _all =
+        (i32(_neon)    << static_cast<u32>(features::NEON)) |
+        (i32(_sve)     << static_cast<u32>(features::SVE)) |
+        (i32(_sve2)    << static_cast<u32>(features::SVE2)) |
+        (i32(sve128)   << static_cast<u32>(features::SVE128)) |
+        (i32(sve256)   << static_cast<u32>(features::SVE256)) |
+        (i32(sve512)   << static_cast<u32>(features::SVE512)) |
+        (i32(sve1024)  << static_cast<u32>(features::SVE1024)) |
+        (i32(sve2048)  << static_cast<u32>(features::SVE2048));
+
+    _tier_mask =
+        (u32(sve2048) << static_cast<u32>(dispatch_tier::sve2048)) |
+        (u32(sve1024) << static_cast<u32>(dispatch_tier::sve1024)) |
+        (u32(sve512)  << static_cast<u32>(dispatch_tier::sve512)) |
+        (u32(sve256)  << static_cast<u32>(dispatch_tier::sve256)) |
+        (u32(sve128)  << static_cast<u32>(dispatch_tier::sve128)) |
+        (u32(_neon)   << static_cast<u32>(dispatch_tier::neon));
 #endif // defined(raze_processor_x86)
 }
 
@@ -358,6 +493,10 @@ bool ProcessorFeatures::POPCNT() noexcept { return instance()._popcnt; }
 bool ProcessorFeatures::BMI1() noexcept { return instance()._bmi1; }
 bool ProcessorFeatures::BMI2() noexcept { return instance()._bmi2; }
 bool ProcessorFeatures::LZCNT() noexcept { return instance()._lzcnt; }
+bool ProcessorFeatures::NEON() noexcept { return instance()._neon; }
+bool ProcessorFeatures::SVE() noexcept { return instance()._sve; }
+bool ProcessorFeatures::SVE2() noexcept { return instance()._sve2; }
+u32 ProcessorFeatures::SVEVectorBits() noexcept { return instance()._sve_bits; }
 
 template <arch::ISA Feature>
 bool ProcessorFeatures::isSupported() noexcept {
