@@ -404,7 +404,7 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
                     const bool found = meta::any_of_reversed(
                         [&] <class Chunk> (const Chunk& chunk) raze_always_inline_lambda -> bool {
                             chunk_base -= Chunk::size;
-                            auto bits = vx::to_mask_<isa, value_type>(vx::ustorage(chunk));
+                            auto bits = vx::to_mask_<isa, value_type>(vx::arch_tag<isa>, vx::ustorage(chunk));
 
                             while (bits != 0) {
                                 sizetype bit = 0;

@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_MASK_OPERATIONS_NONEOF_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_MASK_OPERATIONS_NONEOF_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/compare/Equal.h>
 #include <src/raze/vx/hw/x86/mask/operations/ToBitmask.h>
 #include <src/raze/vx/hw/x86/construct/AllBits.h>
@@ -8,14 +10,14 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, raw_mask_type M>
-raze_always_inline bool none_of_(M x) noexcept {
+raze_always_inline bool none_of_(x86_tag, M x) noexcept {
 	if constexpr (intrin_type<M>) {
 #if defined(raze_cpp_clang) || defined(raze_cpp_gnu)
 		if constexpr (sizeof(M) == 16 && has_sse41<ISA>) return _mm_testz_si128(as<__m128i>(x), as<__m128i>(x));
 		else if constexpr (sizeof(M) == 32) return _mm256_testz_si256(as<__m256i>(x), as<__m256i>(x));
-		else return to_bitmask_<ISA, T>(x) == 0;
+		else return to_bitmask_<ISA, T>(x86_tag{}, x) == 0;
 #else
-		return to_bitmask_<ISA, T>(x) == 0;
+		return to_bitmask_<ISA, T>(x86_tag{}, x) == 0;
 #endif
 	}
 	else if constexpr (std::is_integral_v<M> && !std::is_same_v<M, bool>) {
@@ -35,7 +37,7 @@ raze_always_inline bool none_of_(M x) noexcept {
 }
 
 template <arch::ISA ISA, arithmetic_type T, raw_mask_type M, raw_mask_type ControlMask>
-raze_always_inline bool none_of_(M x, ControlMask mask) noexcept 
+raze_always_inline bool none_of_(x86_tag, M x, ControlMask mask) noexcept 
 	requires((intrin_type<M> && intrin_type<ControlMask>) || (std::unsigned_integral<M> && std::unsigned_integral<ControlMask>))
 {
     if constexpr (std::is_same_v<std::remove_cvref_t<M>, bool>) {
@@ -44,7 +46,7 @@ raze_always_inline bool none_of_(M x, ControlMask mask) noexcept
     else if constexpr (intrin_type<M> && intrin_type<ControlMask>) {
         if constexpr (sizeof(M) == 16 && has_sse41<ISA>) return _mm_testz_si128(as<__m128i>(x), as<__m128i>(mask));
         else if constexpr (sizeof(M) == 32 && has_avx2<ISA>) return _mm256_testz_si256(as<__m256i>(x), as<__m256i>(mask));
-        else return none_of_<ISA, T>(mask_and_<ISA, T>(x, mask));
+        else return none_of_<ISA, T>(x86_tag{}, mask_and_<ISA, T>(x86_tag{}, x, mask));
     }
     else if constexpr (std::is_integral_v<M> && !std::is_same_v<M, bool>) {
 #if !defined(raze_cpp_nvhpc)
@@ -60,4 +62,5 @@ raze_always_inline bool none_of_(M x, ControlMask mask) noexcept
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

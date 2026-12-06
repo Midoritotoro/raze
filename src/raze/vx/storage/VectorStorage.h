@@ -10,8 +10,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <class T, class Abi>
 class vector_storage : public simd_vector_tuple_type<T, Abi> {
     static constexpr std::size_t bytes = Abi::size * sizeof(T);
-    static constexpr bool use_native = (bytes == 16 && has_sse2<Abi::isa>) ||
-        (bytes == 32 && has_avx<Abi::isa>) || (bytes == 64 && has_avx512f<Abi::isa>);
+    static constexpr bool use_native = (bytes == 16 && max_isa_width_v<Abi::isa> >= 128) ||
+        (bytes == 32 && max_isa_width_v<Abi::isa> >= 256) || (bytes == 64 && max_isa_width_v<Abi::isa> >= 512);
 public:
     using abi_type = Abi;
     using tuple_type = simd_vector_tuple_type<T, Abi>;
@@ -33,7 +33,7 @@ protected:
         raze_debug_assert(i < Abi::size);
 
         visit_chunk_by_index(static_cast<tuple_type&>(*this), i, [&] (auto& chunk, sizetype lane) raze_always_inline_lambda {
-            insert_<Abi::isa>(ustorage(chunk), lane, v);
+            insert_<Abi::isa>(arch_tag<Abi::isa>, ustorage(chunk), lane, v);
         });
     }
 
@@ -42,7 +42,7 @@ protected:
         T r{};
 
         visit_chunk_by_index(static_cast<const tuple_type&>(*this), i, [&] (const auto& chunk, sizetype lane) raze_always_inline_lambda {
-            r = extract_<Abi::isa, T>(ustorage(chunk), lane);
+            r = extract_<Abi::isa, T>(arch_tag<Abi::isa>, ustorage(chunk), lane);
         });
 
         return r;
@@ -54,7 +54,7 @@ protected:
         T r{};
 
         visit_chunk_by_index(static_cast<const tuple_type&>(*this), i, [&] (const auto& chunk, auto current) raze_always_inline_lambda {
-            r = extract_<Abi::isa, T>(ustorage(chunk), current);
+            r = extract_<Abi::isa, T>(arch_tag<Abi::isa>, ustorage(chunk), current);
         });
 
         return r;

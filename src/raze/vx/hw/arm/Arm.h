@@ -1,0 +1,4 @@
+#ifndef RAZE_GUARD_SRC_RAZE_VX_HW_ARM_ARM_H_
+#define RAZE_GUARD_SRC_RAZE_VX_HW_ARM_ARM_H_
+
+#endif

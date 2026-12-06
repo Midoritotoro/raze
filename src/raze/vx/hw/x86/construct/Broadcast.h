@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_CONSTRUCT_BROADCAST_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_CONSTRUCT_BROADCAST_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/cast/As.h>
 #include <raze/math/BitCast.h>
 #include <src/raze/vx/hw/x86/merge/Select.h>
@@ -20,7 +22,7 @@ struct unwrap_int<T, std::void_t<typename T::value_type>> {
 };
 
 template <arch::ISA	ISA, intrin_or_arithmetic_type V, class WrappedType>
-raze_always_inline V broadcast_(WrappedType value) noexcept
+raze_always_inline V broadcast_(x86_tag, WrappedType value) noexcept
 	requires(arithmetic_type<WrappedType> || has_value_type<WrappedType>)
 {
 	using T = typename unwrap_int<WrappedType>::type;
@@ -101,7 +103,7 @@ raze_always_inline V broadcast_(WrappedType value) noexcept
 }
 
 template <arch::ISA	ISA, intrin_or_arithmetic_type V, class WrappedType, raw_mask_type Mask>
-raze_always_inline V broadcast_(WrappedType value, Mask mask) noexcept
+raze_always_inline V broadcast_(x86_tag, WrappedType value, Mask mask) noexcept
 	requires(arithmetic_type<WrappedType> || has_value_type<WrappedType>)
 {
 	using T = typename unwrap_int<WrappedType>::type;
@@ -130,11 +132,11 @@ raze_always_inline V broadcast_(WrappedType value, Mask mask) noexcept
 		else if constexpr (pd<T>) return as<V>(_mm512_maskz_broadcastsd_pd(mask, _mm_set_sd(value)));
 	}
 
-	return select_<ISA, T>(broadcast_<ISA, V>(value), mask);
+	return select_<ISA, T>(x86_tag{}, broadcast_<ISA, V>(x86_tag{}, value), mask);
 }
 
 template <arch::ISA	ISA, intrin_or_arithmetic_type V, class WrappedType, raw_mask_type Mask, intrin_or_arithmetic_type Src>
-raze_always_inline V broadcast_(WrappedType value, Mask mask, Src src) noexcept
+raze_always_inline V broadcast_(x86_tag, WrappedType value, Mask mask, Src src) noexcept
 	requires(arithmetic_type<WrappedType> || has_value_type<WrappedType>)
 {
 	using T = typename unwrap_int<WrappedType>::type;
@@ -163,8 +165,9 @@ raze_always_inline V broadcast_(WrappedType value, Mask mask, Src src) noexcept
 		else if constexpr (pd<T>) return as<V>(_mm512_mask_broadcastsd_pd(as<__m512d>(src), mask, _mm_set_sd(value)));
 	}
 
-	return select_<ISA, T>(broadcast_<ISA, V>(value), src, mask);
+	return select_<ISA, T>(x86_tag{}, broadcast_<ISA, V>(x86_tag{}, value), src, mask);
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

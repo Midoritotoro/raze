@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_SHUFFLE_SLIDELEFT_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_SHUFFLE_SLIDELEFT_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/common/PatternsCheck.h>
 #include <src/raze/vx/hw/x86/shuffle/GenericShuffle.h>
 #include <src/raze/vx/hw/configurable/construct/Zero.h>
@@ -44,7 +46,7 @@ consteval auto make_slide_left_pshufb_table_() noexcept {
 template <arch::ISA ISA, arithmetic_type T, intrin_type V>
 raze_always_inline auto make_pshufb_slide_left_idx_(V, i32 sh) noexcept {
     alignas(sizeof(V)) static constexpr auto table_u8 = make_slide_left_pshufb_table_<sizeof(V), sizeof(T), u8>();
-    return rotate_indices<V, u8> { load_<ISA, V>(table_u8[sh & (sizeof(V) - 1)].data(), aligned_policy{}) };
+    return rotate_indices<V, u8> { load_<ISA, V>(x86_tag{}, table_u8[sh & (sizeof(V) - 1)].data(), aligned_policy{}) };
 }
 
 template <simd_type V, class Int>
@@ -80,7 +82,7 @@ raze_always_inline V slide_left_native_(V x, Pattern p) noexcept {
                 high_part = as<__m256i>(x);
             }
             else if constexpr (shift_bytes < 32) high_part = _mm256_inserti128_si256(high_part, _mm256_extracti128_si256(as<__m256i>(x), 1), 0);
-            else return zero_<isa, V, Value>();
+            else return zero_<isa, V, Value>(x86_tag{});
 
             if constexpr ((shift_bytes % 16) == 0) return as<V>(high_part);
             return as<V>(_mm256_alignr_epi8(low_part, high_part, shift_bytes & 0xF));
@@ -105,7 +107,7 @@ raze_always_inline V slide_left_native_(V x, Pattern p) noexcept {
         else if constexpr (shift_bytes < 64) {
             high_part = _mm512_maskz_shuffle_i64x2(0x03, as<__m512i>(x), as<__m512i>(x), 0x03);
         }
-        else return zero_<isa, V, Value>();
+        else return zero_<isa, V, Value>(x86_tag{});
 
         if constexpr (has_avx512bw<isa>) {
             return as<V>(_mm512_alignr_epi8(low_part, high_part, shift_bytes & 0xF));
@@ -124,16 +126,16 @@ raze_always_inline V slide_left_native_(V x, Pattern p) noexcept {
     else {
         alignas(sizeof(V)) Value arr[p.size() * 2];
 
-        store_(arr, x, aligned_policy{});
-        store_(arr + p.size(), zero_<isa, V, Value>(), aligned_policy{});
+        store_(x86_tag{}, arr, x, aligned_policy{});
+        store_(x86_tag{}, arr + p.size(), zero_<isa, V, Value>(x86_tag{}), aligned_policy{});
 
-        return load_<isa, V>(arr + shift);
+        return load_<isa, V>(x86_tag{}, arr + shift);
     }
 }
 
 template <class Pattern>
 raze_nodiscard raze_no_stack_protector raze_always_inline pattern_vector_t<Pattern> 
-slide_left_(const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
+slide_left_(x86_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
     using V = pattern_vector_t<Pattern>;
 
     if constexpr (get_slide_left_shift(p) == 0) return x;
@@ -150,7 +152,7 @@ slide_left_(const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
 }
 
 template <simd_type V>
-raze_always_inline V slide_left_(const V& x, i32 sh) noexcept {
+raze_always_inline V slide_left_(x86_tag, const V& x, i32 sh) noexcept {
 	using Abi = abi_t<V>;
 	using Value = typename V::value_type;
 
@@ -191,4 +193,5 @@ __RAZE_VX_NAMESPACE_END
 #if defined(raze_cpp_msvc)
 #pragma strict_gs_check(on)
 #endif // defined(raze_cpp_msvc)
+#endif // defined(raze_processor_x86)
 #endif

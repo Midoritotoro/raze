@@ -1,6 +1,12 @@
 #ifndef RAZE_GUARD_INCLUDE_RAZE_VX_MASK_H_
 #define RAZE_GUARD_INCLUDE_RAZE_VX_MASK_H_
 #include <src/raze/vx/Storage.h>
+#include <src/raze/vx/hw/x86/memory/AlignmentPolicy.h>
+#include <src/raze/algorithm/AdvanceBytes.h>
+#include <src/raze/algorithm/AdvanceBytes.h>
+#include <src/raze/vx/hw/x86/memory/AlignmentPolicy.h>
+#include <src/raze/vx/hw/cpu/Mask.h>
+#include <src/raze/vx/hw/arm/neon/Mask.h>
 #include <src/raze/vx/hw/x86/mask/operations/MaskBroadcast.h>
 #include <src/raze/vx/hw/x86/mask/operations/LoadMask.h>
 #include <src/raze/vx/hw/x86/mask/operations/StoreMask.h>
@@ -61,7 +67,7 @@ public:
 
 	raze_always_inline simd_mask() noexcept {
 		meta::for_each([] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
-			chunk = mask_zero_<abi_type::isa, typename Chunk::unwrapped_type>();
+			chunk = mask_zero_<abi_type::isa, typename Chunk::unwrapped_type>(arch_tag<abi_type::isa>);
 		}, static_cast<storage_type&>(*this));
 	}
 
@@ -81,7 +87,7 @@ public:
 	*/
 	raze_no_stack_protector raze_always_inline explicit simd_mask(bool v) noexcept {
 		meta::for_each([v] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
-			chunk = mask_broadcast_<abi_type::isa, Chunk::size, typename Chunk::unwrapped_type, value_type>(v);
+			chunk = mask_broadcast_<abi_type::isa, Chunk::size, typename Chunk::unwrapped_type, value_type>(arch_tag<abi_type::isa>, v);
 		}, static_cast<storage_type&>(*this));
 	}
 
@@ -125,7 +131,7 @@ public:
 			auto current = reinterpret_cast<const bool*>(std::to_address(it));
 
 			meta::for_each([&] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
-				chunk = load_mask_<abi_type::isa, Chunk::size, typename Chunk::unwrapped_type, value_type>(current, policy);
+				chunk = load_mask_<abi_type::isa, Chunk::size, typename Chunk::unwrapped_type, value_type>(arch_tag<abi_type::isa>, current, policy);
 				algorithm::advance_bytes(current, Chunk::size * sizeof(value_type));
 			}, static_cast<storage_type&>(*this));
 		}
@@ -154,7 +160,7 @@ public:
 			auto current = reinterpret_cast<bool*>(std::to_address(out));
 
 			meta::for_each([&current, policy] <class Chunk> (const Chunk& chunk) raze_always_inline_lambda {
-				store_mask_<abi_type::isa, Chunk::size, value_type>(current, chunk.data(), policy);
+				store_mask_<abi_type::isa, Chunk::size, value_type>(arch_tag<abi_type::isa>, current, chunk.data(), policy);
 				algorithm::advance_bytes(current, Chunk::size * sizeof(value_type));
 			}, static_cast<const storage_type&>(*this));
 		}

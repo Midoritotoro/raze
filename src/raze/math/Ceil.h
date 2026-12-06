@@ -2,9 +2,10 @@
 #define RAZE_GUARD_SRC_RAZE_MATH_CEIL_H_
 #include <src/raze/math/MathDispatch.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/arithmetic/Ceil.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Arithmetic.h>
+#include <src/raze/vx/hw/arm/neon/Arithmetic.h>
+#include <src/raze/vx/hw/x86/arithmetic/Ceil.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN
 
@@ -19,7 +20,7 @@ struct ceil_kernel {
 
     template <arch::ISA ISA, std::floating_point Value, class Options, class ... Args>
     raze_nodiscard static raze_always_inline auto apply_vec(Args&& ... args) noexcept {
-        return vx::ceil_<ISA, Value>(std::forward<Args>(args)...);
+        return vx::ceil_<ISA, Value>(vx::arch_tag<ISA>, std::forward<Args>(args)...);
     }
 };
 

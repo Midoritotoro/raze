@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_ARITHMETIC_DIVISOR_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_ARITHMETIC_DIVISOR_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/arch/CpuFeature.h>
 #include <src/raze/math/BitTestAndReset.h>
 
@@ -276,4 +278,5 @@ private:
 };
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

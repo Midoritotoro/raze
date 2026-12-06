@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_COMPARE_ISINF_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_COMPARE_ISINF_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/arithmetic/Abs.h>
 #include <src/raze/vx/hw/x86/compare/Equal.h>
 #include <src/raze/vx/hw/x86/construct/Broadcast.h>
@@ -9,7 +11,7 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, std::floating_point T, intrin_or_arithmetic_type V>
-raze_nodiscard raze_always_inline auto is_inf_(V x) noexcept {
+raze_nodiscard raze_always_inline auto is_inf_(x86_tag, V x) noexcept {
     if constexpr (sizeof(V) == 16 && has_avx512vl<ISA> && has_avx512dq<ISA>) {
         if constexpr (pd<T>) return _mm_fpclass_pd_mask(as<__m128d>(x), 0x18);
         else if constexpr (ps<T>) return _mm_fpclass_ps_mask(as<__m128>(x), 0x18);
@@ -27,12 +29,12 @@ raze_nodiscard raze_always_inline auto is_inf_(V x) noexcept {
         else return (math::bit_cast<u32>(x) & 0x7FFFFFFFu) == 0x7F800000u;
     }
     else {
-        return equal_<ISA, T>(abs_<ISA, T>(x), broadcast_<ISA, V>(std::numeric_limits<T>::infinity()));
+        return equal_<ISA, T>(x86_tag{}, abs_<ISA, T>(x86_tag{}, x), broadcast_<ISA, V>(x86_tag{}, std::numeric_limits<T>::infinity()));
     }
 }
 
 template <arch::ISA ISA, std::floating_point T, intrin_or_arithmetic_type V, raw_mask_type Mask>
-raze_nodiscard raze_always_inline auto is_inf_(V x, Mask mask) noexcept {
+raze_nodiscard raze_always_inline auto is_inf_(x86_tag, V x, Mask mask) noexcept {
     if constexpr (sizeof(V) == 16 && has_avx512vl<ISA> && has_avx512dq<ISA>) {
         if constexpr (pd<T>) return _mm_mask_fpclass_pd_mask(mask, as<__m128d>(x), 0x18);
         else if constexpr (ps<T>) return _mm_mask_fpclass_ps_mask(mask, as<__m128>(x), 0x18);
@@ -46,12 +48,13 @@ raze_nodiscard raze_always_inline auto is_inf_(V x, Mask mask) noexcept {
         else if constexpr (ps<T>) return _mm512_mask_fpclass_ps_mask(mask, as<__m512>(x), 0x18);
     }
     else if constexpr (!arithmetic_type<V>) {
-        return equal_<ISA, T>(abs_<ISA, T>(x), broadcast_<ISA, V>(std::numeric_limits<T>::infinity()), mask);
+        return equal_<ISA, T>(x86_tag{}, abs_<ISA, T>(x86_tag{}, x), broadcast_<ISA, V>(x86_tag{}, std::numeric_limits<T>::infinity()), mask);
     }
     else {
-        return mask_and_<ISA, T>(is_inf_<ISA, T>(x), mask);
+        return mask_and_<ISA, T>(x86_tag{}, is_inf_<ISA, T>(x86_tag{}, x), mask);
     }
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

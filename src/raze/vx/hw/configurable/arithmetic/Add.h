@@ -4,9 +4,10 @@
 #include <src/raze/options/Functor.h>
 #include <src/raze/vx/hw/configurable/Elementwise.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/arithmetic/Add.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Arithmetic.h>
+#include <src/raze/vx/hw/arm/neon/Arithmetic.h>
+#include <src/raze/vx/hw/x86/arithmetic/Add.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -16,7 +17,7 @@ struct add_kernel_t {
 
     template <arch::ISA ISA, class T, class ... Args>
     raze_static_operator raze_always_inline auto operator()(Args&& ... args) raze_const_operator noexcept {
-        return add_<ISA, T>(std::forward<Args>(args)...);
+        return add_<ISA, T>(arch_tag<ISA>, std::forward<Args>(args)...);
     }
 };
 

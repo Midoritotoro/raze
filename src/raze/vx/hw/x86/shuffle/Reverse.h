@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_SHUFFLE_REVERSE_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_SHUFFLE_REVERSE_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/cast/As.h>
 #include <src/raze/vx/hw/common/PatternsCheck.h>
 #include <src/raze/vx/hw/x86/shuffle/GenericShuffle.h>
@@ -68,7 +70,7 @@ raze_always_inline pattern_vector_t<Pattern> reverse_native_size_(const pattern_
 }
 
 template <class Pattern>
-raze_always_inline pattern_vector_t<Pattern> reverse_(pattern_vector_t<Pattern> x, Pattern p) noexcept {
+raze_always_inline pattern_vector_t<Pattern> reverse_(x86_tag, pattern_vector_t<Pattern> x, Pattern p) noexcept {
 	using V = pattern_vector_t<Pattern>;
 	using T = typename V::value_type;
 
@@ -101,9 +103,10 @@ raze_always_inline pattern_vector_t<Pattern> reverse_(pattern_vector_t<Pattern> 
 		return x;
 	}
 	else {
-		return generic_shuffle_(x, p);
+		return generic_shuffle_(x86_tag{}, x, p);
 	}
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

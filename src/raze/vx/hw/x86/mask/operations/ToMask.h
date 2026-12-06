@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_MASK_OPERATIONS_TOMASK_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_MASK_OPERATIONS_TOMASK_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <raze/math/BitCast.h>
 #include <src/raze/math/IntegralTypesConversions.h>
 #include <src/raze/vx/storage/BestMaskChunk.h>
@@ -7,7 +9,7 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA	ISA, arithmetic_type T, raw_mask_type M>
-raze_nodiscard raze_always_inline auto to_mask_(M x) noexcept {
+raze_nodiscard raze_always_inline auto to_mask_(x86_tag, M x) noexcept {
     using MaskType = mmask_for_elements_t<sizeof(M) / sizeof(T)>;
 
     if constexpr (std::is_integral_v<M>) { return x; }
@@ -39,8 +41,8 @@ raze_nodiscard raze_always_inline auto to_mask_(M x) noexcept {
         auto fallback_avx = [&] () raze_always_inline_lambda {
             constexpr auto half_bits = (sizeof(M) / sizeof(T)) >> 1;
 
-            const auto low = to_mask_<arch::ISA::SSE42, T>(as<__m128i>(x));
-            const auto high = to_mask_<arch::ISA::SSE42, T>(_mm256_extractf128_si256(as<__m256i>(x), 1));
+            const auto low = to_mask_<arch::ISA::SSE42, T>(x86_tag{}, as<__m128i>(x));
+            const auto high = to_mask_<arch::ISA::SSE42, T>(x86_tag{}, _mm256_extractf128_si256(as<__m256i>(x), 1));
 
             return ((static_cast<MaskType>(high) << half_bits) | static_cast<MaskType>(low));
         };
@@ -74,8 +76,8 @@ raze_nodiscard raze_always_inline auto to_mask_(M x) noexcept {
         auto fallback_avx512f = [&]() raze_always_inline_lambda {
             constexpr auto half_bits = (sizeof(M) / sizeof(T)) >> 1;
 
-            const auto low = to_mask_<arch::ISA::AVX2, T>(as<__m256i>(x));
-            const auto high = to_mask_<arch::ISA::AVX2, T>(_mm512_extractf64x4_pd(as<__m512d>(x), 1));
+            const auto low = to_mask_<arch::ISA::AVX2, T>(x86_tag{}, as<__m256i>(x));
+            const auto high = to_mask_<arch::ISA::AVX2, T>(x86_tag{}, _mm512_extractf64x4_pd(as<__m512d>(x), 1));
 
             return ((static_cast<MaskType>(high) << half_bits) | static_cast<MaskType>(low));
         };
@@ -101,4 +103,5 @@ raze_nodiscard raze_always_inline auto to_mask_(M x) noexcept {
 
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

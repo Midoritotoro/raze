@@ -4,9 +4,10 @@
 #include <src/raze/options/Functor.h>
 #include <raze/vx/Abi.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/shuffle/Reverse.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Shuffle.h>
+#include <src/raze/vx/hw/arm/neon/Shuffle.h>
+#include <src/raze/vx/hw/x86/shuffle/Reverse.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -22,7 +23,7 @@ struct configurable_reverse_t: options::conditional_callable<configurable_revers
 
     template <simd_type V>
     raze_nodiscard static raze_always_inline auto deferred_call([[maybe_unused]] auto opts, const V& x) noexcept {
-        return reverse_(x, make_reversed_pattern<V>{});
+        return reverse_(arch_tag<abi_t<V>::isa>, x, make_reversed_pattern<V>{});
     }
 };
 

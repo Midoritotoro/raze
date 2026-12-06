@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_REDUCE_FOLD_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_REDUCE_FOLD_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/traits/SimdTypeCheck.h>
 #include <src/raze/vx/hw/x86/cast/As.h>
 
@@ -7,7 +9,7 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, class Reduce>
-raze_always_inline T mirror_fold_(V x, Reduce reduce) noexcept {
+raze_always_inline T mirror_fold_(x86_tag, V x, Reduce reduce) noexcept {
     if constexpr (sizeof(V) == 16) {
         if constexpr (sizeof(T) == 8) {
             if constexpr (pd<T>) {
@@ -53,7 +55,7 @@ raze_always_inline T mirror_fold_(V x, Reduce reduce) noexcept {
         else if constexpr (has_avx2<ISA>) hi = as<Low>(_mm256_extracti128_si256(as<__m256i>(x), 1));
         else hi = as<Low>(_mm256_extractf128_si256(as<__m256i>(x), 1));
 
-        return mirror_fold_<ISA, T>(reduce(as<Low>(x), hi), reduce);
+        return mirror_fold_<ISA, T>(x86_tag{}, reduce(as<Low>(x), hi), reduce);
     }
     else if constexpr (sizeof(V) == 64) {
         if constexpr (sizeof(T) == 8 && !pd<T> && !has_avx512vl<ISA>) {
@@ -69,7 +71,7 @@ raze_always_inline T mirror_fold_(V x, Reduce reduce) noexcept {
             else if constexpr (ps<T>) hi = as<Low>(_mm512_extractf64x4_pd(as<__m512d>(x), 1));
             else hi = as<Low>(_mm512_extracti64x4_epi64(as<__m512i>(x), 1));
 
-            return mirror_fold_<ISA, T>(reduce(as<Low>(x), hi), reduce);
+            return mirror_fold_<ISA, T>(x86_tag{}, reduce(as<Low>(x), hi), reduce);
         }
     }
     else {
@@ -78,14 +80,15 @@ raze_always_inline T mirror_fold_(V x, Reduce reduce) noexcept {
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M, class Reduce>
-raze_always_inline T mirror_fold_(V x, Reduce reduce, M mask) noexcept {
-    return mirror_fold_<ISA, T>(select_<ISA, T>(x, mask), reduce);
+raze_always_inline T mirror_fold_(x86_tag, V x, Reduce reduce, M mask) noexcept {
+    return mirror_fold_<ISA, T>(x86_tag{}, select_<ISA, T>(x86_tag{}, x, mask), reduce);
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M, class Reduce>
-raze_always_inline T mirror_fold_(V x, Reduce reduce, M mask, V src) noexcept {
-    return mirror_fold_<ISA, T>(select_<ISA, T>(x, src, mask), reduce);
+raze_always_inline T mirror_fold_(x86_tag, V x, Reduce reduce, M mask, V src) noexcept {
+    return mirror_fold_<ISA, T>(x86_tag{}, select_<ISA, T>(x86_tag{}, x, src, mask), reduce);
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

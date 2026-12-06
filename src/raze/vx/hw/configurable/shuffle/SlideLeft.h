@@ -4,9 +4,10 @@
 #include <src/raze/options/Functor.h>
 #include <raze/vx/Abi.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/shuffle/SlideLeft.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Shuffle.h>
+#include <src/raze/vx/hw/arm/neon/Shuffle.h>
+#include <src/raze/vx/hw/x86/shuffle/SlideLeft.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -39,12 +40,12 @@ struct configurable_slide_left_t : options::conditional_callable<configurable_sl
     static raze_always_inline auto deferred_call(auto opts, const V& x,
         std::integral_constant<sizetype, Elements> i) noexcept 
     {
-        return slide_left_(x, make_slide_left_pattern<V, i>{});
+        return slide_left_(arch_tag<abi_t<V>::isa>, x, make_slide_left_pattern<V, i>{});
     }
 
     template <simd_type V>
     static raze_always_inline auto deferred_call(auto opts, const V& x, i32 i) noexcept {
-        return slide_left_(x, i);
+        return slide_left_(arch_tag<abi_t<V>::isa>, x, i);
     }
 };
 

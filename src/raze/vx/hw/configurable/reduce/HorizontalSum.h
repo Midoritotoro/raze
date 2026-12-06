@@ -3,9 +3,10 @@
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/reduce/ReduceAdd.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Reduce.h>
+#include <src/raze/vx/hw/arm/neon/Reduce.h>
+#include <src/raze/vx/hw/x86/reduce/ReduceAdd.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -26,7 +27,7 @@ struct configurable_hsum_t: options::conditional_callable<configurable_hsum_t, O
         reduce_type<typename V::value_type> r = 0;
         
         auto chunk_op = [&] <class ... Args> (Args&& ... args) raze_always_inline_lambda {
-            r += reduce_add_<Abi::isa, Value>(ustorage<Args>(args)...);
+            r += reduce_add_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage<Args>(args)...);
         };
 
         if constexpr (options::complete_mask<Mask>) {

@@ -1,12 +1,14 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_ARITHMETIC_ABS_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_ARITHMETIC_ABS_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/arithmetic/Sub.h>
 #include <src/raze/vx/hw/x86/bitwise/Andnot.h>
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V>
-raze_always_inline V abs_(V x) noexcept {
+raze_always_inline V abs_(x86_tag, V x) noexcept {
 	if constexpr (std::is_unsigned_v<T>)
 		return x;
 
@@ -52,8 +54,8 @@ raze_always_inline V abs_(V x) noexcept {
 			else if constexpr (epi8<T>) return _mm256_abs_epi8(x);
 		}
 		else {
-			const auto low = abs_<arch::ISA::SSE42, T>(as<__m128i>(x));
-			const auto high = abs_<arch::ISA::SSE42, T>(_mm256_extractf128_si256(x, 1));
+			const auto low = abs_<arch::ISA::SSE42, T>(x86_tag{}, as<__m128i>(x));
+			const auto high = abs_<arch::ISA::SSE42, T>(x86_tag{}, _mm256_extractf128_si256(x, 1));
 			return _mm256_insertf128_si256(as<__m256i>(low), high, 1);
 		}
 	}
@@ -67,13 +69,13 @@ raze_always_inline V abs_(V x) noexcept {
 			else if constexpr (epi8<T>) return _mm512_abs_epi8(x);
 		}
 		else {
-			const auto low = abs_<arch::ISA::AVX2, T>(as<__m256i>(x));
-			const auto high = abs_<arch::ISA::AVX2, T>(as<__m256i>(_mm512_extractf64x4_pd(as<__m512d>(x), 1)));
+			const auto low = abs_<arch::ISA::AVX2, T>(x86_tag{}, as<__m256i>(x));
+			const auto high = abs_<arch::ISA::AVX2, T>(x86_tag{}, as<__m256i>(_mm512_extractf64x4_pd(as<__m512d>(x), 1)));
 			return as<V>(_mm512_insertf64x4(as<__m512d>(low), as<__m256d>(high), 1));
 		}
 	}
 	else {
-		if constexpr (std::floating_point<T>) return bit_andnot_<ISA, T>(T(-0.0), x);
+		if constexpr (std::floating_point<T>) return bit_andnot_<ISA, T>(x86_tag{}, T(-0.0), x);
 		else {
 			using U = std::make_unsigned_t<T>;
 			return (x < 0) ? static_cast<V>(static_cast<U>(0) - static_cast<U>(x)) : x;
@@ -82,9 +84,9 @@ raze_always_inline V abs_(V x) noexcept {
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_always_inline V abs_(V x, M mask) noexcept {
+raze_always_inline V abs_(x86_tag, V x, M mask) noexcept {
 	if constexpr (std::is_unsigned_v<T>)
-		return select_<ISA, T>(x, mask);
+		return select_<ISA, T>(x86_tag{}, x, mask);
 	
 	if constexpr (sizeof(V) == 16 && has_avx512vl<ISA>) {
 		if constexpr (epi64<T>) return _mm_maskz_abs_epi64(mask, x);
@@ -113,13 +115,13 @@ raze_always_inline V abs_(V x, M mask) noexcept {
 		}
 	}
 	
-	return select_<ISA, T>(abs_<ISA, T>(x), mask);
+	return select_<ISA, T>(x86_tag{}, abs_<ISA, T>(x86_tag{}, x), mask);
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_always_inline V abs_(V x, M mask, V src) noexcept {
+raze_always_inline V abs_(x86_tag, V x, M mask, V src) noexcept {
 	if constexpr (std::is_unsigned_v<T>)
-		return select_<ISA, T>(x, src, mask);
+		return select_<ISA, T>(x86_tag{}, x, src, mask);
 
 	if constexpr (sizeof(V) == 16 && has_avx512vl<ISA>) {
 		if constexpr (epi64<T>) return _mm_mask_abs_epi64(src, mask, x);
@@ -148,8 +150,9 @@ raze_always_inline V abs_(V x, M mask, V src) noexcept {
 		}
 	}
 	
-	return select_<ISA, T>(abs_<ISA, T>(x), src, mask);
+	return select_<ISA, T>(x86_tag{}, abs_<ISA, T>(x86_tag{}, x), src, mask);
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

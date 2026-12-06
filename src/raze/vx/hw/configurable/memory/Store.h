@@ -6,11 +6,14 @@
 #include <src/raze/vx/hw/configurable/memory/AlignedOption.h>
 #include <src/raze/algorithm/AdvanceBytes.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/memory/Store.h>
-#  include <src/raze/vx/hw/x86/memory/MaskStore.h>
-#  include <src/raze/vx/hw/x86/merge/Select.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Memory.h>
+#include <src/raze/vx/hw/arm/neon/Memory.h>
+#include <src/raze/vx/hw/cpu/Merge.h>
+#include <src/raze/vx/hw/arm/neon/Merge.h>
+#include <src/raze/vx/hw/x86/memory/Store.h>
+#include <src/raze/vx/hw/x86/memory/MaskStore.h>
+#include <src/raze/vx/hw/x86/merge/Select.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -39,9 +42,9 @@ struct configurable_store_t : options::conditional_callable<configurable_store_t
                 meta::for_each([&mem] <class Chunk, class MaskChunk, class SourceChunk> (
                     const Chunk& chunk, const MaskChunk& mchunk, const SourceChunk& src_chunk) raze_always_inline_lambda
                 {
-                    if constexpr (Options::contains(aligned)) store_(mem, select_<Abi::isa, Value>(ustorage(chunk),
+                    if constexpr (Options::contains(aligned)) store_(arch_tag<Abi::isa>, mem, select_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk),
                         ustorage(src_chunk), ustorage(mchunk)), aligned_policy{});
-                    else store_(mem, select_<Abi::isa, Value>(ustorage(chunk),
+                    else store_(arch_tag<Abi::isa>, mem, select_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk),
                         ustorage(src_chunk), ustorage(mchunk)));
 
                     algorithm::advance_bytes(mem, sizeof(Value) * Chunk::size);
@@ -50,16 +53,16 @@ struct configurable_store_t : options::conditional_callable<configurable_store_t
                 meta::for_each([&mem] <class Chunk, class MaskChunk> (
                     const Chunk& chunk, const MaskChunk& mchunk) raze_always_inline_lambda
                 {
-                    if constexpr (Options::contains(aligned)) store_<Abi::isa, Value, is_safe>(mem, ustorage(mchunk), ustorage(chunk), aligned_policy{});
-                    else store_<Abi::isa, Value, is_safe>(mem, ustorage(mchunk), ustorage(chunk));
+                    if constexpr (Options::contains(aligned)) store_<Abi::isa, Value, is_safe>(arch_tag<Abi::isa>, mem, ustorage(mchunk), ustorage(chunk), aligned_policy{});
+                    else store_<Abi::isa, Value, is_safe>(arch_tag<Abi::isa>, mem, ustorage(mchunk), ustorage(chunk));
 
                     algorithm::advance_bytes(mem, sizeof(Value) * Chunk::size);
                 }, x, mask);
         }
         else {
             meta::for_each([&mem] <class Chunk> (const Chunk& chunk) raze_always_inline_lambda {
-                if constexpr (Options::contains(aligned)) store_(mem, ustorage(chunk), aligned_policy{});
-                else store_(mem, ustorage(chunk));
+                if constexpr (Options::contains(aligned)) store_(arch_tag<Abi::isa>, mem, ustorage(chunk), aligned_policy{});
+                else store_(arch_tag<Abi::isa>, mem, ustorage(chunk));
 
                 algorithm::advance_bytes(mem, sizeof(Value) * Chunk::size);
             }, x);

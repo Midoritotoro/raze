@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_MEMORY_MASKSTORE_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_MEMORY_MASKSTORE_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/merge/Select.h>
 #include <src/raze/vx/hw/x86/memory/Load.h>
 #include <src/raze/vx/hw/x86/memory/Store.h>
@@ -8,7 +10,7 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA	ISA, arithmetic_type T, bool Safe, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_always_inline void mask_storeu_(void* mem, M mask, V x) noexcept {
+raze_always_inline void mask_storeu_(x86_tag, void* mem, M mask, V x) noexcept {
 	if constexpr (sizeof(V) == 16) {
 		if constexpr (epi64<T> || epu64<T>) {
 			if constexpr (has_avx512vl<ISA>) return _mm_mask_storeu_epi64(mem, mask, as<__m128i>(x));
@@ -68,35 +70,35 @@ raze_always_inline void mask_storeu_(void* mem, M mask, V x) noexcept {
 		}
 	}
 
-	if constexpr (arithmetic_type<V>) { if (mask) storeu_(mem, x); }
+	if constexpr (arithmetic_type<V>) { if (mask) storeu_(x86_tag{}, mem, x); }
 	else {
 		if constexpr (Safe) {
 			constexpr auto size = sizeof(V) / sizeof(T);
 			alignas(sizeof(V)) T array[size];
-			store_(array, x, aligned_policy{});
+			store_(x86_tag{}, array, x, aligned_policy{});
 
 			if constexpr (intrin_type<M>) {
 				alignas(sizeof(V)) typename IntegerForSizeof<T>::Signed mask_array[size];
-				store_(mask_array, mask, aligned_policy{});
+				store_(x86_tag{}, mask_array, mask, aligned_policy{});
 
 				for (sizetype i = 0; i < size; ++i)
 					if (mask_array[i] != 0)
-						storeu_(static_cast<char*>(mem) + i * sizeof(T), array[i]);
+						storeu_(x86_tag{}, static_cast<char*>(mem) + i * sizeof(T), array[i]);
 			}
 			else {
 				for (sizetype i = 0; i < size; ++i)
 					if (math::bit_test(mask, i))
-						storeu_(static_cast<char*>(mem) + i * sizeof(T), array[i]);
+						storeu_(x86_tag{}, static_cast<char*>(mem) + i * sizeof(T), array[i]);
 			}
 		}
 		else {
-			store_(mem, select_<ISA, T>(x, load_<ISA, V>(mem), mask));
+			store_(x86_tag{}, mem, select_<ISA, T>(x86_tag{}, x, load_<ISA, V>(x86_tag{}, mem), mask));
 		}
 	}
 }
 
 template <arch::ISA	ISA, arithmetic_type T, bool Safe, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_always_inline void mask_storea_(void* mem, M mask, V x) noexcept {
+raze_always_inline void mask_storea_(x86_tag, void* mem, M mask, V x) noexcept {
 	if constexpr (sizeof(V) == 16 && has_avx512vl<ISA>) {
 		if constexpr (epi64<T> || epu64<T>) return _mm_mask_store_epi64(mem, mask, as<__m128i>(x));
 		else if constexpr (epi32<T> || epu32<T>) return _mm_mask_store_epi32(mem, mask, as<__m128i>(x));
@@ -133,11 +135,11 @@ raze_always_inline void mask_storea_(void* mem, M mask, V x) noexcept {
 		if constexpr (Safe) {
 			constexpr auto size = sizeof(V) / sizeof(T);
 			alignas(sizeof(V)) T array[size];
-			store_(array, x, aligned_policy{});
+			store_(x86_tag{}, array, x, aligned_policy{});
 
 			if constexpr (intrin_type<M>) {
 				alignas(sizeof(V)) typename IntegerForSizeof<T>::Signed mask_array[size];
-				store_(mask_array, mask, aligned_policy{});
+				store_(x86_tag{}, mask_array, mask, aligned_policy{});
 
 				for (sizetype i = 0; i < size; ++i)
 					if (mask_array[i] != 0)
@@ -150,17 +152,18 @@ raze_always_inline void mask_storea_(void* mem, M mask, V x) noexcept {
 			}
 		}
 		else {
-			store_(mem, select_<ISA, T>(x, load_<ISA, V>(mem, aligned_policy{}), mask), aligned_policy{});
+			store_(x86_tag{}, mem, select_<ISA, T>(x86_tag{}, x, load_<ISA, V>(x86_tag{}, mem, aligned_policy{}), mask), aligned_policy{});
 		}
 	}
 }
 
 template <arch::ISA	ISA, arithmetic_type T, bool Safe, intrin_or_arithmetic_type V, 
 	raw_mask_type M, class Policy = unaligned_policy>
-raze_always_inline void store_(void* mem, M mask, V x, Policy = Policy{}) noexcept {
-	if constexpr (is_aligned_v<Policy>) mask_storea_<ISA, T, Safe>(mem, mask, x);
-	else mask_storeu_<ISA, T, Safe>(mem, mask, x);
+raze_always_inline void store_(x86_tag, void* mem, M mask, V x, Policy = Policy{}) noexcept {
+	if constexpr (is_aligned_v<Policy>) mask_storea_<ISA, T, Safe>(x86_tag{}, mem, mask, x);
+	else mask_storeu_<ISA, T, Safe>(x86_tag{}, mem, mask, x);
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

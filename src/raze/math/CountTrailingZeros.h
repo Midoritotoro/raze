@@ -8,7 +8,7 @@
 #include <src/raze/compatibility/MemoryMacros.h>
 #include <src/raze/compatibility/SimdCompatibility.h>
 #include <src/raze/traits/IntegralProperties.h>
-#include <src/raze/vx/hw/x86/cast/SimdIntegralTypesCheck.h>
+#include <src/raze/vx/hw/SimdIntegralTypesCheck.h>
 #include <concepts>
 
 __RAZE_MATH_NAMESPACE_BEGIN

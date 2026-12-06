@@ -4,17 +4,26 @@
 
 #include <src/raze/traits/TypeCheck.h>
 #include <src/raze/traits/IsVirtualBaseOf.h>
-#include <src/raze/vx/hw/x86/mask/SimdMaskTypeCheck.h>
-#include <immintrin.h>
+#include <src/raze/vx/hw/SimdMaskTypeCheck.h>
+#if defined(raze_processor_x86)
+#  include <immintrin.h>
+#endif
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <class T, class Abi = fixed_abi<native_size<T>>>
-class simd;
-
+#if defined(raze_processor_x86)
 template <class T>
 constexpr bool is_intrin_type_v = traits::is_any_of_v<std::remove_cvref_t<T>,
 	__m128, __m128i, __m128d, __m256, __m256i, __m256d, __m512, __m512i, __m512d>;
+#elif defined(raze_processor_arm_64) && RAZE_HAS_NEON_SUPPORT
+template <class T>
+constexpr bool is_intrin_type_v = traits::is_any_of_v<std::remove_cvref_t<T>,
+	int8x16_t, uint8x16_t, int16x8_t, uint16x8_t, int32x4_t, uint32x4_t,
+	int64x2_t, uint64x2_t, float32x4_t, float64x2_t>;
+#else
+template <class T>
+constexpr bool is_intrin_type_v = false;
+#endif
 
 template <class T>
 concept intrin_type = is_intrin_type_v<T>;
@@ -62,101 +71,77 @@ concept pd = sizeof(T) == 8 && traits::is_any_of_v<T, f64, long double>;
 template <class T>
 concept ps = sizeof(T) == 4 && std::is_same_v<T, f32>;
 
-template <class V, class = void>
-struct is_valid_simd: 
-	std::false_type
-{};
-
-template <class V>
-struct is_valid_simd<
-    V,
-    std::void_t<simd<typename V::value_type,
-        typename V::abi_type>>>
-    : std::bool_constant<
-        traits::is_virtual_base_of_v<
-            simd<typename V::value_type,
-                    typename V::abi_type>,
-            V> ||
-        std::is_same_v<
-            simd<typename V::value_type,
-                    typename V::abi_type>,
-            V>> 
-{};
-
-template <class V>
-constexpr bool is_valid_simd_v = is_valid_simd<std::remove_cvref_t<V>>::value;
+template <arch::ISA ISA>
+concept has_sse2 = arch::is_x86_isa<ISA> && static_cast<int>(ISA) >= static_cast<int>(arch::ISA::SSE2);
 
 template <arch::ISA ISA>
-concept has_sse2 = static_cast<int>(ISA) >= static_cast<int>(arch::ISA::SSE2);
+concept has_sse3 = arch::is_x86_isa<ISA> && static_cast<int>(ISA) >= static_cast<int>(arch::ISA::SSE3);
 
 template <arch::ISA ISA>
-concept has_sse3 = static_cast<int>(ISA) >= static_cast<int>(arch::ISA::SSE3);
+concept has_ssse3 = arch::is_x86_isa<ISA> && static_cast<int>(ISA) >= static_cast<int>(arch::ISA::SSSE3);
 
 template <arch::ISA ISA>
-concept has_ssse3 = static_cast<int>(ISA) >= static_cast<int>(arch::ISA::SSSE3);
+concept has_sse41 = arch::is_x86_isa<ISA> && static_cast<int>(ISA) >= static_cast<int>(arch::ISA::SSE41);
 
 template <arch::ISA ISA>
-concept has_sse41 = static_cast<int>(ISA) >= static_cast<int>(arch::ISA::SSE41);
+concept has_sse42 = arch::is_x86_isa<ISA> && static_cast<int>(ISA) >= static_cast<int>(arch::ISA::SSE42);
 
 template <arch::ISA ISA>
-concept has_sse42 = static_cast<int>(ISA) >= static_cast<int>(arch::ISA::SSE42);
+concept has_avx = arch::is_x86_isa<ISA> && static_cast<int>(ISA) >= static_cast<int>(arch::ISA::AVX);
 
 template <arch::ISA ISA>
-concept has_avx = static_cast<int>(ISA) >= static_cast<int>(arch::ISA::AVX);
-
-template <arch::ISA ISA>
-concept has_fma3 = static_cast<int>(ISA) == static_cast<int>(arch::ISA::FMA3)
+concept has_fma3 = arch::is_x86_isa<ISA> && (static_cast<int>(ISA) == static_cast<int>(arch::ISA::FMA3)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX2FMA3)
-    || static_cast<int>(ISA) >= static_cast<int>(arch::ISA::AVX512F);
+    || static_cast<int>(ISA) >= static_cast<int>(arch::ISA::AVX512F));
 
 template <arch::ISA ISA>
-concept has_avx2 = static_cast<int>(ISA) >= static_cast<int>(arch::ISA::AVX2);
+concept has_avx2 = arch::is_x86_isa<ISA> && static_cast<int>(ISA) >= static_cast<int>(arch::ISA::AVX2);
 
 template <arch::ISA ISA> 
-concept has_avx512f = static_cast<int>(ISA) >= static_cast<int>(arch::ISA::AVX512F);
+concept has_avx512f = arch::is_x86_isa<ISA> && static_cast<int>(ISA) >= static_cast<int>(arch::ISA::AVX512F);
 
 template <arch::ISA ISA>
-concept has_avx512vbmi = static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI)
+concept has_avx512vbmi = arch::is_x86_isa<ISA> && (static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMIDQ)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMIVLDQ)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMIVL) 
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2DQ)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2VLDQ)
-    || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2VL);
+    || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2VL));
 
 template <arch::ISA ISA>
-concept has_avx512vbmi2 = static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2)
+concept has_avx512vbmi2 = arch::is_x86_isa<ISA> && (static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2DQ)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2VLDQ)
-    || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2VL);
+    || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2VL));
 
 template <arch::ISA ISA>
-concept has_avx512bw = static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512BW)
+concept has_avx512bw = arch::is_x86_isa<ISA> && (static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512BW)
 	|| static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512BWDQ)
 	|| static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VLBWDQ)
 	|| static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VLBW)
-    || has_avx512vbmi<ISA> || has_avx512vbmi2<ISA>;
+    || has_avx512vbmi<ISA> || has_avx512vbmi2<ISA>);
 
 template <arch::ISA ISA>
-concept has_avx512dq = static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512DQ)
+concept has_avx512dq = arch::is_x86_isa<ISA> && (static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512DQ)
 	|| static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512BWDQ)
 	|| static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VLBWDQ)
 	|| static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VLDQ)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMIDQ)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2DQ)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMIVLDQ)
-    || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2VLDQ);
+    || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2VLDQ));
 
 template <arch::ISA ISA>
-concept has_avx512vl = static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VLDQ)
+concept has_avx512vl = arch::is_x86_isa<ISA> && (static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VLDQ)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMIVLDQ)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2VLDQ)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VLF)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VLBW)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VLBWDQ)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMIVL)
-    || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2VL);
+    || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX512VBMI2VL));
 
 #if defined(__BMI__)
 #  define __RAZE_COMPILER_HAS_BMI1 1
@@ -190,6 +175,13 @@ concept has_bmi1 = has_avx2<ISA> && __raze_cur_has_bmi1;
 
 template <arch::ISA ISA>
 concept has_bmi2 = has_avx2<ISA> && __raze_cur_has_bmi2;
+
+template <arch::ISA ISA>
+constexpr inline u32 max_isa_width_v =
+    has_avx512f<ISA> ? 512 :
+    has_avx<ISA> ? 256 :
+    has_sse2<ISA> ? 128 :
+    (RAZE_HAS_NEON_SUPPORT && arch::is_arm_neon_isa<ISA>) ? 128 : 0;
 
 __RAZE_VX_NAMESPACE_END
 #endif

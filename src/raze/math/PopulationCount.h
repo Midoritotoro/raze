@@ -11,7 +11,7 @@
 #include <src/raze/compatibility/Warnings.h>
 #include <src/raze/traits/IntegralProperties.h>
 #include <src/raze/math/IntegralTypesConversions.h>
-#include <src/raze/vx/hw/x86/cast/SimdIntegralTypesCheck.h>
+#include <src/raze/vx/hw/SimdIntegralTypesCheck.h>
 #include <concepts>
 #include <limits>
 

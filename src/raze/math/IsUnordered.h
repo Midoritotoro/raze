@@ -3,9 +3,10 @@
 #include <src/raze/math/IsNan.h>
 #include <src/raze/vx/hw/configurable/Elementwise.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/compare/IsUnordered.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Compare.h>
+#include <src/raze/vx/hw/arm/neon/Compare.h>
+#include <src/raze/vx/hw/x86/compare/IsUnordered.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN
 
@@ -49,7 +50,7 @@ struct configurable_is_unordered_t : options::conditional_callable<configurable_
         vx::simd_mask<Value, Abi> r(uninitialized);
 
         auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            chunk = vx::is_unordered_<Abi::isa, Value>(vx::ustorage<Args>(args)...);
+            chunk = vx::is_unordered_<Abi::isa, Value>(vx::arch_tag<Abi::isa>, vx::ustorage<Args>(args)...);
         };
 
         if constexpr (options::complete_mask<Mask>)

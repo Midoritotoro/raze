@@ -5,10 +5,11 @@
 #include <src/raze/vx/Concepts.h>
 #include <src/raze/vx/hw/configurable/mask/Options.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/mask/operations/FindNextSet.h>
-#  include <src/raze/vx/hw/x86/mask/operations/NoneOf.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Mask.h>
+#include <src/raze/vx/hw/arm/neon/Mask.h>
+#include <src/raze/vx/hw/x86/mask/operations/FindNextSet.h>
+#include <src/raze/vx/hw/x86/mask/operations/NoneOf.h>
 
 #include <src/raze/algorithm/TailMask.h>
 
@@ -37,7 +38,7 @@ struct configurable_find_next_set_t : options::conditional_callable<configurable
             const auto& chunk = meta::front(x);
             if (shift >= i32(M::size()))
                 return i32(M::size());
-            return find_next_set_<Abi::isa, M::size(), Value, is_unsafe>(ustorage(chunk), shift);
+            return find_next_set_<Abi::isa, M::size(), Value, is_unsafe>(arch_tag<Abi::isa>, ustorage(chunk), shift);
         }
         else {
             i32 index = 0;
@@ -49,7 +50,7 @@ struct configurable_find_next_set_t : options::conditional_callable<configurable
                     return true;
                 }
 
-                auto r = find_next_set_<Abi::isa, Chunk::size, Value, is_unsafe>(ustorage(chunk), shift);
+                auto r = find_next_set_<Abi::isa, Chunk::size, Value, is_unsafe>(arch_tag<Abi::isa>, ustorage(chunk), shift);
                 index += r;
 
                 if (r != Chunk::size) return false;

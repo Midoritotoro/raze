@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_ACCESS_INSERTMASK_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_ACCESS_INSERTMASK_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <raze/Types.h>
 
 
@@ -26,4 +28,5 @@ constexpr raze_always_inline auto make_insert_mask() noexcept {
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

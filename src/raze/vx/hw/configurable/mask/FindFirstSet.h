@@ -5,10 +5,11 @@
 #include <src/raze/vx/Concepts.h>
 #include <src/raze/vx/hw/configurable/mask/Options.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/mask/operations/FindFirstSet.h>
-#  include <src/raze/vx/hw/x86/mask/operations/NoneOf.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Mask.h>
+#include <src/raze/vx/hw/arm/neon/Mask.h>
+#include <src/raze/vx/hw/x86/mask/operations/FindFirstSet.h>
+#include <src/raze/vx/hw/x86/mask/operations/NoneOf.h>
 
 #include <src/raze/algorithm/TailMask.h>
 
@@ -37,12 +38,12 @@ struct configurable_find_first_set_t: options::conditional_callable<configurable
             if constexpr (options::complete_mask<Mask>) {
                 static_assert(!Mask::has_alternative, "Not supported. ");
                 const auto& condition = opts[options::condition_key];
-                return find_first_set_<Abi::isa, M::size(), Value, is_unsafe>(
+                return find_first_set_<Abi::isa, M::size(), Value, is_unsafe>(arch_tag<Abi::isa>, 
                     ustorage(meta::front(x)),
                     ustorage(meta::front(condition.mask())));
             }
             else {
-                return find_first_set_<Abi::isa, M::size(), Value, is_unsafe>(
+                return find_first_set_<Abi::isa, M::size(), Value, is_unsafe>(arch_tag<Abi::isa>, 
                     ustorage(meta::front(x)));
             }
         }
@@ -50,7 +51,7 @@ struct configurable_find_first_set_t: options::conditional_callable<configurable
             auto index = 0;
 
             auto chunk_op = [&] <class Chunk, class ... Args> (const Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-                auto r = find_first_set_<Abi::isa, Chunk::size, Value, is_unsafe>(ustorage(chunk), ustorage<Args>(args)...);
+                auto r = find_first_set_<Abi::isa, Chunk::size, Value, is_unsafe>(arch_tag<Abi::isa>, ustorage(chunk), ustorage<Args>(args)...);
                 index += r;
                 return r == Chunk::size;
             };

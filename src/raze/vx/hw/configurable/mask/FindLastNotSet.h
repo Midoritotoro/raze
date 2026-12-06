@@ -5,10 +5,11 @@
 #include <src/raze/vx/Concepts.h>
 #include <src/raze/vx/hw/configurable/mask/Options.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/mask/operations/FindLastNotSet.h>
-#  include <src/raze/vx/hw/x86/mask/operations/AllOf.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Mask.h>
+#include <src/raze/vx/hw/arm/neon/Mask.h>
+#include <src/raze/vx/hw/x86/mask/operations/FindLastNotSet.h>
+#include <src/raze/vx/hw/x86/mask/operations/AllOf.h>
 
 #include <src/raze/algorithm/TailMask.h>
 
@@ -35,7 +36,7 @@ struct configurable_find_last_not_set_t: options::conditional_callable<configura
         constexpr auto is_unsafe = Options::contains(not_null) && meta::size_v<M> == 1;
 
         auto chunk_op = [&] <class Chunk, class ... Args> (const Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            auto r = find_last_not_set_<Abi::isa, Chunk::size, Value, is_unsafe>(ustorage(chunk), ustorage<Args>(args)...);
+            auto r = find_last_not_set_<Abi::isa, Chunk::size, Value, is_unsafe>(arch_tag<Abi::isa>, ustorage(chunk), ustorage<Args>(args)...);
             index += r;
             return r == Chunk::size;
         };

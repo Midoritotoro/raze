@@ -211,11 +211,17 @@ private:
 };
 
 raze_always_inline i32 ProcessorFeatures::ProcessorFeaturesInternal::highest_function_id(u32* registers) noexcept {
+#if defined(raze_processor_x86)
     cpuid(registers, 0);
     return registers[0];
+#else
+    (void)registers;
+    return 0;
+#endif
 }
 
 ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexcept {
+#if defined(raze_processor_x86)
     std::array<u32, 4> registers{};
 
     const auto leaf_count = highest_function_id(registers.data());
@@ -324,6 +330,7 @@ ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexce
         (u32((uall & avx2_mask)   == avx2_mask)   << static_cast<u32>(dispatch_tier::avx2)) |
         (u32((uall & sse42_mask)  == sse42_mask)  << static_cast<u32>(dispatch_tier::sse42)) |
         (u32(_sse2)                               << static_cast<u32>(dispatch_tier::sse2));
+#endif // defined(raze_processor_x86)
 }
 
 u32 ProcessorFeatures::tier_mask() noexcept { return instance()._tier_mask; }

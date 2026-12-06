@@ -3,9 +3,10 @@
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/bitwise/LeftShift.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Bitwise.h>
+#include <src/raze/vx/hw/arm/neon/Bitwise.h>
+#include <src/raze/vx/hw/x86/bitwise/LeftShift.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -30,7 +31,7 @@ struct configurable_shl_t: options::conditional_callable<configurable_shl_t, Opt
         using Value = typename V::value_type;
 
         auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            chunk = left_shift_<Abi::isa, Value>(ustorage(chunk), shift, ustorage<Args>(args)...);
+            chunk = left_shift_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk), shift, ustorage<Args>(args)...);
         };
 
         V r = x;

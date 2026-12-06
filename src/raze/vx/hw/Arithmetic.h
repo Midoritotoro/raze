@@ -11,9 +11,10 @@
 #include <src/raze/vx/hw/configurable/arithmetic/Convert.h>
 
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/Arithmetic.h>
-#endif
+#include <src/raze/vx/hw/cpu/Arithmetic.h>
+#include <src/raze/vx/hw/arm/neon/Arithmetic.h>
+#include <src/raze/vx/hw/cpu/Convert.h>
+#include <src/raze/vx/hw/x86/Arithmetic.h>
 
 __RAZE_VX_NAMESPACE_BEGIN
 

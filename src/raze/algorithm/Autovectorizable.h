@@ -6,7 +6,7 @@
 #include <src/raze/compatibility/Unroll.h>
 #include <src/raze/compatibility/Warnings.h>
 #include <src/raze/vx/Config.h>
-#include <src/raze/vx/hw/x86/cast/SimdIntegralTypesCheck.h>
+#include <src/raze/vx/hw/SimdIntegralTypesCheck.h>
 #include <src/raze/math/MinMax.h>
 #include <src/raze/arch/ProcessorFeatures.h>
 #include <src/raze/arch/TargetDispatchCore.h>

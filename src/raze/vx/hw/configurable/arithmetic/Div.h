@@ -3,9 +3,10 @@
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/arithmetic/Div.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Arithmetic.h>
+#include <src/raze/vx/hw/arm/neon/Arithmetic.h>
+#include <src/raze/vx/hw/x86/arithmetic/Div.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -36,7 +37,7 @@ struct configurable_div_t : options::conditional_callable<configurable_div_t, Op
         using Abi = typename V::abi_type;
 
         auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            chunk = div_<Abi::isa, Value>(ustorage(chunk), y, ustorage(std::forward<Args>(args))...);
+            chunk = div_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk), y, ustorage(std::forward<Args>(args))...);
         };
 
         V r = x;
@@ -63,7 +64,7 @@ struct configurable_div_t : options::conditional_callable<configurable_div_t, Op
         using Abi = typename V::abi_type;
 
         auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            chunk = div_<Abi::isa, Value>(ustorage(chunk), ustorage(std::forward<Args>(args))...);
+            chunk = div_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk), ustorage(std::forward<Args>(args))...);
         };
 
         V r = x;

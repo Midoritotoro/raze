@@ -4,9 +4,10 @@
 #include <src/raze/options/Functor.h>
 #include <src/raze/vx/Storage.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/arithmetic/Fma.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Arithmetic.h>
+#include <src/raze/vx/hw/arm/neon/Arithmetic.h>
+#include <src/raze/vx/hw/x86/arithmetic/Fma.h>
 
 
 __RAZE_MATH_NAMESPACE_BEGIN
@@ -39,11 +40,11 @@ struct configurable_fma_t: options::conditional_callable<configurable_fma_t, Opt
             auto condition = opts[options::condition_key];
 
             if constexpr (Mask::has_alternative)
-                return vx::fma_<arch::ISA::SSE2, T>(x, y, z, condition.mask(), condition.alternative());
+                return vx::fma_<arch::ISA::None, T>(vx::cpu_tag{}, x, y, z, condition.mask(), condition.alternative());
             else
-                return vx::fma_<arch::ISA::SSE2, T>(x, y, z, condition.mask());
+                return vx::fma_<arch::ISA::None, T>(vx::cpu_tag{}, x, y, z, condition.mask());
         }
-        else return vx::fma_<arch::ISA::SSE2, T>(x, y, z);
+        else return vx::fma_<arch::ISA::None, T>(vx::cpu_tag{}, x, y, z);
     }
 
     template <vx::simd_type V>
@@ -55,7 +56,7 @@ struct configurable_fma_t: options::conditional_callable<configurable_fma_t, Opt
         V r = x;
 
         auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            chunk = vx::fma_<Abi::isa, Value>(vx::ustorage(chunk), vx::ustorage<Args>(args)...);
+            chunk = vx::fma_<Abi::isa, Value>(vx::arch_tag<Abi::isa>, vx::ustorage(chunk), vx::ustorage<Args>(args)...);
         };
 
         if constexpr (options::complete_mask<Mask>) {

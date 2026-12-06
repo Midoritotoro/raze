@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_ARITHMETIC_FMA_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_ARITHMETIC_FMA_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/arithmetic/Mul.h>
 #include <src/raze/vx/hw/x86/arithmetic/Add.h>
 
@@ -7,7 +9,7 @@
 __RAZE_VX_NAMESPACE_BEGIN 
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V>
-raze_always_inline V fma_(V x, V y, V z) noexcept {
+raze_always_inline V fma_(x86_tag, V x, V y, V z) noexcept {
 	if constexpr (sizeof(V) == 16 && has_fma3<ISA>) {
 		if constexpr (pd<T>) return _mm_fmadd_pd(x, y, z);
 		else if constexpr (ps<T>) return _mm_fmadd_ps(x, y, z);
@@ -21,18 +23,19 @@ raze_always_inline V fma_(V x, V y, V z) noexcept {
 		else if constexpr (ps<T>) return _mm512_fmadd_ps(x, y, z);
 	}
 
-	return add_<ISA, T>(mul_<ISA, T>(x, y), z);
+	return add_<ISA, T>(x86_tag{}, mul_<ISA, T>(x86_tag{}, x, y), z);
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_always_inline V fma_(V x, V y, V z, M mask) noexcept {
-	return select_<ISA, T>(fma_<ISA, T>(x, y, z), mask);
+raze_always_inline V fma_(x86_tag, V x, V y, V z, M mask) noexcept {
+	return select_<ISA, T>(x86_tag{}, fma_<ISA, T>(x86_tag{}, x, y, z), mask);
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_always_inline V fma_(V x, V y, V z, M mask, V src) noexcept {
-	return select_<ISA, T>(fma_<ISA, T>(x, y, z), src, mask);
+raze_always_inline V fma_(x86_tag, V x, V y, V z, M mask, V src) noexcept {
+	return select_<ISA, T>(x86_tag{}, fma_<ISA, T>(x86_tag{}, x, y, z), src, mask);
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

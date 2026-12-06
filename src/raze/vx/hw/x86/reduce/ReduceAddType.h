@@ -1,6 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_REDUCE_REDUCEADDTYPE_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_REDUCE_REDUCEADDTYPE_H_
-#include <src/raze/vx/hw/x86/cast/As.h>
+#include <raze/Types.h>
+#include <src/raze/RazeNamespace.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN

@@ -9,11 +9,13 @@
 #include <type_traits>
 #include <bit>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/arithmetic/Convert.h>
-#  include <src/raze/vx/hw/x86/mask/operations/ToMask.h>
-#  include <src/raze/vx/hw/x86/mask/operations/ToVector.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Convert.h>
+#include <src/raze/vx/hw/cpu/Mask.h>
+#include <src/raze/vx/hw/arm/neon/Mask.h>
+#include <src/raze/vx/hw/x86/arithmetic/Convert.h>
+#include <src/raze/vx/hw/x86/mask/operations/ToMask.h>
+#include <src/raze/vx/hw/x86/mask/operations/ToVector.h>
 
 __RAZE_VX_NAMESPACE_BEGIN
 
@@ -123,7 +125,7 @@ template <bool Saturated, sizetype I, class V, class T, class Dst>
 raze_always_inline void convert_chunk_into(Dst& dst, const V& x) noexcept {
     using Value = typename V::value_type;
     using Abi = typename V::abi_type;
-    assign_regs<get_chunk_dst_offset<I, V, T>()>(dst, convert_<Abi::isa, Saturated, Value, T>(get_src_chunk<I>(x)));
+    assign_regs<get_chunk_dst_offset<I, V, T>()>(dst, convert_<Abi::isa, Saturated, Value, T>(arch_tag<Abi::isa>, get_src_chunk<I>(x)));
 }
 
 template <traits::trivially_copyable T>
@@ -202,10 +204,10 @@ struct configurable_convert_t {
                     meta::front(res) = static_cast<DstRaw>(src_raw);
                 }
                 else if constexpr (std::is_integral_v<DstRaw>) {
-                    meta::front(res) = static_cast<DstRaw>(to_mask_<Abi::isa, From>(src_raw));
+                    meta::front(res) = static_cast<DstRaw>(to_mask_<Abi::isa, From>(arch_tag<Abi::isa>, src_raw));
                 }
                 else if constexpr (intrin_type<DstRaw>) {
-                    meta::front(res) = to_vector_<Abi::isa, DstRaw, T>(to_mask_<Abi::isa, From>(src_raw));
+                    meta::front(res) = to_vector_<Abi::isa, DstRaw, T>(arch_tag<Abi::isa>, to_mask_<Abi::isa, From>(arch_tag<Abi::isa>, src_raw));
                 }
                 else {
                     for (i32 i = 0; i < static_cast<i32>(Abi::size); ++i)

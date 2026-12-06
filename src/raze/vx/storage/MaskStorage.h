@@ -13,8 +13,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <class T, class Abi>
 class mask_storage : public simd_mask_tuple_type<T, Abi> {
     static constexpr std::size_t bytes = Abi::size * sizeof(T);
-    static constexpr bool use_native = (bytes == 16 && has_sse2<Abi::isa>) ||
-        (bytes == 32 && has_avx<Abi::isa>) || (bytes == 64 && has_avx512f<Abi::isa>);
+    static constexpr bool use_native = (bytes == 16 && max_isa_width_v<Abi::isa> >= 128) ||
+        (bytes == 32 && max_isa_width_v<Abi::isa> >= 256) || (bytes == 64 && max_isa_width_v<Abi::isa> >= 512);
 public:
     using abi_type = Abi;
     using tuple_type = simd_mask_tuple_type<T, Abi>;
@@ -39,7 +39,7 @@ protected:
             auto& uchunk = ustorage(chunk);
 
             if constexpr (intrin_type<typename Chunk::unwrapped_type>)
-                insert_<Abi::isa>(uchunk, lane, v ? Signed(-1) : Signed(0));
+                insert_<Abi::isa>(arch_tag<Abi::isa>, uchunk, lane, v ? Signed(-1) : Signed(0));
             else if constexpr (std::is_same_v<std::remove_cvref_t<typename Chunk::unwrapped_type>, bool>)
                 chunk = v;
             else
@@ -53,7 +53,7 @@ protected:
 
         visit_chunk_by_index(static_cast<const tuple_type&>(*this), i, [&] <class Chunk> (const Chunk& chunk, sizetype lane) raze_always_inline_lambda {
             if constexpr (intrin_type<typename Chunk::unwrapped_type>)
-                r = (extract_<Abi::isa, Signed>(ustorage(chunk), lane) == 0) ? false : true;
+                r = (extract_<Abi::isa, Signed>(arch_tag<Abi::isa>, ustorage(chunk), lane) == 0) ? false : true;
             else if constexpr (std::is_same_v<std::remove_cvref_t<typename Chunk::unwrapped_type>, bool>)
                 r = ustorage(chunk);
             else

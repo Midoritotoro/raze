@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_ACCESS_EXTRACT_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_ACCESS_EXTRACT_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <raze/math/BitCast.h>
 #include <src/raze/vx/hw/x86/memory/Load.h>
 #include <src/raze/vx/hw/x86/memory/Store.h>
@@ -31,7 +33,7 @@ raze_always_inline T extract_first_(V x) noexcept {
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V>
-raze_always_inline T extract_(V x, u8 i) noexcept {
+raze_always_inline T extract_(x86_tag, V x, u8 i) noexcept {
 	if constexpr (arithmetic_type<V>) {
 		return x;
 	}
@@ -39,14 +41,14 @@ raze_always_inline T extract_(V x, u8 i) noexcept {
 		constexpr auto length = sizeof(V) / sizeof(T);
 
 		alignas(sizeof(V)) T array[length];
-		store_(array, x, aligned_policy{});
+		store_(x86_tag{}, array, x, aligned_policy{});
 
 		return array[i & (length - 1)];
 	}
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, sizetype I>
-raze_always_inline T extract_(V v, std::integral_constant<sizetype, I> i) noexcept {
+raze_always_inline T extract_(x86_tag, V v, std::integral_constant<sizetype, I> i) noexcept {
 	if constexpr (arithmetic_type<V>) return v;
 	else if constexpr (i == 0) return extract_first_<ISA, T>(v);
 	else if constexpr (sizeof(V) == 16) {
@@ -81,11 +83,11 @@ raze_always_inline T extract_(V v, std::integral_constant<sizetype, I> i) noexce
 #endif
 	}
 
-	return extract_<ISA, T>(v, static_cast<u8>(i.value));
+	return extract_<ISA, T>(x86_tag{}, v, static_cast<u8>(i.value));
 }
 
 template <intrin_type Extract, arch::ISA ISA, intrin_type V, sizetype I>
-raze_always_inline Extract extract_vector_(V v, std::integral_constant<sizetype, I>) noexcept {
+raze_always_inline Extract extract_vector_(x86_tag, V v, std::integral_constant<sizetype, I>) noexcept {
 	if constexpr (sizeof(V) == sizeof(Extract)) return as<Extract>(v);
 	else if constexpr (sizeof(V) == 32) {
 		if constexpr (sizeof(Extract) == 16) {
@@ -100,4 +102,5 @@ raze_always_inline Extract extract_vector_(V v, std::integral_constant<sizetype,
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

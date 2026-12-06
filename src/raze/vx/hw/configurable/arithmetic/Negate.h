@@ -3,9 +3,10 @@
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/arithmetic/Negate.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Arithmetic.h>
+#include <src/raze/vx/hw/arm/neon/Arithmetic.h>
+#include <src/raze/vx/hw/x86/arithmetic/Negate.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -28,7 +29,7 @@ struct configurable_neg_t: options::conditional_callable<configurable_neg_t, Opt
         V r = x;
 
         auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            chunk = negate_<Abi::isa, Value>(ustorage(chunk), ustorage<Args>(args)...);
+            chunk = negate_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk), ustorage<Args>(args)...);
         };
 
         if constexpr (options::complete_mask<Mask>) {

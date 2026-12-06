@@ -2,7 +2,9 @@
 
 // Pre-include intrinsics and standard library headers outside __RAZE_PUSH_TARGET
 // so std:: entities do not inherit per-target SIMD attributes.
-#include <immintrin.h>
+#if defined(raze_processor_x86)
+#  include <immintrin.h>
+#endif
 #include <algorithm>
 #include <array>
 #include <atomic>

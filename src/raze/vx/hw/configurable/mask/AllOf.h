@@ -4,9 +4,10 @@
 #include <src/raze/options/Functor.h>
 #include <src/raze/vx/Concepts.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/mask/operations/AllOf.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Mask.h>
+#include <src/raze/vx/hw/arm/neon/Mask.h>
+#include <src/raze/vx/hw/x86/mask/operations/AllOf.h>
 
 #include <src/raze/algorithm/TailMask.h>
 
@@ -30,7 +31,7 @@ struct configurable_all_of_t: options::conditional_callable<configurable_all_of_
         using Abi = typename V::abi_type;
 
         auto chunk_op = [&] <class Chunk, class ... Args> (const Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            return all_of_<Abi::isa, Chunk::size, Value>(ustorage(chunk), ustorage<Args>(args)...);
+            return all_of_<Abi::isa, Chunk::size, Value>(arch_tag<Abi::isa>, ustorage(chunk), ustorage<Args>(args)...);
         };
 
         if constexpr (options::complete_mask<Mask>) {

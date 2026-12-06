@@ -10,9 +10,10 @@
 #include <src/raze/vx/hw/configurable/merge/Select.h>
 #include <bit>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/reduce/Fold.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Reduce.h>
+#include <src/raze/vx/hw/arm/neon/Reduce.h>
+#include <src/raze/vx/hw/x86/reduce/Fold.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN

@@ -1,6 +1,9 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_ARITHMETIC_CONVERT_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_ARITHMETIC_CONVERT_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <raze/meta/Meta.h>
+#include <src/raze/vx/hw/cpu/Convert.h>
 #include <src/raze/vx/hw/x86/memory/Load.h>
 #include <src/raze/vx/hw/x86/memory/Store.h>
 #include <src/raze/vx/hw/x86/arithmetic/VerticalMax.h>
@@ -11,53 +14,6 @@
 
 
 __RAZE_VX_NAMESPACE_BEGIN
-
-template <arch::ISA ISA, class From, class To, class V>
-consteval auto deduce_convert_return_type_() {
-    if constexpr (sizeof(V) < 16) {
-        return To{};
-    }
-    else if constexpr (sizeof(From) == sizeof(To)) {
-        return traits::deduce_simd_vector_type<To, sizeof(V) * 8>{};
-    }
-    else {
-        constexpr sizetype total_bytes = sizeof(V) / sizeof(From) * sizeof(To);
-        if constexpr (total_bytes <= 16) {
-            return traits::deduce_simd_vector_type<To, 128>{};
-        }
-        else if constexpr (total_bytes <= 32) {
-            if constexpr (has_avx<ISA>) {
-                return traits::deduce_simd_vector_type<To, 256>{};
-            }
-            else {
-                using V128 = traits::deduce_simd_vector_type<To, 128>;
-                return meta::repeat_tuple_t<V128, 2>{};
-            }
-        }
-        else if constexpr (total_bytes <= 64) {
-            if constexpr (has_avx512f<ISA>) {
-                return traits::deduce_simd_vector_type<To, 512>{};
-            }
-            else if constexpr (has_avx<ISA>) {
-                using V256 = traits::deduce_simd_vector_type<To, 256>;
-                return meta::repeat_tuple_t<V256, 2>{};
-            }
-            else {
-                using V128 = traits::deduce_simd_vector_type<To, 128>;
-                return meta::repeat_tuple_t<V128, 4>{};
-            }
-        }
-        else {
-            constexpr sizetype chunk_size = has_avx512f<ISA> ? 64 : (has_avx<ISA> ? 32 : 16);
-            constexpr sizetype num_chunks = total_bytes / chunk_size;
-            using V_ = traits::deduce_simd_vector_type<To, chunk_size * 8>;
-            return meta::repeat_tuple_t<V_, num_chunks>{};
-        }
-    }
-}
-
-template <arch::ISA ISA, class From, class To, class V>
-using deduce_convert_return_type = decltype(deduce_convert_return_type_<ISA, From, To, V>());
 
 template <arch::ISA ISA, class Part>
 raze_always_inline auto pack_or_tuple(Part p0, Part p1) noexcept {
@@ -114,10 +70,10 @@ raze_always_inline Target load_target_from_buffer_(const To* buf) noexcept {
     if constexpr (meta::is_tuple_v<Target>) {
         return [] <sizetype... Is> (const To * b, std::index_sequence<Is...>) raze_always_inline_lambda {
             using FirstChunk = meta::element_t<0, Target>;
-            return meta::make_tuple(load_<ISA, meta::element_t<Is, Target>>(b + Is * (sizeof(FirstChunk) / sizeof(To)))...);
+            return meta::make_tuple(load_<ISA, meta::element_t<Is, Target>>(x86_tag{}, b + Is * (sizeof(FirstChunk) / sizeof(To)))...);
         }(buf, std::make_index_sequence<meta::size_v<Target>>{});
     }
-    else return load_<ISA, Target>(buf);
+    else return load_<ISA, Target>(x86_tag{}, buf);
 }
 
 template <arch::ISA ISA, bool Saturated, class From, class To, class V>
@@ -129,7 +85,7 @@ raze_always_inline deduce_convert_return_type<ISA, From, To, V> scalar_fallback_
     alignas(64) From arr[count];
     alignas(64) To out[out_count]{};
 
-    store_(arr, x);
+    store_(x86_tag{}, arr, x);
 
     for (sizetype i = 0; i < count; ++i) out[i] = scalar_narrow_<Saturated, To, From>(arr[i]);
     return load_target_from_buffer_<ISA, Ret, To, count>(out);
@@ -166,7 +122,7 @@ raze_always_inline deduce_convert_return_type<ISA, From, To, V>
 convert_saturated_(V x) noexcept;
 
 template <arch::ISA ISA, bool Saturated, arithmetic_type From, arithmetic_type To, intrin_or_arithmetic_type V>
-raze_always_inline deduce_convert_return_type<ISA, From, To, V> convert_(V x) noexcept {
+raze_always_inline deduce_convert_return_type<ISA, From, To, V> convert_(x86_tag, V x) noexcept {
     if constexpr (Saturated) return convert_saturated_<ISA, From, To>(x);
     else return convert_static_cast_semantics_<ISA, From, To>(x);
 }
@@ -1256,12 +1212,12 @@ convert_saturated_(V x) noexcept {
 
             if constexpr (i8_to_i16) {
                 if constexpr (x_to_y && has_avx2_v) {
-                    if constexpr (sgn_to_unsgn) return vertical_max_<ISA, int16_t>(_mm256_cvtepi8_epi16(x), _mm256_setzero_si256());
+                    if constexpr (sgn_to_unsgn) return vertical_max_<ISA, int16_t>(x86_tag{}, _mm256_cvtepi8_epi16(x), _mm256_setzero_si256());
                     if constexpr (frm_sgn) return _mm256_cvtepi8_epi16(x);
                     else  return _mm256_cvtepu8_epi16(x);
                 }
                 else if constexpr (y_to_z && has_bw) {
-                    if constexpr (sgn_to_unsgn) return vertical_max_<ISA, int16_t>(_mm512_cvtepi8_epi16(x), _mm512_setzero_si512());
+                    if constexpr (sgn_to_unsgn) return vertical_max_<ISA, int16_t>(x86_tag{}, _mm512_cvtepi8_epi16(x), _mm512_setzero_si512());
                     if constexpr (frm_sgn) return _mm512_cvtepi8_epi16(x);
                     else return _mm512_cvtepu8_epi16(x);
                 }
@@ -1270,8 +1226,8 @@ convert_saturated_(V x) noexcept {
                     auto hi = _mm256_extracti128_si256(x, 1);
 
                     if constexpr (sgn_to_unsgn)
-                        return pack_or_tuple<ISA>(vertical_max_<ISA, int16_t>(_mm256_cvtepi8_epi16(lo), _mm256_setzero_si256()),
-                            vertical_max_<ISA, int16_t>(_mm256_cvtepi8_epi16(hi), _mm256_setzero_si256()));
+                        return pack_or_tuple<ISA>(vertical_max_<ISA, int16_t>(x86_tag{}, _mm256_cvtepi8_epi16(lo), _mm256_setzero_si256()),
+                            vertical_max_<ISA, int16_t>(x86_tag{}, _mm256_cvtepi8_epi16(hi), _mm256_setzero_si256()));
 
                     if constexpr (frm_sgn) return pack_or_tuple<ISA>(_mm256_cvtepi8_epi16(lo), _mm256_cvtepi8_epi16(hi));
                     else return pack_or_tuple<ISA>(_mm256_cvtepu8_epi16(lo), _mm256_cvtepu8_epi16(hi));
@@ -1283,8 +1239,8 @@ convert_saturated_(V x) noexcept {
                     auto x3 = _mm512_extracti32x4_epi32(x, 3);
 
                     if constexpr (sgn_to_unsgn)
-                        return meta::make_tuple(vertical_max_<ISA, int16_t>(_mm512_cvtepi8_epi16(_mm256_inserti128_si256(as<__m256i>(x0), x1, 1)), _mm512_setzero_si512()),
-                            vertical_max_<ISA, int16_t>(_mm512_cvtepi8_epi16(_mm256_inserti128_si256(as<__m256i>(x2), x3, 1)), _mm512_setzero_si512()));
+                        return meta::make_tuple(vertical_max_<ISA, int16_t>(x86_tag{}, _mm512_cvtepi8_epi16(_mm256_inserti128_si256(as<__m256i>(x0), x1, 1)), _mm512_setzero_si512()),
+                            vertical_max_<ISA, int16_t>(x86_tag{}, _mm512_cvtepi8_epi16(_mm256_inserti128_si256(as<__m256i>(x2), x3, 1)), _mm512_setzero_si512()));
 
                     if constexpr (frm_sgn)
                         return meta::make_tuple(_mm512_cvtepi8_epi16(_mm256_inserti128_si256(as<__m256i>(x0), x1, 1)),
@@ -1298,14 +1254,14 @@ convert_saturated_(V x) noexcept {
             else if constexpr (i8_to_i32) {
                 if constexpr (x_to_z) {
                     if constexpr (has_zmm) {
-                        if constexpr (sgn_to_unsgn) return vertical_max_<ISA, int32_t>(_mm512_cvtepi8_epi32(x), _mm512_setzero_si512());
+                        if constexpr (sgn_to_unsgn) return vertical_max_<ISA, int32_t>(x86_tag{}, _mm512_cvtepi8_epi32(x), _mm512_setzero_si512());
                         if constexpr (frm_sgn) return _mm512_cvtepi8_epi32(x);
                         else return _mm512_cvtepu8_epi32(x);
                     }
                     else if constexpr (has_avx2_v) {
                         if constexpr (sgn_to_unsgn)
-                            return meta::make_tuple(vertical_max_<ISA, int32_t>(_mm256_cvtepi8_epi32(x), _mm256_setzero_si256()),
-                                vertical_max_<ISA, int32_t>(_mm256_cvtepi8_epi32(_mm_srli_si128(x, 8)), _mm256_setzero_si256()));
+                            return meta::make_tuple(vertical_max_<ISA, int32_t>(x86_tag{}, _mm256_cvtepi8_epi32(x), _mm256_setzero_si256()),
+                                vertical_max_<ISA, int32_t>(x86_tag{}, _mm256_cvtepi8_epi32(_mm_srli_si128(x, 8)), _mm256_setzero_si256()));
 
                         if constexpr (frm_sgn) 
                             return meta::make_tuple(_mm256_cvtepi8_epi32(x),
@@ -1331,10 +1287,10 @@ convert_saturated_(V x) noexcept {
                         }
 
                         if constexpr (sgn_to_unsgn) {
-                            auto m0 = vertical_max_<ISA, int32_t>(e0, _mm_setzero_si128());
-                            auto m1 = vertical_max_<ISA, int32_t>(e1, _mm_setzero_si128());
-                            auto m2 = vertical_max_<ISA, int32_t>(e2, _mm_setzero_si128());
-                            auto m3 = vertical_max_<ISA, int32_t>(e3, _mm_setzero_si128());
+                            auto m0 = vertical_max_<ISA, int32_t>(x86_tag{}, e0, _mm_setzero_si128());
+                            auto m1 = vertical_max_<ISA, int32_t>(x86_tag{}, e1, _mm_setzero_si128());
+                            auto m2 = vertical_max_<ISA, int32_t>(x86_tag{}, e2, _mm_setzero_si128());
+                            auto m3 = vertical_max_<ISA, int32_t>(x86_tag{}, e3, _mm_setzero_si128());
 
                             return meta::make_tuple(_mm256_insertf128_si256(as<__m256i>(m0), m1, 1),
                                 _mm256_insertf128_si256(as<__m256i>(m2), m3, 1));
@@ -1360,10 +1316,10 @@ convert_saturated_(V x) noexcept {
                         }
 
                         if constexpr (sgn_to_unsgn)
-                            return meta::make_tuple(vertical_max_<ISA, int32_t>(e0, _mm_setzero_si128()),
-                                vertical_max_<ISA, int32_t>(e1, _mm_setzero_si128()),
-                                vertical_max_<ISA, int32_t>(e2, _mm_setzero_si128()),
-                                vertical_max_<ISA, int32_t>(e3, _mm_setzero_si128()));
+                            return meta::make_tuple(vertical_max_<ISA, int32_t>(x86_tag{}, e0, _mm_setzero_si128()),
+                                vertical_max_<ISA, int32_t>(x86_tag{}, e1, _mm_setzero_si128()),
+                                vertical_max_<ISA, int32_t>(x86_tag{}, e2, _mm_setzero_si128()),
+                                vertical_max_<ISA, int32_t>(x86_tag{}, e3, _mm_setzero_si128()));
 
                         return meta::make_tuple(e0, e1, e2, e3);
                     }
@@ -1395,10 +1351,10 @@ convert_saturated_(V x) noexcept {
                         }
 
                         if constexpr (sgn_to_unsgn)
-                            return meta::make_tuple(vertical_max_<ISA, int32_t>(e0, _mm_setzero_si128()),
-                                vertical_max_<ISA, int32_t>(e1, _mm_setzero_si128()),
-                                vertical_max_<ISA, int32_t>(e2, _mm_setzero_si128()),
-                                vertical_max_<ISA, int32_t>(e3, _mm_setzero_si128()));
+                            return meta::make_tuple(vertical_max_<ISA, int32_t>(x86_tag{}, e0, _mm_setzero_si128()),
+                                vertical_max_<ISA, int32_t>(x86_tag{}, e1, _mm_setzero_si128()),
+                                vertical_max_<ISA, int32_t>(x86_tag{}, e2, _mm_setzero_si128()),
+                                vertical_max_<ISA, int32_t>(x86_tag{}, e3, _mm_setzero_si128()));
 
                         return meta::make_tuple(e0, e1, e2, e3);
                     }
@@ -1408,8 +1364,8 @@ convert_saturated_(V x) noexcept {
                     auto hi = _mm256_extracti128_si256(x, 1);
 
                     if constexpr (sgn_to_unsgn)
-                        return meta::make_tuple(vertical_max_<ISA, int32_t>(_mm512_cvtepi8_epi32(lo), _mm512_setzero_si512()),
-                            vertical_max_<ISA, int32_t>(_mm512_cvtepi8_epi32(hi), _mm512_setzero_si512()));
+                        return meta::make_tuple(vertical_max_<ISA, int32_t>(x86_tag{}, _mm512_cvtepi8_epi32(lo), _mm512_setzero_si512()),
+                            vertical_max_<ISA, int32_t>(x86_tag{}, _mm512_cvtepi8_epi32(hi), _mm512_setzero_si512()));
 
                     if constexpr (frm_sgn) return meta::make_tuple(_mm512_cvtepi8_epi32(lo), _mm512_cvtepi8_epi32(hi));
                     else return meta::make_tuple(_mm512_cvtepu8_epi32(lo), _mm512_cvtepu8_epi32(hi));
@@ -1419,10 +1375,10 @@ convert_saturated_(V x) noexcept {
                     auto hi = _mm256_extracti128_si256(x, 1);
 
                     if constexpr (sgn_to_unsgn)
-                        return meta::make_tuple(vertical_max_<ISA, int32_t>(_mm256_cvtepi8_epi32(lo), _mm256_setzero_si256()),
-                            vertical_max_<ISA, int32_t>(_mm256_cvtepi8_epi32(_mm_srli_si128(lo, 8)), _mm256_setzero_si256()),
-                            vertical_max_<ISA, int32_t>(_mm256_cvtepi8_epi32(hi), _mm256_setzero_si256()),
-                            vertical_max_<ISA, int32_t>(_mm256_cvtepi8_epi32(_mm_srli_si128(hi, 8)), _mm256_setzero_si256()));
+                        return meta::make_tuple(vertical_max_<ISA, int32_t>(x86_tag{}, _mm256_cvtepi8_epi32(lo), _mm256_setzero_si256()),
+                            vertical_max_<ISA, int32_t>(x86_tag{}, _mm256_cvtepi8_epi32(_mm_srli_si128(lo, 8)), _mm256_setzero_si256()),
+                            vertical_max_<ISA, int32_t>(x86_tag{}, _mm256_cvtepi8_epi32(hi), _mm256_setzero_si256()),
+                            vertical_max_<ISA, int32_t>(x86_tag{}, _mm256_cvtepi8_epi32(_mm_srli_si128(hi, 8)), _mm256_setzero_si256()));
                     
                     if constexpr (frm_sgn) 
                         return meta::make_tuple(_mm256_cvtepi8_epi32(lo), _mm256_cvtepi8_epi32(_mm_srli_si128(lo, 8)),
@@ -1440,7 +1396,7 @@ convert_saturated_(V x) noexcept {
                     if constexpr (frm_sgn) e32 = _mm512_cvtepi8_epi32(x);
                     else e32 = _mm512_cvtepu8_epi32(x);
 
-                    if constexpr (sgn_to_unsgn) e32 = vertical_max_<ISA, int32_t>(e32, _mm512_setzero_si512());
+                    if constexpr (sgn_to_unsgn) e32 = vertical_max_<ISA, int32_t>(x86_tag{}, e32, _mm512_setzero_si512());
 
                     auto lo32 = as<__m256i>(e32);
                     auto hi32 = _mm512_extracti64x4_epi64(e32, 1);
@@ -1462,8 +1418,8 @@ convert_saturated_(V x) noexcept {
                     }
 
                     if constexpr (sgn_to_unsgn) {
-                        lo32 = vertical_max_<ISA, int32_t>(lo32, _mm256_setzero_si256());
-                        hi32 = vertical_max_<ISA, int32_t>(hi32, _mm256_setzero_si256());
+                        lo32 = vertical_max_<ISA, int32_t>(x86_tag{}, lo32, _mm256_setzero_si256());
+                        hi32 = vertical_max_<ISA, int32_t>(x86_tag{}, hi32, _mm256_setzero_si256());
                     }
 
                     if constexpr (sgn_to_unsgn) 
@@ -1487,13 +1443,13 @@ convert_saturated_(V x) noexcept {
             }
             else if constexpr (i16_to_i32) {
                 if constexpr (x_to_y && has_avx2_v) {
-                    if constexpr (sgn_to_unsgn) return vertical_max_<ISA, int32_t>(_mm256_cvtepi16_epi32(x), _mm256_setzero_si256());
+                    if constexpr (sgn_to_unsgn) return vertical_max_<ISA, int32_t>(x86_tag{}, _mm256_cvtepi16_epi32(x), _mm256_setzero_si256());
                     if constexpr (frm_sgn) return _mm256_cvtepi16_epi32(x);
                     else return _mm256_cvtepu16_epi32(x);
                 }
                 else if constexpr (y_to_z) {
                     if constexpr (has_zmm) {
-                        if constexpr (sgn_to_unsgn) return vertical_max_<ISA, int32_t>(_mm512_cvtepi16_epi32(x), _mm512_setzero_si512());
+                        if constexpr (sgn_to_unsgn) return vertical_max_<ISA, int32_t>(x86_tag{}, _mm512_cvtepi16_epi32(x), _mm512_setzero_si512());
                         if constexpr (frm_sgn) return _mm512_cvtepi16_epi32(x);
                         else return _mm512_cvtepu16_epi32(x);
                     }
@@ -1501,8 +1457,8 @@ convert_saturated_(V x) noexcept {
                         auto lo = as<__m128i>(x);
                         auto hi = _mm256_extracti128_si256(x, 1);
                         if constexpr (sgn_to_unsgn) {
-                            return meta::make_tuple(vertical_max_<ISA, int32_t>(_mm256_cvtepi16_epi32(lo), _mm256_setzero_si256()),
-                                vertical_max_<ISA, int32_t>(_mm256_cvtepi16_epi32(hi), _mm256_setzero_si256()));
+                            return meta::make_tuple(vertical_max_<ISA, int32_t>(x86_tag{}, _mm256_cvtepi16_epi32(lo), _mm256_setzero_si256()),
+                                vertical_max_<ISA, int32_t>(x86_tag{}, _mm256_cvtepi16_epi32(hi), _mm256_setzero_si256()));
                         }
                         if constexpr (frm_sgn) return meta::make_tuple(_mm256_cvtepi16_epi32(lo), _mm256_cvtepi16_epi32(hi));
                         else return meta::make_tuple(_mm256_cvtepu16_epi32(lo), _mm256_cvtepu16_epi32(hi));
@@ -1520,8 +1476,8 @@ convert_saturated_(V x) noexcept {
                         e1 = _mm_cvtepu16_epi32(_mm_srli_si128(x, 8));
                     }
                     if constexpr (sgn_to_unsgn) {
-                        auto m0 = vertical_max_<ISA, int32_t>(e0, _mm_setzero_si128());
-                        auto m1 = vertical_max_<ISA, int32_t>(e1, _mm_setzero_si128());
+                        auto m0 = vertical_max_<ISA, int32_t>(x86_tag{}, e0, _mm_setzero_si128());
+                        auto m1 = vertical_max_<ISA, int32_t>(x86_tag{}, e1, _mm_setzero_si128());
                         return _mm256_insertf128_si256(as<__m256i>(m0), m1, 1);
                     }
                     return _mm256_insertf128_si256(as<__m256i>(e0), e1, 1);
@@ -1529,7 +1485,7 @@ convert_saturated_(V x) noexcept {
                 else if constexpr (x_to_y && has_s41) {
                     auto e0 = _mm_cvtepi16_epi32(x);
                     auto e1 = _mm_cvtepi16_epi32(_mm_srli_si128(x, 8));
-                    if constexpr (sgn_to_unsgn) return meta::make_tuple(vertical_max_<ISA, int32_t>(e0, _mm_setzero_si128()), vertical_max_<ISA, int32_t>(e1, _mm_setzero_si128()));
+                    if constexpr (sgn_to_unsgn) return meta::make_tuple(vertical_max_<ISA, int32_t>(x86_tag{}, e0, _mm_setzero_si128()), vertical_max_<ISA, int32_t>(x86_tag{}, e1, _mm_setzero_si128()));
                     if constexpr (frm_sgn) return meta::make_tuple(e0, e1);
                     else return meta::make_tuple(_mm_cvtepu16_epi32(x), _mm_cvtepu16_epi32(_mm_srli_si128(x, 8)));
                 }
@@ -1537,8 +1493,8 @@ convert_saturated_(V x) noexcept {
                     if constexpr (frm_sgn) {
                         __m128i e0 = _mm_srai_epi32(_mm_unpacklo_epi16(x, x), 16);
                         __m128i e1 = _mm_srai_epi32(_mm_unpackhi_epi16(x, x), 16);
-                        if constexpr (sgn_to_unsgn) return meta::make_tuple(vertical_max_<ISA, int32_t>(e0, _mm_setzero_si128()), 
-                            vertical_max_<ISA, int32_t>(e1, _mm_setzero_si128()));
+                        if constexpr (sgn_to_unsgn) return meta::make_tuple(vertical_max_<ISA, int32_t>(x86_tag{}, e0, _mm_setzero_si128()), 
+                            vertical_max_<ISA, int32_t>(x86_tag{}, e1, _mm_setzero_si128()));
                         return meta::make_tuple(e0, e1);
                     }
                     else return meta::make_tuple(_mm_unpacklo_epi16(x, _mm_setzero_si128()), _mm_unpackhi_epi16(x, _mm_setzero_si128()));
@@ -1546,8 +1502,8 @@ convert_saturated_(V x) noexcept {
                 else if constexpr (sizeof(R) == 128 && has_zmm) {
                     auto lo = as<__m256i>(x);
                     auto hi = _mm512_extracti64x4_epi64(x, 1);
-                    if constexpr (sgn_to_unsgn) return meta::make_tuple(vertical_max_<ISA, int32_t>(_mm512_cvtepi16_epi32(lo), _mm512_setzero_si512()),
-                        vertical_max_<ISA, int32_t>(_mm512_cvtepi16_epi32(hi), _mm512_setzero_si512()));
+                    if constexpr (sgn_to_unsgn) return meta::make_tuple(vertical_max_<ISA, int32_t>(x86_tag{}, _mm512_cvtepi16_epi32(lo), _mm512_setzero_si512()),
+                        vertical_max_<ISA, int32_t>(x86_tag{}, _mm512_cvtepi16_epi32(hi), _mm512_setzero_si512()));
                     if constexpr (frm_sgn) return meta::make_tuple(_mm512_cvtepi16_epi32(lo), _mm512_cvtepi16_epi32(hi));
                     else return meta::make_tuple(_mm512_cvtepu16_epi32(lo), _mm512_cvtepu16_epi32(hi));
                 }
@@ -1557,7 +1513,7 @@ convert_saturated_(V x) noexcept {
                 if constexpr (x_to_z) {
                     if constexpr (has_zmm) {
                         if constexpr (sgn_to_unsgn) {
-                            auto cx = vertical_max_<ISA, int16_t>(x, _mm_setzero_si128());
+                            auto cx = vertical_max_<ISA, int16_t>(x86_tag{}, x, _mm_setzero_si128());
                             return _mm512_cvtepu16_epi64(cx);
                         }
                         if constexpr (frm_sgn) return _mm512_cvtepi16_epi64(x);
@@ -1570,7 +1526,7 @@ convert_saturated_(V x) noexcept {
                         else w32 = _mm256_cvtepu16_epi32(x);
 
                         if constexpr (sgn_to_unsgn) {
-                            w32 = vertical_max_<ISA, int32_t>(w32, _mm256_setzero_si256());
+                            w32 = vertical_max_<ISA, int32_t>(x86_tag{}, w32, _mm256_setzero_si256());
                             return meta::make_tuple(_mm256_cvtepu32_epi64(as<__m128i>(w32)),
                                 _mm256_cvtepu32_epi64(_mm256_extracti128_si256(w32, 1)));
                         }
@@ -1588,8 +1544,8 @@ convert_saturated_(V x) noexcept {
                     auto lo = as<__m128i>(x);
                     auto hi = _mm256_extracti128_si256(x, 1);
                     if constexpr (sgn_to_unsgn) {
-                        return meta::make_tuple(vertical_max_<ISA, int64_t>(_mm512_cvtepi16_epi64(lo), _mm512_setzero_si512()),
-                            vertical_max_<ISA, int64_t>(_mm512_cvtepi16_epi64(hi), _mm512_setzero_si512()));
+                        return meta::make_tuple(vertical_max_<ISA, int64_t>(x86_tag{}, _mm512_cvtepi16_epi64(lo), _mm512_setzero_si512()),
+                            vertical_max_<ISA, int64_t>(x86_tag{}, _mm512_cvtepi16_epi64(hi), _mm512_setzero_si512()));
                     }
                     if constexpr (frm_sgn) return meta::make_tuple(_mm512_cvtepi16_epi64(lo), _mm512_cvtepi16_epi64(hi));
                     else return meta::make_tuple(_mm512_cvtepu16_epi64(lo), _mm512_cvtepu16_epi64(hi));
@@ -1607,8 +1563,8 @@ convert_saturated_(V x) noexcept {
                     }
 
                     if constexpr (sgn_to_unsgn) {
-                        w_lo = vertical_max_<ISA, int32_t>(w_lo, _mm256_setzero_si256());
-                        w_hi = vertical_max_<ISA, int32_t>(w_hi, _mm256_setzero_si256());
+                        w_lo = vertical_max_<ISA, int32_t>(x86_tag{}, w_lo, _mm256_setzero_si256());
+                        w_hi = vertical_max_<ISA, int32_t>(x86_tag{}, w_hi, _mm256_setzero_si256());
                         return meta::make_tuple(_mm256_cvtepu32_epi64(as<__m128i>(w_lo)),
                             _mm256_cvtepu32_epi64(_mm256_extracti128_si256(w_lo, 1)),
                             _mm256_cvtepu32_epi64(as<__m128i>(w_hi)),
@@ -1629,19 +1585,19 @@ convert_saturated_(V x) noexcept {
             }
             else if constexpr (i32_to_i64) {
                 if constexpr (x_to_y && has_avx2_v) {
-                    if constexpr (sgn_to_unsgn) return _mm256_cvtepu32_epi64(vertical_max_<ISA, int32_t>(x, _mm_setzero_si128()));
+                    if constexpr (sgn_to_unsgn) return _mm256_cvtepu32_epi64(vertical_max_<ISA, int32_t>(x86_tag{}, x, _mm_setzero_si128()));
                     if constexpr (frm_sgn) return _mm256_cvtepi32_epi64(x);
                     else return _mm256_cvtepu32_epi64(x);
                 }
                 else if constexpr (y_to_z) {
                     if constexpr (has_zmm) {
-                        if constexpr (sgn_to_unsgn) return _mm512_cvtepu32_epi64(vertical_max_<ISA, int32_t>(x, _mm256_setzero_si256()));
+                        if constexpr (sgn_to_unsgn) return _mm512_cvtepu32_epi64(vertical_max_<ISA, int32_t>(x86_tag{}, x, _mm256_setzero_si256()));
                         if constexpr (frm_sgn) return _mm512_cvtepi32_epi64(x);
                         else return _mm512_cvtepu32_epi64(x);
                     }
                     else if constexpr (has_avx2_v) {
                         if constexpr (sgn_to_unsgn) {
-                            auto cx = vertical_max_<ISA, int32_t>(x, _mm256_setzero_si256());
+                            auto cx = vertical_max_<ISA, int32_t>(x86_tag{}, x, _mm256_setzero_si256());
                             return meta::make_tuple(_mm256_cvtepu32_epi64(as<__m128i>(cx)),
                                 _mm256_cvtepu32_epi64(_mm256_extracti128_si256(cx, 1)));
                         }
@@ -1654,7 +1610,7 @@ convert_saturated_(V x) noexcept {
                     __m128i e0, e1;
 
                     if constexpr (sgn_to_unsgn) {
-                        auto cx = vertical_max_<ISA, int32_t>(x, _mm_setzero_si128());
+                        auto cx = vertical_max_<ISA, int32_t>(x86_tag{}, x, _mm_setzero_si128());
                         auto lo = _mm_cvtepu32_epi64(cx);
                         auto hi = _mm_cvtepu32_epi64(_mm_srli_si128(cx, 8));
                         return _mm256_insertf128_si256(as<__m256i>(lo), hi, 1);
@@ -1672,7 +1628,7 @@ convert_saturated_(V x) noexcept {
                 }
                 else if constexpr (x_to_y && has_s41) {
                     if constexpr (sgn_to_unsgn) {
-                        auto cx = vertical_max_<ISA, int32_t>(x, _mm_setzero_si128());
+                        auto cx = vertical_max_<ISA, int32_t>(x86_tag{}, x, _mm_setzero_si128());
                         return meta::make_tuple(_mm_cvtepu32_epi64(cx),
                             _mm_cvtepu32_epi64(_mm_srli_si128(cx, 8)));
                     }
@@ -1681,7 +1637,7 @@ convert_saturated_(V x) noexcept {
                 }
                 else if constexpr (x_to_y) {
                     if constexpr (sgn_to_unsgn) {
-                        auto cx = vertical_max_<ISA, int32_t>(x, _mm_setzero_si128());
+                        auto cx = vertical_max_<ISA, int32_t>(x86_tag{}, x, _mm_setzero_si128());
                         return meta::make_tuple(_mm_unpacklo_epi32(cx, _mm_setzero_si128()),
                             _mm_unpackhi_epi32(cx, _mm_setzero_si128()));
                     }
@@ -1698,8 +1654,8 @@ convert_saturated_(V x) noexcept {
                     auto lo = as<__m256i>(x);
                     auto hi = _mm512_extracti64x4_epi64(x, 1);
                     if constexpr (sgn_to_unsgn)
-                        return meta::make_tuple(_mm512_cvtepu32_epi64(vertical_max_<ISA, int32_t>(lo, _mm256_setzero_si256())),
-                            _mm512_cvtepu32_epi64(vertical_max_<ISA, int32_t>(hi, _mm256_setzero_si256())));
+                        return meta::make_tuple(_mm512_cvtepu32_epi64(vertical_max_<ISA, int32_t>(x86_tag{}, lo, _mm256_setzero_si256())),
+                            _mm512_cvtepu32_epi64(vertical_max_<ISA, int32_t>(x86_tag{}, hi, _mm256_setzero_si256())));
                     if constexpr (frm_sgn) return meta::make_tuple(_mm512_cvtepi32_epi64(lo), _mm512_cvtepi32_epi64(hi));
                     else return meta::make_tuple(_mm512_cvtepu32_epi64(lo), _mm512_cvtepu32_epi64(hi));
                 }
@@ -2136,4 +2092,5 @@ convert_saturated_(V x) noexcept {
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

@@ -1,14 +1,16 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_MASK_OPERATIONS_TOVECTOR_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_MASK_OPERATIONS_TOVECTOR_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/cast/As.h>
 #include <raze/math/BitCast.h>
 #include <src/raze/math/IntegralTypesConversions.h>
-#include <src/raze/vx/hw/x86/mask/SimdMaskTypeCheck.h>
+#include <src/raze/vx/hw/SimdMaskTypeCheck.h>
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA	ISA, intrin_type V, arithmetic_type T, raw_mask_type M>
-raze_always_inline auto to_vector_(M mask) noexcept {
+raze_always_inline auto to_vector_(x86_tag, M mask) noexcept {
     if constexpr (intrin_type<M>)
         return as<V>(mask);
     else if constexpr (sizeof(V) == 16) {
@@ -67,8 +69,8 @@ raze_always_inline auto to_vector_(M mask) noexcept {
             constexpr auto half_bits = (sizeof(V) / 2) / sizeof(T);
             constexpr MaskType low_mask = (MaskType(1) << half_bits) - 1;
 
-            const auto low = to_vector_<arch::ISA::SSSE3, __m128i, T>(MaskType(mask & low_mask));
-            const auto high = to_vector_<arch::ISA::SSSE3, __m128i, T>(MaskType(mask >> half_bits));
+            const auto low = to_vector_<arch::ISA::SSSE3, __m128i, T>(x86_tag{}, MaskType(mask & low_mask));
+            const auto high = to_vector_<arch::ISA::SSSE3, __m128i, T>(x86_tag{}, MaskType(mask >> half_bits));
 
             return as<V>(_mm256_insertf128_si256(as<__m256i>(low), as<__m128i>(high), 1));
         };
@@ -143,8 +145,8 @@ raze_always_inline auto to_vector_(M mask) noexcept {
             constexpr auto half_bits = (sizeof(V) / 2) / sizeof(T);
             constexpr MaskType low_mask = (MaskType(1) << half_bits) - 1;
 
-            const auto low = to_vector_<arch::ISA::AVX2, __m256i, T>(MaskType(mask & low_mask));
-            const auto high = to_vector_<arch::ISA::AVX2, __m256i, T>(MaskType(mask >> half_bits));
+            const auto low = to_vector_<arch::ISA::AVX2, __m256i, T>(x86_tag{}, MaskType(mask & low_mask));
+            const auto high = to_vector_<arch::ISA::AVX2, __m256i, T>(x86_tag{}, MaskType(mask >> half_bits));
 
             return as<V>(_mm512_inserti64x4(as<__m512i>(low), as<__m256i>(high), 1));
         }
@@ -152,4 +154,5 @@ raze_always_inline auto to_vector_(M mask) noexcept {
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

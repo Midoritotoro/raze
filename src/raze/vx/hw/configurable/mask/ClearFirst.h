@@ -5,10 +5,11 @@
 #include <src/raze/vx/Concepts.h>
 #include <src/raze/vx/hw/configurable/mask/Options.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/mask/operations/AnyOf.h>
-#  include <src/raze/vx/hw/x86/mask/operations/ClearFirst.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Mask.h>
+#include <src/raze/vx/hw/arm/neon/Mask.h>
+#include <src/raze/vx/hw/x86/mask/operations/AnyOf.h>
+#include <src/raze/vx/hw/x86/mask/operations/ClearFirst.h>
 
 #include <src/raze/algorithm/TailMask.h>
 
@@ -35,12 +36,12 @@ struct configurable_clear_first_t: options::conditional_callable<configurable_cl
         M r = x;
         static_cast<void>(meta::any_of([&] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
             if constexpr (is_unsafe) {
-                chunk = clear_first_<Abi::isa, Value, Chunk::size, is_unsafe>(ustorage(chunk));
+                chunk = clear_first_<Abi::isa, Value, Chunk::size, is_unsafe>(arch_tag<Abi::isa>, ustorage(chunk));
                 return true;
             }
             else {
-                if (any_of_<Abi::isa, Value>(ustorage(chunk))) {
-                    chunk = clear_first_<Abi::isa, Value, Chunk::size, is_unsafe>(ustorage(chunk));
+                if (any_of_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk))) {
+                    chunk = clear_first_<Abi::isa, Value, Chunk::size, is_unsafe>(arch_tag<Abi::isa>, ustorage(chunk));
                     return true;
                 }
                 else return false;

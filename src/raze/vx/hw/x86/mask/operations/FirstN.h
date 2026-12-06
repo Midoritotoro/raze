@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_MASK_OPERATIONS_FIRSTN_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_MASK_OPERATIONS_FIRSTN_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/memory/Load.h>
 #include <src/raze/algorithm/AdvanceBytes.h>
 #include <src/raze/math/IntegralTypesConversions.h>
@@ -28,7 +30,7 @@ consteval auto max_for_bits() noexcept {
 }
 
 template <arch::ISA	ISA, u32 N, raw_mask_type M, arithmetic_type T>
-raze_always_inline auto first_n_(u32 elements) noexcept {
+raze_always_inline auto first_n_(x86_tag, u32 elements) noexcept {
     const auto clamped = elements > N ? N : elements;
 
     if constexpr (std::is_same_v<std::remove_cvref_t<M>, bool>) {
@@ -49,9 +51,10 @@ raze_always_inline auto first_n_(u32 elements) noexcept {
     }
     else {
         static constexpr auto table = first_n_vtable<N, T>();
-        return load_<ISA, M>(algorithm::bytes_pointer_offset(table.data(), sizeof(M) - (clamped * sizeof(T))));
+        return load_<ISA, M>(x86_tag{}, algorithm::bytes_pointer_offset(table.data(), sizeof(M) - (clamped * sizeof(T))));
     }
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

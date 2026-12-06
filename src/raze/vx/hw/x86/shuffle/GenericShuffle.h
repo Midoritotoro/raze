@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_SHUFFLE_GENERICSHUFFLE_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_SHUFFLE_GENERICSHUFFLE_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/common/PatternsCheck.h>
 #include <src/raze/vx/hw/x86/cast/As.h>
 #include <src/raze/vx/hw/x86/merge/Select.h>
@@ -67,12 +69,12 @@ raze_always_inline fallback_result<V> shuffle_fallback_(
 	alignas(sizeof(V)) T src[length];
 	alignas(sizeof(V)) T dst[length];
 
-	store_(src, x, aligned_policy{});
+	store_(x86_tag{}, src, x, aligned_policy{});
 
 	for (sizetype i = 0; i < length; ++i)
 		dst[i] = (indices_array[i] == shuffle_zero) ? T(0) : src[indices_array[i]];
 
-	return load_<ISA, V>(dst, aligned_policy{});
+	return load_<ISA, V>(x86_tag{}, dst, aligned_policy{});
 }
 
 template <arch::ISA ISA, class T, intrin_type V, intrin_type Index>
@@ -84,13 +86,13 @@ raze_always_inline fallback_result<V> shuffle_fallback_(V x, Index idx) noexcept
 	alignas(sizeof(V)) T dst[length];
 	alignas(sizeof(V)) IndexType idxs[length];
 
-	store_(src, x, aligned_policy{});
-	store_(idxs, idx, aligned_policy{});
+	store_(x86_tag{}, src, x, aligned_policy{});
+	store_(x86_tag{}, idxs, idx, aligned_policy{});
 
 	for (sizetype i = 0; i < length; ++i)
 		dst[i] = src[idxs[i]];
 
-	return load_<ISA, V>(dst, aligned_policy{});
+	return load_<ISA, V>(x86_tag{}, dst, aligned_policy{});
 }
 
 template <class Pattern>
@@ -145,8 +147,8 @@ raze_always_inline V byte_shuffle_mask_avx2(V x) noexcept {
 	// Multiplication by 0x0202 (= {0x02, 0x02} as a pair of bytes) creates pairs {2*i, 2*i}
 	// Adding 0x0100 increments the high byte of each pair (resulting in {2*i, 2*i+1}).
 	return as<V>(_mm256_add_epi16(_mm256_mullo_epi16(as<__m256i>(x), 
-		broadcast_<ISA, __m256i>(std::integral_constant<i16, 0x202>{})),
-		broadcast_<ISA, __m256i>(std::integral_constant<i16, 0x0100>{})));
+		broadcast_<ISA, __m256i>(x86_tag{}, std::integral_constant<i16, 0x202>{})),
+		broadcast_<ISA, __m256i>(x86_tag{}, std::integral_constant<i16, 0x0100>{})));
 }
 
 template <arch::ISA ISA, intrin_type V, intrin_type Index>
@@ -162,17 +164,17 @@ raze_always_inline V shuffle_i8x64_avx512(V x, Index idx) noexcept {
 
 		src_part = _mm512_shuffle_i64x2(as<__m512i>(x), as<__m512i>(x), 0x55);
 		auto candidate = _mm512_shuffle_epi8(src_part, as<__m512i>(idx));
-		auto threshold = broadcast_<ISA, __m512i>(std::integral_constant<i8, 0x0F>{});
+		auto threshold = broadcast_<ISA, __m512i>(x86_tag{}, std::integral_constant<i8, 0x0F>{});
 		result = _mm512_mask_mov_epi8(result, _mm512_cmpgt_epi8_mask(as<__m512i>(idx), threshold), candidate);
 
 		src_part = _mm512_shuffle_i64x2(as<__m512i>(x), as<__m512i>(x), 0xAA);
 		candidate = _mm512_shuffle_epi8(src_part, as<__m512i>(idx));
-		threshold = broadcast_<ISA, __m512i>(std::integral_constant<i8, 0x1F>{});
+		threshold = broadcast_<ISA, __m512i>(x86_tag{}, std::integral_constant<i8, 0x1F>{});
 		result = _mm512_mask_mov_epi8(result, _mm512_cmpgt_epi8_mask(as<__m512i>(idx), threshold), candidate);
 
 		src_part = _mm512_shuffle_i64x2(as<__m512i>(x), as<__m512i>(x), 0xFF);
 		candidate = _mm512_shuffle_epi8(src_part, as<__m512i>(idx));
-		threshold = broadcast_<ISA, __m512i>(std::integral_constant<i8, 0x2F>{});
+		threshold = broadcast_<ISA, __m512i>(x86_tag{}, std::integral_constant<i8, 0x2F>{});
 		result = _mm512_mask_mov_epi8(result, _mm512_cmpgt_epi8_mask(as<__m512i>(idx), threshold), candidate);
 
 		return as<V>(result);
@@ -188,7 +190,7 @@ raze_always_inline V shuffle_i8x64_avx512(V x, Index idx) noexcept {
 		auto candidate_low = _mm256_shuffle_epi8(src_part, as<__m256i>(idx));
 		auto candidate_high = _mm256_shuffle_epi8(src_part, idx_high);
 
-		auto threshold = broadcast_<ISA, __m256i>(std::integral_constant<i8, 0x0F>{});
+		auto threshold = broadcast_<ISA, __m256i>(x86_tag{}, std::integral_constant<i8, 0x0F>{});
 		result_low = _mm256_blendv_epi8(result_low, candidate_low, _mm256_cmpgt_epi8(as<__m256i>(idx), threshold));
 		result_high = _mm256_blendv_epi8(result_high, candidate_high, _mm256_cmpgt_epi8(idx_high, threshold));
 
@@ -197,7 +199,7 @@ raze_always_inline V shuffle_i8x64_avx512(V x, Index idx) noexcept {
 		candidate_low = _mm256_shuffle_epi8(src_part, as<__m256i>(idx));
 		candidate_high = _mm256_shuffle_epi8(src_part, idx_high);
 
-		threshold = broadcast_<ISA, __m256i>(std::integral_constant<i8, 0x1F>{});
+		threshold = broadcast_<ISA, __m256i>(x86_tag{}, std::integral_constant<i8, 0x1F>{});
 		result_low = _mm256_blendv_epi8(result_low, candidate_low, _mm256_cmpgt_epi8(as<__m256i>(idx), threshold));
 		result_high = _mm256_blendv_epi8(result_high, candidate_high, _mm256_cmpgt_epi8(idx_high, threshold));
 
@@ -206,7 +208,7 @@ raze_always_inline V shuffle_i8x64_avx512(V x, Index idx) noexcept {
 		candidate_low = _mm256_shuffle_epi8(src_part, as<__m256i>(idx));
 		candidate_high = _mm256_shuffle_epi8(src_part, idx_high);
 
-		threshold = broadcast_<ISA, __m256i>(std::integral_constant<i8, 0x2F>{});
+		threshold = broadcast_<ISA, __m256i>(x86_tag{}, std::integral_constant<i8, 0x2F>{});
 		result_low = _mm256_blendv_epi8(result_low, candidate_low, _mm256_cmpgt_epi8(as<__m256i>(idx), threshold));
 		result_high = _mm256_blendv_epi8(result_high, candidate_high, _mm256_cmpgt_epi8(idx_high, threshold));
 
@@ -242,7 +244,7 @@ raze_always_inline V shuffle_i16x32_avx512(V x, Index idx) noexcept {
 		auto candidate_low = _mm256_shuffle_epi8(src_part, byte_shuffle_mask_low);
 		auto candidate_high = _mm256_shuffle_epi8(src_part, byte_shuffle_mask_high);
 
-		auto threshold = broadcast_<ISA, __m256i>(std::integral_constant<i16, 0x07>{});
+		auto threshold = broadcast_<ISA, __m256i>(x86_tag{}, std::integral_constant<i16, 0x07>{});
 		result_low = _mm256_blendv_epi8(result_low, candidate_low, _mm256_cmpgt_epi16(as<__m256i>(idx), threshold));
 		result_high = _mm256_blendv_epi8(result_high, candidate_high, _mm256_cmpgt_epi16(idx_high, threshold));
 
@@ -251,7 +253,7 @@ raze_always_inline V shuffle_i16x32_avx512(V x, Index idx) noexcept {
 		candidate_low = _mm256_shuffle_epi8(src_part, byte_shuffle_mask_low);
 		candidate_high = _mm256_shuffle_epi8(src_part, byte_shuffle_mask_high);
 
-		threshold = broadcast_<ISA, __m256i>(std::integral_constant<i16, 0x0F>{});
+		threshold = broadcast_<ISA, __m256i>(x86_tag{}, std::integral_constant<i16, 0x0F>{});
 		result_low = _mm256_blendv_epi8(result_low, candidate_low, _mm256_cmpgt_epi16(as<__m256i>(idx), threshold));
 		result_high = _mm256_blendv_epi8(result_high, candidate_high, _mm256_cmpgt_epi16(idx_high, threshold));
 
@@ -260,7 +262,7 @@ raze_always_inline V shuffle_i16x32_avx512(V x, Index idx) noexcept {
 		candidate_low = _mm256_shuffle_epi8(src_part, byte_shuffle_mask_low);
 		candidate_high = _mm256_shuffle_epi8(src_part, byte_shuffle_mask_high);
 
-		threshold = broadcast_<ISA, __m256i>(std::integral_constant<i16, 0x17>{});
+		threshold = broadcast_<ISA, __m256i>(x86_tag{}, std::integral_constant<i16, 0x17>{});
 		result_low = _mm256_blendv_epi8(result_low, candidate_low, _mm256_cmpgt_epi16(as<__m256i>(idx), threshold));
 		result_high = _mm256_blendv_epi8(result_high, candidate_high, _mm256_cmpgt_epi16(idx_high, threshold));
 
@@ -320,7 +322,7 @@ raze_always_inline auto generic_shuffle_native_(V x, Pattern p) noexcept {
 				const auto low = _mm_unpacklo_epi64(low1, low2);
 				const auto high = _mm_unpackhi_epi64(high1, high2);
 
-				return select_<ISA, T>(low, high, to_mask_<ISA, T>(p < std::integral_constant<sizetype, 4>{}));
+				return select_<ISA, T>(x86_tag{}, low, high, to_mask_<ISA, T>(x86_tag{}, p < std::integral_constant<sizetype, 4>{}));
 			}
 		}
 		else if constexpr (sizeof(T) == 1) {
@@ -540,8 +542,8 @@ raze_always_inline auto generic_shuffle_native_(V x, Index idx) noexcept {
 			else {
 				alignas(16) T t[2];
 				alignas(16) u64 i[2];
-				store_(t, x, aligned_policy{});
-				store_(i, idx, aligned_policy{});
+				store_(x86_tag{}, t, x, aligned_policy{});
+				store_(x86_tag{}, i, idx, aligned_policy{});
 				
 				if constexpr (std::is_floating_point_v<T>) return fallback_result { as<V>(_mm_set_pd(t[i[1]], t[i[0]])) };
 				else return fallback_result{ as<V>(_mm_set_epi64x(t[i[1]], t[i[0]])) };
@@ -565,8 +567,8 @@ raze_always_inline auto generic_shuffle_native_(V x, Index idx) noexcept {
 				alignas(16) T t[4];
 				alignas(16) u32 i[4];
 
-				store_(t, x, aligned_policy{});
-				store_(i, idx, aligned_policy{});
+				store_(x86_tag{}, t, x, aligned_policy{});
+				store_(x86_tag{}, i, idx, aligned_policy{});
 				
 				if constexpr (std::is_floating_point_v<T>) return fallback_result{ as<V>(_mm_set_ps(t[i[3]], t[i[2]], t[i[1]], t[i[0]])) };
 				else return fallback_result{ as<V>(_mm_set_epi32(t[i[3]], t[i[2]], t[i[1]], t[i[0]])) };
@@ -590,8 +592,8 @@ raze_always_inline auto generic_shuffle_native_(V x, Index idx) noexcept {
 				alignas(16) T t[8];
 				alignas(16) u16 i[8];
 
-				store_(t, x, aligned_policy{});
-				store_(i, idx, aligned_policy{});
+				store_(x86_tag{}, t, x, aligned_policy{});
+				store_(x86_tag{}, i, idx, aligned_policy{});
 
 				return fallback_result{ as<V>(_mm_set_epi16(t[i[7]], t[i[6]], t[i[5]],
 					t[i[4]], t[i[3]], t[i[2]], t[i[1]], t[i[0]])) };
@@ -605,8 +607,8 @@ raze_always_inline auto generic_shuffle_native_(V x, Index idx) noexcept {
 				alignas(16) T t[16];
 				alignas(16) u8 i[16];
 
-				store_(t, x, aligned_policy{});
-				store_(i, idx, aligned_policy{});
+				store_(x86_tag{}, t, x, aligned_policy{});
+				store_(x86_tag{}, i, idx, aligned_policy{});
 
 				return fallback_result { as<V>(_mm_set_epi8(t[i[15]], t[i[14]], t[i[13]],
 					t[i[12]], t[i[11]], t[i[10]], t[i[9]], t[i[8]],
@@ -650,7 +652,7 @@ raze_always_inline auto generic_shuffle_native_(V x, Index idx) noexcept {
 				// __lower: {__x[0], __x[1], __x[0], __x[1]}
 				const auto lower = _mm256_shuffle_epi8(_mm256_inserti128_si256(as<__m256i>(x), as<__m128i>(x), 1), byte_shuffle_mask);
 
-				return as<V>(select_<ISA, T>(upper, lower, is_upper_half));
+				return as<V>(select_<ISA, T>(x86_tag{}, upper, lower, is_upper_half));
 			}
 			else return shuffle_fallback_<ISA, T>(x, idx);
 		}
@@ -664,7 +666,7 @@ raze_always_inline auto generic_shuffle_native_(V x, Index idx) noexcept {
 				const auto upper = _mm256_shuffle_epi8(_mm256_permute4x64_epi64(as<__m256i>(x), 0xEE), as<__m256i>(idx));
 				const auto lower = _mm256_shuffle_epi8(_mm256_inserti128_si256(as<__m256i>(x), as<__m128i>(x), 1), as<__m256i>(idx));
 
-				return as<V>(select_<ISA, T>(upper, lower, is_upper_half));
+				return as<V>(select_<ISA, T>(x86_tag{}, upper, lower, is_upper_half));
 			}
 			else return shuffle_fallback_<ISA, T>(x, idx);
 		}
@@ -730,7 +732,7 @@ raze_always_inline auto generic_shuffle_native_size_(const V& x, const Index& id
 }
 
 template <class Pattern>
-raze_always_inline auto generic_shuffle_(const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
+raze_always_inline auto generic_shuffle_(x86_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
 	using V = pattern_vector_t<Pattern>;
 
 	if constexpr (is_identity(p)) return x;
@@ -788,7 +790,7 @@ raze_always_inline auto generic_shuffle_(const pattern_vector_t<Pattern>& x, Pat
 }
 
 template <simd_type V, index_simd_type Index>
-raze_always_inline auto generic_shuffle_(const V& x, const Index& idx) noexcept
+raze_always_inline auto generic_shuffle_(x86_tag, const V& x, const Index& idx) noexcept
 	requires (index_type_for<Index, V>)
 {
 	if constexpr (native<V>) return generic_shuffle_native_size_(x, idx);
@@ -796,4 +798,5 @@ raze_always_inline auto generic_shuffle_(const V& x, const Index& idx) noexcept
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

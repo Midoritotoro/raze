@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_COMPACT_COMPRESSSTORE_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_COMPACT_COMPRESSSTORE_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/mask/operations/ToMask.h>
 #include <src/raze/vx/hw/x86/compact/CompressTables.h>
 #include <src/raze/vx/hw/x86/memory/Load.h>
@@ -35,7 +37,7 @@ raze_always_inline void* compress_store_fallback_(void* ptr, V x, CompressMask c
 	constexpr auto size = sizeof(V) / sizeof(T);
 	alignas(sizeof(V)) T source[size];
 
-	store_(source, x, aligned_policy{});
+	store_(x86_tag{}, source, x, aligned_policy{});
 
 	T* result_pointer = reinterpret_cast<T*>(ptr);
 	auto start = result_pointer;
@@ -55,8 +57,8 @@ raze_always_inline void* compress_avx2_lut_(void* ptr, V x, CompressMask mask, P
 	const auto packed = _mm256_permutevar8x32_epi32(as<__m256i>(x), _mm256_cvtepu8_epi32(shuf));
 	const auto bytes =	raze::vx::tables_avx<sizeof(T)>.size[mask];
 
-	if constexpr (Unsafe) store_(ptr, packed, p);
-	else store_<ISA, T, true>(ptr, first_n_<ISA, size, V, T>(bytes / sizeof(T)), packed, p);
+	if constexpr (Unsafe) store_(x86_tag{}, ptr, packed, p);
+	else store_<ISA, T, true>(x86_tag{}, ptr, first_n_<ISA, size, V, T>(x86_tag{}, bytes / sizeof(T)), packed, p);
 
 	return algorithm::bytes_pointer_offset(ptr, bytes);
 }
@@ -72,44 +74,44 @@ raze_always_inline void* compress_avx2_bmi2_(void* ptr, V x, CompressMask mask, 
 			else if constexpr (sizeof(T) == 4) return _pdep_u64(m, 0x0101010101010101) * 0xFF;
 		};
 
-		const auto not_mask = mask_not_<ISA, size, T>(mask);
+		const auto not_mask = mask_not_<ISA, size, T>(x86_tag{}, mask);
 		const auto bytes_vector = _mm_cvtsi64_si128(_pext_u64(identity_vpermps, expand(not_mask)));
 		const auto packed = _mm256_permutevar8x32_epi32(as<__m256i>(x), _mm256_cvtepu8_epi32(bytes_vector));
 		const auto bytes = math::popcnt_n_bits<ISA, size>(not_mask) * sizeof(T);
 
-		if constexpr (Unsafe) store_(ptr, packed, p);
-		else store_<ISA, T, true>(ptr, first_n_<ISA, size, V, T>(bytes / sizeof(T)), packed, p);
+		if constexpr (Unsafe) store_(x86_tag{}, ptr, packed, p);
+		else store_<ISA, T, true>(x86_tag{}, ptr, first_n_<ISA, size, V, T>(x86_tag{}, bytes / sizeof(T)), packed, p);
 
 		return algorithm::bytes_pointer_offset(ptr, bytes);
 	}
 }
 
 template <arch::ISA ISA, arithmetic_type T, bool Unsafe, intrin_or_arithmetic_type V, raw_mask_type CompressMask, class Policy = unaligned_policy>
-raze_always_inline void* compress_store_(void* ptr, V x, CompressMask compress_mask, Policy p = {}) noexcept {
+raze_always_inline void* compress_store_(x86_tag, void* ptr, V x, CompressMask compress_mask, Policy p = {}) noexcept {
 	constexpr auto size = sizeof(V) / sizeof(T);
-	auto int_mask = to_mask_<ISA, T>(compress_mask);		
+	auto int_mask = to_mask_<ISA, T>(x86_tag{}, compress_mask);		
 
 	if constexpr (sizeof(V) == 16) {
 		if constexpr (has_avx512vl<ISA>) {
 			if constexpr (sizeof(T) == 8) {
-				const auto not_mask = mask_not_<ISA, size, T>(int_mask);
+				const auto not_mask = mask_not_<ISA, size, T>(x86_tag{}, int_mask);
 				if constexpr (pd<T>) _mm_mask_compressstoreu_pd(ptr, not_mask, x);
 				else _mm_mask_compressstoreu_epi64(ptr, not_mask, x);
 				return algorithm::bytes_pointer_offset(ptr, math::popcnt_n_bits<ISA, size>(not_mask) * sizeof(T));
 			}
 			else if constexpr (sizeof(T) == 4) {
-				const auto not_mask = mask_not_<ISA, size, T>(int_mask);
+				const auto not_mask = mask_not_<ISA, size, T>(x86_tag{}, int_mask);
 				if constexpr (ps<T>) _mm_mask_compressstoreu_ps(ptr, not_mask, x);
 				else _mm_mask_compressstoreu_epi32(ptr, not_mask, x);
 				return algorithm::bytes_pointer_offset(ptr, math::popcnt_n_bits<ISA, size>(not_mask) * sizeof(T));
 			}
 			else if constexpr (sizeof(T) == 2 && has_avx512vbmi2<ISA>) {
-				const auto not_mask = mask_not_<ISA, size, T>(int_mask);
+				const auto not_mask = mask_not_<ISA, size, T>(x86_tag{}, int_mask);
 				_mm_mask_compressstoreu_epi16(ptr, not_mask, as<__m128i>(x));
 				return algorithm::bytes_pointer_offset(ptr, math::popcnt_n_bits<ISA, size>(not_mask) * sizeof(T));
 			}
 			else if constexpr (sizeof(T) == 1 && has_avx512vbmi2<ISA>) {
-				const auto not_mask = mask_not_<ISA, size, T>(int_mask);
+				const auto not_mask = mask_not_<ISA, size, T>(x86_tag{}, int_mask);
 				_mm_mask_compressstoreu_epi8(ptr, not_mask, x);
 				return algorithm::bytes_pointer_offset(ptr, math::popcnt_n_bits<ISA, size>(not_mask) * sizeof(T));
 			}
@@ -143,19 +145,19 @@ raze_always_inline void* compress_store_(void* ptr, V x, CompressMask compress_m
 					algorithm::advance_bytes(tmp_ptr, count_lo);
 					_mm_storel_epi64(reinterpret_cast<__m128i*>(tmp_ptr), packed_hi);
 
-					const auto touched_mask = first_n_<ISA, size, V, T>(count_lo + count_hi);
-					store_<ISA, T, true>(ptr, touched_mask, load_<ISA, V>(temp), p);
+					const auto touched_mask = first_n_<ISA, size, V, T>(x86_tag{}, count_lo + count_hi);
+					store_<ISA, T, true>(x86_tag{}, ptr, touched_mask, load_<ISA, V>(x86_tag{}, temp), p);
 				}
 
 				return algorithm::bytes_pointer_offset(ptr, count_lo + count_hi);
 			}
 			else {
-				const auto shuffle_mask = load_<ISA, __m128i>(raze::vx::tables_sse<sizeof(T)>.shuffle[int_mask], aligned_policy{});
+				const auto shuffle_mask = load_<ISA, __m128i>(x86_tag{}, raze::vx::tables_sse<sizeof(T)>.shuffle[int_mask], aligned_policy{});
 				const auto packed = _mm_shuffle_epi8(as<__m128i>(x), shuffle_mask);
 				const auto bytes = raze::vx::tables_sse<sizeof(T)>.size[int_mask];
 
-				if constexpr (Unsafe) store_(ptr, packed, p);
-				else store_<ISA, T, true>(ptr, first_n_<ISA, size, V, T>(bytes / sizeof(T)), packed, p);
+				if constexpr (Unsafe) store_(x86_tag{}, ptr, packed, p);
+				else store_<ISA, T, true>(x86_tag{}, ptr, first_n_<ISA, size, V, T>(x86_tag{}, bytes / sizeof(T)), packed, p);
 
 				return algorithm::bytes_pointer_offset(ptr, bytes);
 			}
@@ -173,7 +175,7 @@ raze_always_inline void* compress_store_(void* ptr, V x, CompressMask compress_m
 				};
 
 				const auto& [processed_bytes, packed] = calculate(int_mask, x);
-				store_<ISA, T, true>(ptr, first_n_<ISA, size, V, T>(processed_bytes / sizeof(T)), packed, p);
+				store_<ISA, T, true>(x86_tag{}, ptr, first_n_<ISA, size, V, T>(x86_tag{}, processed_bytes / sizeof(T)), packed, p);
 				return algorithm::bytes_pointer_offset(ptr, processed_bytes);
 			}
 			else if constexpr (sizeof(T) == 4) {
@@ -200,7 +202,7 @@ raze_always_inline void* compress_store_(void* ptr, V x, CompressMask compress_m
 				};
 
 				const auto& [processed_bytes, packed] = calculate(int_mask, x);
-				store_<ISA, T, true>(ptr, first_n_<ISA, size, V, T>(processed_bytes / sizeof(T)), packed, p);
+				store_<ISA, T, true>(x86_tag{}, ptr, first_n_<ISA, size, V, T>(x86_tag{}, processed_bytes / sizeof(T)), packed, p);
 				return algorithm::bytes_pointer_offset(ptr, processed_bytes);
 			}
 		}
@@ -208,24 +210,24 @@ raze_always_inline void* compress_store_(void* ptr, V x, CompressMask compress_m
 	else if constexpr (sizeof(V) == 32) {
 		if constexpr (has_avx512vl<ISA>) {
 			if constexpr (sizeof(T) == 8) {
-				const auto not_mask = mask_not_<ISA, size, T>(int_mask);
+				const auto not_mask = mask_not_<ISA, size, T>(x86_tag{}, int_mask);
 				if constexpr (pd<T>) _mm256_mask_compressstoreu_pd(ptr, not_mask, x);
 				else _mm256_mask_compressstoreu_epi64(ptr, not_mask, x);
 				return algorithm::bytes_pointer_offset(ptr, math::popcnt_n_bits<ISA, size>(not_mask) * sizeof(T));
 			}
 			else if constexpr (sizeof(T) == 4) {
-				const auto not_mask = mask_not_<ISA, size, T>(int_mask);
+				const auto not_mask = mask_not_<ISA, size, T>(x86_tag{}, int_mask);
 				if constexpr (ps<T>) _mm256_mask_compressstoreu_ps(ptr, not_mask, x);
 				else _mm256_mask_compressstoreu_epi32(ptr, not_mask, x);
 				return algorithm::bytes_pointer_offset(ptr, math::popcnt_n_bits<ISA, size>(not_mask) * sizeof(T));
 			}
 			else if constexpr (sizeof(T) == 2 && has_avx512vbmi2<ISA>) {
-				const auto not_mask = mask_not_<ISA, size, T>(int_mask);
+				const auto not_mask = mask_not_<ISA, size, T>(x86_tag{}, int_mask);
 				_mm256_mask_compressstoreu_epi16(ptr, not_mask, as<__m256i>(x));
 				return algorithm::bytes_pointer_offset(ptr, math::popcnt_n_bits<ISA, size>(not_mask) * sizeof(T));
 			}
 			else if constexpr (sizeof(T) == 1 && has_avx512vbmi2<ISA>) {
-				const auto not_mask = mask_not_<ISA, size, T>(int_mask);
+				const auto not_mask = mask_not_<ISA, size, T>(x86_tag{}, int_mask);
 				_mm256_mask_compressstoreu_epi8(ptr, not_mask, as<__m256i>(x));
 				return algorithm::bytes_pointer_offset(ptr, math::popcnt_n_bits<ISA, size>(not_mask) * sizeof(T));
 			}
@@ -237,24 +239,24 @@ raze_always_inline void* compress_store_(void* ptr, V x, CompressMask compress_m
 	}
 	else if constexpr (sizeof(V) == 64) {
 		if constexpr (sizeof(T) == 8) {
-			const auto not_mask = mask_not_<ISA, size, T>(int_mask);
+			const auto not_mask = mask_not_<ISA, size, T>(x86_tag{}, int_mask);
 			if constexpr (pd<T>) _mm512_mask_compressstoreu_pd(ptr, not_mask, x);
 			else _mm512_mask_compressstoreu_epi64(ptr, not_mask, x);
 			return algorithm::bytes_pointer_offset(ptr, math::popcnt_n_bits<ISA, size>(not_mask) * sizeof(T));
 		}
 		else if constexpr (sizeof(T) == 4) {
-			const auto not_mask = mask_not_<ISA, size, T>(int_mask);
+			const auto not_mask = mask_not_<ISA, size, T>(x86_tag{}, int_mask);
 			if constexpr (ps<T>) _mm512_mask_compressstoreu_ps(ptr, not_mask, x);
 			else _mm512_mask_compressstoreu_epi32(ptr, not_mask, x);
 			return algorithm::bytes_pointer_offset(ptr, math::popcnt_n_bits<ISA, size>(not_mask) * sizeof(T));
 		}
 		else if constexpr (sizeof(T) == 2 && has_avx512vbmi2<ISA>) {
-			const auto not_mask = mask_not_<ISA, size, T>(int_mask);
+			const auto not_mask = mask_not_<ISA, size, T>(x86_tag{}, int_mask);
 			_mm512_mask_compressstoreu_epi16(ptr, not_mask, as<__m512i>(x));
 			return algorithm::bytes_pointer_offset(ptr, math::popcnt_n_bits<ISA, size>(not_mask) * sizeof(T));
 		}
 		else if constexpr (sizeof(T) == 1 && has_avx512vbmi2<ISA>) {
-			const auto not_mask = mask_not_<ISA, size, T>(int_mask);
+			const auto not_mask = mask_not_<ISA, size, T>(x86_tag{}, int_mask);
 			_mm512_mask_compressstoreu_epi8(ptr, not_mask, as<__m512i>(x));
 			return algorithm::bytes_pointer_offset(ptr, math::popcnt_n_bits<ISA, size>(not_mask) * sizeof(T));
 		}
@@ -273,4 +275,5 @@ raze_always_inline void* compress_store_(void* ptr, V x, CompressMask compress_m
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

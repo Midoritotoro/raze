@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_MASK_OPERATIONS_MASKNOT_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_MASK_OPERATIONS_MASKNOT_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/cast/As.h>
 #include <src/raze/vx/hw/x86/merge/Select.h>
 #include <src/raze/vx/hw/x86/bitwise/BitNot.h>
@@ -8,9 +10,9 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, sizetype N, arithmetic_type T, raw_mask_type M>
-raze_always_inline M mask_not_(M x) noexcept {
+raze_always_inline M mask_not_(x86_tag, M x) noexcept {
 	if constexpr (std::is_same_v<std::remove_cvref_t<M>, bool>) return !x;
-	else if constexpr (intrin_type<M>) return bit_not_<ISA, T>(x);
+	else if constexpr (intrin_type<M>) return bit_not_<ISA, T>(x86_tag{}, x);
 #if defined(raze_cpp_msvc_only)
 	else if constexpr (sizeof(M) == 1 && has_avx512dq<ISA>) {
 		if constexpr (N < 8) {
@@ -42,9 +44,10 @@ raze_always_inline M mask_not_(M x) noexcept {
 }
 
 template <arch::ISA ISA, sizetype N, arithmetic_type T, raw_mask_type M, raw_mask_type ControlMask>
-raze_always_inline M mask_not_(M x, ControlMask mask) noexcept {
-	return mask_and_<ISA, T>(mask_not_<ISA, N, T>(x), mask);
+raze_always_inline M mask_not_(x86_tag, M x, ControlMask mask) noexcept {
+	return mask_and_<ISA, T>(x86_tag{}, mask_not_<ISA, N, T>(x86_tag{}, x), mask);
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

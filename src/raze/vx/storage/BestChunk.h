@@ -1,6 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_STORAGE_BESTCHUNK_H_
 #define RAZE_GUARD_SRC_RAZE_VX_STORAGE_BESTCHUNK_H_
 #include <src/raze/vx/storage/ElementWise.h>
+#include <src/raze/vx/hw/cpu/Access.h>
 #include <src/raze/vx/hw/x86/access/Insert.h>
 #include <src/raze/vx/hw/x86/access/Extract.h>
 #include <raze/vx/Abi.h>
@@ -24,12 +25,12 @@ struct vector_wrapper {
 
     template <sizetype I, intrin_type V2>
     raze_always_inline void insert(V2 v2) noexcept {
-        insert_vector_<Abi::isa>(_data, std::integral_constant<sizetype, I>{}, v2);
+        insert_vector_<Abi::isa>(arch_tag<Abi::isa>, _data, std::integral_constant<sizetype, I>{}, v2);
     }
 
     template <sizetype I, intrin_type V2>
     raze_always_inline V2 extract() const noexcept {
-        return extract_vector_<V2, Abi::isa>(_data, std::integral_constant<sizetype, I>{});
+        return extract_vector_<V2, Abi::isa>(arch_tag<Abi::isa>, _data, std::integral_constant<sizetype, I>{});
     }
 
     raze_nodiscard raze_always_inline unwrapped_type data() const noexcept {
@@ -69,13 +70,25 @@ private:
 template <class T, class Abi, i32 Remaining>
 struct best_chunk {
     static constexpr auto total_bytes = Remaining * sizeof(T);
-    static constexpr auto max_isa_width = has_avx512f<Abi::isa> ? 512 :
-        has_avx<Abi::isa> ? 256 : has_sse2<Abi::isa> ? 128 : 0;
+    static constexpr auto max_isa_width = max_isa_width_v<Abi::isa>;
 
-    static constexpr auto data_width = (total_bytes >= 64) ? 512 :
-        (total_bytes >= 32) ? 256 : (total_bytes >= 16) ? 128 : 0;
+    static consteval data_width() {
+#if defined(raze_processor_x86)
+        if constexpr (total_bytes >= 64) return 512;
+        else if constexpr (total_bytes >= 32) return 256;
+        else if constexpr (total_bytes >= 16) return 128;
+        else return 0;
+#elif defined(raze_processor_arm_64)
+        if constexpr (total_bytes >= 256) return 2048;
+        else if constexpr (total_bytes >= 128) return 1024;
+	    else if constexpr (total_bytes >= 64) return 512;
+		else if constexpr (total_bytes >= 32) return 256;
+		else if constexpr (total_bytes >= 16) return 128;
+		else return 0;
+#endif
+    }
 
-    static constexpr auto width = (data_width < max_isa_width) ? data_width : max_isa_width;
+    static constexpr auto width = math::min(data_width(), max_isa_width);
     static constexpr auto length = width / raze_sizeof_in_bits(T);
 
     using intrin = traits::deduce_simd_vector_type<T, width>;

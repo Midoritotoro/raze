@@ -61,7 +61,7 @@ class simd : public vector_storage<T, Abi> {
 public:
     static constexpr auto isa = Abi::isa;
     static constexpr auto width = (Abi::size * sizeof(T) * 8);
-    static constexpr auto has_scalar_chunks = ((Abi::size * sizeof(T)) % 16) != 0 || !has_sse2<Abi::isa>;
+    static constexpr auto has_scalar_chunks = ((Abi::size * sizeof(T)) % 16) != 0 || (max_isa_width_v<Abi::isa> == 0);
 
     using storage_type  = vector_storage<T, Abi>;
     using reference     = simd_element_reference<simd>;

@@ -1,0 +1,343 @@
+#ifndef RAZE_GUARD_SRC_RAZE_VX_HW_CPU_ARITHMETIC_H_
+#define RAZE_GUARD_SRC_RAZE_VX_HW_CPU_ARITHMETIC_H_
+#include <raze/math/BitCast.h>
+#include <src/raze/vx/hw/cpu/CpuCommon.h>
+#include <src/raze/vx/hw/cpu/Merge.h>
+#include <cmath>
+#include <limits>
+#include <type_traits>
+
+__RAZE_VX_NAMESPACE_BEGIN
+
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, class Fn>
+raze_nodiscard raze_always_inline V cpu_unary_arith(V x, Fn fn) noexcept {
+    constexpr sizetype N = cpu_lanes_v<T, V>;
+    auto arr = cpu_unpack<T>(x);
+    for (sizetype i = 0; i < N; ++i)
+        arr[i] = fn(arr[i]);
+    return cpu_pack<V>(arr);
+}
+
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M, class Fn>
+raze_nodiscard raze_always_inline V cpu_unary_arith(V x, M mask, Fn fn) noexcept {
+    constexpr sizetype N = cpu_lanes_v<T, V>;
+    const u64 bits = cpu_unpack_mask<T, N>(mask);
+    auto arr = cpu_unpack<T>(x);
+    for (sizetype i = 0; i < N; ++i)
+        arr[i] = ((bits >> i) & 1ull) ? fn(arr[i]) : T(0);
+    return cpu_pack<V>(arr);
+}
+
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M, class Fn>
+raze_nodiscard raze_always_inline V cpu_unary_arith(V x, M mask, V src, Fn fn) noexcept {
+    constexpr sizetype N = cpu_lanes_v<T, V>;
+    const u64 bits = cpu_unpack_mask<T, N>(mask);
+    const auto ax = cpu_unpack<T>(x);
+    auto asrc = cpu_unpack<T>(src);
+    for (sizetype i = 0; i < N; ++i)
+        if ((bits >> i) & 1ull)
+            asrc[i] = fn(ax[i]);
+    return cpu_pack<V>(asrc);
+}
+
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, class Fn>
+raze_nodiscard raze_always_inline V cpu_binary_arith(V x, V y, Fn fn) noexcept {
+    constexpr sizetype N = cpu_lanes_v<T, V>;
+    auto ax = cpu_unpack<T>(x);
+    const auto ay = cpu_unpack<T>(y);
+    for (sizetype i = 0; i < N; ++i)
+        ax[i] = fn(ax[i], ay[i]);
+    return cpu_pack<V>(ax);
+}
+
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M, class Fn>
+raze_nodiscard raze_always_inline V cpu_binary_arith(V x, V y, M mask, Fn fn) noexcept {
+    constexpr sizetype N = cpu_lanes_v<T, V>;
+    const u64 bits = cpu_unpack_mask<T, N>(mask);
+    auto ax = cpu_unpack<T>(x);
+    const auto ay = cpu_unpack<T>(y);
+    for (sizetype i = 0; i < N; ++i)
+        ax[i] = ((bits >> i) & 1ull) ? fn(ax[i], ay[i]) : T(0);
+    return cpu_pack<V>(ax);
+}
+
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M, class Fn>
+raze_nodiscard raze_always_inline V cpu_binary_arith(V x, V y, M mask, V src, Fn fn) noexcept {
+    constexpr sizetype N = cpu_lanes_v<T, V>;
+    const u64 bits = cpu_unpack_mask<T, N>(mask);
+    const auto ax = cpu_unpack<T>(x);
+    const auto ay = cpu_unpack<T>(y);
+    auto asrc = cpu_unpack<T>(src);
+    for (sizetype i = 0; i < N; ++i)
+        if ((bits >> i) & 1ull)
+            asrc[i] = fn(ax[i], ay[i]);
+    return cpu_pack<V>(asrc);
+}
+
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, class Fn>
+raze_nodiscard raze_always_inline V cpu_ternary_arith(V x, V y, V z, Fn fn) noexcept {
+    constexpr sizetype N = cpu_lanes_v<T, V>;
+    auto ax = cpu_unpack<T>(x);
+    const auto ay = cpu_unpack<T>(y);
+    const auto az = cpu_unpack<T>(z);
+    for (sizetype i = 0; i < N; ++i)
+        ax[i] = fn(ax[i], ay[i], az[i]);
+    return cpu_pack<V>(ax);
+}
+
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M, class Fn>
+raze_nodiscard raze_always_inline V cpu_ternary_arith(V x, V y, V z, M mask, Fn fn) noexcept {
+    constexpr sizetype N = cpu_lanes_v<T, V>;
+    const u64 bits = cpu_unpack_mask<T, N>(mask);
+    auto ax = cpu_unpack<T>(x);
+    const auto ay = cpu_unpack<T>(y);
+    const auto az = cpu_unpack<T>(z);
+    for (sizetype i = 0; i < N; ++i)
+        ax[i] = ((bits >> i) & 1ull) ? fn(ax[i], ay[i], az[i]) : T(0);
+    return cpu_pack<V>(ax);
+}
+
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M, class Fn>
+raze_nodiscard raze_always_inline V cpu_ternary_arith(V x, V y, V z, M mask, V src, Fn fn) noexcept {
+    constexpr sizetype N = cpu_lanes_v<T, V>;
+    const u64 bits = cpu_unpack_mask<T, N>(mask);
+    const auto ax = cpu_unpack<T>(x);
+    const auto ay = cpu_unpack<T>(y);
+    const auto az = cpu_unpack<T>(z);
+    auto asrc = cpu_unpack<T>(src);
+    for (sizetype i = 0; i < N; ++i)
+        if ((bits >> i) & 1ull)
+            asrc[i] = fn(ax[i], ay[i], az[i]);
+    return cpu_pack<V>(asrc);
+}
+
+template <arithmetic_type T>
+struct cpu_scalar_ops {
+    static raze_always_inline T add(T a, T b) noexcept {
+        if constexpr (std::is_integral_v<T>) {
+            using U = std::make_unsigned_t<T>;
+            return static_cast<T>(static_cast<U>(a) + static_cast<U>(b));
+        }
+        else return a + b;
+    }
+
+    static raze_always_inline T sub(T a, T b) noexcept {
+        if constexpr (std::is_integral_v<T>) {
+            using U = std::make_unsigned_t<T>;
+            return static_cast<T>(static_cast<U>(a) - static_cast<U>(b));
+        }
+        else return a - b;
+    }
+
+    static raze_always_inline T mul(T a, T b) noexcept {
+        if constexpr (std::is_integral_v<T>) {
+            using U = std::make_unsigned_t<T>;
+            return static_cast<T>(static_cast<U>(a) * static_cast<U>(b));
+        }
+        else return a * b;
+    }
+
+    static raze_always_inline T div(T a, T b) noexcept {
+        if constexpr (std::is_signed_v<T> && std::is_integral_v<T>) {
+            if (b == 0) return T(0);
+            if (a == std::numeric_limits<T>::min() && b == T(-1)) return a;
+        }
+        else if constexpr (std::is_unsigned_v<T>) {
+            if (b == 0) return T(0);
+        }
+        return static_cast<T>(a / b);
+    }
+
+    static raze_always_inline T rem(T a, T b) noexcept {
+        if (b == 0) return T(0);
+        if constexpr (std::is_signed_v<T>) {
+            if (a == std::numeric_limits<T>::min() && b == T(-1)) return T(0);
+        }
+        return static_cast<T>(a % b);
+    }
+
+    static raze_always_inline T neg(T a) noexcept {
+        if constexpr (std::is_integral_v<T>) {
+            using U = std::make_unsigned_t<T>;
+            return static_cast<T>(U(0) - static_cast<U>(a));
+        }
+        else return -a;
+    }
+
+    static raze_always_inline T abs(T a) noexcept {
+        if constexpr (std::is_unsigned_v<T>) return a;
+        else if constexpr (std::floating_point<T>) return std::fabs(a);
+        else {
+            using U = std::make_unsigned_t<T>;
+            return a < 0 ? static_cast<T>(U(0) - static_cast<U>(a)) : a;
+        }
+    }
+
+    static raze_always_inline T vmin(T a, T b) noexcept {
+        if constexpr (std::floating_point<T>) return (a < b) ? a : b;
+        else return (a < b) ? a : b;
+    }
+
+    static raze_always_inline T vmax(T a, T b) noexcept {
+        if constexpr (std::floating_point<T>) return (a > b) ? a : b;
+        else return (a > b) ? a : b;
+    }
+
+    static raze_always_inline T fma(T a, T b, T c) noexcept {
+        if constexpr (std::floating_point<T>) return std::fma(a, b, c);
+        else return add(mul(a, b), c);
+    }
+
+    static raze_always_inline T fms(T a, T b, T c) noexcept {
+        if constexpr (std::floating_point<T>) return std::fma(a, b, -c);
+        else return sub(mul(a, b), c);
+    }
+
+    static raze_always_inline T fnma(T a, T b, T c) noexcept {
+        if constexpr (std::floating_point<T>) return std::fma(-a, b, c);
+        else return add(neg(mul(a, b)), c);
+    }
+
+    static raze_always_inline T fnms(T a, T b, T c) noexcept {
+        if constexpr (std::floating_point<T>) return std::fma(-a, b, -c);
+        else return sub(neg(mul(a, b)), c);
+    }
+};
+
+#define RAZE_CPU_UNARY_ARITH(NAME, EXPR)                                                                      \
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V>                                      \
+raze_nodiscard raze_always_inline V NAME(cpu_tag, V x) noexcept {                                             \
+    return cpu_unary_arith<ISA, T>(x, [] (T a) raze_always_inline_lambda { return EXPR; });                   \
+}                                                                                                             \
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>                     \
+raze_nodiscard raze_always_inline V NAME(cpu_tag, V x, M mask) noexcept {                                     \
+    return cpu_unary_arith<ISA, T>(x, mask, [] (T a) raze_always_inline_lambda { return EXPR; });             \
+}                                                                                                             \
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>                     \
+raze_nodiscard raze_always_inline V NAME(cpu_tag, V x, M mask, V src) noexcept {                              \
+    return cpu_unary_arith<ISA, T>(x, mask, src, [] (T a) raze_always_inline_lambda { return EXPR; });        \
+}
+
+#define RAZE_CPU_BINARY_ARITH(NAME, EXPR)                                                                     \
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V>                                      \
+raze_nodiscard raze_always_inline V NAME(cpu_tag, V x, V y) noexcept {                                        \
+    return cpu_binary_arith<ISA, T>(x, y, [] (T a, T b) raze_always_inline_lambda { return EXPR; });          \
+}                                                                                                             \
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>                     \
+raze_nodiscard raze_always_inline V NAME(cpu_tag, V x, V y, M mask) noexcept {                                \
+    return cpu_binary_arith<ISA, T>(x, y, mask, [] (T a, T b) raze_always_inline_lambda { return EXPR; });    \
+}                                                                                                             \
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>                     \
+raze_nodiscard raze_always_inline V NAME(cpu_tag, V x, V y, M mask, V src) noexcept {                         \
+    return cpu_binary_arith<ISA, T>(x, y, mask, src, [] (T a, T b) raze_always_inline_lambda { return EXPR; });\
+}
+
+#define RAZE_CPU_TERNARY_ARITH(NAME, EXPR)                                                                        \
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V>                                          \
+raze_nodiscard raze_always_inline V NAME(cpu_tag, V x, V y, V z) noexcept {                                       \
+    return cpu_ternary_arith<ISA, T>(x, y, z, [] (T a, T b, T c) raze_always_inline_lambda { return EXPR; });     \
+}                                                                                                                 \
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>                         \
+raze_nodiscard raze_always_inline V NAME(cpu_tag, V x, V y, V z, M mask) noexcept {                               \
+    return cpu_ternary_arith<ISA, T>(x, y, z, mask, [] (T a, T b, T c) raze_always_inline_lambda { return EXPR; });\
+}                                                                                                                 \
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>                         \
+raze_nodiscard raze_always_inline V NAME(cpu_tag, V x, V y, V z, M mask, V src) noexcept {                        \
+    return cpu_ternary_arith<ISA, T>(x, y, z, mask, src, [] (T a, T b, T c) raze_always_inline_lambda { return EXPR; });\
+}
+
+RAZE_CPU_BINARY_ARITH(add_, cpu_scalar_ops<T>::add(a, b))
+RAZE_CPU_BINARY_ARITH(sub_, cpu_scalar_ops<T>::sub(a, b))
+RAZE_CPU_BINARY_ARITH(mul_, cpu_scalar_ops<T>::mul(a, b))
+RAZE_CPU_BINARY_ARITH(div_, cpu_scalar_ops<T>::div(a, b))
+RAZE_CPU_BINARY_ARITH(rem_, cpu_scalar_ops<T>::rem(a, b))
+RAZE_CPU_BINARY_ARITH(vertical_min_, cpu_scalar_ops<T>::vmin(a, b))
+RAZE_CPU_BINARY_ARITH(vertical_max_, cpu_scalar_ops<T>::vmax(a, b))
+
+// Div/Rem vector-by-scalar overloads
+template <arch::ISA ISA, arithmetic_type T, intrin_type V>
+raze_nodiscard raze_always_inline V div_(cpu_tag, V x, T y) noexcept {
+    return cpu_unary_arith<ISA, T>(x, [y] (T a) raze_always_inline_lambda { return cpu_scalar_ops<T>::div(a, y); });
+}
+template <arch::ISA ISA, arithmetic_type T, intrin_type V, raw_mask_type M>
+raze_nodiscard raze_always_inline V div_(cpu_tag, V x, T y, M mask) noexcept {
+    return cpu_unary_arith<ISA, T>(x, mask, [y] (T a) raze_always_inline_lambda { return cpu_scalar_ops<T>::div(a, y); });
+}
+template <arch::ISA ISA, arithmetic_type T, intrin_type V, raw_mask_type M>
+raze_nodiscard raze_always_inline V div_(cpu_tag, V x, T y, M mask, V src) noexcept {
+    return cpu_unary_arith<ISA, T>(x, mask, src, [y] (T a) raze_always_inline_lambda { return cpu_scalar_ops<T>::div(a, y); });
+}
+
+template <arch::ISA ISA, arithmetic_type T, intrin_type V>
+raze_nodiscard raze_always_inline V rem_(cpu_tag, V x, T y) noexcept {
+    return cpu_unary_arith<ISA, T>(x, [y] (T a) raze_always_inline_lambda { return cpu_scalar_ops<T>::rem(a, y); });
+}
+template <arch::ISA ISA, arithmetic_type T, intrin_type V, raw_mask_type M>
+raze_nodiscard raze_always_inline V rem_(cpu_tag, V x, T y, M mask) noexcept {
+    return cpu_unary_arith<ISA, T>(x, mask, [y] (T a) raze_always_inline_lambda { return cpu_scalar_ops<T>::rem(a, y); });
+}
+template <arch::ISA ISA, arithmetic_type T, intrin_type V, raw_mask_type M>
+raze_nodiscard raze_always_inline V rem_(cpu_tag, V x, T y, M mask, V src) noexcept {
+    return cpu_unary_arith<ISA, T>(x, mask, src, [y] (T a) raze_always_inline_lambda { return cpu_scalar_ops<T>::rem(a, y); });
+}
+
+RAZE_CPU_UNARY_ARITH(negate_, cpu_scalar_ops<T>::neg(a))
+RAZE_CPU_UNARY_ARITH(abs_, cpu_scalar_ops<T>::abs(a))
+
+RAZE_CPU_TERNARY_ARITH(fma_, cpu_scalar_ops<T>::fma(a, b, c))
+RAZE_CPU_TERNARY_ARITH(fms_, cpu_scalar_ops<T>::fms(a, b, c))
+RAZE_CPU_TERNARY_ARITH(fnma_, cpu_scalar_ops<T>::fnma(a, b, c))
+RAZE_CPU_TERNARY_ARITH(fnms_, cpu_scalar_ops<T>::fnms(a, b, c))
+
+template <arch::ISA ISA, std::floating_point T, intrin_or_arithmetic_type V>
+raze_nodiscard raze_always_inline V sqrt_(cpu_tag, V x) noexcept {
+    return cpu_unary_arith<ISA, T>(x, [] (T a) raze_always_inline_lambda { return std::sqrt(a); });
+}
+template <arch::ISA ISA, std::floating_point T, intrin_or_arithmetic_type V, raw_mask_type M>
+raze_nodiscard raze_always_inline V sqrt_(cpu_tag, V x, M mask) noexcept {
+    return cpu_unary_arith<ISA, T>(x, mask, [] (T a) raze_always_inline_lambda { return std::sqrt(a); });
+}
+template <arch::ISA ISA, std::floating_point T, intrin_or_arithmetic_type V, raw_mask_type M>
+raze_nodiscard raze_always_inline V sqrt_(cpu_tag, V x, M mask, V src) noexcept {
+    return cpu_unary_arith<ISA, T>(x, mask, src, [] (T a) raze_always_inline_lambda { return std::sqrt(a); });
+}
+
+template <arch::ISA ISA, std::floating_point T, bool Raw = false, intrin_or_arithmetic_type V>
+raze_nodiscard raze_always_inline V rsqrt_(cpu_tag, V x) noexcept {
+    return cpu_unary_arith<ISA, T>(x, [] (T a) raze_always_inline_lambda { return static_cast<T>(T(1) / std::sqrt(a)); });
+}
+template <arch::ISA ISA, std::floating_point T, bool Raw = false, intrin_or_arithmetic_type V, raw_mask_type M>
+raze_nodiscard raze_always_inline V rsqrt_(cpu_tag, V x, M mask) noexcept {
+    return cpu_unary_arith<ISA, T>(x, mask, [] (T a) raze_always_inline_lambda { return static_cast<T>(T(1) / std::sqrt(a)); });
+}
+template <arch::ISA ISA, std::floating_point T, bool Raw = false, intrin_or_arithmetic_type V, raw_mask_type M>
+raze_nodiscard raze_always_inline V rsqrt_(cpu_tag, V x, M mask, V src) noexcept {
+    return cpu_unary_arith<ISA, T>(x, mask, src, [] (T a) raze_always_inline_lambda { return static_cast<T>(T(1) / std::sqrt(a)); });
+}
+
+template <arch::ISA ISA, std::floating_point T, bool Raw = false, intrin_or_arithmetic_type V>
+raze_nodiscard raze_always_inline V rcp_(cpu_tag, V x) noexcept {
+    return cpu_unary_arith<ISA, T>(x, [] (T a) raze_always_inline_lambda { return static_cast<T>(T(1) / a); });
+}
+template <arch::ISA ISA, std::floating_point T, bool Raw = false, intrin_or_arithmetic_type V, raw_mask_type M>
+raze_nodiscard raze_always_inline V rcp_(cpu_tag, V x, M mask) noexcept {
+    return cpu_unary_arith<ISA, T>(x, mask, [] (T a) raze_always_inline_lambda { return static_cast<T>(T(1) / a); });
+}
+template <arch::ISA ISA, std::floating_point T, bool Raw = false, intrin_or_arithmetic_type V, raw_mask_type M>
+raze_nodiscard raze_always_inline V rcp_(cpu_tag, V x, M mask, V src) noexcept {
+    return cpu_unary_arith<ISA, T>(x, mask, src, [] (T a) raze_always_inline_lambda { return static_cast<T>(T(1) / a); });
+}
+
+RAZE_CPU_BINARY_ARITH(copysign_, std::copysign(a, b))
+RAZE_CPU_UNARY_ARITH(floor_, std::floor(a))
+RAZE_CPU_UNARY_ARITH(ceil_, std::ceil(a))
+RAZE_CPU_UNARY_ARITH(trunc_, std::trunc(a))
+RAZE_CPU_UNARY_ARITH(round_, std::round(a))
+RAZE_CPU_UNARY_ARITH(nearest_, std::nearbyint(a))
+
+#undef RAZE_CPU_UNARY_ARITH
+#undef RAZE_CPU_BINARY_ARITH
+#undef RAZE_CPU_TERNARY_ARITH
+
+__RAZE_VX_NAMESPACE_END
+#endif

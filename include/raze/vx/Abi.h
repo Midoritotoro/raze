@@ -5,7 +5,7 @@
 #include <src/raze/arch/CpuFeature.h>
 #include <src/raze/arch/ProcessorDetection.h>
 #include <src/raze/vx/Config.h>
-#include <src/raze/vx/hw/x86/mask/SimdMaskTypeCheck.h>
+#include <src/raze/vx/hw/SimdMaskTypeCheck.h>
 #include <type_traits>
 
 
@@ -60,9 +60,7 @@ struct fixed_abi {
 	static constexpr auto isa = target_isa();
 };
 
-#if defined(raze_processor_x86_64)
-  using default_abi = fixed_abi<4>;
-#endif // defined(raze_processor_x86_64)
+using default_abi = fixed_abi<4>;
 
 template <class Abi, sizetype Elements>
 struct resize_abi {

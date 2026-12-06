@@ -1,12 +1,14 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_MERGE_SELECT_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_MERGE_SELECT_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/Cast.h>
 #include <src/raze/vx/hw/x86/mask/operations/ToVector.h>
 
 __RAZE_VX_NAMESPACE_BEGIN 
 
 template <intrin_or_arithmetic_type V>
-raze_always_inline V select_zero_() noexcept {
+raze_always_inline V select_zero_(x86_tag) noexcept {
 	if constexpr (std::is_same_v<V, __m128i>) return _mm_setzero_si128();
 	else if constexpr (std::is_same_v<V, __m128d>) return _mm_setzero_pd();
 	else if constexpr (std::is_same_v<V, __m128>) return _mm_setzero_ps();
@@ -20,7 +22,7 @@ raze_always_inline V select_zero_() noexcept {
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_always_inline V select_(V x, V y, M mask) noexcept {
+raze_always_inline V select_(x86_tag, V x, V y, M mask) noexcept {
 	if constexpr (sizeof(V) == 16) {
 		if constexpr (std::is_integral_v<M> && has_avx512vl<ISA>) {
 			if constexpr (epi64<T> || epu64<T>) return as<V>(_mm_mask_blend_epi64(mask, as<__m128i>(y), as<__m128i>(x)));
@@ -83,7 +85,7 @@ raze_always_inline V select_(V x, V y, M mask) noexcept {
 
 	if constexpr (arithmetic_type<V>) return mask ? x : y;
 	else {
-		const auto mv = to_vector_<ISA, V, T>(mask);
+		const auto mv = to_vector_<ISA, V, T>(x86_tag{}, mask);
 		if constexpr (sizeof(V) == 16)
 			return as<V>(_mm_or_si128(_mm_and_si128(as<__m128i>(mv), as<__m128i>(x)),
 				_mm_andnot_si128(as<__m128i>(mv), as<__m128i>(y))));
@@ -101,7 +103,7 @@ raze_always_inline V select_(V x, V y, M mask) noexcept {
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_always_inline V select_(V x, M	mask) noexcept {
+raze_always_inline V select_(x86_tag, V x, M	mask) noexcept {
 	if constexpr (sizeof(V) == 16) {
 		if constexpr (std::is_integral_v<M> && has_avx512vl<ISA>) {
 			if constexpr (epi64<T> || epu64<T>) return as<V>(_mm_maskz_mov_epi64(mask, as<__m128i>(x)));
@@ -139,9 +141,10 @@ raze_always_inline V select_(V x, M	mask) noexcept {
 		}
 	}
 
-	return select_<ISA, T>(x, select_zero_<V>(), mask);
+	return select_<ISA, T>(x86_tag{}, x, select_zero_<V>(x86_tag{}), mask);
 }
 
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_ARITHMETIC_DIV_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_ARITHMETIC_DIV_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/cast/As.h>
 #include <src/raze/vx/hw/x86/merge/Select.h>
 #include <src/raze/vx/hw/x86/arithmetic/Divisor.h>
@@ -23,13 +25,13 @@ raze_nodiscard raze_always_inline V div_fallback_(V x, V y) noexcept {
 		alignas(sizeof(V)) T left[size];
 		alignas(sizeof(V)) T right[size];
 
-		store_(left, x, aligned_policy{});
-		store_(right, y, aligned_policy{});
+		store_(x86_tag{}, left, x, aligned_policy{});
+		store_(x86_tag{}, right, y, aligned_policy{});
 
 		for (sizetype i = 0; i < size; ++i)
 			dest[i] = left[i] / right[i];
 
-		return load_<ISA, V>(dest, aligned_policy{});
+		return load_<ISA, V>(x86_tag{}, dest, aligned_policy{});
 	}
 }
 
@@ -44,17 +46,17 @@ raze_nodiscard raze_always_inline V div_fallback_(V x, T y) noexcept {
 		alignas(sizeof(V)) T dest[size];
 		alignas(sizeof(V)) T left[size];
 
-		store_(left, x, aligned_policy{});
+		store_(x86_tag{}, left, x, aligned_policy{});
 
 		for (sizetype i = 0; i < size; ++i)
 			dest[i] = left[i] / y;
 
-		return load_<ISA, V>(dest, aligned_policy{});
+		return load_<ISA, V>(x86_tag{}, dest, aligned_policy{});
 	}
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V>
-raze_always_inline V div_(V x, V y) noexcept {
+raze_always_inline V div_(x86_tag, V x, V y) noexcept {
 	if constexpr (sizeof(V) == 16) {
 		if constexpr (pd<T>) return as<V>(_mm_div_pd(as<__m128d>(x), as<__m128d>(y)));
 		else if constexpr (ps<T>) return as<V>(_mm_div_ps(as<__m128>(x), as<__m128>(y)));
@@ -76,7 +78,7 @@ raze_always_inline V div_(V x, V y) noexcept {
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_type V>
-raze_always_inline V div_(V x, T y) noexcept {
+raze_always_inline V div_(x86_tag, V x, T y) noexcept {
 	if constexpr (sizeof(V) == 16) {
 		if constexpr (epi64<T> || epu64<T>) {
 #if !defined(raze_processor_x86_32)
@@ -166,8 +168,8 @@ raze_always_inline V div_(V x, T y) noexcept {
 			const auto sign = _mm_cmpgt_epi8(_mm_setzero_si128(), as<__m128i>(x));
 			const auto mask = _mm_set1_epi32(0x00FF00FF);
 
-			const auto low = div_<ISA, i16>(_mm_unpacklo_epi8(as<__m128i>(x), sign), y);
-			const auto high = div_<ISA, i16>(_mm_unpackhi_epi8(as<__m128i>(x), sign), y);
+			const auto low = div_<ISA, i16>(x86_tag{}, _mm_unpacklo_epi8(as<__m128i>(x), sign), y);
+			const auto high = div_<ISA, i16>(x86_tag{}, _mm_unpackhi_epi8(as<__m128i>(x), sign), y);
 
 			return as<V>(_mm_packus_epi16(_mm_and_si128(low, mask), _mm_and_si128(high, mask)));
 		}
@@ -177,8 +179,8 @@ raze_always_inline V div_(V x, T y) noexcept {
 			const auto low_part = _mm_unpacklo_epi8(as<__m128i>(x), _mm_setzero_si128());
 			const auto high_part = _mm_unpackhi_epi8(as<__m128i>(x), _mm_setzero_si128());
 
-			const auto low = div_<ISA, u16>(low_part, y);
-			const auto high = div_<ISA, u16>(high_part, y);
+			const auto low = div_<ISA, u16>(x86_tag{}, low_part, y);
+			const auto high = div_<ISA, u16>(x86_tag{}, high_part, y);
 
 			return as<V>(_mm_packus_epi16(_mm_and_si128(low, mask), _mm_and_si128(high, mask)));
 		}
@@ -269,8 +271,8 @@ raze_always_inline V div_(V x, T y) noexcept {
 				const auto low = _mm256_unpacklo_epi8(shuffled_low, sign_low);
 				const auto high = _mm256_unpackhi_epi8(shuffled_high, sign_high);
 
-				const auto divided_low = div_<arch::ISA::AVX2, i16>(low, y);
-				const auto divided_high = div_<arch::ISA::AVX2, i16>(high, y);
+				const auto divided_low = div_<arch::ISA::AVX2, i16>(x86_tag{}, low, y);
+				const auto divided_high = div_<arch::ISA::AVX2, i16>(x86_tag{}, high, y);
 
 				const auto low_mask = _mm256_and_si256(divided_low, and_mask);
 				const auto high_mask = _mm256_and_si256(divided_high, and_mask);
@@ -287,8 +289,8 @@ raze_always_inline V div_(V x, T y) noexcept {
 				const auto low = _mm256_unpacklo_epi8(shuffled_low, zeros);
 				const auto high = _mm256_unpackhi_epi8(shuffled_high, zeros);
 
-				const auto divided_low = div_<arch::ISA::AVX2, u16>(low, y);
-				const auto divided_high = div_<arch::ISA::AVX2, u16>(high, y);
+				const auto divided_low = div_<arch::ISA::AVX2, u16>(x86_tag{}, low, y);
+				const auto divided_high = div_<arch::ISA::AVX2, u16>(x86_tag{}, high, y);
 
 				const auto low_mask = _mm256_and_si256(divided_low, and_mask);
 				const auto high_mask = _mm256_and_si256(divided_high, and_mask);
@@ -341,11 +343,11 @@ raze_always_inline V div_(V x, T y) noexcept {
 		}
 	}
 
-	return div_<ISA, T>(x, broadcast_<ISA, V>(y));
+	return div_<ISA, T>(x86_tag{}, x, broadcast_<ISA, V>(x86_tag{}, y));
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_always_inline V div_(V x, V y, M mask) noexcept {
+raze_always_inline V div_(x86_tag, V x, V y, M mask) noexcept {
 	if constexpr (sizeof(V) == 16 && has_avx512vl<ISA>) {
 		if constexpr (pd<T>) return as<V>(_mm_maskz_div_pd(mask, as<__m128d>(x), as<__m128d>(y)));
 		else if constexpr (ps<T>) return as<V>(_mm_maskz_div_ps(mask, as<__m128>(x), as<__m128>(y)));
@@ -363,25 +365,25 @@ raze_always_inline V div_(V x, V y, M mask) noexcept {
 		if constexpr (arithmetic_type<V>)
 			return mask ? static_cast<V>(x / y) : static_cast<V>(0);
 		else {
-			const auto safe_y = select_<ISA, T>(y, broadcast_<ISA, V>(T(1)), mask);
-			return select_<ISA, T>(div_<ISA, T>(x, safe_y), mask);
+			const auto safe_y = select_<ISA, T>(x86_tag{}, y, broadcast_<ISA, V>(x86_tag{}, T(1)), mask);
+			return select_<ISA, T>(x86_tag{}, div_<ISA, T>(x86_tag{}, x, safe_y), mask);
 		}
 	}
 	else {
-		return select_<ISA, T>(div_<ISA, T>(x, y), mask);
+		return select_<ISA, T>(x86_tag{}, div_<ISA, T>(x86_tag{}, x, y), mask);
 	}
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_always_inline V div_(V x, T y, M mask) noexcept {
+raze_always_inline V div_(x86_tag, V x, T y, M mask) noexcept {
 	if constexpr (std::is_integral_v<T> && arithmetic_type<V>)
 		return mask ? static_cast<V>(x / y) : static_cast<V>(0);
 	else
-		return select_<ISA, T>(div_<ISA, T>(x, y), mask);
+		return select_<ISA, T>(x86_tag{}, div_<ISA, T>(x86_tag{}, x, y), mask);
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_always_inline V div_(V x, V y, M mask, V src) noexcept {
+raze_always_inline V div_(x86_tag, V x, V y, M mask, V src) noexcept {
 	if constexpr (sizeof(V) == 16 && has_avx512vl<ISA>) {
 		if constexpr (pd<T>) return as<V>(_mm_mask_div_pd(as<__m128d>(src), mask, as<__m128d>(x), as<__m128d>(y)));
 		else if constexpr (ps<T>) return as<V>(_mm_mask_div_ps(as<__m128>(src), mask, as<__m128>(x), as<__m128>(y)));
@@ -399,22 +401,23 @@ raze_always_inline V div_(V x, V y, M mask, V src) noexcept {
 		if constexpr (arithmetic_type<V>)
 			return mask ? static_cast<V>(x / y) : src;
 		else {
-			const auto safe_y = select_<ISA, T>(y, broadcast_<ISA, V>(T(1)), mask);
-			return select_<ISA, T>(div_<ISA, T>(x, safe_y), src, mask);
+			const auto safe_y = select_<ISA, T>(x86_tag{}, y, broadcast_<ISA, V>(x86_tag{}, T(1)), mask);
+			return select_<ISA, T>(x86_tag{}, div_<ISA, T>(x86_tag{}, x, safe_y), src, mask);
 		}
 	}
 	else {
-		return select_<ISA, T>(div_<ISA, T>(x, y), src, mask);
+		return select_<ISA, T>(x86_tag{}, div_<ISA, T>(x86_tag{}, x, y), src, mask);
 	}
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_always_inline V div_(V x, T y, M mask, V src) noexcept {
+raze_always_inline V div_(x86_tag, V x, T y, M mask, V src) noexcept {
 	if constexpr (std::is_integral_v<T> && arithmetic_type<V>)
 		return mask ? static_cast<V>(x / y) : src;
 	else
-		return select_<ISA, T>(div_<ISA, T>(x, y), src, mask);
+		return select_<ISA, T>(x86_tag{}, div_<ISA, T>(x86_tag{}, x, y), src, mask);
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

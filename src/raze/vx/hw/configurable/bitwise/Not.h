@@ -3,10 +3,13 @@
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/bitwise/BitNot.h>
-#  include <src/raze/vx/hw/x86/mask/operations/MaskNot.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Bitwise.h>
+#include <src/raze/vx/hw/arm/neon/Bitwise.h>
+#include <src/raze/vx/hw/cpu/Mask.h>
+#include <src/raze/vx/hw/arm/neon/Mask.h>
+#include <src/raze/vx/hw/x86/bitwise/BitNot.h>
+#include <src/raze/vx/hw/x86/mask/operations/MaskNot.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -29,8 +32,8 @@ struct configurable_not_t: options::conditional_callable<configurable_not_t, Opt
         T r = x;
 
         auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            if constexpr (simd_mask_type<T>) chunk = mask_not_<Abi::isa, Chunk::size, Value>(ustorage(chunk), ustorage<Args>(args)...);
-            else chunk = bit_not_<Abi::isa, Value>(ustorage(chunk), ustorage<Args>(args)...);
+            if constexpr (simd_mask_type<T>) chunk = mask_not_<Abi::isa, Chunk::size, Value>(arch_tag<Abi::isa>, ustorage(chunk), ustorage<Args>(args)...);
+            else chunk = bit_not_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk), ustorage<Args>(args)...);
         };
 
         if constexpr (options::complete_mask<Mask>) {

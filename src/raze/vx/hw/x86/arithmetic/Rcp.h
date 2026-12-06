@@ -1,12 +1,14 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_ARITHMETIC_RCP_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_ARITHMETIC_RCP_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/arithmetic/Div.h>
 #include <src/raze/vx/hw/x86/construct/Broadcast.h>
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, std::floating_point T, bool Raw = false, intrin_or_arithmetic_type V>
-raze_nodiscard raze_always_inline V rcp_(V x) noexcept {
+raze_nodiscard raze_always_inline V rcp_(x86_tag, V x) noexcept {
     if constexpr (Raw) {
         if constexpr (sizeof(V) == 16) {
             if constexpr (has_avx512vl<ISA>) {
@@ -35,11 +37,11 @@ raze_nodiscard raze_always_inline V rcp_(V x) noexcept {
     if constexpr (arithmetic_type<V>)
         return static_cast<V>(T(1) / x);
     else
-        return div_<ISA, T>(broadcast_<ISA, V>(T(1)), x);
+        return div_<ISA, T>(x86_tag{}, broadcast_<ISA, V>(x86_tag{}, T(1)), x);
 }
 
 template <arch::ISA ISA, std::floating_point T, bool Raw = false, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_nodiscard raze_always_inline V rcp_(V x, M mask) noexcept {
+raze_nodiscard raze_always_inline V rcp_(x86_tag, V x, M mask) noexcept {
     if constexpr (Raw) {
         if constexpr (sizeof(V) == 16 && has_avx512vl<ISA> && std::is_integral_v<M>) {
             if constexpr (pd<T>) return as<V>(_mm_maskz_rcp14_pd(mask, as<__m128d>(x)));
@@ -54,18 +56,18 @@ raze_nodiscard raze_always_inline V rcp_(V x, M mask) noexcept {
             else if constexpr (ps<T>) return as<V>(_mm512_maskz_rcp14_ps(mask, as<__m512>(x)));
         }
 
-        return select_<ISA, T>(rcp_<ISA, T, true>(x), mask);
+        return select_<ISA, T>(x86_tag{}, rcp_<ISA, T, true>(x86_tag{}, x), mask);
     }
     else {
         if constexpr (arithmetic_type<V>)
             return mask ? static_cast<V>(T(1) / x) : V(0);
         else
-            return div_<ISA, T>(broadcast_<ISA, V>(T(1)), x, mask);
+            return div_<ISA, T>(x86_tag{}, broadcast_<ISA, V>(x86_tag{}, T(1)), x, mask);
     }
 }
 
 template <arch::ISA ISA, std::floating_point T, bool Raw = false, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_nodiscard raze_always_inline V rcp_(V x, M mask, V src) noexcept {
+raze_nodiscard raze_always_inline V rcp_(x86_tag, V x, M mask, V src) noexcept {
     if constexpr (Raw) {
         if constexpr (sizeof(V) == 16 && has_avx512vl<ISA> && std::is_integral_v<M>) {
             if constexpr (pd<T>) return as<V>(_mm_mask_rcp14_pd(as<__m128d>(src), mask, as<__m128d>(x)));
@@ -80,15 +82,16 @@ raze_nodiscard raze_always_inline V rcp_(V x, M mask, V src) noexcept {
             else if constexpr (ps<T>) return as<V>(_mm512_mask_rcp14_ps(as<__m512>(src), mask, as<__m512>(x)));
         }
 
-        return select_<ISA, T>(rcp_<ISA, T, true>(x), src, mask);
+        return select_<ISA, T>(x86_tag{}, rcp_<ISA, T, true>(x86_tag{}, x), src, mask);
     }
     else {
         if constexpr (arithmetic_type<V>)
             return mask ? static_cast<V>(T(1) / x) : src;
         else
-            return div_<ISA, T>(broadcast_<ISA, V>(T(1)), x, mask, src);
+            return div_<ISA, T>(x86_tag{}, broadcast_<ISA, V>(x86_tag{}, T(1)), x, mask, src);
     }
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

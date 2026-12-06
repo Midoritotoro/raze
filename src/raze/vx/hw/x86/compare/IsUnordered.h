@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_COMPARE_ISUNORDERED_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_COMPARE_ISUNORDERED_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/cast/As.h>
 #include <src/raze/vx/hw/x86/compare/IsNan.h>
 #include <src/raze/vx/hw/x86/mask/operations/MaskAnd.h>
@@ -7,7 +9,7 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, std::floating_point T, intrin_or_arithmetic_type V>
-raze_nodiscard raze_always_inline auto is_unordered_(V x, V y) noexcept {
+raze_nodiscard raze_always_inline auto is_unordered_(x86_tag, V x, V y) noexcept {
     if constexpr (sizeof(V) == 16) {
         if constexpr (has_avx512vl<ISA>) {
             if constexpr (pd<T>) return _mm_cmp_pd_mask(as<__m128d>(x), as<__m128d>(y), _CMP_UNORD_Q);
@@ -33,12 +35,12 @@ raze_nodiscard raze_always_inline auto is_unordered_(V x, V y) noexcept {
         else if constexpr (ps<T>) return _mm512_cmp_ps_mask(as<__m512>(x), as<__m512>(y), _CMP_UNORD_Q);
     }
     else {
-        return is_nan_<ISA, T>(x) || is_nan_<ISA, T>(y);
+        return is_nan_<ISA, T>(x86_tag{}, x) || is_nan_<ISA, T>(x86_tag{}, y);
     }
 }
 
 template <arch::ISA ISA, std::floating_point T, intrin_or_arithmetic_type V, raw_mask_type Mask>
-raze_nodiscard raze_always_inline auto is_unordered_(V x, V y, Mask mask) noexcept {
+raze_nodiscard raze_always_inline auto is_unordered_(x86_tag, V x, V y, Mask mask) noexcept {
     if constexpr (sizeof(V) == 16 && has_avx512vl<ISA>) {
         if constexpr (pd<T>) return _mm_mask_cmp_pd_mask(mask, as<__m128d>(x), as<__m128d>(y), _CMP_UNORD_Q);
         else if constexpr (ps<T>) return _mm_mask_cmp_ps_mask(mask, as<__m128>(x), as<__m128>(y), _CMP_UNORD_Q);
@@ -52,8 +54,9 @@ raze_nodiscard raze_always_inline auto is_unordered_(V x, V y, Mask mask) noexce
         else if constexpr (ps<T>) return _mm512_mask_cmp_ps_mask(mask, as<__m512>(x), as<__m512>(y), _CMP_UNORD_Q);
     }
 
-    return mask_and_<ISA, T>(is_unordered_<ISA, T>(x, y), mask);
+    return mask_and_<ISA, T>(x86_tag{}, is_unordered_<ISA, T>(x86_tag{}, x, y), mask);
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

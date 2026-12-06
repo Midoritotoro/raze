@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_REDUCE_REDUCEADD_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_REDUCE_REDUCEADD_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/reduce/ReduceAddType.h>
 #include <src/raze/vx/hw/x86/arithmetic/Add.h>
 #include <src/raze/vx/hw/x86/access/Extract.h>
@@ -8,16 +10,16 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V>
-raze_always_inline reduce_type<T> reduce_add_(V x) noexcept {
+raze_always_inline reduce_type<T> reduce_add_(x86_tag, V x) noexcept {
     using ReduceType = reduce_type<T>;
 
     if constexpr (sizeof(V) == 16) {
         if constexpr (epi64<T> || epu64<T>) {
 #if defined(raze_processor_x86_32)
             const auto lo = static_cast<u64>(static_cast<u32>(_mm_cvtsi128_si32(as<__m128i>(x)))) |
-                (static_cast<u64>(static_cast<u32>(extract_<arch::ISA::SSE2, i32>(x, 1))) << 32);
-            const auto hi = static_cast<u64>(static_cast<u32>(extract_<arch::ISA::SSE2, i32>(x, 2))) |
-                (static_cast<u64>(static_cast<u32>(extract_<arch::ISA::SSE2, i32>(x, 3))) << 32);
+                (static_cast<u64>(static_cast<u32>(extract_<arch::ISA::SSE2, i32>(x86_tag{}, x, 1))) << 32);
+            const auto hi = static_cast<u64>(static_cast<u32>(extract_<arch::ISA::SSE2, i32>(x86_tag{}, x, 2))) |
+                (static_cast<u64>(static_cast<u32>(extract_<arch::ISA::SSE2, i32>(x86_tag{}, x, 3))) << 32);
             return static_cast<ReduceType>(lo + hi);
 #else 
             const auto lo = static_cast<u64>(_mm_cvtsi128_si64(as<__m128i>(x)));
@@ -29,20 +31,20 @@ raze_always_inline reduce_type<T> reduce_add_(V x) noexcept {
             if constexpr (has_sse41<ISA>) {
                 const auto lo64 = _mm_cvtepi32_epi64(as<__m128i>(x));
                 const auto hi64 = _mm_cvtepi32_epi64(_mm_unpackhi_epi64(as<__m128i>(x), as<__m128i>(x)));
-                return reduce_add_<ISA, i64>(_mm_add_epi64(lo64, hi64));
+                return reduce_add_<ISA, i64>(x86_tag{}, _mm_add_epi64(lo64, hi64));
             }
             else {
                 const auto sign = _mm_srai_epi32(as<__m128i>(x), 31);
                 const auto lo64 = _mm_unpacklo_epi32(as<__m128i>(x), sign);
                 const auto hi64 = _mm_unpackhi_epi32(as<__m128i>(x), sign);
-                return reduce_add_<ISA, i64>(_mm_add_epi64(lo64, hi64));
+                return reduce_add_<ISA, i64>(x86_tag{}, _mm_add_epi64(lo64, hi64));
             }
         }
         else if constexpr (epu32<T>) {
             const auto zeros = _mm_setzero_si128();
             const auto lo64 = _mm_unpacklo_epi32(as<__m128i>(x), zeros);
             const auto hi64 = _mm_unpackhi_epi32(as<__m128i>(x), zeros);
-            return reduce_add_<ISA, u64>(_mm_add_epi64(lo64, hi64));
+            return reduce_add_<ISA, u64>(x86_tag{}, _mm_add_epi64(lo64, hi64));
         }
         else if constexpr (epi16<T>) {
             const auto pairs32 = _mm_madd_epi16(as<__m128i>(x), _mm_set1_epi16(1));
@@ -64,11 +66,11 @@ raze_always_inline reduce_type<T> reduce_add_(V x) noexcept {
         else if constexpr (epi8<T>) {
             const auto biased = _mm_xor_si128(as<__m128i>(x), _mm_set1_epi8(static_cast<i8>(-128)));
             const auto sad = _mm_sad_epu8(biased, _mm_setzero_si128());
-            return static_cast<ReduceType>(reduce_add_<ISA, u64>(sad)) - static_cast<ReduceType>(16 * 128);
+            return static_cast<ReduceType>(reduce_add_<ISA, u64>(x86_tag{}, sad)) - static_cast<ReduceType>(16 * 128);
         }
         else if constexpr (epu8<T>) {
             const auto sad = _mm_sad_epu8(as<__m128i>(x), _mm_setzero_si128());
-            return reduce_add_<ISA, u64>(sad);
+            return reduce_add_<ISA, u64>(x86_tag{}, sad);
         }
         else if constexpr (ps<T>) {
             if constexpr (has_sse3<ISA>) {
@@ -95,17 +97,17 @@ raze_always_inline reduce_type<T> reduce_add_(V x) noexcept {
                 const auto high64 = _mm256_extracti128_si256(as<__m256i>(x), 1);
 
                 const auto reduce = _mm_add_epi64(low64, high64);
-                return reduce_add_<arch::ISA::SSSE3, T>(reduce);
+                return reduce_add_<arch::ISA::SSSE3, T>(x86_tag{}, reduce);
             }
             else if constexpr (epi32<T>) {
                 const auto lo64 = _mm256_cvtepi32_epi64(as<__m128i>(x));
                 const auto hi64 = _mm256_cvtepi32_epi64(_mm256_extracti128_si256(as<__m256i>(x), 1));
-                return reduce_add_<ISA, i64>(_mm256_add_epi64(lo64, hi64));
+                return reduce_add_<ISA, i64>(x86_tag{}, _mm256_add_epi64(lo64, hi64));
             }
             else if constexpr (epu32<T>) {
                 const auto lo64 = _mm256_cvtepu32_epi64(as<__m128i>(x));
                 const auto hi64 = _mm256_cvtepu32_epi64(_mm256_extracti128_si256(as<__m256i>(x), 1));
-                return reduce_add_<ISA, u64>(_mm256_add_epi64(lo64, hi64));
+                return reduce_add_<ISA, u64>(x86_tag{}, _mm256_add_epi64(lo64, hi64));
             }
             else if constexpr (epi16<T>) {
                 const auto pairs32 = _mm256_madd_epi16(as<__m256i>(x), _mm256_set1_epi16(1));
@@ -133,7 +135,7 @@ raze_always_inline reduce_type<T> reduce_add_(V x) noexcept {
                 const auto low64 = _mm256_castsi256_si128(reduce1);
                 const auto high64 = _mm256_extracti128_si256(reduce1, 1);
 
-                return static_cast<ReduceType>(reduce_add_<arch::ISA::SSSE3, u64>(_mm_add_epi64(low64, high64)))
+                return static_cast<ReduceType>(reduce_add_<arch::ISA::SSSE3, u64>(x86_tag{}, _mm_add_epi64(low64, high64)))
                     - static_cast<ReduceType>(32 * 128);
             }
             else if constexpr (epu8<T>) {
@@ -142,14 +144,14 @@ raze_always_inline reduce_type<T> reduce_add_(V x) noexcept {
                 const auto low64 = _mm256_castsi256_si128(reduce1);
                 const auto high64 = _mm256_extracti128_si256(reduce1, 1);
 
-                return reduce_add_<arch::ISA::SSSE3, u64>(_mm_add_epi64(low64, high64));
+                return reduce_add_<arch::ISA::SSSE3, u64>(x86_tag{}, _mm_add_epi64(low64, high64));
             }
             else if constexpr (pd<T>) {
                 const auto low64 = as<__m128d>(x);
                 const auto high64 = _mm256_extractf128_pd(as<__m256d>(x), 1);
 
                 const auto reduce = _mm_add_pd(low64, high64);
-                return reduce_add_<arch::ISA::SSSE3, T>(reduce);
+                return reduce_add_<arch::ISA::SSSE3, T>(x86_tag{}, reduce);
             }
             else if constexpr (ps<T>) {
                 const auto zeros = _mm256_setzero_ps();
@@ -167,17 +169,17 @@ raze_always_inline reduce_type<T> reduce_add_(V x) noexcept {
             if constexpr (pd<T>) {
                 const auto low = as<__m128d>(x);
                 const auto high = _mm256_extractf128_pd(as<__m256d>(x), 1);
-                return reduce_add_<arch::ISA::SSE42, T>(_mm_add_pd(low, high));
+                return reduce_add_<arch::ISA::SSE42, T>(x86_tag{}, _mm_add_pd(low, high));
             }
             else if constexpr (ps<T>) {
                 const auto low = as<__m128>(x);
                 const auto high = _mm256_extractf128_ps(as<__m256>(x), 1);
-                return reduce_add_<arch::ISA::SSE42, T>(_mm_add_ps(low, high));
+                return reduce_add_<arch::ISA::SSE42, T>(x86_tag{}, _mm_add_ps(low, high));
             }
             else {
                 const auto low = as<__m128i>(x);
                 const auto high = _mm256_extractf128_si256(as<__m256i>(x), 1);
-                return reduce_add_<arch::ISA::SSE42, T>(low) + reduce_add_<arch::ISA::SSE42, T>(high);
+                return reduce_add_<arch::ISA::SSE42, T>(x86_tag{}, low) + reduce_add_<arch::ISA::SSE42, T>(x86_tag{}, high);
             }
         }
     }
@@ -196,8 +198,8 @@ raze_always_inline reduce_type<T> reduce_add_(V x) noexcept {
         else if constexpr (ps<T>) return static_cast<ReduceType>(_mm512_reduce_add_ps(as<__m512>(x)));
         else if constexpr (pd<T>) return static_cast<ReduceType>(_mm512_reduce_add_pd(as<__m512d>(x)));
         else if constexpr (epi8<T> || epu8<T> || epi16<T> || epu16<T>) {
-            return reduce_add_<arch::ISA::AVX2, T>(as<__m256i>(x))
-                + reduce_add_<arch::ISA::AVX2, T>(_mm512_extracti64x4_epi64(as<__m512i>(x), 1));
+            return reduce_add_<arch::ISA::AVX2, T>(x86_tag{}, as<__m256i>(x))
+                + reduce_add_<arch::ISA::AVX2, T>(x86_tag{}, _mm512_extracti64x4_epi64(as<__m512i>(x), 1));
         }
     }
     else {
@@ -206,14 +208,15 @@ raze_always_inline reduce_type<T> reduce_add_(V x) noexcept {
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_nodiscard raze_always_inline reduce_type<T> reduce_add_(V x, M mask) noexcept {
-    return reduce_add_<ISA, T>(select_<ISA, T>(x, mask));
+raze_nodiscard raze_always_inline reduce_type<T> reduce_add_(x86_tag, V x, M mask) noexcept {
+    return reduce_add_<ISA, T>(x86_tag{}, select_<ISA, T>(x86_tag{}, x, mask));
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_nodiscard raze_always_inline reduce_type<T> reduce_add_(V x, M mask, V src) noexcept {
-    return reduce_add_<ISA, T>(select_<ISA, T>(x, src, mask));
+raze_nodiscard raze_always_inline reduce_type<T> reduce_add_(x86_tag, V x, M mask, V src) noexcept {
+    return reduce_add_<ISA, T>(x86_tag{}, select_<ISA, T>(x86_tag{}, x, src, mask));
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

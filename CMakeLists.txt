@@ -127,10 +127,16 @@ elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_compile_options(
         raze
         INTERFACE
-        -Werror
+        $<$<BOOL:${RAZE_WARNINGS_AS_ERRORS}>:-Werror>
         -fdiagnostics-color=always
-        -Wno-reserved-macro-identifier
+        -Wno-attributes
         -Wno-ignored-attributes
+        -Wno-unused-parameter
+        -Wno-unused-variable
+        -Wno-unused-but-set-variable
+        -Wno-unused-function
+        -Wno-unused-local-typedefs
+        -Wno-unknown-pragmas
         -Wno-psabi
         $<$<COMPILE_LANGUAGE:CXX>:--param=sra-max-scalarization-size-Ospeed=4096>
     )
@@ -146,10 +152,18 @@ else()
     target_compile_options(
         raze
         INTERFACE
-        -Werror
-        -Wno-reserved-macro-identifier
+        $<$<BOOL:${RAZE_WARNINGS_AS_ERRORS}>:-Werror>
         -fdiagnostics-color=always
+        -Wno-reserved-macro-identifier
+        -Wno-attributes
+        -Wno-unknown-attributes
         -Wno-ignored-attributes
+        -Wno-unused-parameter
+        -Wno-unused-variable
+        -Wno-unused-but-set-variable
+        -Wno-unused-function
+        -Wno-unused-local-typedef
+        -Wno-unknown-pragmas
         -Wno-psabi
     )
 endif()

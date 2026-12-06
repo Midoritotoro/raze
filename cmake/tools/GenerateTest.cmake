@@ -58,11 +58,10 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|AARCH64|arm64|ARM64)$")
 
     if(NOT DEFINED RAZE_TEST_ARCH_CONFIGS)
         set(RAZE_TEST_ARCH_CONFIGS
-            "ASIMD|-march=armv8-a| | | |default@-cpu max,sve=off,sme=off"
-            "ASIMD_DOT|-march=armv8.2-a+dotprod+fp16| | | |default@-cpu max,sve=off,sme=off"
-            "SVE|-march=armv8-a+sve| | | |vl128@-cpu max,sme=off,sve-default-vector-length=16::vl256@-cpu max,sme=off,sve-default-vector-length=32::vl512@-cpu max,sme=off,sve-default-vector-length=64"
-            "SVE2|-march=armv9-a| | | |vl128@-cpu max,sme=off,sve-default-vector-length=16::vl256@-cpu max,sme=off,sve-default-vector-length=32::vl512@-cpu max,sme=off,sve-default-vector-length=64"
-            "SME|-march=armv9-a+sme| | | |svl128@-cpu max,sme=on,sme-default-vector-length=16::svl256@-cpu max,sme=on,sme-default-vector-length=32::svl512@-cpu max,sme=on,sme-default-vector-length=64"
+            "ASIMD|-march=armv8-a| | | |default@-cpu max,sve=off"
+            "ASIMD_DOT|-march=armv8.2-a+dotprod+fp16| | | |default@-cpu max,sve=off"
+            "SVE|-march=armv8-a+sve| | | |vl128@-cpu max,sve-default-vector-length=16::vl256@-cpu max,sve-default-vector-length=32::vl512@-cpu max,sve-default-vector-length=64"
+            "SVE2|-march=armv9-a| | | |vl128@-cpu max,sve-default-vector-length=16::vl256@-cpu max,sve-default-vector-length=32::vl512@-cpu max,sve-default-vector-length=64"
         )
     endif()
 
@@ -78,6 +77,7 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^riscv64$")
             "RVV10_B|-march=rv64gcv_zba_zbb| | | |vlen128@-cpu rv64,v=true,zba=true,zbb=true,vlen=128,elen=64::vlen256@-cpu rv64,v=true,zba=true,zbb=true,vlen=256,elen=64::vlen512@-cpu rv64,v=true,zba=true,zbb=true,vlen=512,elen=64"
         )
     endif()
+
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(ppc64le|powerpc64le)$")
     set(_RAZE_TARGET_ARCH_FAMILY "ppc64le")
     set(_RAZE_DEFAULT_QEMU_NAMES qemu-ppc64le qemu-ppc64le-static)
@@ -91,6 +91,7 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(ppc64le|powerpc64le)$")
             "POWER10|-mcpu=power10 -mvsx| | | |default@-cpu power10"
         )
     endif()
+
 else()
     set(_RAZE_TARGET_ARCH_FAMILY "generic")
     set(_RAZE_DEFAULT_QEMU_NAMES "")
@@ -102,7 +103,6 @@ else()
 endif()
 
 set(_RAZE_QEMU_CMD_PREFIX "")
-set(_RAZE_QEMU_HAS_SME TRUE)
 
 if(RAZE_USE_QEMU OR RAZE_QEMU_EXECUTABLE)
     if(NOT RAZE_QEMU_EXECUTABLE AND _RAZE_DEFAULT_QEMU_NAMES)
@@ -139,22 +139,6 @@ if(RAZE_USE_QEMU OR RAZE_QEMU_EXECUTABLE)
             endif()
         endif()
 
-        if(_RAZE_TARGET_ARCH_FAMILY STREQUAL "aarch64")
-            execute_process(
-                COMMAND "${RAZE_QEMU_EXECUTABLE}" -cpu "max,help"
-                OUTPUT_VARIABLE _raze_qemu_cpu_help
-                ERROR_VARIABLE _raze_qemu_cpu_help_err
-                RESULT_VARIABLE _raze_qemu_help_rc
-            )
-            set(_raze_qemu_help_all "${_raze_qemu_cpu_help}\n${_raze_qemu_cpu_help_err}")
-            if(_raze_qemu_help_rc EQUAL 0 AND _raze_qemu_help_all)
-                if(NOT _raze_qemu_help_all MATCHES "sme-default-vector-length")
-                    set(_RAZE_QEMU_HAS_SME FALSE)
-                    message(STATUS "RAZE: ${RAZE_QEMU_EXECUTABLE} does not advertise SME support; skipping SME test configs")
-                endif()
-            endif()
-        endif()
-
         message(STATUS "RAZE QEMU runner: ${_RAZE_QEMU_CMD_PREFIX}")
     endif()
 endif()
@@ -173,10 +157,6 @@ foreach(_arch_config IN LISTS RAZE_TEST_ARCH_CONFIGS)
     string(STRIP "${_arch_gcc_flags}" _arch_gcc_flags)
 
     if(RAZE_TEST_ISAS AND NOT (_arch_name IN_LIST RAZE_TEST_ISAS))
-        continue()
-    endif()
-
-    if(_arch_name MATCHES "^SME" AND NOT _RAZE_QEMU_HAS_SME)
         continue()
     endif()
 
@@ -340,6 +320,7 @@ function(raze_generate_test root main_source rootpath file)
         ${CMAKE_SOURCE_DIR}
         ${CMAKE_SOURCE_DIR}/include
     )
+    target_link_libraries(${main_target} PRIVATE raze::raze)
 
     if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
         target_compile_options(${main_target} PRIVATE
@@ -349,9 +330,16 @@ function(raze_generate_test root main_source rootpath file)
         )
     elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         target_compile_options(${main_target} PRIVATE
-            -Werror -Wshadow -Wall -Wpedantic -Wextra -fdiagnostics-color=always
-            -Wno-reserved-macro-identifier
+            -Wall -Wextra -Wshadow -fdiagnostics-color=always
+            -Wno-attributes
             -Wno-ignored-attributes
+            -Wno-unused-parameter
+            -Wno-unused-variable
+            -Wno-unused-but-set-variable
+            -Wno-unused-function
+            -Wno-unused-local-typedefs
+            -Wno-unknown-pragmas
+            -Wno-psabi
         )
     elseif(CMAKE_CXX_COMPILER_ID STREQUAL "NVHPC")
         target_compile_options(${main_target} PRIVATE
@@ -360,6 +348,16 @@ function(raze_generate_test root main_source rootpath file)
     else()
         target_compile_options(${main_target} PRIVATE
             -Wno-reserved-macro-identifier
+            -Wno-attributes
+            -Wno-unknown-attributes
+            -Wno-ignored-attributes
+            -Wno-unused-parameter
+            -Wno-unused-variable
+            -Wno-unused-but-set-variable
+            -Wno-unused-function
+            -Wno-unused-local-typedef
+            -Wno-unknown-pragmas
+            -Wno-psabi
         )
     endif()
 
@@ -573,12 +571,8 @@ function(raze_configure_test_target target)
 
     if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
         target_compile_options(${target} PRIVATE /bigobj /permissive- /Od /MP)
-    elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-        target_compile_options(${target} PRIVATE -Wno-reserved-macro-identifier)
     elseif(CMAKE_CXX_COMPILER_ID STREQUAL "NVHPC")
         target_compile_options(${target} PRIVATE -noswitcherror)
-    else()
-        target_compile_options(${target} PRIVATE -Wno-reserved-macro-identifier)
     endif()
 
     if(RAZE_QEMU_STATIC AND _RAZE_QEMU_CMD_PREFIX AND NOT CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")

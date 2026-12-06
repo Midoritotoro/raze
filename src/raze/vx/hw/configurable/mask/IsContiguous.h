@@ -5,9 +5,10 @@
 #include <src/raze/utility/Assert.h>
 #include <src/raze/vx/Concepts.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/mask/operations/IsContiguous.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Mask.h>
+#include <src/raze/vx/hw/arm/neon/Mask.h>
+#include <src/raze/vx/hw/x86/mask/operations/IsContiguous.h>
 
 #include <src/raze/algorithm/TailMask.h>
 
@@ -35,7 +36,7 @@ struct configurable_is_contiguous_t: options::conditional_callable<configurable_
 
         if constexpr (M::is_native() || M::size() == 1) {
             return meta::any_of([&] <class Chunk> (const Chunk& chunk) raze_always_inline_lambda {
-                return is_contiguous_<Abi::isa, Chunk::size, Value>(ustorage(chunk), n, k);
+                return is_contiguous_<Abi::isa, Chunk::size, Value>(arch_tag<Abi::isa>, ustorage(chunk), n, k);
             }, x);
         }
         else if constexpr (meta::size_v<M> == 2) {
@@ -46,11 +47,11 @@ struct configurable_is_contiguous_t: options::conditional_callable<configurable_
             using Ch2 = std::remove_cvref_t<decltype(ch2)>;
 
             if (k <= static_cast<i32>(Ch1::size))
-                return is_contiguous_<Abi::isa, Ch1::size, Value>(ustorage(ch1), n, k);
+                return is_contiguous_<Abi::isa, Ch1::size, Value>(arch_tag<Abi::isa>, ustorage(ch1), n, k);
             if (n >= static_cast<i32>(Ch1::size))
-                return is_contiguous_<Abi::isa, Ch2::size, Value>(ustorage(ch2), n - static_cast<i32>(Ch1::size), k - static_cast<i32>(Ch1::size));
-            return is_contiguous_<Abi::isa, Ch1::size, Value>(ustorage(ch1), n, static_cast<i32>(Ch1::size)) &&
-                is_contiguous_<Abi::isa, Ch2::size, Value>(ustorage(ch2), 0, k - static_cast<i32>(Ch1::size));
+                return is_contiguous_<Abi::isa, Ch2::size, Value>(arch_tag<Abi::isa>, ustorage(ch2), n - static_cast<i32>(Ch1::size), k - static_cast<i32>(Ch1::size));
+            return is_contiguous_<Abi::isa, Ch1::size, Value>(arch_tag<Abi::isa>, ustorage(ch1), n, static_cast<i32>(Ch1::size)) &&
+                is_contiguous_<Abi::isa, Ch2::size, Value>(arch_tag<Abi::isa>, ustorage(ch2), 0, k - static_cast<i32>(Ch1::size));
         }
         else {
             return meta::all_of([&] <class Chunk> (const Chunk& ch) raze_always_inline_lambda {
@@ -65,7 +66,7 @@ struct configurable_is_contiguous_t: options::conditional_callable<configurable_
                 if (k <= 0) return true;
 
                 const auto end = k < size ? k : size;
-                const auto r = is_contiguous_<Abi::isa, size, Value>(ustorage(ch), n, end);
+                const auto r = is_contiguous_<Abi::isa, size, Value>(arch_tag<Abi::isa>, ustorage(ch), n, end);
 
                 n = 0;
                 k -= size;

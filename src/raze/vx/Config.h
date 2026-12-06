@@ -129,6 +129,54 @@
 #  error "RAZE: inconsistent AVX-512 VBMI feature detection: VBMI2 is enabled but VBMI is not"
 #endif
 
+#if !defined(RAZE_HAS_NEON_SUPPORT)
+#  if defined(raze_processor_arm_64) && (defined(__ARM_NEON) || defined(__ARM_NEON__) || defined(_M_ARM64))
+#    define RAZE_HAS_NEON_SUPPORT 1
+#  else
+#    define RAZE_HAS_NEON_SUPPORT 0
+#  endif
+#endif
+
+#if !defined(RAZE_HAS_SVE_SUPPORT)
+#  if defined(__ARM_FEATURE_SVE)
+#    define RAZE_HAS_SVE_SUPPORT 1
+#  else
+#    define RAZE_HAS_SVE_SUPPORT 0
+#  endif
+#endif
+
+#if !defined(RAZE_HAS_SVE2_SUPPORT)
+#  if defined(__ARM_FEATURE_SVE2)
+#    define RAZE_HAS_SVE2_SUPPORT 1
+#  else
+#    define RAZE_HAS_SVE2_SUPPORT 0
+#  endif
+#endif
+
+#if !defined(RAZE_HAS_VMX_SUPPORT)
+#  if defined(__ALTIVEC__)
+#    define RAZE_HAS_VMX_SUPPORT 1
+#  else
+#    define RAZE_HAS_VMX_SUPPORT 0
+#  endif
+#endif
+
+#if !defined(RAZE_HAS_VSX_SUPPORT)
+#  if defined(__VSX__)
+#    define RAZE_HAS_VSX_SUPPORT 1
+#  else
+#    define RAZE_HAS_VSX_SUPPORT 0
+#  endif
+#endif
+
+#if !defined(RAZE_HAS_RVV_SUPPORT)
+#  if defined(__riscv_vector)
+#    define RAZE_HAS_RVV_SUPPORT 1
+#  else
+#    define RAZE_HAS_RVV_SUPPORT 0
+#  endif
+#endif
+
 __RAZE_VX_NAMESPACE_BEGIN
 
 constexpr raze_always_inline arch::ISA target_isa() noexcept {
@@ -184,6 +232,18 @@ constexpr raze_always_inline arch::ISA target_isa() noexcept {
     return arch::ISA::SSE3;
 #elif RAZE_HAS_SSE2_SUPPORT
     return arch::ISA::SSE2;
+#elif RAZE_HAS_SVE2_SUPPORT
+    return arch::ISA::SVE2;
+#elif RAZE_HAS_SVE_SUPPORT
+    return arch::ISA::SVE;
+#elif RAZE_HAS_NEON_SUPPORT
+    return arch::ISA::NEON;
+#elif RAZE_HAS_VSX_SUPPORT
+    return arch::ISA::VSX;
+#elif RAZE_HAS_VMX_SUPPORT
+    return arch::ISA::VMX;
+#elif RAZE_HAS_RVV_SUPPORT
+    return arch::ISA::RVV10;
 #else
     return arch::ISA::None;
 #endif

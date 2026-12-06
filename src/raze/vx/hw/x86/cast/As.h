@@ -1,6 +1,8 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_CAST_AS_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_CAST_AS_H_
-#include <src/raze/vx/hw/x86/cast/SimdIntegralTypesCheck.h>
+#include <src/raze/arch/ProcessorDetection.h>
+#if defined(raze_processor_x86)
+#include <src/raze/vx/hw/SimdIntegralTypesCheck.h>
 #include <src/raze/compatibility/Inline.h>
 #include <src/raze/compatibility/Nodiscard.h>
 
@@ -88,4 +90,5 @@ raze_nodiscard raze_always_inline ToVector as(FromVector from) noexcept {
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

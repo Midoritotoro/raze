@@ -3,9 +3,10 @@
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/construct/Zero.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Construct.h>
+#include <src/raze/vx/hw/arm/neon/Construct.h>
+#include <src/raze/vx/hw/x86/construct/Zero.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -26,7 +27,7 @@ struct configurable_zero_t {
             V r;
 
             auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-                chunk = zero_<Abi::isa, typename Chunk::unwrapped_type, Value>(ustorage<Args>(args)...);
+                chunk = zero_<Abi::isa, typename Chunk::unwrapped_type, Value>(arch_tag<Abi::isa>, ustorage<Args>(args)...);
             };
 
             if constexpr (options::complete_mask<Mask>) {

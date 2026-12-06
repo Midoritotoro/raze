@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_COMPARE_SIGNBIT_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_COMPARE_SIGNBIT_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/cast/As.h>
 #include <src/raze/vx/hw/x86/mask/operations/MaskAnd.h>
 #include <raze/math/BitCast.h>
@@ -7,7 +9,7 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, std::floating_point T, intrin_or_arithmetic_type V>
-raze_nodiscard raze_always_inline auto signbit_(V x) noexcept {
+raze_nodiscard raze_always_inline auto signbit_(x86_tag, V x) noexcept {
     if constexpr (sizeof(V) == 16) {
         if constexpr (has_avx512vl<ISA>) {
             if constexpr (has_avx512dq<ISA>) {
@@ -40,8 +42,8 @@ raze_nodiscard raze_always_inline auto signbit_(V x) noexcept {
             else if constexpr (ps<T>) return _mm256_srai_epi32(as<__m256i>(x), 31);
         }
         else {
-            const auto lo = signbit_<arch::ISA::SSE42, T>(as<__m128i>(x));
-            const auto hi = signbit_<arch::ISA::SSE42, T>(_mm256_extractf128_si256(as<__m256i>(x), 1));
+            const auto lo = signbit_<arch::ISA::SSE42, T>(x86_tag{}, as<__m128i>(x));
+            const auto hi = signbit_<arch::ISA::SSE42, T>(x86_tag{}, _mm256_extractf128_si256(as<__m256i>(x), 1));
             return _mm256_insertf128_si256(as<__m256i>(lo), hi, 1);
         }
     }
@@ -62,7 +64,7 @@ raze_nodiscard raze_always_inline auto signbit_(V x) noexcept {
 }
 
 template <arch::ISA ISA, std::floating_point T, intrin_or_arithmetic_type V, raw_mask_type Mask>
-raze_nodiscard raze_always_inline auto signbit_(V x, Mask mask) noexcept {
+raze_nodiscard raze_always_inline auto signbit_(x86_tag, V x, Mask mask) noexcept {
     if constexpr (sizeof(V) == 16 && has_avx512vl<ISA> && !has_avx512dq<ISA>) {
         if constexpr (pd<T>) return _mm_mask_cmplt_epi64_mask(mask, as<__m128i>(x), _mm_setzero_si128());
         else if constexpr (ps<T>) return _mm_mask_cmplt_epi32_mask(mask, as<__m128i>(x), _mm_setzero_si128());
@@ -76,8 +78,9 @@ raze_nodiscard raze_always_inline auto signbit_(V x, Mask mask) noexcept {
         else if constexpr (ps<T>) return _mm512_mask_cmplt_epi32_mask(mask, as<__m512i>(x), _mm512_setzero_si512());
     }
 
-    return mask_and_<ISA, T>(signbit_<ISA, T>(x), mask);
+    return mask_and_<ISA, T>(x86_tag{}, signbit_<ISA, T>(x86_tag{}, x), mask);
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

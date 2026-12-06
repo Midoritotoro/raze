@@ -4,9 +4,10 @@
 #include <src/raze/options/Functor.h>
 #include <src/raze/utility/UninitializedTag.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/compare/Greater.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Compare.h>
+#include <src/raze/vx/hw/arm/neon/Compare.h>
+#include <src/raze/vx/hw/x86/compare/Greater.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -45,7 +46,7 @@ struct configurable_is_greater_t: options::conditional_callable<configurable_is_
         simd_mask<Value, Abi> r(uninitialized);
 
         auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            chunk = greater_<Abi::isa, Value>(ustorage<Args>(args)...);
+            chunk = greater_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage<Args>(args)...);
         };
 
         if constexpr (options::complete_mask<Mask>) {

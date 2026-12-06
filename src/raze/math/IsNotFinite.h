@@ -2,9 +2,10 @@
 #define RAZE_GUARD_SRC_RAZE_MATH_ISNOTFINITE_H_
 #include <src/raze/math/MathDispatch.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/compare/IsNotFinite.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Compare.h>
+#include <src/raze/vx/hw/arm/neon/Compare.h>
+#include <src/raze/vx/hw/x86/compare/IsNotFinite.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN
 
@@ -25,7 +26,7 @@ struct is_not_finite_kernel {
 
     template <arch::ISA ISA, std::floating_point Value, class ... Args>
     raze_nodiscard static raze_always_inline auto apply_vec(Args&& ... args) noexcept {
-        return vx::is_not_finite_<ISA, Value>(std::forward<Args>(args)...);
+        return vx::is_not_finite_<ISA, Value>(vx::arch_tag<ISA>, std::forward<Args>(args)...);
     }
 };
 

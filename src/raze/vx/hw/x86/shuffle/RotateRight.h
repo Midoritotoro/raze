@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_SHUFFLE_ROTATERIGHT_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_SHUFFLE_ROTATERIGHT_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/common/PatternsCheck.h>
 #include <src/raze/vx/hw/x86/shuffle/GenericShuffle.h>
 
@@ -40,18 +42,18 @@ raze_always_inline auto make_rotate_right_idx_(V, i32 sh) noexcept {
     alignas(sizeof(V)) static constexpr auto table_u8 = make_rotate_right_shuffle_table_<vector_bytes, element_bytes, u8>();
     alignas(sizeof(V)) static constexpr auto table = make_rotate_right_shuffle_table_<vector_bytes, element_bytes, IdxType>();
 
-    if constexpr (sizeof(V) == 16)  return rotate_indices<V, u8> { load_<ISA, V>(table_u8[sh].data(), aligned_policy{}) };
+    if constexpr (sizeof(V) == 16)  return rotate_indices<V, u8> { load_<ISA, V>(x86_tag{}, table_u8[sh].data(), aligned_policy{}) };
     else if constexpr (vector_bytes == 32) {
         if constexpr (has_avx2<ISA> && !(has_avx512bw<ISA> && has_avx512vl<ISA>)) {
             if constexpr (sizeof(IdxType) >= 4) {
                 alignas(sizeof(V)) static constexpr auto table_u32 = make_rotate_right_shuffle_table_<vector_bytes, element_bytes, u32>();
-                return rotate_indices<V, u32>{ load_<ISA, V>(table_u32[sh].data(), aligned_policy{}) };
+                return rotate_indices<V, u32>{ load_<ISA, V>(x86_tag{}, table_u32[sh].data(), aligned_policy{}) };
             }
-            else return rotate_indices<V, u8>{ load_<ISA, V>(table_u8[sh].data(), aligned_policy{}) };
+            else return rotate_indices<V, u8>{ load_<ISA, V>(x86_tag{}, table_u8[sh].data(), aligned_policy{}) };
         }
-        else return rotate_indices<V, IdxType>{ load_<ISA, V>(table[sh].data(), aligned_policy{}) };
+        else return rotate_indices<V, IdxType>{ load_<ISA, V>(x86_tag{}, table[sh].data(), aligned_policy{}) };
     }
-    else if constexpr (vector_bytes == 64) return rotate_indices<V, IdxType>{ load_<ISA, V>(table[sh].data(), aligned_policy{}) };
+    else if constexpr (vector_bytes == 64) return rotate_indices<V, IdxType>{ load_<ISA, V>(x86_tag{}, table[sh].data(), aligned_policy{}) };
 }
 
 template <simd_type V, class Int>
@@ -65,14 +67,14 @@ raze_always_inline V rotate_right_fallback_(const V& x, Int sh) noexcept {
 }
 
 template <class Pattern>
-raze_always_inline pattern_vector_t<Pattern> rotate_right_(const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
-    using Ret = decltype(generic_shuffle_(x, p));
+raze_always_inline pattern_vector_t<Pattern> rotate_right_(x86_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
+    using Ret = decltype(generic_shuffle_(x86_tag{}, x, p));
     if constexpr (is_fallback<Ret> || !native<pattern_vector_t<Pattern>>) return rotate_right_fallback_(x, get_rotate_right_shift(p));
-    else return generic_shuffle_(x, p);
+    else return generic_shuffle_(x86_tag{}, x, p);
 }
 
 template <simd_type V>
-raze_always_inline V rotate_right_(const V& x, i32 sh) noexcept {
+raze_always_inline V rotate_right_(x86_tag, const V& x, i32 sh) noexcept {
     using Abi = abi_t<V>;
     using Value = typename V::value_type;
 
@@ -103,4 +105,5 @@ raze_always_inline V rotate_right_(const V& x, i32 sh) noexcept {
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

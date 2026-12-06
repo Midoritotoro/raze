@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_SHUFFLE_SPLAT_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_SHUFFLE_SPLAT_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/common/PatternsCheck.h>
 #include <src/raze/vx/hw/x86/access/Extract.h>
 #include <src/raze/vx/hw/x86/construct/Broadcast.h>
@@ -14,7 +16,7 @@ raze_always_inline auto zmm_broadcast_low_(V x) noexcept {
 	else if constexpr (sizeof(T) == 4) return _mm512_broadcastd_epi32(as<__m128i>(x));
 	else if constexpr (sizeof(T) == 2 && has_avx512bw<ISA>) return _mm512_broadcastw_epi16(as<__m128i>(x));
 	else if constexpr (sizeof(T) == 1 && has_avx512bw<ISA>) return _mm512_broadcastb_epi8(as<__m128i>(x));
-	return broadcast_<ISA, __m512i>(extract_<ISA, T>(x, std::integral_constant<sizetype, 0>{}));
+	return broadcast_<ISA, __m512i>(x86_tag{}, extract_<ISA, T>(x86_tag{}, x, std::integral_constant<sizetype, 0>{}));
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_type V, sizetype I>
@@ -87,7 +89,7 @@ raze_always_inline V splat_native_(V x, std::integral_constant<sizetype, I> i) n
 }
 
 template <class Pattern>
-raze_always_inline pattern_vector_t<Pattern> splat_(const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
+raze_always_inline pattern_vector_t<Pattern> splat_(x86_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
 	using V = pattern_vector_t<Pattern>;
 
 	if constexpr (native<V>) {
@@ -101,11 +103,12 @@ raze_always_inline pattern_vector_t<Pattern> splat_(const pattern_vector_t<Patte
 
 			return r;
 		}
-		else return generic_shuffle_(x, p);
+		else return generic_shuffle_(x86_tag{}, x, p);
 	}
 
 	return x[p.template at<0>()];
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

@@ -3,9 +3,10 @@
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/construct/Broadcast.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Construct.h>
+#include <src/raze/vx/hw/arm/neon/Construct.h>
+#include <src/raze/vx/hw/x86/construct/Broadcast.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -27,7 +28,7 @@ struct configurable_broadcast_t {
             V r;
 
             auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-                chunk = broadcast_<Abi::isa, typename Chunk::unwrapped_type>(static_cast<typename V::value_type>(x), ustorage<Args>(args)...);
+                chunk = broadcast_<Abi::isa, typename Chunk::unwrapped_type>(arch_tag<Abi::isa>, static_cast<typename V::value_type>(x), ustorage<Args>(args)...);
             };
 
             if constexpr (options::complete_mask<Mask>) {

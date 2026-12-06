@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_MASK_OPERATIONS_MASKOR_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_MASK_OPERATIONS_MASKOR_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/cast/As.h>
 #include <src/raze/vx/hw/x86/merge/Select.h>
 #include <src/raze/vx/hw/x86/bitwise/BitOr.h>
@@ -8,8 +10,8 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, raw_mask_type M1, raw_mask_type M2>
-raze_always_inline M1 mask_or_(M1 x, M2 y) noexcept {
-	if constexpr (intrin_type<M1> && intrin_type<M2>) return bit_or_<ISA, T>(x, as<M1>(y));
+raze_always_inline M1 mask_or_(x86_tag, M1 x, M2 y) noexcept {
+	if constexpr (intrin_type<M1> && intrin_type<M2>) return bit_or_<ISA, T>(x86_tag{}, x, as<M1>(y));
 	else if constexpr (std::is_same_v<std::remove_cvref_t<M1>, bool> && std::is_same_v<std::remove_cvref_t<M2>, bool>) return x || y;
 #if defined(raze_cpp_msvc_only)
 	else if constexpr (sizeof(M1) == 1 && has_avx512dq<ISA>) return _kor_mask8(x, y);
@@ -21,9 +23,10 @@ raze_always_inline M1 mask_or_(M1 x, M2 y) noexcept {
 }
 
 template <arch::ISA ISA, arithmetic_type T, raw_mask_type M1, raw_mask_type M2, raw_mask_type ControlMask>
-raze_always_inline M1 mask_or_(M1 x, M2 y, ControlMask mask) noexcept {
-	return mask_and_<ISA, T>(mask_or_<ISA, T>(x, y), mask);
+raze_always_inline M1 mask_or_(x86_tag, M1 x, M2 y, ControlMask mask) noexcept {
+	return mask_and_<ISA, T>(x86_tag{}, mask_or_<ISA, T>(x86_tag{}, x, y), mask);
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

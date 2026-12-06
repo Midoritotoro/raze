@@ -5,9 +5,10 @@
 #include <src/raze/options/Functor.h>
 #include <src/raze/vx/Concepts.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/mask/operations/FirstN.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Mask.h>
+#include <src/raze/vx/hw/arm/neon/Mask.h>
+#include <src/raze/vx/hw/x86/mask/operations/FirstN.h>
 
 #include <src/raze/utility/UninitializedTag.h>
 
@@ -34,7 +35,7 @@ struct configurable_first_n_t : options::conditional_callable<configurable_first
             const auto clamped = n <= 0 ? u32(0) : static_cast<u32>(n);
             meta::for_each([clamped] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
                 using StorageType = std::remove_cvref_t<decltype(ustorage(chunk))>;
-                chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(clamped);
+                chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(arch_tag<Abi::isa>, clamped);
             }, x);
         }
         else {
@@ -46,11 +47,11 @@ struct configurable_first_n_t : options::conditional_callable<configurable_first
 
                 if (remaining > 0) {
                     i32 chunk_n = (remaining < chunk_size) ? remaining : chunk_size;
-                    chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(chunk_n);
+                    chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(arch_tag<Abi::isa>, chunk_n);
                     remaining -= chunk_size;
                 }
                 else {
-                    chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(0);
+                    chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(arch_tag<Abi::isa>, 0);
                 }
             };
 

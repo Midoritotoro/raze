@@ -4,9 +4,10 @@
 #include <src/raze/options/Functor.h>
 #include <raze/vx/Abi.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/shuffle/Shuffle.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Shuffle.h>
+#include <src/raze/vx/hw/arm/neon/Shuffle.h>
+#include <src/raze/vx/hw/x86/shuffle/Shuffle.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -29,7 +30,7 @@ struct configurable_swap_adjacent_t : options::conditional_callable<configurable
     static raze_always_inline auto deferred_call([[maybe_unused]] const auto& opts,
         const V& x, std::integral_constant<sizetype, GroupSize>) noexcept
     {
-        return shuffle_(x, make_swap_adjacent_pattern<V, GroupSize>{});
+        return shuffle_(arch_tag<abi_t<V>::isa>, x, make_swap_adjacent_pattern<V, GroupSize>{});
     }
 };
 

@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_ARITHMETIC_MUL_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_ARITHMETIC_MUL_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/cast/As.h>
 #include <src/raze/vx/hw/x86/merge/Select.h>
 
@@ -7,7 +9,7 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V>
-raze_nodiscard raze_always_inline V mul_(V x, V y) noexcept {
+raze_nodiscard raze_always_inline V mul_(x86_tag, V x, V y) noexcept {
 	if constexpr (sizeof(V) == 16) {
 		if constexpr (pd<T>) return as<V>(_mm_mul_pd(as<__m128d>(x), as<__m128d>(y)));
 		else if constexpr (ps<T>) return as<V>(_mm_mul_ps(as<__m128>(x), as<__m128>(y)));
@@ -70,7 +72,7 @@ raze_nodiscard raze_always_inline V mul_(V x, V y) noexcept {
 				const auto multiplied_even = _mm_mullo_epi16(as<__m128i>(x), as<__m128i>(y));
 				const auto multiplied_odd = _mm_slli_epi16(_mm_mullo_epi16(left_odd, right_odd), 8);
 
-				return as<V>(select_<ISA,  T>(multiplied_even, multiplied_odd, _mm_set1_epi32(0x00FF00FF)));
+				return as<V>(select_<ISA,  T>(x86_tag{}, multiplied_even, multiplied_odd, _mm_set1_epi32(0x00FF00FF)));
 			}
 		}
 	}
@@ -114,8 +116,8 @@ raze_nodiscard raze_always_inline V mul_(V x, V y) noexcept {
 			}
 		}
 		else {
-			const auto low = mul_<arch::ISA::SSE42, T>(as<__m128i>(x), as<__m128i>(y));
-			const auto high = mul_<arch::ISA::SSE42, T>(_mm256_extractf128_si256(as<__m256i>(x), 1),
+			const auto low = mul_<arch::ISA::SSE42, T>(x86_tag{}, as<__m128i>(x), as<__m128i>(y));
+			const auto high = mul_<arch::ISA::SSE42, T>(x86_tag{}, _mm256_extractf128_si256(as<__m256i>(x), 1),
 				_mm256_extractf128_si256(as<__m256i>(y), 1));
 
 			return as<V>(_mm256_insertf128_si256(as<__m256i>(low), high, 1));
@@ -158,8 +160,8 @@ raze_nodiscard raze_always_inline V mul_(V x, V y) noexcept {
 			}
 		}
 		else {
-			const auto low = mul_<arch::ISA::AVX2, T>(as<__m256i>(x), as<__m256i>(y));
-			const auto high = mul_<arch::ISA::AVX2, T>(_mm512_extractf64x4_pd(as<__m512d>(x), 1),
+			const auto low = mul_<arch::ISA::AVX2, T>(x86_tag{}, as<__m256i>(x), as<__m256i>(y));
+			const auto high = mul_<arch::ISA::AVX2, T>(x86_tag{}, _mm512_extractf64x4_pd(as<__m512d>(x), 1),
 				_mm512_extractf64x4_pd(as<__m512d>(y), 1));
 
 			return as<V>(_mm512_inserti64x4(as<__m512i>(low), as<__m256i>(high), 1));
@@ -171,7 +173,7 @@ raze_nodiscard raze_always_inline V mul_(V x, V y) noexcept {
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type	M>
-raze_nodiscard raze_always_inline V mul_(V x, V y, M mask) noexcept {
+raze_nodiscard raze_always_inline V mul_(x86_tag, V x, V y, M mask) noexcept {
 	if constexpr (sizeof(V) == 16 && has_avx512vl<ISA> && std::is_integral_v<M>) {
 		if constexpr (ps<T>) return as<V>(_mm_maskz_mul_ps(mask, as<__m128>(x), as<__m128>(y)));
 		else if constexpr (pd<T>) return as<V>(_mm_maskz_mul_pd(mask, as<__m128d>(x), as<__m128d>(y)));
@@ -220,11 +222,11 @@ raze_nodiscard raze_always_inline V mul_(V x, V y, M mask) noexcept {
 		}
 	}
 
-	return select_<ISA, T>(mul_<ISA, T>(x, y), mask);
+	return select_<ISA, T>(x86_tag{}, mul_<ISA, T>(x86_tag{}, x, y), mask);
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type	M>
-raze_always_inline V mul_(V x, V y, M mask, V src) noexcept {
+raze_always_inline V mul_(x86_tag, V x, V y, M mask, V src) noexcept {
 	if constexpr (sizeof(V) == 16 && has_avx512vl<ISA> && std::is_integral_v<M>) {
 		if constexpr (ps<T>) return as<V>(_mm_mask_mul_ps(as<__m128>(src), mask, as<__m128>(x), as<__m128>(y)));
 		else if constexpr (pd<T>) return as<V>(_mm_mask_mul_pd(as<__m128d>(src), mask, as<__m128d>(x), as<__m128d>(y)));
@@ -273,8 +275,9 @@ raze_always_inline V mul_(V x, V y, M mask, V src) noexcept {
 		}
 	}
 
-	return select_<ISA, T>(mul_<ISA, T>(x, y), src, mask);
+	return select_<ISA, T>(x86_tag{}, mul_<ISA, T>(x86_tag{}, x, y), src, mask);
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

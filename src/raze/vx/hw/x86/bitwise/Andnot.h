@@ -1,12 +1,14 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_BITWISE_ANDNOT_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_BITWISE_ANDNOT_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/cast/As.h>
 #include <src/raze/vx/hw/x86/merge/Select.h>
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V>
-raze_always_inline V bit_andnot_(V x, V y) noexcept {
+raze_always_inline V bit_andnot_(x86_tag, V x, V y) noexcept {
 	using Unsigned = typename IntegerForSizeof<T>::Unsigned;
 
 	if constexpr (std::is_same_v<V, __m128d>) return _mm_andnot_pd(x, y);
@@ -22,7 +24,7 @@ raze_always_inline V bit_andnot_(V x, V y) noexcept {
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type	V, raw_mask_type M>
-raze_always_inline V bit_andnot_(V x, V y, M mask, V src) noexcept {
+raze_always_inline V bit_andnot_(x86_tag, V x, V y, M mask, V src) noexcept {
 	if constexpr (sizeof(V) == 16 && has_avx512vl<ISA> && std::is_integral_v<M>) {
 		if constexpr (sizeof(T) == 8) return as<V>(_mm_mask_andnot_epi64(as<__m128i>(src), mask, as<__m128i>(x), as<__m128i>(y)));
 		else if constexpr (sizeof(T) == 4) return as<V>(_mm_mask_andnot_epi32(as<__m128i>(src), mask, as<__m128i>(x), as<__m128i>(y)));
@@ -36,11 +38,11 @@ raze_always_inline V bit_andnot_(V x, V y, M mask, V src) noexcept {
 		else if constexpr (sizeof(T) == 4) return as<V>(_mm512_mask_andnot_epi32(as<__m512i>(src), mask, as<__m512i>(x), as<__m512i>(y)));
 	}
 
-	return select_<ISA, T>(bit_andnot_<ISA, T>(x, y), src, mask);
+	return select_<ISA, T>(x86_tag{}, bit_andnot_<ISA, T>(x86_tag{}, x, y), src, mask);
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type	M>
-raze_always_inline V bit_andnot_(V x, V y, M mask) noexcept {
+raze_always_inline V bit_andnot_(x86_tag, V x, V y, M mask) noexcept {
 	if constexpr (sizeof(V) == 16 && has_avx512vl<ISA> && std::is_integral_v<M>) {
 		if constexpr (sizeof(T) == 8) return as<V>(_mm_maskz_andnot_epi64(mask, as<__m128i>(x), as<__m128i>(y)));
 		else if constexpr (sizeof(T) == 4) return as<V>(_mm_maskz_andnot_epi32(mask, as<__m128i>(x), as<__m128i>(y)));
@@ -54,8 +56,9 @@ raze_always_inline V bit_andnot_(V x, V y, M mask) noexcept {
 		else if constexpr (sizeof(T) == 4) return as<V>(_mm512_maskz_andnot_epi32(mask, as<__m512i>(x), as<__m512i>(y)));
 	}
 
-	return select_<ISA, T>(bit_andnot_<ISA, T>(x, y), mask);
+	return select_<ISA, T>(x86_tag{}, bit_andnot_<ISA, T>(x86_tag{}, x, y), mask);
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

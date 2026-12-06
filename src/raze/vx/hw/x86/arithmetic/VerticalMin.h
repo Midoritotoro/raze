@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_ARITHMETIC_VERTICALMIN_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_ARITHMETIC_VERTICALMIN_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/compare/Greater.h>
 #include <src/raze/vx/hw/x86/merge/Select.h>
 
@@ -7,7 +9,7 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V>
-raze_nodiscard raze_always_inline V vertical_min_(V x, V y) noexcept {
+raze_nodiscard raze_always_inline V vertical_min_(x86_tag, V x, V y) noexcept {
 	if constexpr (sizeof(V) == 16) {
 		if constexpr (epi16<T>) return as<V>(_mm_min_epi16(as<__m128i>(x), as<__m128i>(y)));
 		else if constexpr (epu8<T>) return as<V>(_mm_min_epu8(as<__m128i>(x), as<__m128i>(y)));
@@ -51,11 +53,11 @@ raze_nodiscard raze_always_inline V vertical_min_(V x, V y) noexcept {
 		}
 	}
 
-	return select_<ISA, T>(x, y, less_<ISA, T>(x, y));
+	return select_<ISA, T>(x86_tag{}, x, y, less_<ISA, T>(x86_tag{}, x, y));
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_nodiscard raze_always_inline V vertical_min_(V x, V y, M mask) noexcept {
+raze_nodiscard raze_always_inline V vertical_min_(x86_tag, V x, V y, M mask) noexcept {
 	if constexpr (sizeof(V) == 16 && has_avx512vl<ISA>) {
 		if constexpr (epi64<T>) return as<V>(_mm_maskz_min_epi64(mask, as<__m128i>(x), as<__m128i>(y)));
 		else if constexpr (epu64<T>) return as<V>(_mm_maskz_min_epu64(mask, as<__m128i>(x), as<__m128i>(y)));
@@ -99,11 +101,11 @@ raze_nodiscard raze_always_inline V vertical_min_(V x, V y, M mask) noexcept {
 		}
 	}
 
-	return select_<ISA, T>(vertical_min_<ISA, T>(x, y), mask);
+	return select_<ISA, T>(x86_tag{}, vertical_min_<ISA, T>(x86_tag{}, x, y), mask);
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_nodiscard raze_always_inline V vertical_min_(V x, V y, M mask, V src) noexcept {
+raze_nodiscard raze_always_inline V vertical_min_(x86_tag, V x, V y, M mask, V src) noexcept {
 	if constexpr (sizeof(V) == 16 && has_avx512vl<ISA>) {
 		if constexpr (epi64<T>) return as<V>(_mm_mask_min_epi64(as<__m128i>(src), mask, as<__m128i>(x), as<__m128i>(y)));
 		else if constexpr (epu64<T>) return as<V>(_mm_mask_min_epu64(as<__m128i>(src), mask, as<__m128i>(x), as<__m128i>(y)));
@@ -147,8 +149,9 @@ raze_nodiscard raze_always_inline V vertical_min_(V x, V y, M mask, V src) noexc
 		}
 	}
 
-	return select_<ISA, T>(vertical_min_<ISA, T>(x, y), src, mask);
+	return select_<ISA, T>(x86_tag{}, vertical_min_<ISA, T>(x86_tag{}, x, y), src, mask);
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

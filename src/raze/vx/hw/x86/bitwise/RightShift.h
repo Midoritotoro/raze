@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_BITWISE_RIGHTSHIFT_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_BITWISE_RIGHTSHIFT_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/merge/Select.h>
 
 
@@ -14,7 +16,7 @@ raze_always_inline __m128i __right_shift_count(u32 shift) noexcept {
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V>
-raze_always_inline V right_shift_(V x, u32 shift) noexcept {
+raze_always_inline V right_shift_(x86_tag, V x, u32 shift) noexcept {
 	if constexpr (sizeof(V) == 16) {
 		if constexpr (epi64<T>) {
 			if constexpr (has_avx512vl<ISA>) return as<V>(_mm_sra_epi64(as<__m128i>(x), __right_shift_count(shift)));
@@ -33,7 +35,7 @@ raze_always_inline V right_shift_(V x, u32 shift) noexcept {
 					low_shifted = _mm_srli_epi64(_mm_sra_epi32(as<__m128i>(x), shift_vector), 32);
 				}
 
-				return as<V>(select_<ISA, i32>(high_shifted, low_shifted, _mm_set_epi32(-1, 0, -1, 0)));
+				return as<V>(select_<ISA, i32>(x86_tag{}, high_shifted, low_shifted, _mm_set_epi32(-1, 0, -1, 0)));
 			}
 		}
 		else if constexpr (epu64<T>) return as<V>(_mm_srl_epi64(as<__m128i>(x), __right_shift_count(shift)));
@@ -52,7 +54,7 @@ raze_always_inline V right_shift_(V x, u32 shift) noexcept {
 			const auto odd_shifted = _mm_sra_epi16(as<__m128i>(x), __right_shift_count(clamped));
 
 			if constexpr (has_avx512vl<ISA> && has_avx512bw<ISA>) return as<V>(_mm_mask_mov_epi8(odd_shifted, 0x5555, even_shifted));
-			else return as<V>(select_<ISA, T>(even_shifted, odd_shifted, _mm_set1_epi32(0x00FF00FF)));
+			else return as<V>(select_<ISA, T>(x86_tag{}, even_shifted, odd_shifted, _mm_set1_epi32(0x00FF00FF)));
 		}
 	}
 	else if constexpr (sizeof(V) == 32) {
@@ -87,7 +89,7 @@ raze_always_inline V right_shift_(V x, u32 shift) noexcept {
 				const auto odd_shifted = _mm256_sra_epi16(as<__m256i>(x), __right_shift_count(clamped));
 
 				if constexpr (has_avx512vl<ISA> && has_avx512bw<ISA>) return as<V>(_mm256_mask_mov_epi8(odd_shifted, 0x55555555, even_shifted));
-				else return as<V>(select_<ISA, T>(even_shifted, odd_shifted, _mm256_set1_epi32(0x00FF00FF)));
+				else return as<V>(select_<ISA, T>(x86_tag{}, even_shifted, odd_shifted, _mm256_set1_epi32(0x00FF00FF)));
 			}
 			else if constexpr (epu8<T>) {
 				const auto byte_mask = static_cast<i8>(shift < 8 ? (0xFFu << shift) : 0u);
@@ -96,8 +98,8 @@ raze_always_inline V right_shift_(V x, u32 shift) noexcept {
 			}
 		}
 		else {
-			const auto low = right_shift_<arch::ISA::SSE42, T>(as<__m128i>(x), shift);
-			const auto high = right_shift_<arch::ISA::SSE42, T>(_mm256_extractf128_si256(as<__m256i>(x), 1), shift);
+			const auto low = right_shift_<arch::ISA::SSE42, T>(x86_tag{}, as<__m128i>(x), shift);
+			const auto high = right_shift_<arch::ISA::SSE42, T>(x86_tag{}, _mm256_extractf128_si256(as<__m256i>(x), 1), shift);
 
 			return as<V>(_mm256_insertf128_si256(as<__m256i>(low), high, 1));
 		}
@@ -129,8 +131,8 @@ raze_always_inline V right_shift_(V x, u32 shift) noexcept {
 			const auto low = as<__m256i>(x);
 			const auto high = _mm512_extracti64x4_epi64(as<__m512i>(x), 1);
 
-			const auto low_shifted = right_shift_<arch::ISA::AVX2, T>(low, shift);
-			const auto high_shifted = right_shift_<arch::ISA::AVX2, T>(high, shift);
+			const auto low_shifted = right_shift_<arch::ISA::AVX2, T>(x86_tag{}, low, shift);
+			const auto high_shifted = right_shift_<arch::ISA::AVX2, T>(x86_tag{}, high, shift);
 
 			return as<V>(_mm512_inserti64x4(as<__m512i>(low_shifted), high_shifted, 1));
 		}
@@ -151,7 +153,7 @@ raze_always_inline V right_shift_(V x, u32 shift) noexcept {
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_always_inline V right_shift_(V x, u32 shift, M mask) noexcept {
+raze_always_inline V right_shift_(x86_tag, V x, u32 shift, M mask) noexcept {
 	if constexpr (sizeof(V) == 16 && has_avx512vl<ISA>) {
 		if constexpr (epi64<T>) return as<V>(_mm_maskz_sra_epi64(mask, as<__m128i>(x), __right_shift_count(shift)));
 		else if constexpr (epu64<T>) return as<V>(_mm_maskz_srl_epi64(mask, as<__m128i>(x), __right_shift_count(shift)));
@@ -183,11 +185,11 @@ raze_always_inline V right_shift_(V x, u32 shift, M mask) noexcept {
 		}
 	}
 
-	return select_<ISA, T>(right_shift_<ISA, T>(x, shift), mask);
+	return select_<ISA, T>(x86_tag{}, right_shift_<ISA, T>(x86_tag{}, x, shift), mask);
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_always_inline V right_shift_(V x, u32 shift, M mask, V src) noexcept {
+raze_always_inline V right_shift_(x86_tag, V x, u32 shift, M mask, V src) noexcept {
 	if constexpr (sizeof(V) == 16 && has_avx512vl<ISA>) {
 		if constexpr (epi64<T>) return as<V>(_mm_mask_sra_epi64(as<__m128i>(src), mask, as<__m128i>(x), __right_shift_count(shift)));
 		else if constexpr (epu64<T>) return as<V>(_mm_mask_srl_epi64(as<__m128i>(src), mask, as<__m128i>(x), __right_shift_count(shift)));
@@ -219,8 +221,9 @@ raze_always_inline V right_shift_(V x, u32 shift, M mask, V src) noexcept {
 		}
 	}
 
-	return select_<ISA, T>(right_shift_<ISA, T>(x, shift), src, mask);
+	return select_<ISA, T>(x86_tag{}, right_shift_<ISA, T>(x86_tag{}, x, shift), src, mask);
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

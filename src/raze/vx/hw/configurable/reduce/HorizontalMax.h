@@ -3,9 +3,10 @@
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/reduce/HorizontalMax.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Reduce.h>
+#include <src/raze/vx/hw/arm/neon/Reduce.h>
+#include <src/raze/vx/hw/x86/reduce/HorizontalMax.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -27,22 +28,22 @@ struct configurable_hmax_t: options::conditional_callable<configurable_hmax_t, O
             if constexpr (options::complete_mask<Mask>) {
                 const auto& condition = opts[options::condition_key];
                 if constexpr (Mask::has_alternative)
-                    return horizontal_max_<Abi::isa, Value>(ustorage(meta::front(x)),
+                    return horizontal_max_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(meta::front(x)),
                         ustorage(meta::front(condition.mask())),
                         ustorage(meta::front(condition.alternative())));
                 else
-                    return horizontal_max_<Abi::isa, Value>(ustorage(meta::front(x)),
+                    return horizontal_max_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(meta::front(x)),
                         ustorage(meta::front(condition.mask())));
             }
             else {
-                return horizontal_max_<Abi::isa, Value>(ustorage(meta::front(x)));
+                return horizontal_max_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(meta::front(x)));
             }
         }
         else {
             Value r = 0;
 
             auto chunk_op = [&] <class ... Args> (Args&& ... args) raze_always_inline_lambda {
-                r = std::max(horizontal_max_<Abi::isa, Value>(ustorage<Args>(args)...), r);
+                r = std::max(horizontal_max_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage<Args>(args)...), r);
             };
 
             if constexpr (options::complete_mask<Mask>) {

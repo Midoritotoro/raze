@@ -1,21 +1,23 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_ARITHMETIC_TRUNC_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_ARITHMETIC_TRUNC_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/arithmetic/Floor.h>
 #include <cmath>
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, std::floating_point T, intrin_or_arithmetic_type V>
-raze_nodiscard raze_always_inline V trunc_(V x) noexcept {
+raze_nodiscard raze_always_inline V trunc_(x86_tag, V x) noexcept {
     if constexpr (sizeof(V) == 16) {
         if constexpr (has_sse41<ISA>) {
             if constexpr (pd<T>) return as<V>(_mm_round_pd(as<__m128d>(x), _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC));
             else if constexpr (ps<T>) return as<V>(_mm_round_ps(as<__m128>(x), _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC));
         }
         else {
-            const auto sign = bit_and_<ISA, T>(x, broadcast_<ISA, V>(T(-0.0)));
-            const auto r = floor_<ISA, T>(abs_<ISA, T>(x));
-            return bit_or_<ISA, T>(r, sign);
+            const auto sign = bit_and_<ISA, T>(x86_tag{}, x, broadcast_<ISA, V>(x86_tag{}, T(-0.0)));
+            const auto r = floor_<ISA, T>(x86_tag{}, abs_<ISA, T>(x86_tag{}, x));
+            return bit_or_<ISA, T>(x86_tag{}, r, sign);
         }
     }
     else if constexpr (sizeof(V) == 32) {
@@ -32,7 +34,7 @@ raze_nodiscard raze_always_inline V trunc_(V x) noexcept {
 }
 
 template <arch::ISA ISA, std::floating_point T, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_nodiscard raze_always_inline V trunc_(V x, M mask) noexcept {
+raze_nodiscard raze_always_inline V trunc_(x86_tag, V x, M mask) noexcept {
     if constexpr (sizeof(V) == 16 && has_avx512vl<ISA> && std::is_integral_v<M>) {
         if constexpr (pd<T>) return as<V>(_mm_maskz_roundscale_pd(mask, as<__m128d>(x), _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC));
         else if constexpr (ps<T>) return as<V>(_mm_maskz_roundscale_ps(mask, as<__m128>(x), _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC));
@@ -46,11 +48,11 @@ raze_nodiscard raze_always_inline V trunc_(V x, M mask) noexcept {
         else if constexpr (ps<T>) return as<V>(_mm512_maskz_roundscale_ps(mask, as<__m512>(x), _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC));
     }
 
-    return select_<ISA, T>(trunc_<ISA, T>(x), mask);
+    return select_<ISA, T>(x86_tag{}, trunc_<ISA, T>(x86_tag{}, x), mask);
 }
 
 template <arch::ISA ISA, std::floating_point T, intrin_or_arithmetic_type V, raw_mask_type M>
-raze_nodiscard raze_always_inline V trunc_(V x, M mask, V src) noexcept {
+raze_nodiscard raze_always_inline V trunc_(x86_tag, V x, M mask, V src) noexcept {
     if constexpr (sizeof(V) == 16 && has_avx512vl<ISA> && std::is_integral_v<M>) {
         if constexpr (pd<T>) return as<V>(_mm_mask_roundscale_pd(as<__m128d>(src), mask, as<__m128d>(x), _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC));
         else if constexpr (ps<T>) return as<V>(_mm_mask_roundscale_ps(as<__m128>(src), mask, as<__m128>(x), _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC));
@@ -64,8 +66,9 @@ raze_nodiscard raze_always_inline V trunc_(V x, M mask, V src) noexcept {
         else if constexpr (ps<T>) return as<V>(_mm512_mask_roundscale_ps(as<__m512>(src), mask, as<__m512>(x), _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC));
     }
 
-    return select_<ISA, T>(trunc_<ISA, T>(x), src, mask);
+    return select_<ISA, T>(x86_tag{}, trunc_<ISA, T>(x86_tag{}, x), src, mask);
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

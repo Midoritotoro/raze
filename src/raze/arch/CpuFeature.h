@@ -25,6 +25,9 @@ enum class ISA : raze::uchar {
 	AVX512VBMI2DQ,		// AVX512VBMI2 + AVX512BW + AVX512DQ
 	AVX512VBMIVLDQ,		// AVX512VBMI + AVX512BW + AVX512DQ + AVX512VL
 	AVX512VBMI2VLDQ,	// AVX512VBMI2 + AVX512BW + AVX512DQ + AVX512VL
+	NEON, NEON_DOT, SVE, SVE2, SME,
+	VMX, VSX, VSX_P8, VSX_P9, VSX_P10,
+	RVV10, RVV10_B
 };
 
 template <ISA Feature, ISA Candidate, class	Enable = void>
@@ -57,5 +60,48 @@ constexpr inline bool is_ymm_v = contains<ISA, __ymm_features>::value;
 
 template <arch::ISA ISA>
 constexpr inline bool is_zmm_v = contains<ISA, __zmm_features>::value;
+
+template <ISA Feature>
+constexpr inline bool is_x86_isa =
+	static_cast<int>(Feature) >= static_cast<int>(ISA::SSE) &&
+	static_cast<int>(Feature) <= static_cast<int>(ISA::AVX512VBMI2VLDQ);
+
+template <ISA Feature>
+constexpr inline bool is_arm_neon_isa =
+	Feature == ISA::NEON || Feature == ISA::NEON_DOT ||
+	Feature == ISA::SVE || Feature == ISA::SVE2 || Feature == ISA::SME;
+
+template <ISA Feature>
+constexpr inline bool is_arm_sve_isa =
+	Feature == ISA::SVE || Feature == ISA::SVE2 || Feature == ISA::SME;
+
+template <ISA Feature>
+constexpr inline bool is_arm_isa = is_arm_neon_isa<Feature>;
+
+template <ISA Feature>
+constexpr inline bool is_ppc_vmx_isa =
+	Feature == ISA::VMX || Feature == ISA::VSX ||
+	Feature == ISA::VSX_P8 || Feature == ISA::VSX_P9 || Feature == ISA::VSX_P10;
+
+template <ISA Feature>
+constexpr inline bool is_ppc_vsx_isa =
+	Feature == ISA::VSX || Feature == ISA::VSX_P8 ||
+	Feature == ISA::VSX_P9 || Feature == ISA::VSX_P10;
+
+template <ISA Feature>
+constexpr inline bool is_ppc_isa = is_ppc_vmx_isa<Feature>;
+
+template <ISA Feature>
+constexpr inline bool is_riscv_isa = Feature == ISA::RVV10 || Feature == ISA::RVV10_B;
+
+#if defined(RAZE_HAS_SVE_SUPPORT) 
+#if defined(__ARM_FEATURE_SVE_BITS) || defined(__ARM_FEATURE_SVE_BITS)
+  constexpr inline auto arm_sve_bits = __ARM_FEATURE_SVE_BITS;
+#else
+  constexpr inline auto arm_sve_bits = 0;
+#endif
+#else 
+  constexpr inline auto arm_sve_bits = 0;
+#endif
 
 __RAZE_ARCH_NAMESPACE_END

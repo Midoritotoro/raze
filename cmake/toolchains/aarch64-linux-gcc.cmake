@@ -53,15 +53,35 @@ execute_process(
     RESULT_VARIABLE _raze_sysroot_rc
 )
 
-if(_raze_sysroot_rc EQUAL 0 AND _raze_gcc_sysroot AND EXISTS "${_raze_gcc_sysroot}")
+set(_raze_detected_qemu_sysroot "")
+if(_raze_sysroot_rc EQUAL 0 AND _raze_gcc_sysroot AND NOT _raze_gcc_sysroot STREQUAL "/" AND EXISTS "${_raze_gcc_sysroot}")
     set(CMAKE_SYSROOT "${_raze_gcc_sysroot}" CACHE PATH "AArch64 sysroot")
     list(APPEND CMAKE_FIND_ROOT_PATH "${_raze_gcc_sysroot}")
     set(_raze_detected_qemu_sysroot "${_raze_gcc_sysroot}")
-elseif(EXISTS "/usr/aarch64-linux-gnu")
-    list(APPEND CMAKE_FIND_ROOT_PATH "/usr/aarch64-linux-gnu")
-    set(_raze_detected_qemu_sysroot "/usr/aarch64-linux-gnu")
 else()
-    set(_raze_detected_qemu_sysroot "")
+    execute_process(
+        COMMAND "${CMAKE_C_COMPILER}" -print-file-name=libc.so.6
+        OUTPUT_VARIABLE _raze_libc_path
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_QUIET
+        RESULT_VARIABLE _raze_libc_rc
+    )
+    if(_raze_libc_rc EQUAL 0 AND IS_ABSOLUTE "${_raze_libc_path}" AND EXISTS "${_raze_libc_path}")
+        get_filename_component(_raze_libc_real "${_raze_libc_path}" REALPATH)
+        get_filename_component(_raze_lib_dir   "${_raze_libc_real}" DIRECTORY)
+        get_filename_component(_raze_detected_qemu_sysroot "${_raze_lib_dir}" DIRECTORY)
+        if(_raze_detected_qemu_sysroot STREQUAL "/")
+            set(_raze_detected_qemu_sysroot "")
+        endif()
+    endif()
+
+    if(NOT _raze_detected_qemu_sysroot AND EXISTS "/usr/aarch64-linux-gnu")
+        set(_raze_detected_qemu_sysroot "/usr/aarch64-linux-gnu")
+    endif()
+
+    if(_raze_detected_qemu_sysroot)
+        list(APPEND CMAKE_FIND_ROOT_PATH "${_raze_detected_qemu_sysroot}")
+    endif()
 endif()
 
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)

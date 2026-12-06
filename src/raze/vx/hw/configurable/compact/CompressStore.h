@@ -6,9 +6,9 @@
 #include <src/raze/vx/hw/configurable/memory/AlignedOption.h>
 #include <src/raze/vx/hw/configurable/memory/Store.h>
 
-#if defined(raze_processor_x86)
-#  include <src/raze/vx/hw/x86/compact/CompressStore.h>
-#endif // defined(raze_processor_x86)
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Compact.h>
+#include <src/raze/vx/hw/x86/compact/CompressStore.h>
 
 __RAZE_VX_NAMESPACE_BEGIN
 
@@ -54,18 +54,18 @@ struct configurable_compress_store_t : options::conditional_callable<configurabl
 
             if constexpr (Options::contains(aligned)) {
                 if constexpr (meta::size_v<T> == 1) {
-                    mem = reinterpret_cast<decltype(mem)>(compress_store_<Abi::isa, Value, is_unsafe>(mem, ustorage(chunk), ustorage(mask_chunk), aligned_policy{}));
+                    mem = reinterpret_cast<decltype(mem)>(compress_store_<Abi::isa, Value, is_unsafe>(arch_tag<Abi::isa>, mem, ustorage(chunk), ustorage(mask_chunk), aligned_policy{}));
                 }
                 else if (first_chunk) {
                     first_chunk = false;
-                    mem = reinterpret_cast<decltype(mem)>(compress_store_<Abi::isa, Value, is_unsafe>(mem, ustorage(chunk), ustorage(mask_chunk), aligned_policy{}));
+                    mem = reinterpret_cast<decltype(mem)>(compress_store_<Abi::isa, Value, is_unsafe>(arch_tag<Abi::isa>, mem, ustorage(chunk), ustorage(mask_chunk), aligned_policy{}));
                 }
                 else {
-                    mem = reinterpret_cast<decltype(mem)>(compress_store_<Abi::isa, Value, is_unsafe>(mem, ustorage(chunk), ustorage(mask_chunk)));
+                    mem = reinterpret_cast<decltype(mem)>(compress_store_<Abi::isa, Value, is_unsafe>(arch_tag<Abi::isa>, mem, ustorage(chunk), ustorage(mask_chunk)));
                 }
             }
             else {
-                mem = reinterpret_cast<decltype(mem)>(compress_store_<Abi::isa, Value, is_unsafe>(mem, ustorage(chunk), ustorage(mask_chunk)));
+                mem = reinterpret_cast<decltype(mem)>(compress_store_<Abi::isa, Value, is_unsafe>(arch_tag<Abi::isa>, mem, ustorage(chunk), ustorage(mask_chunk)));
             }
 
             traits::seek_iter(it, mem);

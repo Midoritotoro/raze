@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_MASK_OPERATIONS_ISCONTIGUOUS_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_MASK_OPERATIONS_ISCONTIGUOUS_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/mask/operations/ToMask.h>
 #include <src/raze/vx/hw/x86/mask/operations/MaskAnd.h>
 #include <src/raze/vx/hw/x86/mask/operations/MaskOr.h>
@@ -12,7 +14,7 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, u32 N, arithmetic_type T, raw_mask_type M>
-raze_always_inline bool is_contiguous_(M mask, i32 n, i32 k) noexcept {
+raze_always_inline bool is_contiguous_(x86_tag, M mask, i32 n, i32 k) noexcept {
 	if (k <= n)
 		return true;
 
@@ -36,9 +38,10 @@ raze_always_inline bool is_contiguous_(M mask, i32 n, i32 k) noexcept {
 		}
 	}
 	else {
-		return is_contiguous_<ISA, N, T>(to_mask_<ISA, T>(mask), n, k);
+		return is_contiguous_<ISA, N, T>(x86_tag{}, to_mask_<ISA, T>(x86_tag{}, mask), n, k);
 	}
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

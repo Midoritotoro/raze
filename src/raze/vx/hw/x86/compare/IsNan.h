@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_COMPARE_ISNAN_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_COMPARE_ISNAN_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/cast/As.h>
 #include <src/raze/vx/hw/x86/mask/operations/MaskAnd.h>
 #include <raze/math/BitCast.h>
@@ -7,7 +9,7 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, std::floating_point T, intrin_or_arithmetic_type V>
-raze_nodiscard raze_always_inline auto is_nan_(V x) noexcept {
+raze_nodiscard raze_always_inline auto is_nan_(x86_tag, V x) noexcept {
     if constexpr (sizeof(V) == 16) {
         if constexpr (has_avx512vl<ISA> && has_avx512dq<ISA>) {
             if constexpr (pd<T>) return _mm_fpclass_pd_mask(as<__m128d>(x), 0x81);
@@ -53,7 +55,7 @@ raze_nodiscard raze_always_inline auto is_nan_(V x) noexcept {
 }
 
 template <arch::ISA ISA, std::floating_point T, intrin_or_arithmetic_type V, raw_mask_type Mask>
-raze_nodiscard raze_always_inline auto is_nan_(V x, Mask mask) noexcept {
+raze_nodiscard raze_always_inline auto is_nan_(x86_tag, V x, Mask mask) noexcept {
     if constexpr (sizeof(V) == 16 && has_avx512vl<ISA>) {
         if constexpr (has_avx512dq<ISA>) {
             if constexpr (pd<T>) return _mm_mask_fpclass_pd_mask(mask, as<__m128d>(x), 0x81);
@@ -85,8 +87,9 @@ raze_nodiscard raze_always_inline auto is_nan_(V x, Mask mask) noexcept {
         }
     }
 
-    return mask_and_<ISA, T>(is_nan_<ISA, T>(x), mask);
+    return mask_and_<ISA, T>(x86_tag{}, is_nan_<ISA, T>(x86_tag{}, x), mask);
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

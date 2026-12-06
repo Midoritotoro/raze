@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_X86_MASK_OPERATIONS_BITRIGHTSHIFT_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_X86_MASK_OPERATIONS_BITRIGHTSHIFT_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#if defined(raze_processor_x86)
 #include <src/raze/vx/hw/x86/cast/As.h>
 #include <src/raze/vx/hw/x86/merge/Select.h>
 #include <src/raze/vx/hw/x86/bitwise/BitAnd.h>
@@ -10,7 +12,7 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, u32 N, arithmetic_type T, raw_mask_type M>
-raze_always_inline M mask_rshift_(M x, i32 shift) noexcept {
+raze_always_inline M mask_rshift_(x86_tag, M x, i32 shift) noexcept {
 	if constexpr (std::is_same_v<std::remove_cvref_t<M>, bool>) {
 		return (shift == 0) ? x : false;
 	}
@@ -18,9 +20,10 @@ raze_always_inline M mask_rshift_(M x, i32 shift) noexcept {
 		return (shift >= static_cast<i32>(N)) ? static_cast<M>(0) : static_cast<M>(x >> shift);
 	}
 	else {
-		return to_vector_<ISA, M, T>(mask_rshift_<ISA, N, T>(to_mask_<ISA, T>(x), shift));
+		return to_vector_<ISA, M, T>(x86_tag{}, mask_rshift_<ISA, N, T>(x86_tag{}, to_mask_<ISA, T>(x86_tag{}, x), shift));
 	}
 }
 
 __RAZE_VX_NAMESPACE_END
+#endif // defined(raze_processor_x86)
 #endif

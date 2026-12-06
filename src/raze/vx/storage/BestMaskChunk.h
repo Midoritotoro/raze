@@ -1,7 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_STORAGE_BESTMASKCHUNK_H_
 #define RAZE_GUARD_SRC_RAZE_VX_STORAGE_BESTMASKCHUNK_H_
 #include <src/raze/vx/storage/BestChunk.h>
-#include <src/raze/vx/hw/x86/mask/SimdMaskTypeCheck.h>
+#include <src/raze/vx/hw/SimdMaskTypeCheck.h>
 
 __RAZE_VX_NAMESPACE_BEGIN
 
@@ -40,8 +40,7 @@ private:
 
 template <class T, class Abi, i32 Remaining>
 struct best_mask_chunk {
-    static constexpr auto max_isa_width = has_avx512f<Abi::isa> ? 512 : has_avx<Abi::isa> 
-        ? 256 : has_sse2<Abi::isa> ? 128 : 0;
+    static constexpr auto max_isa_width = max_isa_width_v<Abi::isa>;
 
     static constexpr auto bytes = Remaining * sizeof(T);
     static constexpr auto data_width = (bytes >= 64) ? 512 : (bytes >= 32) ? 256 : (bytes >= 16) ? 128 : 0;
