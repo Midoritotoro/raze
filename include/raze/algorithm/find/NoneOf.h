@@ -83,9 +83,9 @@ struct none_of_t : Traits, dispatchable<none_of_t<Traits>> {
         template <vectorizable_tag Tag>
         raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
             auto* ptr = std::to_address(_iterator) + offset;
-            const auto hit = vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[vx::safe][pg](ptr)))) & pg;
+            const auto mask = vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[vx::safe][pg](ptr))));
 
-            if (vx::any_of(hit)) {
+            if (!vx::none_of[pg](mask)) {
                 _result = false;
                 return false;
             }

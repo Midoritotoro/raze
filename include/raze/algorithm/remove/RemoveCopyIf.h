@@ -110,12 +110,8 @@ struct remove_copy_if_t : Traits, dispatchable<remove_copy_if_t<Traits>> {
 		}
 
 		static consteval auto targets() {
-#if defined(raze_processor_x86)
 			if constexpr (sizeof(vector_value_type) >= 4) return algorithm::targets<arch::ISA::AVX512F, arch::ISA::AVX2, arch::ISA::SSSE3>{};
 			else return algorithm::targets<arch::ISA::AVX512VBMI2, arch::ISA::AVX2, arch::ISA::SSSE3>{};
-#else
-			return algorithm::targets<>{};
-#endif
 		}
 	};
 

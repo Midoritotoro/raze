@@ -130,7 +130,7 @@ struct copy_backward_t : Traits, dispatchable<copy_backward_t<Traits>> {
 					rem -= active;
 					in_ptr -= active;
 					out_ptr -= active;
-					const auto pg = make_predicated_mask<Tag>(0, active);
+					const auto pg = vx::first_n(active, options::as<typename Tag::mask_type>());
 					vx::store[vx::safe][pg](out_ptr, vx::load<Tag>[vx::safe][pg](in_ptr));
 				} while (rem != 0);
 

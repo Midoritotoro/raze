@@ -167,12 +167,13 @@ raze_nodiscard raze_always_inline u32 ppc_extractm_u64(M m) noexcept {
 #  endif
 }
 
-raze_nodiscard
 #  if defined(raze_cpp_clang)
-__attribute__((target("altivec,vsx,power8-vector,power9-vector,isa-v30-instructions")))
+#    define RAZE_PPC_TARGET_P9 __attribute__((target("altivec,vsx,power8-vector,power9-vector,isa-v30-instructions")))
 #  else
-__attribute__((target("cpu=power9")))
+#    define RAZE_PPC_TARGET_P9 __attribute__((target("cpu=power9")))
 #  endif
+
+raze_nodiscard RAZE_PPC_TARGET_P9
 raze_always_inline traits::ppc_u8_t ppc_lxvl(const void* mem, std::size_t bytes) noexcept {
     const std::size_t clamped = (bytes > 16) ? 16 : bytes;
 #  if defined(raze_cpp_clang)
@@ -182,11 +183,7 @@ raze_always_inline traits::ppc_u8_t ppc_lxvl(const void* mem, std::size_t bytes)
 #  endif
 }
 
-#  if defined(raze_cpp_clang)
-__attribute__((target("altivec,vsx,power8-vector,power9-vector,isa-v30-instructions")))
-#  else
-__attribute__((target("cpu=power9")))
-#  endif
+RAZE_PPC_TARGET_P9
 raze_always_inline void ppc_stxvl(traits::ppc_u8_t v, void* mem, std::size_t bytes) noexcept {
     const std::size_t clamped = (bytes > 16) ? 16 : bytes;
 #  if defined(raze_cpp_clang)
@@ -195,6 +192,8 @@ raze_always_inline void ppc_stxvl(traits::ppc_u8_t v, void* mem, std::size_t byt
     vec_xst_len(v, static_cast<unsigned char*>(mem), clamped);
 #  endif
 }
+
+#  undef RAZE_PPC_TARGET_P9
 
 template <arithmetic_type T, ppc_mask_type M>
 raze_nodiscard raze_always_inline u32 ppc_vbpermq_mask(M m) noexcept {

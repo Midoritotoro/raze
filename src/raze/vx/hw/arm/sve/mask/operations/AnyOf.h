@@ -18,8 +18,7 @@ raze_nodiscard raze_always_inline bool any_of_(armsve_tag, M x) noexcept {
 
 template <arch::ISA ISA, arithmetic_type T, sve_mask_type M, sve_mask_type ControlMask>
 raze_nodiscard raze_always_inline bool any_of_(armsve_tag, M x, ControlMask mask) noexcept {
-    const svbool_t pg = sve_ptrue<T>();
-    return svptest_any(pg, svand_b_z(pg, sve_to_pred<T>(x), sve_to_pred<T>(mask)));
+    return svptest_any(sve_to_pred<T>(mask), sve_to_pred<T>(x));
 }
 
 __RAZE_VX_NAMESPACE_END

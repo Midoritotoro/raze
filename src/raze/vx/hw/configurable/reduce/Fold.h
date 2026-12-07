@@ -69,30 +69,24 @@ struct configurable_fold_t : options::conditional_callable<configurable_fold_t, 
             else return Value(select[opts](x)[std::integral_constant<sizetype, 0>{}]);
         }
         else if constexpr ((V::size() & (V::size() - 1)) == 0) {
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
-            constexpr bool use_sve_uzp = sve_native_simd<V>;
-#else
-            constexpr bool use_sve_uzp = false;
-#endif
-            if constexpr (use_sve_uzp) {
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
-                const V r = sve_fold_uzp_(select[opts](x), f);
-                if constexpr (Options::contains(uniform)) return r;
-                else return r[std::integral_constant<sizetype, 0>{}];
-#endif
-            }
-            else {
-                constexpr auto depth = std::bit_width(sizetype(V::size())) - 1;
+            using Abi = typename V::abi_type;
+            x = select[opts](x);
 
-                const auto r = [&] <sizetype ... Indices> (std::integer_sequence<sizetype, Indices...>) raze_always_inline_lambda {
-                    x = select[opts](x);
-                    ((x = f(x, swap_adjacent(x, std::integral_constant<sizetype, 1ull << Indices>{}))), ...);
+            const V r = [&]() raze_always_inline_lambda -> V {
+                if constexpr (requires { fold_(arch_tag<Abi::isa>, x, f); }) {
+                    return fold_(arch_tag<Abi::isa>, x, f);
+                }
+                else {
+                    constexpr auto depth = std::bit_width(sizetype(V::size())) - 1;
+                    [&] <sizetype ... Indices> (std::integer_sequence<sizetype, Indices...>) raze_always_inline_lambda {
+                        ((x = f(x, swap_adjacent(x, std::integral_constant<sizetype, 1ull << Indices>{}))), ...);
+                    } (std::make_integer_sequence<sizetype, depth>{});
                     return x;
-                } (std::make_integer_sequence<sizetype, depth>{});
+                }
+            }();
 
-                if constexpr (Options::contains(uniform)) return r;
-                else return r[std::integral_constant<sizetype, 0>{}];
-            }
+            if constexpr (Options::contains(uniform)) return r;
+            else return r[std::integral_constant<sizetype, 0>{}];
         }
         else {
             x = select[opts](x);

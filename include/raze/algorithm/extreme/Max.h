@@ -211,7 +211,7 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
             if constexpr (is_less_comparator<Comp, value_type> && identity_proj) {
                 raze_disable_unrolling
                 do {
-                    const auto pg = make_predicated_mask<Tag>(offset, count);
+                    const auto pg = vx::first_n(count - offset, options::as<typename Tag::mask_type>());
                     const auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr + offset);
                     vmax = vx::select(pg, vx::vertical_max(vmax, loaded), vmax);
                     offset += Tag::size();
@@ -222,7 +222,7 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
             else if constexpr (is_greater_comparator<Comp, value_type> && identity_proj) {
                 raze_disable_unrolling
                 do {
-                    const auto pg = make_predicated_mask<Tag>(offset, count);
+                    const auto pg = vx::first_n(count - offset, options::as<typename Tag::mask_type>());
                     const auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr + offset);
                     vmax = vx::select(pg, vx::vertical_min(vmax, loaded), vmax);
                     offset += Tag::size();
@@ -236,7 +236,7 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
 
                 raze_disable_unrolling
                 do {
-                    const auto pg = make_predicated_mask<Tag>(offset, count);
+                    const auto pg = vx::first_n(count - offset, options::as<typename Tag::mask_type>());
                     const auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr + offset);
                     const auto ploaded = _proj(loaded);
                     const auto pg_proj = vx::convert<proj_value_type>(pg);

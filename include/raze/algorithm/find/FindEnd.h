@@ -455,7 +455,7 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
                 raze_disable_unrolling do {
                     const sizetype active = rem > lanes ? lanes : rem;
                     rem -= active;
-                    const auto pg = make_predicated_mask<Tag>(0, active);
+                    const auto pg = vx::first_n(active, options::as<typename Tag::mask_type>());
                     auto* const start_ptr = base + rem;
                     const auto equal_first = vx::convert<value_type>(
                         _predicate(_proj1(vx::load<Tag>[vx::safe][pg](start_ptr)), first_vec)) & pg;
@@ -481,7 +481,7 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
             raze_disable_unrolling do {
                 const sizetype active = rem > lanes ? lanes : rem;
                 rem -= active;
-                const auto pg = make_predicated_mask<Tag>(0, active);
+                const auto pg = vx::first_n(active, options::as<typename Tag::mask_type>());
                 auto* const start_ptr = base + rem;
                 const auto equal_last = vx::convert<value_type>(
                     _predicate(_proj1(vx::load<Tag>[vx::safe][pg](bytes_pointer_offset(start_ptr, last_offset))), last_vec)) & pg;
@@ -506,7 +506,7 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
                     if (cand_idx == 0)
                         break;
 
-                    combined = combined & make_predicated_mask<Tag>(0, cand_idx);
+                    combined = combined & vx::first_n(cand_idx, options::as<typename Tag::mask_type>());
                 }
             } while (rem != 0);
         }

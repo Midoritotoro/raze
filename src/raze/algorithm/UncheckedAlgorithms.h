@@ -92,12 +92,22 @@ consteval bool is_arg_multitarget_safe() noexcept {
 }
 #endif
 
-template <arch::ISA First, arch::ISA ... Rest>
-consteval arch::ISA find_best_isa() {
-    if constexpr (sizeof...(Rest) == 0) return First;
+template <arch::ISA A, arch::ISA B>
+consteval bool same_arch_family() noexcept {
+    return (arch::is_x86_isa<A> && arch::is_x86_isa<B>) ||
+           (arch::is_arm_isa<A> && arch::is_arm_isa<B>) ||
+           (arch::is_ppc_isa<A> && arch::is_ppc_isa<B>) ||
+           (arch::is_riscv_isa<A> && arch::is_riscv_isa<B>);
+}
+
+template <arch::ISA Target, arch::ISA First, arch::ISA ... Rest>
+consteval arch::ISA find_best_isa_for_arch() {
+    if constexpr (sizeof...(Rest) == 0) return same_arch_family<Target, First>() ? First : arch::ISA::None;
     else {
-        constexpr arch::ISA best_rest = find_best_isa<Rest...>();
-        if constexpr (vx::to_feature_mask<First>() >= vx::to_feature_mask<best_rest>()) return First;
+        constexpr arch::ISA best_rest = find_best_isa_for_arch<Target, Rest...>();
+        if constexpr (!same_arch_family<Target, First>()) return best_rest;
+        else if constexpr (best_rest == arch::ISA::None) return First;
+        else if constexpr (vx::to_feature_mask<First>() >= vx::to_feature_mask<best_rest>()) return First;
         else return best_rest;
     }
 }
@@ -126,23 +136,38 @@ static consteval auto is_best_isa_default() {
 
 template <arch::ISA ... Features>
 class targets {
+    template <arch::ISA Target>
+    static consteval bool has_arch_targets() noexcept {
+        if constexpr (sizeof...(Features) == 0) return false;
+        else return (same_arch_family<Target, Features>() || ...);
+    }
+
+    template <arch::ISA TierISA>
+    static consteval arch::ISA resolve_tier_impl() noexcept {
+        if constexpr (!has_arch_targets<TierISA>()) {
+            return (TierISA == arch::ISA::AVX512VBMI2VLDQ) ? arch::ISA::AVX512VLBWDQ : TierISA;
+        }
+        else {
+            return find_best_supported_isa<TierISA, Features...>();
+        }
+    }
 public:
     static constexpr std::array<arch::ISA, sizeof...(Features)> features = { Features... };
 
     template <class T, class Kernel = void>
     static consteval bool have_best_isa() {
         if constexpr (std::same_as<T, void>) return false;
-        else if constexpr (sizeof...(Features) == 0) return is_best_isa_default<T>();
+        else if constexpr (!has_arch_targets<vx::target_isa()>()) return is_best_isa_default<T>();
         else {
-            constexpr arch::ISA best_feature = find_best_isa<Features...>();
-            return vx::single_satisfies<best_feature, vx::target_isa()>();
+            constexpr arch::ISA best_feature = find_best_isa_for_arch<vx::target_isa(), Features...>();
+            return best_feature != arch::ISA::None && vx::single_satisfies<best_feature, vx::target_isa()>();
         }
     }
 
     template <class T>
     static consteval arch::ISA resolve_static_isa() {
         if constexpr (std::same_as<T, void>) return arch::ISA::None;
-        if constexpr (sizeof...(Features) == 0) return vx::target_isa();
+        else if constexpr (!has_arch_targets<vx::target_isa()>()) return vx::target_isa();
         else return find_best_supported_isa<vx::target_isa(), Features...>();
     }
 
@@ -154,19 +179,19 @@ public:
         }
         else {
             switch (tier) {
-            case arch::ISA::SSE2:            return find_best_supported_isa<arch::ISA::SSE2, Features...>();
-            case arch::ISA::SSE42:           return find_best_supported_isa<arch::ISA::SSE42, Features...>();
-            case arch::ISA::AVX2FMA3:        return find_best_supported_isa<arch::ISA::AVX2FMA3, Features...>();
-            case arch::ISA::AVX512VLBWDQ:    return find_best_supported_isa<arch::ISA::AVX512VLBWDQ, Features...>();
-            case arch::ISA::AVX512VBMI2VLDQ: return find_best_supported_isa<arch::ISA::AVX512VBMI2VLDQ, Features...>();
-            case arch::ISA::NEON:            return find_best_supported_isa<arch::ISA::NEON, Features...>();
-            case arch::ISA::SVE:             return find_best_supported_isa<arch::ISA::SVE, Features...>();
-            case arch::ISA::SVE2:            return find_best_supported_isa<arch::ISA::SVE2, Features...>();
-            case arch::ISA::VMX:             return find_best_supported_isa<arch::ISA::VMX, Features...>();
-            case arch::ISA::VSX:             return find_best_supported_isa<arch::ISA::VSX, Features...>();
-            case arch::ISA::VSX_P8:          return find_best_supported_isa<arch::ISA::VSX_P8, Features...>();
-            case arch::ISA::VSX_P9:          return find_best_supported_isa<arch::ISA::VSX_P9, Features...>();
-            case arch::ISA::VSX_P10:         return find_best_supported_isa<arch::ISA::VSX_P10, Features...>();
+            case arch::ISA::SSE2:            return resolve_tier_impl<arch::ISA::SSE2>();
+            case arch::ISA::SSE42:           return resolve_tier_impl<arch::ISA::SSE42>();
+            case arch::ISA::AVX2FMA3:        return resolve_tier_impl<arch::ISA::AVX2FMA3>();
+            case arch::ISA::AVX512VLBWDQ:    return resolve_tier_impl<arch::ISA::AVX512VLBWDQ>();
+            case arch::ISA::AVX512VBMI2VLDQ: return resolve_tier_impl<arch::ISA::AVX512VBMI2VLDQ>();
+            case arch::ISA::NEON:            return resolve_tier_impl<arch::ISA::NEON>();
+            case arch::ISA::SVE:             return resolve_tier_impl<arch::ISA::SVE>();
+            case arch::ISA::SVE2:            return resolve_tier_impl<arch::ISA::SVE2>();
+            case arch::ISA::VMX:             return resolve_tier_impl<arch::ISA::VMX>();
+            case arch::ISA::VSX:             return resolve_tier_impl<arch::ISA::VSX>();
+            case arch::ISA::VSX_P8:          return resolve_tier_impl<arch::ISA::VSX_P8>();
+            case arch::ISA::VSX_P9:          return resolve_tier_impl<arch::ISA::VSX_P9>();
+            case arch::ISA::VSX_P10:         return resolve_tier_impl<arch::ISA::VSX_P10>();
             default:                         return arch::ISA::None;
             }
         }
@@ -175,15 +200,10 @@ public:
     template <class T, class Traits, class Kernel, bool IsFstatic, arch::ISA StaticISA>
     static consteval auto make_dispatcher() {
         if constexpr (IsFstatic) return vx::dispatch<options::unroller_t<Traits>::template impl, T, StaticISA>;
+        else if constexpr (!has_arch_targets<vx::target_isa()>()) return vx::dispatch<options::unroller_t<Traits>::template impl, T, arch::ISA::None>;
         else return vx::dispatch<options::unroller_t<Traits>::template impl, T, arch::ISA::None, Features...>;
     }
 };
-
-template <class PredTag>
-raze_always_inline typename PredTag::mask_type make_predicated_mask(sizetype offset, sizetype count) noexcept {
-    using Mask = typename PredTag::mask_type;
-    return vx::first_n(count - offset, options::as<Mask>());
-}
 
 template <class PredTag, class Kernel>
 raze_always_inline decltype(auto) run_predicated(Kernel& work) {
@@ -200,7 +220,7 @@ raze_always_inline decltype(auto) run_predicated(Kernel& work) {
         sizetype offset = 0;
         raze_disable_unrolling
         do {
-            const Mask pg = make_predicated_mask<PredTag>(offset, count);
+            const Mask pg = vx::first_n(count - offset, options::as<Mask>());
 
             if constexpr (has_early_exit) {
                 if (!work(predicated_tag{}, PredTag{ ::raze::uninitialized }, offset, pg)) {

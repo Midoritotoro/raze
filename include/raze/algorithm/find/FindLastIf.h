@@ -132,7 +132,7 @@ struct find_last_if_t : Traits, dispatchable<find_last_if_t<Traits>> {
             do {
                 const sizetype active = rem > lanes ? lanes : rem;
                 rem -= active;
-                const auto pg = make_predicated_mask<Tag>(0, active);
+                const auto pg = vx::first_n(active, options::as<typename Tag::mask_type>());
                 auto* const ptr = base + rem;
                 const auto hit = vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[vx::safe][pg](ptr)))) & pg;
 

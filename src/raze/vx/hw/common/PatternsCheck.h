@@ -225,6 +225,19 @@ consteval raze_always_inline bool is_interleave_high(Pattern p) noexcept {
 }
 
 template <class Pattern>
+consteval raze_always_inline bool is_swap_adjacent_pairs(Pattern p) noexcept {
+	constexpr auto n = Pattern::size();
+	if constexpr ((n & 1) != 0 || n == 0)
+		return false;
+
+	for (sizetype i = 0; i < n; ++i)
+		if (p[i] != (i ^ 1))
+			return false;
+
+	return true;
+}
+
+template <class Pattern>
 consteval raze_always_inline auto across_halfs(Pattern p) noexcept
 	requires (pattern_vector_t<Pattern>::is_native())
 {

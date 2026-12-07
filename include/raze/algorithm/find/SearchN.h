@@ -379,7 +379,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
             if (_count == 1) {
                 sizetype offset = 0;
                 raze_disable_unrolling do {
-                    const auto pg = make_predicated_mask<Tag>(offset, count);
+                    const auto pg = vx::first_n(count - offset, options::as<typename Tag::mask_type>());
                     const auto mask = vx::convert<vector_value_type>(
                         _predicate(_proj(vx::load<Tag>[vx::safe][pg](base + offset)), target)) & pg;
 
@@ -416,7 +416,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
                 const auto* const ptr = base + offset;
                 const sizetype rem = count - offset;
                 const sizetype active = rem > lanes ? lanes : rem;
-                const auto pg = make_predicated_mask<Tag>(0, active);
+                const auto pg = vx::first_n(active, options::as<typename Tag::mask_type>());
                 const auto mask = vx::convert<vector_value_type>(
                     _predicate(_proj(vx::load<Tag>[vx::safe][pg](ptr)), target)) & pg;
 

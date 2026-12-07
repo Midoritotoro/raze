@@ -10,8 +10,8 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, u32 N, ppc_mask_type M, arithmetic_type T>
-raze_nodiscard raze_always_inline M first_n_(ppc_tag, u32 elements) noexcept {
-    const u32 c = (elements > N) ? N : elements;
+raze_nodiscard raze_always_inline M first_n_(ppc_tag, u64 elements) noexcept {
+    const u32 c = (elements > N) ? N : static_cast<u32>(elements);
     if constexpr (sizeof(T) == 1)      return as<M>(vec_cmplt(ppc_iota_u8(), vec_splats(static_cast<u8>(c))));
     else if constexpr (sizeof(T) == 2) return as<M>(vec_cmplt(ppc_iota_u16(), vec_splats(static_cast<u16>(c))));
     else if constexpr (sizeof(T) == 4) return as<M>(vec_cmplt(ppc_iota_u32(), vec_splats(c)));

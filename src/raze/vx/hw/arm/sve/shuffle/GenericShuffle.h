@@ -18,16 +18,6 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Pattern>
-consteval bool sve_is_swap_adjacent_pairs(Pattern p) noexcept {
-    constexpr sizetype n = Pattern::size();
-    if constexpr ((n & 1) != 0 || n == 0) return false;
-    for (sizetype i = 0; i < n; ++i)
-        if (p[i] != (i ^ 1))
-            return false;
-    return true;
-}
-
-template <class Pattern>
     requires (sve_native_simd<pattern_vector_t<Pattern>>)
 raze_nodiscard raze_always_inline pattern_vector_t<Pattern> generic_shuffle_(armsve_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
     using V = pattern_vector_t<Pattern>;
@@ -40,7 +30,7 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> generic_shuffle_(arm
     else if constexpr (is_rotate_right(p)) return rotate_right_(armsve_tag{}, x, p);
     else if constexpr (is_slide_left(p))   return slide_left_(armsve_tag{}, x, p);
     else if constexpr (is_slide_right(p))  return slide_right_(armsve_tag{}, x, p);
-    else if constexpr (sve_is_swap_adjacent_pairs(p) && sizeof(T) <= 4) {
+    else if constexpr (is_swap_adjacent_pairs(p) && sizeof(T) <= 4) {
         V r = x;
         auto& s = ustorage(meta::get<0>(r));
         using Intrin = std::remove_cvref_t<decltype(s)>;

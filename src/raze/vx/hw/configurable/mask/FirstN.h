@@ -44,13 +44,7 @@ struct configurable_first_n_t : options::conditional_callable<configurable_first
         if constexpr (meta::size_v<M> == 1) {
             meta::for_each([clamped] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
                 using StorageType = std::remove_cvref_t<decltype(ustorage(chunk))>;
-                if constexpr (requires { first_n_<Abi::isa, Chunk::size, StorageType, Value>(arch_tag<Abi::isa>, clamped); }) {
-                    chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(arch_tag<Abi::isa>, clamped);
-                }
-                else {
-                    const u32 c = (clamped > Chunk::size) ? Chunk::size : static_cast<u32>(clamped);
-                    chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(arch_tag<Abi::isa>, c);
-                }
+                chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(arch_tag<Abi::isa>, clamped);
             }, x);
         }
         else {
@@ -61,12 +55,12 @@ struct configurable_first_n_t : options::conditional_callable<configurable_first
                 constexpr u64 chunk_size = static_cast<u64>(Chunk::size);
 
                 if (remaining > 0) {
-                    const u32 chunk_n = (remaining < chunk_size) ? static_cast<u32>(remaining) : static_cast<u32>(chunk_size);
+                    const u64 chunk_n = (remaining < chunk_size) ? remaining : chunk_size;
                     chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(arch_tag<Abi::isa>, chunk_n);
                     remaining = (remaining > chunk_size) ? (remaining - chunk_size) : 0;
                 }
                 else {
-                    chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(arch_tag<Abi::isa>, u32(0));
+                    chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(arch_tag<Abi::isa>, u64(0));
                 }
             };
 

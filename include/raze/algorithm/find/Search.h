@@ -373,7 +373,7 @@ struct search_t : Traits, dispatchable<search_t<Traits>> {
                 sizetype offset = 0;
 
                 raze_disable_unrolling do {
-                    const auto pg = make_predicated_mask<Tag>(offset, count);
+                    const auto pg = vx::first_n(count - offset, options::as<typename Tag::mask_type>());
                     const auto equal_first = vx::convert<value_type>(
                         _predicate(_proj1(vx::load<Tag>[vx::safe][pg][h_policy](ptr + offset)), first_vec)) & pg;
 
@@ -401,7 +401,7 @@ struct search_t : Traits, dispatchable<search_t<Traits>> {
 
             sizetype offset = 0;
             raze_disable_unrolling do {
-                const auto pg = make_predicated_mask<Tag>(offset, count);
+                const auto pg = vx::first_n(count - offset, options::as<typename Tag::mask_type>());
                 auto* const cur_ptr = ptr + offset;
                 const auto equal_first = vx::convert<value_type>(
                     _predicate(_proj1(vx::load<Tag>[vx::safe][pg][h_policy](cur_ptr)), first_vec)) & pg;

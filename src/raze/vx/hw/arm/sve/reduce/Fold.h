@@ -78,7 +78,7 @@ raze_nodiscard raze_always_inline std::pair<V, V> sve_uzp_pair_(V v) noexcept {
 
 template <class V, class F>
     requires (sve_native_simd<V> && (V::size() >= 2) && ((V::size() & (V::size() - 1)) == 0))
-raze_nodiscard raze_always_inline auto sve_fold_uzp_(V x, F f) noexcept {
+raze_nodiscard raze_always_inline auto fold_(armsve_tag, V x, F f) noexcept {
     constexpr sizetype depth = std::bit_width(sizetype(V::size())) - 1;
     [&]<sizetype... Is>(std::integer_sequence<sizetype, Is...>) raze_always_inline_lambda {
         (([&](auto) raze_always_inline_lambda {

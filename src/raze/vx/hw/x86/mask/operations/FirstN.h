@@ -30,8 +30,8 @@ consteval auto max_for_bits() noexcept {
 }
 
 template <arch::ISA	ISA, u32 N, raw_mask_type M, arithmetic_type T>
-raze_always_inline auto first_n_(x86_tag, u32 elements) noexcept {
-    const auto clamped = elements > N ? N : elements;
+raze_always_inline auto first_n_(x86_tag, u64 elements) noexcept {
+    const u32 clamped = (elements > N) ? N : static_cast<u32>(elements);
 
     if constexpr (std::is_same_v<std::remove_cvref_t<M>, bool>) {
         return clamped != 0;

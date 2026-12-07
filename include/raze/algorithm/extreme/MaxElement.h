@@ -177,7 +177,7 @@ struct max_element_t : Traits, dispatchable<max_element_t<Traits>> {
                 remaining -= portion_count;
 
                 auto* portion_begin = ptr;
-                const auto valid_mask = make_predicated_mask<Tag>(0, portion_count);
+                const auto valid_mask = vx::first_n(portion_count, options::as<typename Tag::mask_type>());
                 const auto first_vals = _proj(vx::load<Tag>[vx::safe][valid_mask][alignment](portion_begin));
                 using ProjTag = decltype(first_vals);
                 using proj_value_type = typename ProjTag::value_type;
@@ -192,7 +192,7 @@ struct max_element_t : Traits, dispatchable<max_element_t<Traits>> {
                 raze_disable_unrolling
                 while (chunk_off < portion_count) {
                     ++curr_idxs;
-                    const auto pg = make_predicated_mask<Tag>(chunk_off, portion_count);
+                    const auto pg = vx::first_n(portion_count - chunk_off, options::as<typename Tag::mask_type>());
                     const auto curr_vals = _proj(vx::load<Tag>[vx::safe][pg][alignment](portion_begin + chunk_off));
                     const auto better = _comp(best_vals, curr_vals) & vx::convert<proj_value_type>(pg);
 

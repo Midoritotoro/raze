@@ -84,9 +84,9 @@ struct is_sorted_t : Traits, dispatchable<is_sorted_t<Traits>> {
 			auto* ptr = std::to_address(_in_it) + offset;
 			const auto current = _proj(vx::load<Tag>[vx::safe][pg](ptr));
 			const auto next = _proj(vx::load<Tag>[vx::safe][pg](ptr + 1));
-			const auto hit = vx::convert<vector_value_type>(_comp(next, current)) & pg;
+			const auto mask = vx::convert<vector_value_type>(_comp(next, current));
 
-			if (vx::any_of(hit)) {
+			if (vx::any_of[pg](mask)) {
 				_sorted = false;
 				return false;
 			}
