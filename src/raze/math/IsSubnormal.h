@@ -6,6 +6,7 @@
 #include <src/raze/vx/hw/cpu/Compare.h>
 #include <src/raze/vx/hw/arm/neon/compare/IsSubnormal.h>
 #include <src/raze/vx/hw/arm/sve/compare/IsSubnormal.h>
+#include <src/raze/vx/hw/ppc/compare/IsSubnormal.h>
 #include <src/raze/vx/hw/x86/compare/IsSubnormal.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

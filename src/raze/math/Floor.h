@@ -6,6 +6,7 @@
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
 #include <src/raze/vx/hw/arm/neon/arithmetic/Floor.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Floor.h>
+#include <src/raze/vx/hw/ppc/arithmetic/Floor.h>
 #include <src/raze/vx/hw/x86/arithmetic/Floor.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

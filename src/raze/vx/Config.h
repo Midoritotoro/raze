@@ -137,57 +137,34 @@
 #  endif
 #endif
 
-#if !defined(__RAZE_STATIC_SVE_VECTOR_BITS)
+#if !defined(RAZE_SVE_VECTOR_BITS)
 #  if defined(raze_processor_arm_64) && defined(__ARM_FEATURE_SVE) && defined(__ARM_FEATURE_SVE_BITS) && \
         (__ARM_FEATURE_SVE_BITS == 128 || __ARM_FEATURE_SVE_BITS == 256 || __ARM_FEATURE_SVE_BITS == 512 || \
          __ARM_FEATURE_SVE_BITS == 1024 || __ARM_FEATURE_SVE_BITS == 2048)
-#    define __RAZE_STATIC_SVE_VECTOR_BITS __ARM_FEATURE_SVE_BITS
+#    define RAZE_SVE_VECTOR_BITS __ARM_FEATURE_SVE_BITS
 #  else
-#    define __RAZE_STATIC_SVE_VECTOR_BITS 0
+#    define RAZE_SVE_VECTOR_BITS 0
 #  endif
 #endif
 
-#if !defined(__RAZE_STATIC_HAS_SVE_SUPPORT)
-#  if defined(raze_processor_arm_64) && defined(__ARM_FEATURE_SVE) && (__RAZE_STATIC_SVE_VECTOR_BITS > 0)
-#    define __RAZE_STATIC_HAS_SVE_SUPPORT 1
+#if !defined(RAZE_HAS_SVE_SUPPORT)
+#  if defined(raze_processor_arm_64) && defined(__ARM_FEATURE_SVE) && (RAZE_SVE_VECTOR_BITS > 0)
+#    define RAZE_HAS_SVE_SUPPORT 1
 #  else
-#    define __RAZE_STATIC_HAS_SVE_SUPPORT 0
+#    define RAZE_HAS_SVE_SUPPORT 0
 #  endif
 #endif
 
-#if !defined(__RAZE_STATIC_HAS_SVE2_SUPPORT)
-#  if defined(raze_processor_arm_64) && defined(__ARM_FEATURE_SVE2) && (__RAZE_STATIC_SVE_VECTOR_BITS > 0)
-#    define __RAZE_STATIC_HAS_SVE2_SUPPORT 1
-#  else
-#    define __RAZE_STATIC_HAS_SVE2_SUPPORT 0
-#  endif
-#endif
-
-#if defined(RAZE_TARGET_SVE_BITS_OVERRIDE)
-#  undef  RAZE_SVE_VECTOR_BITS
-#  define RAZE_SVE_VECTOR_BITS RAZE_TARGET_SVE_BITS_OVERRIDE
-#  undef  RAZE_HAS_SVE_SUPPORT
-#  define RAZE_HAS_SVE_SUPPORT (RAZE_SVE_VECTOR_BITS > 0)
-#  undef  RAZE_HAS_SVE2_SUPPORT
-#  if defined(RAZE_TARGET_SVE2_OVERRIDE)
-#    define RAZE_HAS_SVE2_SUPPORT (RAZE_TARGET_SVE2_OVERRIDE && (RAZE_SVE_VECTOR_BITS > 0))
+#if !defined(RAZE_HAS_SVE2_SUPPORT)
+#  if defined(raze_processor_arm_64) && defined(__ARM_FEATURE_SVE2) && (RAZE_SVE_VECTOR_BITS > 0)
+#    define RAZE_HAS_SVE2_SUPPORT 1
 #  else
 #    define RAZE_HAS_SVE2_SUPPORT 0
-#  endif
-#else
-#  if !defined(RAZE_SVE_VECTOR_BITS)
-#    define RAZE_SVE_VECTOR_BITS __RAZE_STATIC_SVE_VECTOR_BITS
-#  endif
-#  if !defined(RAZE_HAS_SVE_SUPPORT)
-#    define RAZE_HAS_SVE_SUPPORT __RAZE_STATIC_HAS_SVE_SUPPORT
-#  endif
-#  if !defined(RAZE_HAS_SVE2_SUPPORT)
-#    define RAZE_HAS_SVE2_SUPPORT __RAZE_STATIC_HAS_SVE2_SUPPORT
 #  endif
 #endif
 
 #if !defined(RAZE_HAS_VMX_SUPPORT)
-#  if defined(__ALTIVEC__)
+#  if defined(raze_processor_power) && defined(__ALTIVEC__)
 #    define RAZE_HAS_VMX_SUPPORT 1
 #  else
 #    define RAZE_HAS_VMX_SUPPORT 0
@@ -195,10 +172,34 @@
 #endif
 
 #if !defined(RAZE_HAS_VSX_SUPPORT)
-#  if defined(__VSX__)
+#  if RAZE_HAS_VMX_SUPPORT && defined(__VSX__)
 #    define RAZE_HAS_VSX_SUPPORT 1
 #  else
 #    define RAZE_HAS_VSX_SUPPORT 0
+#  endif
+#endif
+
+#if !defined(RAZE_HAS_VSX_P8_SUPPORT)
+#  if RAZE_HAS_VSX_SUPPORT && (defined(_ARCH_PWR8) || defined(__POWER8_VECTOR__))
+#    define RAZE_HAS_VSX_P8_SUPPORT 1
+#  else
+#    define RAZE_HAS_VSX_P8_SUPPORT 0
+#  endif
+#endif
+
+#if !defined(RAZE_HAS_VSX_P9_SUPPORT)
+#  if RAZE_HAS_VSX_P8_SUPPORT && (defined(_ARCH_PWR9) || defined(__POWER9_VECTOR__))
+#    define RAZE_HAS_VSX_P9_SUPPORT 1
+#  else
+#    define RAZE_HAS_VSX_P9_SUPPORT 0
+#  endif
+#endif
+
+#if !defined(RAZE_HAS_VSX_P10_SUPPORT)
+#  if RAZE_HAS_VSX_P9_SUPPORT && (defined(_ARCH_PWR10) || defined(__POWER10_VECTOR__))
+#    define RAZE_HAS_VSX_P10_SUPPORT 1
+#  else
+#    define RAZE_HAS_VSX_P10_SUPPORT 0
 #  endif
 #endif
 
@@ -211,14 +212,6 @@
 #endif
 
 __RAZE_VX_NAMESPACE_BEGIN
-
-constexpr raze_always_inline u32 target_sve_bits() noexcept {
-#if defined(RAZE_TARGET_SVE_BITS_OVERRIDE)
-    return RAZE_TARGET_SVE_BITS_OVERRIDE;
-#else
-    return RAZE_SVE_VECTOR_BITS;
-#endif
-}
 
 constexpr raze_always_inline arch::ISA target_isa() noexcept {
 #if defined(RAZE_TARGET_ISA_OVERRIDE)
@@ -279,6 +272,12 @@ constexpr raze_always_inline arch::ISA target_isa() noexcept {
     return arch::ISA::SVE;
 #elif RAZE_HAS_NEON_SUPPORT
     return arch::ISA::NEON;
+#elif RAZE_HAS_VSX_P10_SUPPORT
+    return arch::ISA::VSX_P10;
+#elif RAZE_HAS_VSX_P9_SUPPORT
+    return arch::ISA::VSX_P9;
+#elif RAZE_HAS_VSX_P8_SUPPORT
+    return arch::ISA::VSX_P8;
 #elif RAZE_HAS_VSX_SUPPORT
     return arch::ISA::VSX;
 #elif RAZE_HAS_VMX_SUPPORT

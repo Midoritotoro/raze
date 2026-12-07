@@ -36,15 +36,7 @@ constexpr inline bool is_vector_type_supported_v = []() consteval {
     }
 }();
 
-#if defined(raze_processor_arm_64) && defined(__ARM_FEATURE_SVE) && defined(__ARM_FEATURE_SVE_BITS) && \
-    (__ARM_FEATURE_SVE_BITS == 128 || __ARM_FEATURE_SVE_BITS == 256 || __ARM_FEATURE_SVE_BITS == 512 || \
-     __ARM_FEATURE_SVE_BITS == 1024 || __ARM_FEATURE_SVE_BITS == 2048)
-#  define RAZE_HAS_NATIVE_SVE_FIXED_TYPES 1
-#else
-#  define RAZE_HAS_NATIVE_SVE_FIXED_TYPES 0
-#endif
-
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
+#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
     using sve_f32_t  = svfloat32_t __attribute__((arm_sve_vector_bits(__ARM_FEATURE_SVE_BITS)));
     using sve_f64_t  = svfloat64_t __attribute__((arm_sve_vector_bits(__ARM_FEATURE_SVE_BITS)));
 
@@ -61,120 +53,22 @@ constexpr inline bool is_vector_type_supported_v = []() consteval {
     using sve_bool_t = svbool_t    __attribute__((arm_sve_vector_bits(__ARM_FEATURE_SVE_BITS)));
 #endif
 
-#if defined(raze_processor_arm_64) && (defined(raze_cpp_clang) || defined(raze_cpp_gnu))
-    template <class T, u32 Bits>
-    struct alignas(16) sve_fixed_vec {
-        using value_type = T;
-        static constexpr u32 bits = Bits;
-        T data[Bits / (8 * sizeof(T))];
-    };
-
-    template <class T>
-    struct is_sve_fixed_vec : std::false_type {};
-
-    template <class T, u32 Bits>
-    struct is_sve_fixed_vec<sve_fixed_vec<T, Bits>> : std::true_type {};
-
-    template <class T>
-    constexpr inline bool is_sve_fixed_vec_v = is_sve_fixed_vec<std::remove_cvref_t<T>>::value;
-
-    template <class T, u32 Bits>
-    consteval auto deduce_sve_fixed_vec_for_bits() noexcept {
-        using Type = std::decay_t<T>;
-        constexpr bool is_fp64 = std::is_same_v<Type, f64> ||
-            (std::is_same_v<Type, long double> && sizeof(long double) == sizeof(f64));
-        constexpr bool is_fp32 = std::is_same_v<Type, f32>;
-        constexpr bool use_i = is_nonbool_integral_v<Type> || is_pointer_decay_v<T> || std::is_same_v<Type, std::nullptr_t>;
-        constexpr bool is_u = std::is_unsigned_v<Type>;
-
-        if constexpr (!(Bits == 128 || Bits == 256 || Bits == 512 || Bits == 1024 || Bits == 2048)) {
-            return std::type_identity<void>{};
-        }
-        else if constexpr (is_fp64) {
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-            if constexpr (Bits == __ARM_FEATURE_SVE_BITS) return std::type_identity<sve_f64_t>{};
-            else
-#endif
-            return std::type_identity<sve_fixed_vec<f64, Bits>>{};
-        }
-        else if constexpr (is_fp32) {
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-            if constexpr (Bits == __ARM_FEATURE_SVE_BITS) return std::type_identity<sve_f32_t>{};
-            else
-#endif
-            return std::type_identity<sve_fixed_vec<f32, Bits>>{};
-        }
-        else if constexpr (use_i) {
-            if constexpr (sizeof(Type) == 1 && is_u) {
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-                if constexpr (Bits == __ARM_FEATURE_SVE_BITS) return std::type_identity<sve_u8_t>{};
-                else
-#endif
-                return std::type_identity<sve_fixed_vec<u8, Bits>>{};
-            }
-            else if constexpr (sizeof(Type) == 1) {
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-                if constexpr (Bits == __ARM_FEATURE_SVE_BITS) return std::type_identity<sve_s8_t>{};
-                else
-#endif
-                return std::type_identity<sve_fixed_vec<i8, Bits>>{};
-            }
-            else if constexpr (sizeof(Type) == 2 && is_u) {
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-                if constexpr (Bits == __ARM_FEATURE_SVE_BITS) return std::type_identity<sve_u16_t>{};
-                else
-#endif
-                return std::type_identity<sve_fixed_vec<u16, Bits>>{};
-            }
-            else if constexpr (sizeof(Type) == 2) {
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-                if constexpr (Bits == __ARM_FEATURE_SVE_BITS) return std::type_identity<sve_s16_t>{};
-                else
-#endif
-                return std::type_identity<sve_fixed_vec<i16, Bits>>{};
-            }
-            else if constexpr (sizeof(Type) == 4 && is_u) {
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-                if constexpr (Bits == __ARM_FEATURE_SVE_BITS) return std::type_identity<sve_u32_t>{};
-                else
-#endif
-                return std::type_identity<sve_fixed_vec<u32, Bits>>{};
-            }
-            else if constexpr (sizeof(Type) == 4) {
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-                if constexpr (Bits == __ARM_FEATURE_SVE_BITS) return std::type_identity<sve_s32_t>{};
-                else
-#endif
-                return std::type_identity<sve_fixed_vec<i32, Bits>>{};
-            }
-            else if constexpr (sizeof(Type) == 8 && is_u) {
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-                if constexpr (Bits == __ARM_FEATURE_SVE_BITS) return std::type_identity<sve_u64_t>{};
-                else
-#endif
-                return std::type_identity<sve_fixed_vec<u64, Bits>>{};
-            }
-            else if constexpr (sizeof(Type) == 8) {
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-                if constexpr (Bits == __ARM_FEATURE_SVE_BITS) return std::type_identity<sve_s64_t>{};
-                else
-#endif
-                return std::type_identity<sve_fixed_vec<i64, Bits>>{};
-            }
-            else {
-                return std::type_identity<void>{};
-            }
-        }
-        else {
-            return std::type_identity<void>{};
-        }
-    }
-
-    template <class T, u32 Bits>
-    using sve_vec_for_bits_t = typename decltype(deduce_sve_fixed_vec_for_bits<T, Bits>())::type;
+#if defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+    using ppc_s8_t  = __vector signed char;
+    using ppc_u8_t  = __vector unsigned char;
+    using ppc_s16_t = __vector signed short;
+    using ppc_u16_t = __vector unsigned short;
+    using ppc_s32_t = __vector signed int;
+    using ppc_u32_t = __vector unsigned int;
+    using ppc_f32_t = __vector float;
+#  if RAZE_HAS_VSX_SUPPORT
+    using ppc_s64_t = __vector signed long long;
+    using ppc_u64_t = __vector unsigned long long;
+    using ppc_f64_t = __vector double;
+#  endif
 #endif
 
-template <class T, u32 Width, u32 SveBits = arch::arm_sve_bits>
+template <class T, u32 Width>
 struct deduce_simd_vector_type_impl {
 private:
     using Type = std::decay_t<T>;
@@ -209,9 +103,22 @@ private:
             return std::type_identity<void>{};
         }
 #elif defined(raze_processor_arm_64)
-#  if defined(raze_cpp_clang) || defined(raze_cpp_gnu)
-        if constexpr (SveBits > 0 && Width == SveBits) {
-            return std::type_identity<sve_vec_for_bits_t<T, SveBits>>{};
+#  if RAZE_HAS_SVE_SUPPORT
+        if constexpr (Width == arch::arm_sve_bits) {
+            if constexpr (is_fp64) return std::type_identity<sve_f64_t>{};
+            else if constexpr (is_fp32) return std::type_identity<sve_f32_t>{};
+            else if constexpr (use_i) {
+                if constexpr (sizeof(Type) == 1 && is_u)      return std::type_identity<sve_u8_t>{};
+                else if constexpr (sizeof(Type) == 1)         return std::type_identity<sve_s8_t>{};
+                else if constexpr (sizeof(Type) == 2 && is_u) return std::type_identity<sve_u16_t>{};
+                else if constexpr (sizeof(Type) == 2)         return std::type_identity<sve_s16_t>{};
+                else if constexpr (sizeof(Type) == 4 && is_u) return std::type_identity<sve_u32_t>{};
+                else if constexpr (sizeof(Type) == 4)         return std::type_identity<sve_s32_t>{};
+                else if constexpr (sizeof(Type) == 8 && is_u) return std::type_identity<sve_u64_t>{};
+                else if constexpr (sizeof(Type) == 8)         return std::type_identity<sve_s64_t>{};
+                else                                          return std::type_identity<void>{};
+            }
+            else return std::type_identity<void>{};
         }
         else
 #  endif
@@ -237,6 +144,31 @@ private:
         {
             return std::type_identity<void>{};
         }
+#elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+        if constexpr (Width == 128) {
+#  if RAZE_HAS_VSX_SUPPORT
+            if constexpr (is_fp64) return std::type_identity<ppc_f64_t>{};
+            else
+#  endif
+            if constexpr (is_fp32) return std::type_identity<ppc_f32_t>{};
+            else if constexpr (use_i) {
+                if constexpr (sizeof(Type) == 1 && is_u)      return std::type_identity<ppc_u8_t>{};
+                else if constexpr (sizeof(Type) == 1)         return std::type_identity<ppc_s8_t>{};
+                else if constexpr (sizeof(Type) == 2 && is_u) return std::type_identity<ppc_u16_t>{};
+                else if constexpr (sizeof(Type) == 2)         return std::type_identity<ppc_s16_t>{};
+                else if constexpr (sizeof(Type) == 4 && is_u) return std::type_identity<ppc_u32_t>{};
+                else if constexpr (sizeof(Type) == 4)         return std::type_identity<ppc_s32_t>{};
+#  if RAZE_HAS_VSX_SUPPORT
+                else if constexpr (sizeof(Type) == 8 && is_u) return std::type_identity<ppc_u64_t>{};
+                else if constexpr (sizeof(Type) == 8)         return std::type_identity<ppc_s64_t>{};
+#  endif
+                else                                          return std::type_identity<void>{};
+            }
+            else return std::type_identity<void>{};
+        }
+        else {
+            return std::type_identity<void>{};
+        }
 #else
         return std::type_identity<void>{};
 #endif
@@ -245,7 +177,7 @@ public:
     using type = typename decltype(deduce_type())::type;
 };
 
-template <class T, u32 Width, u32 SveBits = arch::arm_sve_bits>
-using deduce_simd_vector_type = typename deduce_simd_vector_type_impl<T, Width, SveBits>::type;
+template <class T, u32 Width>
+using deduce_simd_vector_type = typename deduce_simd_vector_type_impl<T, Width>::type;
 
 __RAZE_TRAITS_NAMESPACE_END

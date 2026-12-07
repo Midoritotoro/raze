@@ -8,6 +8,7 @@
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
 #include <src/raze/vx/hw/arm/neon/arithmetic/Add.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Add.h>
+#include <src/raze/vx/hw/ppc/arithmetic/Add.h>
 #include <src/raze/vx/hw/x86/arithmetic/Add.h>
 
 

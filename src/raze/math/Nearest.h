@@ -6,6 +6,7 @@
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
 #include <src/raze/vx/hw/arm/neon/arithmetic/Nearest.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Nearest.h>
+#include <src/raze/vx/hw/ppc/arithmetic/Nearest.h>
 #include <src/raze/vx/hw/x86/arithmetic/Nearest.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

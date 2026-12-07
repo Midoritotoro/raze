@@ -4,17 +4,11 @@
 // so std:: entities do not inherit per-target SIMD attributes.
 #if defined(raze_processor_x86)
 #  include <immintrin.h>
-#elif defined(raze_processor_arm_64)
-#  if defined(__ARM_NEON) || defined(__ARM_NEON__) || (defined(_M_ARM64) && defined(raze_cpp_msvc_only))
-#    include <arm_neon.h>
-#  endif
-#  if defined(__has_include)
-#    if __has_include(<arm_sve.h>)
-#      include <arm_sve.h>
-#    endif
-#  elif defined(__ARM_FEATURE_SVE)
-#    include <arm_sve.h>
-#  endif
+#elif defined(raze_processor_power) && defined(__ALTIVEC__)
+#  include <altivec.h>
+#  undef vector
+#  undef pixel
+#  undef bool
 #endif
 #include <algorithm>
 #include <array>
@@ -49,33 +43,12 @@
 #include <src/raze/arch/ProcessorFeatures.h>
 #include <src/raze/vx/Config.h>
 
-#if (defined(raze_cpp_clang) || defined(raze_cpp_gnu)) && (defined(raze_processor_x86) || defined(raze_processor_arm_64)) && !defined(RAZE_NO_AUTO_MULTITARGET)
+#if (defined(raze_cpp_clang) || defined(raze_cpp_gnu)) && \
+    (defined(raze_processor_x86) || (defined(raze_processor_power) && RAZE_HAS_VSX_SUPPORT)) && \
+    !defined(RAZE_NO_AUTO_MULTITARGET)
 #  define RAZE_AUTO_MULTITARGET_ENABLED 1
 #else
 #  define RAZE_AUTO_MULTITARGET_ENABLED 0
-#endif
-
-#if defined(raze_processor_arm_64)
-#  if defined(raze_cpp_clang)
-#    if defined(__ARM_FEATURE_SVE2)
-#      define __RAZE_ARM_SVE_TARGET_STR "sve,sve2"
-#    else
-#      define __RAZE_ARM_SVE_TARGET_STR "sve"
-#    endif
-#    define __RAZE_ARM_NEON_TARGET_STR "simd"
-#  else
-#    if defined(__ARM_FEATURE_SVE2)
-#      define __RAZE_ARM_SVE_TARGET_STR "+sve,+sve2"
-#    else
-#      define __RAZE_ARM_SVE_TARGET_STR "+sve"
-#    endif
-#    define __RAZE_ARM_NEON_TARGET_STR "+simd"
-#  endif
-#  if defined(__ARM_FEATURE_SVE2)
-#    define __RAZE_ARM_SVE2_STATIC 1
-#  else
-#    define __RAZE_ARM_SVE2_STATIC 0
-#  endif
 #endif
 
 #if defined(raze_processor_x86)
@@ -115,107 +88,63 @@
 #    define __RAZE_RUN_AVX512VBMI2VLDQ 0
 #  endif
 
-#  define __RAZE_RUN_SVE2048         0
-#  define __RAZE_RUN_SVE1024         0
-#  define __RAZE_RUN_SVE512          0
-#  define __RAZE_RUN_SVE256          0
-#  define __RAZE_RUN_SVE128          0
-#  define __RAZE_RUN_NEON            0
-
-#elif defined(raze_processor_arm_64)
-#  define __RAZE_RUN_SSE2            0
-#  define __RAZE_RUN_SSE42           0
-#  define __RAZE_RUN_AVX2FMA3        0
-#  define __RAZE_RUN_AVX512VLBWDQ    0
-#  define __RAZE_RUN_AVX512VBMI2VLDQ 0
-
-#  if __RAZE_STATIC_SVE_VECTOR_BITS == 2048
-#    define __RAZE_RUN_SVE2048       1
-#    define __RAZE_RUN_SVE1024       0
-#    define __RAZE_RUN_SVE512        0
-#    define __RAZE_RUN_SVE256        0
-#    define __RAZE_RUN_SVE128        0
-#    define __RAZE_RUN_NEON          0
-#  elif __RAZE_STATIC_SVE_VECTOR_BITS == 1024
-#    define __RAZE_RUN_SVE2048       0
-#    define __RAZE_RUN_SVE1024       1
-#    define __RAZE_RUN_SVE512        0
-#    define __RAZE_RUN_SVE256        0
-#    define __RAZE_RUN_SVE128        0
-#    define __RAZE_RUN_NEON          0
-#  elif __RAZE_STATIC_SVE_VECTOR_BITS == 512
-#    define __RAZE_RUN_SVE2048       0
-#    define __RAZE_RUN_SVE1024       0
-#    define __RAZE_RUN_SVE512        1
-#    define __RAZE_RUN_SVE256        0
-#    define __RAZE_RUN_SVE128        0
-#    define __RAZE_RUN_NEON          0
-#  elif __RAZE_STATIC_SVE_VECTOR_BITS == 256
-#    define __RAZE_RUN_SVE2048       0
-#    define __RAZE_RUN_SVE1024       0
-#    define __RAZE_RUN_SVE512        0
-#    define __RAZE_RUN_SVE256        1
-#    define __RAZE_RUN_SVE128        0
-#    define __RAZE_RUN_NEON          0
-#  elif __RAZE_STATIC_SVE_VECTOR_BITS == 128
-#    define __RAZE_RUN_SVE2048       0
-#    define __RAZE_RUN_SVE1024       0
-#    define __RAZE_RUN_SVE512        0
-#    define __RAZE_RUN_SVE256        0
-#    define __RAZE_RUN_SVE128        1
-#    define __RAZE_RUN_NEON          0
-#  else
-#    if !defined(RAZE_DISABLE_SVE) && !defined(RAZE_DISABLE_SVE2048)
-#      define __RAZE_RUN_SVE2048     1
-#    else
-#      define __RAZE_RUN_SVE2048     0
-#    endif
-#    if !defined(RAZE_DISABLE_SVE) && !defined(RAZE_DISABLE_SVE1024)
-#      define __RAZE_RUN_SVE1024     1
-#    else
-#      define __RAZE_RUN_SVE1024     0
-#    endif
-#    if !defined(RAZE_DISABLE_SVE) && !defined(RAZE_DISABLE_SVE512)
-#      define __RAZE_RUN_SVE512      1
-#    else
-#      define __RAZE_RUN_SVE512      0
-#    endif
-#    if !defined(RAZE_DISABLE_SVE) && !defined(RAZE_DISABLE_SVE256)
-#      define __RAZE_RUN_SVE256      1
-#    else
-#      define __RAZE_RUN_SVE256      0
-#    endif
-#    if !defined(RAZE_DISABLE_SVE) && !defined(RAZE_DISABLE_SVE128)
-#      define __RAZE_RUN_SVE128      1
-#    else
-#      define __RAZE_RUN_SVE128      0
-#    endif
-#    if !defined(RAZE_DISABLE_NEON)
-#      define __RAZE_RUN_NEON        1
-#    else
-#      define __RAZE_RUN_NEON        0
-#    endif
-#  endif
-
 #else
 #  define __RAZE_RUN_SSE2            0
 #  define __RAZE_RUN_SSE42           0
 #  define __RAZE_RUN_AVX2FMA3        0
 #  define __RAZE_RUN_AVX512VLBWDQ    0
 #  define __RAZE_RUN_AVX512VBMI2VLDQ 0
-#  define __RAZE_RUN_SVE2048         0
-#  define __RAZE_RUN_SVE1024         0
-#  define __RAZE_RUN_SVE512          0
-#  define __RAZE_RUN_SVE256          0
-#  define __RAZE_RUN_SVE128          0
-#  define __RAZE_RUN_NEON            0
 #endif
 
-#if ((__RAZE_RUN_SSE2 + __RAZE_RUN_SSE42 + __RAZE_RUN_AVX2FMA3 + __RAZE_RUN_AVX512VLBWDQ + __RAZE_RUN_AVX512VBMI2VLDQ) == 1) || \
-    ((__RAZE_RUN_SVE2048 + __RAZE_RUN_SVE1024 + __RAZE_RUN_SVE512 + __RAZE_RUN_SVE256 + __RAZE_RUN_SVE128 + __RAZE_RUN_NEON) == 1)
-#  define __RAZE_SINGLE_TARGET 1
+#if defined(raze_processor_power) && RAZE_HAS_VSX_SUPPORT
+#  define __RAZE_STATIC_VSX_P10  (RAZE_HAS_VSX_P10_SUPPORT)
+#  define __RAZE_STATIC_VSX_P9   (__RAZE_STATIC_VSX_P10 || RAZE_HAS_VSX_P9_SUPPORT)
+#  define __RAZE_STATIC_VSX_P8   (__RAZE_STATIC_VSX_P9  || RAZE_HAS_VSX_P8_SUPPORT)
+
+#  if !defined(RAZE_DISABLE_VSX) && !__RAZE_STATIC_VSX_P8
+#    define __RAZE_RUN_VSX 1
+#  else
+#    define __RAZE_RUN_VSX 0
+#  endif
+
+#  if !defined(RAZE_DISABLE_VSX_P8) && !__RAZE_STATIC_VSX_P9
+#    define __RAZE_RUN_VSX_P8 1
+#  else
+#    define __RAZE_RUN_VSX_P8 0
+#  endif
+
+#  if !defined(RAZE_DISABLE_VSX_P9) && !__RAZE_STATIC_VSX_P10
+#    define __RAZE_RUN_VSX_P9 1
+#  else
+#    define __RAZE_RUN_VSX_P9 0
+#  endif
+
+#  if !defined(RAZE_DISABLE_VSX_P10)
+#    define __RAZE_RUN_VSX_P10 1
+#  else
+#    define __RAZE_RUN_VSX_P10 0
+#  endif
 #else
-#  define __RAZE_SINGLE_TARGET 0
+#  define __RAZE_RUN_VSX     0
+#  define __RAZE_RUN_VSX_P8  0
+#  define __RAZE_RUN_VSX_P9  0
+#  define __RAZE_RUN_VSX_P10 0
+#endif
+
+#if defined(raze_processor_x86)
+#  if (__RAZE_RUN_SSE2 + __RAZE_RUN_SSE42 + __RAZE_RUN_AVX2FMA3 + __RAZE_RUN_AVX512VLBWDQ + __RAZE_RUN_AVX512VBMI2VLDQ) == 1
+#    define __RAZE_SINGLE_TARGET 1
+#  else
+#    define __RAZE_SINGLE_TARGET 0
+#  endif
+#elif defined(raze_processor_power) && RAZE_HAS_VSX_SUPPORT
+#  if (__RAZE_RUN_VSX + __RAZE_RUN_VSX_P8 + __RAZE_RUN_VSX_P9 + __RAZE_RUN_VSX_P10) == 1
+#    define __RAZE_SINGLE_TARGET 1
+#  else
+#    define __RAZE_SINGLE_TARGET 0
+#  endif
+#else
+#  define __RAZE_SINGLE_TARGET 1
 #endif
 
 #if __RAZE_RUN_AVX512VBMI2VLDQ
@@ -258,52 +187,36 @@
 #  define __RAZE_NS_SSE2 __RAZE_NS_SSE42
 #endif
 
-#if __RAZE_RUN_SVE2048
-#  define __RAZE_CHOOSE_SVE2048(fn) &N_SVE2048::fn
-#  define __RAZE_NS_SVE2048 ::raze::N_SVE2048
+#if __RAZE_RUN_VSX_P10
+#  define __RAZE_CHOOSE_VSX_P10(fn) &N_VSX_P10::fn
+#  define __RAZE_NS_VSX_P10 ::raze::N_VSX_P10
 #else
-#  define __RAZE_CHOOSE_SVE2048(fn) nullptr
-#  define __RAZE_NS_SVE2048 ::raze
+#  define __RAZE_CHOOSE_VSX_P10(fn) nullptr
+#  define __RAZE_NS_VSX_P10 ::raze
 #endif
 
-#if __RAZE_RUN_SVE1024
-#  define __RAZE_CHOOSE_SVE1024(fn) &N_SVE1024::fn
-#  define __RAZE_NS_SVE1024 ::raze::N_SVE1024
+#if __RAZE_RUN_VSX_P9
+#  define __RAZE_CHOOSE_VSX_P9(fn) &N_VSX_P9::fn
+#  define __RAZE_NS_VSX_P9 ::raze::N_VSX_P9
 #else
-#  define __RAZE_CHOOSE_SVE1024(fn) nullptr
-#  define __RAZE_NS_SVE1024 __RAZE_NS_SVE2048
+#  define __RAZE_CHOOSE_VSX_P9(fn) nullptr
+#  define __RAZE_NS_VSX_P9 __RAZE_NS_VSX_P10
 #endif
 
-#if __RAZE_RUN_SVE512
-#  define __RAZE_CHOOSE_SVE512(fn) &N_SVE512::fn
-#  define __RAZE_NS_SVE512 ::raze::N_SVE512
+#if __RAZE_RUN_VSX_P8
+#  define __RAZE_CHOOSE_VSX_P8(fn) &N_VSX_P8::fn
+#  define __RAZE_NS_VSX_P8 ::raze::N_VSX_P8
 #else
-#  define __RAZE_CHOOSE_SVE512(fn) nullptr
-#  define __RAZE_NS_SVE512 __RAZE_NS_SVE1024
+#  define __RAZE_CHOOSE_VSX_P8(fn) nullptr
+#  define __RAZE_NS_VSX_P8 __RAZE_NS_VSX_P9
 #endif
 
-#if __RAZE_RUN_SVE256
-#  define __RAZE_CHOOSE_SVE256(fn) &N_SVE256::fn
-#  define __RAZE_NS_SVE256 ::raze::N_SVE256
+#if __RAZE_RUN_VSX
+#  define __RAZE_CHOOSE_VSX(fn) &N_VSX::fn
+#  define __RAZE_NS_VSX ::raze::N_VSX
 #else
-#  define __RAZE_CHOOSE_SVE256(fn) nullptr
-#  define __RAZE_NS_SVE256 __RAZE_NS_SVE512
-#endif
-
-#if __RAZE_RUN_SVE128
-#  define __RAZE_CHOOSE_SVE128(fn) &N_SVE128::fn
-#  define __RAZE_NS_SVE128 ::raze::N_SVE128
-#else
-#  define __RAZE_CHOOSE_SVE128(fn) nullptr
-#  define __RAZE_NS_SVE128 __RAZE_NS_SVE256
-#endif
-
-#if __RAZE_RUN_NEON
-#  define __RAZE_CHOOSE_NEON(fn) &N_NEON::fn
-#  define __RAZE_NS_NEON ::raze::N_NEON
-#else
-#  define __RAZE_CHOOSE_NEON(fn) nullptr
-#  define __RAZE_NS_NEON __RAZE_NS_SVE128
+#  define __RAZE_CHOOSE_VSX(fn) nullptr
+#  define __RAZE_NS_VSX __RAZE_NS_VSX_P8
 #endif
 
 #define __RAZE_TARGET_PRAGMA_IMPL(x) _Pragma(#x)
@@ -328,14 +241,12 @@ constexpr inline std::array<bool, ::raze::arch::dispatch_tier_count> enabled_tie
     __RAZE_RUN_SSE42           != 0,
     __RAZE_RUN_SSE2            != 0
 };
-#elif defined(raze_processor_arm_64)
+#elif defined(raze_processor_power)
 constexpr inline std::array<bool, ::raze::arch::dispatch_tier_count> enabled_tiers = {
-    __RAZE_RUN_SVE2048 != 0,
-    __RAZE_RUN_SVE1024 != 0,
-    __RAZE_RUN_SVE512  != 0,
-    __RAZE_RUN_SVE256  != 0,
-    __RAZE_RUN_SVE128  != 0,
-    __RAZE_RUN_NEON    != 0
+    __RAZE_RUN_VSX_P10 != 0,
+    __RAZE_RUN_VSX_P9  != 0,
+    __RAZE_RUN_VSX_P8  != 0,
+    __RAZE_RUN_VSX     != 0
 };
 #else
 constexpr inline std::array<bool, ::raze::arch::dispatch_tier_count> enabled_tiers = { true };
@@ -363,28 +274,20 @@ inline bool supports_avx512vlbwdq(i32 all) noexcept {
     return supports_tier<::raze::arch::ISA::AVX512VLBWDQ>(all);
 }
 
-inline bool supports_sve2048(i32 all) noexcept {
-    return supports_tier<::raze::arch::ISA::SVE2048>(all);
+inline bool supports_vsx_p10(i32 all) noexcept {
+    return supports_tier<::raze::arch::ISA::VSX_P10>(all);
 }
 
-inline bool supports_sve1024(i32 all) noexcept {
-    return supports_tier<::raze::arch::ISA::SVE1024>(all);
+inline bool supports_vsx_p9(i32 all) noexcept {
+    return supports_tier<::raze::arch::ISA::VSX_P9>(all);
 }
 
-inline bool supports_sve512(i32 all) noexcept {
-    return supports_tier<::raze::arch::ISA::SVE512>(all);
+inline bool supports_vsx_p8(i32 all) noexcept {
+    return supports_tier<::raze::arch::ISA::VSX_P8>(all);
 }
 
-inline bool supports_sve256(i32 all) noexcept {
-    return supports_tier<::raze::arch::ISA::SVE256>(all);
-}
-
-inline bool supports_sve128(i32 all) noexcept {
-    return supports_tier<::raze::arch::ISA::SVE128>(all);
-}
-
-inline bool supports_neon(i32 all) noexcept {
-    return supports_tier<::raze::arch::ISA::NEON>(all);
+inline bool supports_vsx(i32 all) noexcept {
+    return supports_tier<::raze::arch::ISA::VSX>(all);
 }
 
 template <class ExportTag, class Fn = typename ExportTag::FnPtr>
@@ -440,48 +343,36 @@ R cached_fn<ExportTag, R(*)(Args...)>::init_and_call(Args... args) {
     namespace math      = __RAZE_MATH_NS;                       \
     namespace algorithm = __RAZE_ALGORITHM_NS
 
-#if defined(raze_processor_arm_64)
+#if defined(raze_processor_power)
 #  define RAZE_EXPORT(fn)                                                                      \
     struct _raze_export_##fn {                                                                 \
         using FnPtr = decltype(                                                                \
-            __RAZE_RUN_SVE2048 ? __RAZE_CHOOSE_SVE2048(fn) :                                   \
-            __RAZE_RUN_SVE1024 ? __RAZE_CHOOSE_SVE1024(fn) :                                   \
-            __RAZE_RUN_SVE512  ? __RAZE_CHOOSE_SVE512(fn)  :                                   \
-            __RAZE_RUN_SVE256  ? __RAZE_CHOOSE_SVE256(fn)  :                                   \
-            __RAZE_RUN_SVE128  ? __RAZE_CHOOSE_SVE128(fn)  :                                   \
-                                 __RAZE_CHOOSE_NEON(fn));                                      \
+            __RAZE_RUN_VSX_P10 ? __RAZE_CHOOSE_VSX_P10(fn) :                                   \
+            __RAZE_RUN_VSX_P9  ? __RAZE_CHOOSE_VSX_P9(fn) :                                    \
+            __RAZE_RUN_VSX_P8  ? __RAZE_CHOOSE_VSX_P8(fn) :                                    \
+                                 __RAZE_CHOOSE_VSX(fn));                                       \
         static constexpr FnPtr single() noexcept {                                             \
-            if constexpr (__RAZE_RUN_SVE2048) return __RAZE_CHOOSE_SVE2048(fn);                \
-            else if constexpr (__RAZE_RUN_SVE1024) return __RAZE_CHOOSE_SVE1024(fn);           \
-            else if constexpr (__RAZE_RUN_SVE512) return __RAZE_CHOOSE_SVE512(fn);             \
-            else if constexpr (__RAZE_RUN_SVE256) return __RAZE_CHOOSE_SVE256(fn);             \
-            else if constexpr (__RAZE_RUN_SVE128) return __RAZE_CHOOSE_SVE128(fn);             \
-            else return __RAZE_CHOOSE_NEON(fn);                                                \
+            if constexpr (__RAZE_RUN_VSX_P10) return __RAZE_CHOOSE_VSX_P10(fn);                \
+            else if constexpr (__RAZE_RUN_VSX_P9) return __RAZE_CHOOSE_VSX_P9(fn);             \
+            else if constexpr (__RAZE_RUN_VSX_P8) return __RAZE_CHOOSE_VSX_P8(fn);             \
+            else return __RAZE_CHOOSE_VSX(fn);                                                 \
         }                                                                                      \
         static FnPtr resolve() noexcept {                                                      \
             const ::raze::i32 all = ::raze::arch::ProcessorFeatures::all();                    \
-            if constexpr (__RAZE_RUN_SVE2048) {                                                \
-                if (::raze::vx_dispatch_detail::supports_sve2048(all))                         \
-                    return __RAZE_CHOOSE_SVE2048(fn);                                          \
+            if constexpr (__RAZE_RUN_VSX_P10) {                                                \
+                if (::raze::vx_dispatch_detail::supports_vsx_p10(all))                         \
+                    return __RAZE_CHOOSE_VSX_P10(fn);                                          \
             }                                                                                  \
-            if constexpr (__RAZE_RUN_SVE1024) {                                                \
-                if (::raze::vx_dispatch_detail::supports_sve1024(all))                         \
-                    return __RAZE_CHOOSE_SVE1024(fn);                                          \
+            if constexpr (__RAZE_RUN_VSX_P9) {                                                 \
+                if (::raze::vx_dispatch_detail::supports_vsx_p9(all))                          \
+                    return __RAZE_CHOOSE_VSX_P9(fn);                                           \
             }                                                                                  \
-            if constexpr (__RAZE_RUN_SVE512) {                                                 \
-                if (::raze::vx_dispatch_detail::supports_sve512(all))                          \
-                    return __RAZE_CHOOSE_SVE512(fn);                                           \
+            if constexpr (__RAZE_RUN_VSX_P8) {                                                 \
+                if (::raze::vx_dispatch_detail::supports_vsx_p8(all))                          \
+                    return __RAZE_CHOOSE_VSX_P8(fn);                                           \
             }                                                                                  \
-            if constexpr (__RAZE_RUN_SVE256) {                                                 \
-                if (::raze::vx_dispatch_detail::supports_sve256(all))                          \
-                    return __RAZE_CHOOSE_SVE256(fn);                                           \
-            }                                                                                  \
-            if constexpr (__RAZE_RUN_SVE128) {                                                 \
-                if (::raze::vx_dispatch_detail::supports_sve128(all))                          \
-                    return __RAZE_CHOOSE_SVE128(fn);                                           \
-            }                                                                                  \
-            if constexpr (__RAZE_RUN_NEON) {                                                   \
-                return __RAZE_CHOOSE_NEON(fn);                                                 \
+            if constexpr (__RAZE_RUN_VSX) {                                                    \
+                return __RAZE_CHOOSE_VSX(fn);                                                  \
             }                                                                                  \
             return nullptr;                                                                    \
         }                                                                                      \

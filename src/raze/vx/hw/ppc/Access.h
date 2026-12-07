@@ -1,0 +1,6 @@
+#ifndef RAZE_GUARD_SRC_RAZE_VX_HW_PPC_ACCESS_H_
+#define RAZE_GUARD_SRC_RAZE_VX_HW_PPC_ACCESS_H_
+#include <src/raze/vx/hw/ppc/access/Extract.h>
+#include <src/raze/vx/hw/ppc/access/Insert.h>
+#endif
+

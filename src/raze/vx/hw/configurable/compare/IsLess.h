@@ -8,6 +8,7 @@
 #include <src/raze/vx/hw/cpu/Compare.h>
 #include <src/raze/vx/hw/arm/neon/compare/Less.h>
 #include <src/raze/vx/hw/arm/sve/compare/Less.h>
+#include <src/raze/vx/hw/ppc/compare/Less.h>
 #include <src/raze/vx/hw/x86/compare/Less.h>
 
 

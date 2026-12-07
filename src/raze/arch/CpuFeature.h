@@ -26,7 +26,7 @@ enum class ISA : raze::uchar {
 	AVX512VBMI2DQ,		// AVX512VBMI2 + AVX512BW + AVX512DQ
 	AVX512VBMIVLDQ,		// AVX512VBMI + AVX512BW + AVX512DQ + AVX512VL
 	AVX512VBMI2VLDQ,	// AVX512VBMI2 + AVX512BW + AVX512DQ + AVX512VL
-	NEON, NEON_DOT, SVE, SVE2, SVE128, SVE256, SVE512, SVE1024, SVE2048, SME,
+	NEON, NEON_DOT, SVE, SVE2, SME,
 	VMX, VSX, VSX_P8, VSX_P9, VSX_P10,
 	RVV10, RVV10_B
 };
@@ -68,15 +68,13 @@ constexpr inline bool is_x86_isa =
 	static_cast<int>(Feature) <= static_cast<int>(ISA::AVX512VBMI2VLDQ);
 
 template <ISA Feature>
-constexpr inline bool is_arm_sve_isa =
-	Feature == ISA::SVE || Feature == ISA::SVE2 ||
-	Feature == ISA::SVE128 || Feature == ISA::SVE256 ||
-	Feature == ISA::SVE512 || Feature == ISA::SVE1024 ||
-	Feature == ISA::SVE2048 || Feature == ISA::SME;
+constexpr inline bool is_arm_neon_isa =
+	Feature == ISA::NEON || Feature == ISA::NEON_DOT ||
+	Feature == ISA::SVE || Feature == ISA::SVE2 || Feature == ISA::SME;
 
 template <ISA Feature>
-constexpr inline bool is_arm_neon_isa =
-	Feature == ISA::NEON || Feature == ISA::NEON_DOT || is_arm_sve_isa<Feature>;
+constexpr inline bool is_arm_sve_isa =
+	Feature == ISA::SVE || Feature == ISA::SVE2 || Feature == ISA::SME;
 
 template <ISA Feature>
 constexpr inline bool is_arm_isa = is_arm_neon_isa<Feature>;
@@ -104,19 +102,5 @@ constexpr inline u32 arm_sve_bits = __ARM_FEATURE_SVE_BITS;
 #else
 constexpr inline u32 arm_sve_bits = 0;
 #endif
-
-constexpr u32 arm_sve_width_of(ISA isa) noexcept {
-	switch (isa) {
-		case ISA::SVE128:  return 128;
-		case ISA::SVE256:  return 256;
-		case ISA::SVE512:  return 512;
-		case ISA::SVE1024: return 1024;
-		case ISA::SVE2048: return 2048;
-		case ISA::SVE:
-		case ISA::SVE2:
-		case ISA::SME:     return arm_sve_bits;
-		default:           return 0;
-	}
-}
 
 __RAZE_ARCH_NAMESPACE_END

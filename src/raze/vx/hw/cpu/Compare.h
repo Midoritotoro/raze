@@ -8,11 +8,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V>
 struct cpu_cmp_result {
-    static constexpr u32 sve_bits = has_sve<ISA>
-        ? (arch::arm_sve_width_of(ISA) != 0 ? arch::arm_sve_width_of(ISA) : target_sve_bits())
-        : 0;
     using type = std::conditional_t<arithmetic_type<V>, bool,
-        traits::deduce_simd_vector_type<typename IntegerForSizeof<T>::Unsigned, sizeof(V) * 8, sve_bits>>;
+        traits::deduce_simd_vector_type<typename IntegerForSizeof<T>::Unsigned, sizeof(V) * 8>>;
 };
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V>

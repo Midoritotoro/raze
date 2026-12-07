@@ -5,6 +5,10 @@
 #include <src/raze/algorithm/Destination.h>
 #include <src/raze/algorithm/EqualTo.h>
 #include <src/raze/algorithm/Localize.h>
+#include <src/raze/algorithm/memory/Memcpy.h>
+#include <src/raze/algorithm/memory/Memmove.h>
+#include <src/raze/algorithm/memory/Memset.h>
+#include <src/raze/algorithm/memory/Swap3Ranges.h>
 #include <src/raze/algorithm/NotFn.h>
 #include <src/raze/algorithm/ProjectedValue.h>
 #include <src/raze/algorithm/RangesSize.h>
@@ -12,7 +16,3 @@
 #include <src/raze/algorithm/TailMask.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <src/raze/algorithm/VectorizablePredicate.h>
-#include <src/raze/algorithm/memory/Memcpy.h>
-#include <src/raze/algorithm/memory/Memmove.h>
-#include <src/raze/algorithm/memory/Memset.h>
-#include <src/raze/algorithm/memory/Swap3Ranges.h>

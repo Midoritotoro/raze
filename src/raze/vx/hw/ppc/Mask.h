@@ -1,0 +1,35 @@
+#ifndef RAZE_GUARD_SRC_RAZE_VX_HW_PPC_MASK_H_
+#define RAZE_GUARD_SRC_RAZE_VX_HW_PPC_MASK_H_
+#include <src/raze/vx/hw/ppc/mask/operations/MaskBroadcast.h>
+#include <src/raze/vx/hw/ppc/mask/operations/LoadMask.h>
+#include <src/raze/vx/hw/ppc/mask/operations/StoreMask.h>
+#include <src/raze/vx/hw/ppc/mask/operations/ToBitmask.h>
+#include <src/raze/vx/hw/ppc/mask/operations/ToMask.h>
+#include <src/raze/vx/hw/ppc/mask/operations/ToVector.h>
+#include <src/raze/vx/hw/ppc/mask/operations/MaskAnd.h>
+#include <src/raze/vx/hw/ppc/mask/operations/MaskOr.h>
+#include <src/raze/vx/hw/ppc/mask/operations/MaskXor.h>
+#include <src/raze/vx/hw/ppc/mask/operations/MaskAndnot.h>
+#include <src/raze/vx/hw/ppc/mask/operations/MaskNot.h>
+#include <src/raze/vx/hw/ppc/mask/operations/MaskBitSelect.h>
+#include <src/raze/vx/hw/ppc/mask/operations/MaskBitSelectz.h>
+#include <src/raze/vx/hw/ppc/mask/operations/MaskTernarylogic.h>
+#include <src/raze/vx/hw/ppc/mask/operations/AllOf.h>
+#include <src/raze/vx/hw/ppc/mask/operations/AnyOf.h>
+#include <src/raze/vx/hw/ppc/mask/operations/NoneOf.h>
+#include <src/raze/vx/hw/ppc/mask/operations/CountSet.h>
+#include <src/raze/vx/hw/ppc/mask/operations/FirstN.h>
+#include <src/raze/vx/hw/ppc/mask/operations/IsContiguous.h>
+#include <src/raze/vx/hw/ppc/mask/operations/FindFirstSet.h>
+#include <src/raze/vx/hw/ppc/mask/operations/FindNextSet.h>
+#include <src/raze/vx/hw/ppc/mask/operations/FindFirstNotSet.h>
+#include <src/raze/vx/hw/ppc/mask/operations/FindLastSet.h>
+#include <src/raze/vx/hw/ppc/mask/operations/FindLastNotSet.h>
+#include <src/raze/vx/hw/ppc/mask/operations/ClearFirst.h>
+#include <src/raze/vx/hw/ppc/mask/operations/ClearLast.h>
+#include <src/raze/vx/hw/ppc/mask/operations/BitLeftShift.h>
+#include <src/raze/vx/hw/ppc/mask/operations/BitRightShift.h>
+#include <src/raze/vx/hw/ppc/mask/operations/SlideLeft.h>
+#include <src/raze/vx/hw/ppc/mask/operations/SlideRight.h>
+#endif
+

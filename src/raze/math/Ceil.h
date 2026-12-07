@@ -6,6 +6,7 @@
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
 #include <src/raze/vx/hw/arm/neon/arithmetic/Ceil.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Ceil.h>
+#include <src/raze/vx/hw/ppc/arithmetic/Ceil.h>
 #include <src/raze/vx/hw/x86/arithmetic/Ceil.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

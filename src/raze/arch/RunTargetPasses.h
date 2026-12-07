@@ -44,57 +44,55 @@
 #  include <src/raze/arch/RunSingleTargetPass.h>
 #endif
 
-#if __RAZE_RUN_SVE2048
-#  define RAZE_TARGET_NAMESPACE         N_SVE2048
-#  define RAZE_TARGET_ISA_OVERRIDE      ::raze::arch::ISA::SVE2048
-#  define RAZE_TARGET_SVE_BITS_OVERRIDE 2048
-#  define RAZE_TARGET_SVE2_OVERRIDE     __RAZE_ARM_SVE2_STATIC
-#  define RAZE_TARGET_ATTR_STR          __RAZE_ARM_SVE_TARGET_STR
+#if __RAZE_RUN_VSX
+#  define RAZE_TARGET_NAMESPACE      N_VSX
+#  define RAZE_TARGET_ISA_OVERRIDE   ::raze::arch::ISA::VSX
+#  define RAZE_TARGET_BMI1_OVERRIDE  0
+#  define RAZE_TARGET_BMI2_OVERRIDE  0
+#  if defined(raze_cpp_clang)
+#    define RAZE_TARGET_ATTR_STR     "altivec,vsx"
+#  else
+#    define RAZE_TARGET_ATTR_STR     "cpu=power7"
+#  endif
 #  include <src/raze/arch/RunSingleTargetPass.h>
 #endif
 
-#if __RAZE_RUN_SVE1024
-#  define RAZE_TARGET_NAMESPACE         N_SVE1024
-#  define RAZE_TARGET_ISA_OVERRIDE      ::raze::arch::ISA::SVE1024
-#  define RAZE_TARGET_SVE_BITS_OVERRIDE 1024
-#  define RAZE_TARGET_SVE2_OVERRIDE     __RAZE_ARM_SVE2_STATIC
-#  define RAZE_TARGET_ATTR_STR          __RAZE_ARM_SVE_TARGET_STR
+#if __RAZE_RUN_VSX_P8
+#  define RAZE_TARGET_NAMESPACE      N_VSX_P8
+#  define RAZE_TARGET_ISA_OVERRIDE   ::raze::arch::ISA::VSX_P8
+#  define RAZE_TARGET_BMI1_OVERRIDE  0
+#  define RAZE_TARGET_BMI2_OVERRIDE  0
+#  if defined(raze_cpp_clang)
+#    define RAZE_TARGET_ATTR_STR     "altivec,vsx,power8-vector"
+#  else
+#    define RAZE_TARGET_ATTR_STR     "cpu=power8"
+#  endif
 #  include <src/raze/arch/RunSingleTargetPass.h>
 #endif
 
-#if __RAZE_RUN_SVE512
-#  define RAZE_TARGET_NAMESPACE         N_SVE512
-#  define RAZE_TARGET_ISA_OVERRIDE      ::raze::arch::ISA::SVE512
-#  define RAZE_TARGET_SVE_BITS_OVERRIDE 512
-#  define RAZE_TARGET_SVE2_OVERRIDE     __RAZE_ARM_SVE2_STATIC
-#  define RAZE_TARGET_ATTR_STR          __RAZE_ARM_SVE_TARGET_STR
+#if __RAZE_RUN_VSX_P9
+#  define RAZE_TARGET_NAMESPACE      N_VSX_P9
+#  define RAZE_TARGET_ISA_OVERRIDE   ::raze::arch::ISA::VSX_P9
+#  define RAZE_TARGET_BMI1_OVERRIDE  0
+#  define RAZE_TARGET_BMI2_OVERRIDE  0
+#  if defined(raze_cpp_clang)
+#    define RAZE_TARGET_ATTR_STR     "altivec,vsx,power8-vector,power9-vector,isa-v30-instructions"
+#  else
+#    define RAZE_TARGET_ATTR_STR     "cpu=power9"
+#  endif
 #  include <src/raze/arch/RunSingleTargetPass.h>
 #endif
 
-#if __RAZE_RUN_SVE256
-#  define RAZE_TARGET_NAMESPACE         N_SVE256
-#  define RAZE_TARGET_ISA_OVERRIDE      ::raze::arch::ISA::SVE256
-#  define RAZE_TARGET_SVE_BITS_OVERRIDE 256
-#  define RAZE_TARGET_SVE2_OVERRIDE     __RAZE_ARM_SVE2_STATIC
-#  define RAZE_TARGET_ATTR_STR          __RAZE_ARM_SVE_TARGET_STR
-#  include <src/raze/arch/RunSingleTargetPass.h>
-#endif
-
-#if __RAZE_RUN_SVE128
-#  define RAZE_TARGET_NAMESPACE         N_SVE128
-#  define RAZE_TARGET_ISA_OVERRIDE      ::raze::arch::ISA::SVE128
-#  define RAZE_TARGET_SVE_BITS_OVERRIDE 128
-#  define RAZE_TARGET_SVE2_OVERRIDE     __RAZE_ARM_SVE2_STATIC
-#  define RAZE_TARGET_ATTR_STR          __RAZE_ARM_SVE_TARGET_STR
-#  include <src/raze/arch/RunSingleTargetPass.h>
-#endif
-
-#if __RAZE_RUN_NEON
-#  define RAZE_TARGET_NAMESPACE         N_NEON
-#  define RAZE_TARGET_ISA_OVERRIDE      ::raze::arch::ISA::NEON
-#  define RAZE_TARGET_SVE_BITS_OVERRIDE 0
-#  define RAZE_TARGET_SVE2_OVERRIDE     0
-#  define RAZE_TARGET_ATTR_STR          __RAZE_ARM_NEON_TARGET_STR
+#if __RAZE_RUN_VSX_P10
+#  define RAZE_TARGET_NAMESPACE      N_VSX_P10
+#  define RAZE_TARGET_ISA_OVERRIDE   ::raze::arch::ISA::VSX_P10
+#  define RAZE_TARGET_BMI1_OVERRIDE  0
+#  define RAZE_TARGET_BMI2_OVERRIDE  0
+#  if defined(raze_cpp_clang)
+#    define RAZE_TARGET_ATTR_STR     "altivec,vsx,power8-vector,power9-vector,isa-v30-instructions,power10-vector,isa-v31-instructions"
+#  else
+#    define RAZE_TARGET_ATTR_STR     "cpu=power10"
+#  endif
 #  include <src/raze/arch/RunSingleTargetPass.h>
 #endif
 

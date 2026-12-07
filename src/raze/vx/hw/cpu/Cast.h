@@ -45,42 +45,36 @@ raze_nodiscard raze_always_inline ToVector as(FromVector from) noexcept {
 #endif
 #if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
     else if constexpr (is_sve_intrin_type_v<From> && is_sve_intrin_type_v<To>) {
-        if constexpr (traits::is_sve_fixed_vec_v<From> || traits::is_sve_fixed_vec_v<To>) {
-            return math::bit_cast<To>(from);
-        }
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-        else {
-            auto to_u8 = [](From v) raze_always_inline_lambda -> traits::sve_u8_t {
-                if constexpr (std::is_same_v<From, traits::sve_u8_t>)       return v;
-                else if constexpr (std::is_same_v<From, traits::sve_s8_t>)  return svreinterpret_u8_s8(v);
-                else if constexpr (std::is_same_v<From, traits::sve_s16_t>) return svreinterpret_u8_s16(v);
-                else if constexpr (std::is_same_v<From, traits::sve_u16_t>) return svreinterpret_u8_u16(v);
-                else if constexpr (std::is_same_v<From, traits::sve_s32_t>) return svreinterpret_u8_s32(v);
-                else if constexpr (std::is_same_v<From, traits::sve_u32_t>) return svreinterpret_u8_u32(v);
-                else if constexpr (std::is_same_v<From, traits::sve_s64_t>) return svreinterpret_u8_s64(v);
-                else if constexpr (std::is_same_v<From, traits::sve_u64_t>) return svreinterpret_u8_u64(v);
-                else if constexpr (std::is_same_v<From, traits::sve_f32_t>) return svreinterpret_u8_f32(v);
-                else                                                        return svreinterpret_u8_f64(v);
-            };
+        auto to_u8 = [](From v) raze_always_inline_lambda -> traits::sve_u8_t {
+            if constexpr (std::is_same_v<From, traits::sve_u8_t>)       return v;
+            else if constexpr (std::is_same_v<From, traits::sve_s8_t>)  return svreinterpret_u8_s8(v);
+            else if constexpr (std::is_same_v<From, traits::sve_s16_t>) return svreinterpret_u8_s16(v);
+            else if constexpr (std::is_same_v<From, traits::sve_u16_t>) return svreinterpret_u8_u16(v);
+            else if constexpr (std::is_same_v<From, traits::sve_s32_t>) return svreinterpret_u8_s32(v);
+            else if constexpr (std::is_same_v<From, traits::sve_u32_t>) return svreinterpret_u8_u32(v);
+            else if constexpr (std::is_same_v<From, traits::sve_s64_t>) return svreinterpret_u8_s64(v);
+            else if constexpr (std::is_same_v<From, traits::sve_u64_t>) return svreinterpret_u8_u64(v);
+            else if constexpr (std::is_same_v<From, traits::sve_f32_t>) return svreinterpret_u8_f32(v);
+            else                                                        return svreinterpret_u8_f64(v);
+        };
 
-            const traits::sve_u8_t raw = to_u8(from);
+        const traits::sve_u8_t raw = to_u8(from);
 
-            if constexpr (std::is_same_v<To, traits::sve_u8_t>)         return raw;
-            else if constexpr (std::is_same_v<To, traits::sve_s8_t>)    return svreinterpret_s8_u8(raw);
-            else if constexpr (std::is_same_v<To, traits::sve_s16_t>)   return svreinterpret_s16_u8(raw);
-            else if constexpr (std::is_same_v<To, traits::sve_u16_t>)   return svreinterpret_u16_u8(raw);
-            else if constexpr (std::is_same_v<To, traits::sve_s32_t>)   return svreinterpret_s32_u8(raw);
-            else if constexpr (std::is_same_v<To, traits::sve_u32_t>)   return svreinterpret_u32_u8(raw);
-            else if constexpr (std::is_same_v<To, traits::sve_s64_t>)   return svreinterpret_s64_u8(raw);
-            else if constexpr (std::is_same_v<To, traits::sve_u64_t>)   return svreinterpret_u64_u8(raw);
-            else if constexpr (std::is_same_v<To, traits::sve_f32_t>)   return svreinterpret_f32_u8(raw);
-            else                                                        return svreinterpret_f64_u8(raw);
-        }
-#else
-        else {
-            return math::bit_cast<To>(from);
-        }
+        if constexpr (std::is_same_v<To, traits::sve_u8_t>)         return raw;
+        else if constexpr (std::is_same_v<To, traits::sve_s8_t>)    return svreinterpret_s8_u8(raw);
+        else if constexpr (std::is_same_v<To, traits::sve_s16_t>)   return svreinterpret_s16_u8(raw);
+        else if constexpr (std::is_same_v<To, traits::sve_u16_t>)   return svreinterpret_u16_u8(raw);
+        else if constexpr (std::is_same_v<To, traits::sve_s32_t>)   return svreinterpret_s32_u8(raw);
+        else if constexpr (std::is_same_v<To, traits::sve_u32_t>)   return svreinterpret_u32_u8(raw);
+        else if constexpr (std::is_same_v<To, traits::sve_s64_t>)   return svreinterpret_s64_u8(raw);
+        else if constexpr (std::is_same_v<To, traits::sve_u64_t>)   return svreinterpret_u64_u8(raw);
+        else if constexpr (std::is_same_v<To, traits::sve_f32_t>)   return svreinterpret_f32_u8(raw);
+        else                                                        return svreinterpret_f64_u8(raw);
+    }
 #endif
+#if defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+    else if constexpr (is_ppc_intrin_type_v<From> && is_ppc_intrin_type_v<To>) {
+        return (To)(from);
     }
 #endif
     else {

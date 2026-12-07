@@ -8,6 +8,7 @@
 #include <src/raze/vx/hw/cpu/Shuffle.h>
 #include <src/raze/vx/hw/arm/neon/shuffle/SlideRight.h>
 #include <src/raze/vx/hw/arm/sve/shuffle/SlideRight.h>
+#include <src/raze/vx/hw/ppc/shuffle/SlideRight.h>
 #include <src/raze/vx/hw/x86/shuffle/SlideRight.h>
 
 

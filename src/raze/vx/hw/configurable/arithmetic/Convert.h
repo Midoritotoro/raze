@@ -14,10 +14,13 @@
 #include <src/raze/vx/hw/cpu/Mask.h>
 #include <src/raze/vx/hw/arm/neon/arithmetic/Convert.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Convert.h>
+#include <src/raze/vx/hw/ppc/arithmetic/Convert.h>
 #include <src/raze/vx/hw/arm/neon/mask/operations/ToMask.h>
 #include <src/raze/vx/hw/arm/sve/mask/operations/ToMask.h>
+#include <src/raze/vx/hw/ppc/mask/operations/ToMask.h>
 #include <src/raze/vx/hw/arm/neon/mask/operations/ToVector.h>
 #include <src/raze/vx/hw/arm/sve/mask/operations/ToVector.h>
+#include <src/raze/vx/hw/ppc/mask/operations/ToVector.h>
 #include <src/raze/vx/hw/x86/arithmetic/Convert.h>
 #include <src/raze/vx/hw/x86/mask/operations/ToMask.h>
 #include <src/raze/vx/hw/x86/mask/operations/ToVector.h>

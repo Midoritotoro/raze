@@ -8,6 +8,7 @@
 #include <src/raze/vx/hw/cpu/Compare.h>
 #include <src/raze/vx/hw/arm/neon/compare/Equal.h>
 #include <src/raze/vx/hw/arm/sve/compare/Equal.h>
+#include <src/raze/vx/hw/ppc/compare/Equal.h>
 #include <src/raze/vx/hw/x86/compare/Equal.h>
 
 

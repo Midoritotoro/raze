@@ -39,8 +39,7 @@ template <class T>
 constexpr bool is_neon_intrin_type_v = false;
 #  endif
 #  if RAZE_HAS_SVE_SUPPORT
-template <class T> struct is_sve_intrin_type : std::bool_constant<traits::is_sve_fixed_vec_v<T>> {};
-#    if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
+template <class T> struct is_sve_intrin_type : std::false_type {};
 template <> struct is_sve_intrin_type<traits::sve_s8_t>  : std::true_type {};
 template <> struct is_sve_intrin_type<traits::sve_u8_t>  : std::true_type {};
 template <> struct is_sve_intrin_type<traits::sve_s16_t> : std::true_type {};
@@ -51,7 +50,6 @@ template <> struct is_sve_intrin_type<traits::sve_s64_t> : std::true_type {};
 template <> struct is_sve_intrin_type<traits::sve_u64_t> : std::true_type {};
 template <> struct is_sve_intrin_type<traits::sve_f32_t> : std::true_type {};
 template <> struct is_sve_intrin_type<traits::sve_f64_t> : std::true_type {};
-#    endif
 
 template <class T>
 constexpr bool is_sve_intrin_type_v = is_sve_intrin_type<std::remove_cvref_t<T>>::value;
@@ -69,6 +67,36 @@ struct is_intrin_type : std::bool_constant<
 
 template <class T>
 constexpr bool is_intrin_type_v = is_intrin_type<T>::value;
+#elif defined(raze_processor_power)
+#  if RAZE_HAS_VMX_SUPPORT
+template <class T> struct is_ppc_intrin_type : std::false_type {};
+template <> struct is_ppc_intrin_type<traits::ppc_s8_t>  : std::true_type {};
+template <> struct is_ppc_intrin_type<traits::ppc_u8_t>  : std::true_type {};
+template <> struct is_ppc_intrin_type<traits::ppc_s16_t> : std::true_type {};
+template <> struct is_ppc_intrin_type<traits::ppc_u16_t> : std::true_type {};
+template <> struct is_ppc_intrin_type<traits::ppc_s32_t> : std::true_type {};
+template <> struct is_ppc_intrin_type<traits::ppc_u32_t> : std::true_type {};
+template <> struct is_ppc_intrin_type<traits::ppc_f32_t> : std::true_type {};
+#    if RAZE_HAS_VSX_SUPPORT
+template <> struct is_ppc_intrin_type<traits::ppc_s64_t> : std::true_type {};
+template <> struct is_ppc_intrin_type<traits::ppc_u64_t> : std::true_type {};
+template <> struct is_ppc_intrin_type<traits::ppc_f64_t> : std::true_type {};
+#    endif
+
+template <class T>
+constexpr bool is_ppc_intrin_type_v = is_ppc_intrin_type<std::remove_cvref_t<T>>::value;
+#  else
+template <class T> struct is_ppc_intrin_type : std::false_type {};
+
+template <class T>
+constexpr bool is_ppc_intrin_type_v = false;
+#  endif
+
+template <class T>
+struct is_intrin_type : std::bool_constant<is_ppc_intrin_type<std::remove_cvref_t<T>>::value> {};
+
+template <class T>
+constexpr bool is_intrin_type_v = is_intrin_type<T>::value;
 #else
 template <class T>
 struct is_intrin_type : std::false_type {};
@@ -77,7 +105,7 @@ template <class T>
 constexpr bool is_intrin_type_v = false;
 #endif
 
-#if defined(raze_processor_arm_64)
+#if defined(raze_processor_arm_64) || defined(raze_processor_power)
 template <class T>
 concept intrin_type = is_intrin_type<T>::value;
 #else
@@ -243,12 +271,31 @@ template <arch::ISA ISA>
 concept has_sve2 = (RAZE_HAS_SVE2_SUPPORT != 0) && (ISA == arch::ISA::SVE2 || ISA == arch::ISA::SME);
 
 template <arch::ISA ISA>
+concept has_vmx = (RAZE_HAS_VMX_SUPPORT != 0) && arch::is_ppc_vmx_isa<ISA>;
+
+template <arch::ISA ISA>
+concept has_vsx = (RAZE_HAS_VSX_SUPPORT != 0) && arch::is_ppc_vsx_isa<ISA>;
+
+template <arch::ISA ISA>
+concept has_vsx_p8 = (RAZE_HAS_VSX_SUPPORT != 0) &&
+    (ISA == arch::ISA::VSX_P8 || ISA == arch::ISA::VSX_P9 || ISA == arch::ISA::VSX_P10);
+
+template <arch::ISA ISA>
+concept has_vsx_p9 = (RAZE_HAS_VSX_SUPPORT != 0) &&
+    (ISA == arch::ISA::VSX_P9 || ISA == arch::ISA::VSX_P10);
+
+template <arch::ISA ISA>
+concept has_vsx_p10 = (RAZE_HAS_VSX_SUPPORT != 0) &&
+    (ISA == arch::ISA::VSX_P10);
+
+template <arch::ISA ISA>
 constexpr inline u32 max_isa_width_v =
     has_avx512f<ISA> ? 512 :
     has_avx<ISA> ? 256 :
     has_sse2<ISA> ? 128 :
-    has_sve<ISA> ? (arch::arm_sve_width_of(ISA) != 0 ? arch::arm_sve_width_of(ISA) : target_sve_bits()) :
-    has_neon<ISA> ? 128 : 0;
+    has_sve<ISA> ? arch::arm_sve_bits :
+    has_neon<ISA> ? 128 :
+    has_vmx<ISA> ? 128 : 0;
 
 __RAZE_VX_NAMESPACE_END
 #endif

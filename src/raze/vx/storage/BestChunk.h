@@ -8,6 +8,8 @@
 #include <src/raze/vx/hw/arm/sve/access/Extract.h>
 #include <src/raze/vx/hw/x86/access/Insert.h>
 #include <src/raze/vx/hw/x86/access/Extract.h>
+#include <src/raze/vx/hw/ppc/access/Insert.h>
+#include <src/raze/vx/hw/ppc/access/Extract.h>
 #include <src/raze/vx/Concepts.h>
 #include <raze/vx/Abi.h>
 
@@ -76,9 +78,6 @@ template <class T, class Abi, i32 Remaining>
 struct best_chunk {
     static constexpr auto total_bytes = Remaining * sizeof(T);
     static constexpr auto max_isa_width = max_isa_width_v<Abi::isa>;
-    static constexpr u32 sve_bits = has_sve<Abi::isa>
-        ? (arch::arm_sve_width_of(Abi::isa) != 0 ? arch::arm_sve_width_of(Abi::isa) : target_sve_bits())
-        : 0;
 
     static consteval u32 select_width() noexcept {
         constexpr u32 total_bits = static_cast<u32>(total_bytes * 8);
@@ -89,11 +88,17 @@ struct best_chunk {
             (total_bits >= 128) ? 128 : 0;
         return (data_w < max_isa_width) ? data_w : max_isa_width;
 #elif defined(raze_processor_arm_64)
-        if constexpr (has_sve<Abi::isa> && sve_bits > 0) {
-            if constexpr (total_bits >= sve_bits)
-                return sve_bits;
+        if constexpr (has_sve<Abi::isa> && arch::arm_sve_bits > 0) {
+            if constexpr (total_bits >= arch::arm_sve_bits)
+                return arch::arm_sve_bits;
         }
         if constexpr (has_neon<Abi::isa>) {
+            if constexpr (total_bits >= 128)
+                return 128;
+        }
+        return 0;
+#elif defined(raze_processor_power)
+        if constexpr (has_vmx<Abi::isa>) {
             if constexpr (total_bits >= 128)
                 return 128;
         }
@@ -106,7 +111,7 @@ struct best_chunk {
     static constexpr u32 width = select_width();
     static constexpr auto length = width / raze_sizeof_in_bits(T);
 
-    using intrin = traits::deduce_simd_vector_type<T, width, sve_bits>;
+    using intrin = traits::deduce_simd_vector_type<T, width>;
     using type = std::conditional_t<width != 0 && intrin_type<intrin>,
         vector_wrapper<T, Abi, length, intrin>, scalar_wrapper<T, Abi>>;
 };

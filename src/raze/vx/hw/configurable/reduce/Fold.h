@@ -14,6 +14,7 @@
 #include <src/raze/vx/hw/cpu/Reduce.h>
 #include <src/raze/vx/hw/arm/neon/reduce/Fold.h>
 #include <src/raze/vx/hw/arm/sve/reduce/Fold.h>
+#include <src/raze/vx/hw/ppc/reduce/Fold.h>
 #include <src/raze/vx/hw/x86/reduce/Fold.h>
 
 

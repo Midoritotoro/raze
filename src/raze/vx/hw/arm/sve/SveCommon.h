@@ -14,153 +14,23 @@ concept sve_intrin_type = is_sve_intrin_type<std::remove_cvref_t<V>>::value;
 template <class V>
 concept sve_mask_type = sve_intrin_type<V>;
 
-using sve_f32_t = traits::sve_vec_for_bits_t<f32, target_sve_bits()>;
-using sve_f64_t = traits::sve_vec_for_bits_t<f64, target_sve_bits()>;
-
-using sve_s8_t  = traits::sve_vec_for_bits_t<i8, target_sve_bits()>;
-using sve_s16_t = traits::sve_vec_for_bits_t<i16, target_sve_bits()>;
-using sve_s32_t = traits::sve_vec_for_bits_t<i32, target_sve_bits()>;
-using sve_s64_t = traits::sve_vec_for_bits_t<i64, target_sve_bits()>;
-
-using sve_u8_t  = traits::sve_vec_for_bits_t<u8, target_sve_bits()>;
-using sve_u16_t = traits::sve_vec_for_bits_t<u16, target_sve_bits()>;
-using sve_u32_t = traits::sve_vec_for_bits_t<u32, target_sve_bits()>;
-using sve_u64_t = traits::sve_vec_for_bits_t<u64, target_sve_bits()>;
-
 template <arithmetic_type T>
-using sve_mask_vec_t = std::conditional_t<sizeof(T) == 1, sve_u8_t,
-    std::conditional_t<sizeof(T) == 2, sve_u16_t,
-    std::conditional_t<sizeof(T) == 4, sve_u32_t,
-    std::conditional_t<sizeof(T) == 8, sve_u64_t, void>>>>;
+using sve_mask_vec_t = std::conditional_t<sizeof(T) == 1, traits::sve_u8_t,
+    std::conditional_t<sizeof(T) == 2, traits::sve_u16_t,
+    std::conditional_t<sizeof(T) == 4, traits::sve_u32_t,
+    std::conditional_t<sizeof(T) == 8, traits::sve_u64_t, void>>>>;
 
-template <class V>
-raze_always_inline svuint8_t sve_raw_u8(const V& v) noexcept {
-    if constexpr (traits::is_sve_fixed_vec_v<V>) {
-        if (svcntb() != sizeof(V)) __builtin_unreachable();
-        if constexpr (std::is_same_v<typename V::value_type, u8>)
-            return svld1_u8(svptrue_b8(), v.data);
-        else
-            return svld1_u8(svptrue_b8(), reinterpret_cast<const uint8_t*>(v.data));
-    }
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-    else {
-        return as<traits::sve_u8_t>(v);
-    }
-#endif
-}
+template <class V> raze_always_inline traits::sve_s8_t  sve_s8(V v) noexcept  { return as<traits::sve_s8_t>(v); }
+template <class V> raze_always_inline traits::sve_u8_t  sve_u8(V v) noexcept  { return as<traits::sve_u8_t>(v); }
+template <class V> raze_always_inline traits::sve_s16_t sve_s16(V v) noexcept { return as<traits::sve_s16_t>(v); }
+template <class V> raze_always_inline traits::sve_u16_t sve_u16(V v) noexcept { return as<traits::sve_u16_t>(v); }
+template <class V> raze_always_inline traits::sve_s32_t sve_s32(V v) noexcept { return as<traits::sve_s32_t>(v); }
+template <class V> raze_always_inline traits::sve_u32_t sve_u32(V v) noexcept { return as<traits::sve_u32_t>(v); }
+template <class V> raze_always_inline traits::sve_s64_t sve_s64(V v) noexcept { return as<traits::sve_s64_t>(v); }
+template <class V> raze_always_inline traits::sve_u64_t sve_u64(V v) noexcept { return as<traits::sve_u64_t>(v); }
+template <class V> raze_always_inline traits::sve_f32_t sve_f32(V v) noexcept { return as<traits::sve_f32_t>(v); }
+template <class V> raze_always_inline traits::sve_f64_t sve_f64(V v) noexcept { return as<traits::sve_f64_t>(v); }
 
-template <class V>
-raze_always_inline svint8_t sve_s8(const V& v) noexcept {
-    if constexpr (traits::is_sve_fixed_vec_v<V>) {
-        if (svcntb() != sizeof(V)) __builtin_unreachable();
-        if constexpr (std::is_same_v<typename V::value_type, i8>) return svld1_s8(svptrue_b8(), v.data);
-        else return svreinterpret_s8_u8(sve_raw_u8(v));
-    }
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-    else return as<traits::sve_s8_t>(v);
-#endif
-}
-
-template <class V>
-raze_always_inline svuint8_t sve_u8(const V& v) noexcept { return sve_raw_u8(v); }
-
-template <class V>
-raze_always_inline svint16_t sve_s16(const V& v) noexcept {
-    if constexpr (traits::is_sve_fixed_vec_v<V>) {
-        if (svcntb() != sizeof(V)) __builtin_unreachable();
-        if constexpr (std::is_same_v<typename V::value_type, i16>) return svld1_s16(svptrue_b16(), v.data);
-        else return svreinterpret_s16_u8(sve_raw_u8(v));
-    }
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-    else return as<traits::sve_s16_t>(v);
-#endif
-}
-
-template <class V>
-raze_always_inline svuint16_t sve_u16(const V& v) noexcept {
-    if constexpr (traits::is_sve_fixed_vec_v<V>) {
-        if (svcntb() != sizeof(V)) __builtin_unreachable();
-        if constexpr (std::is_same_v<typename V::value_type, u16>) return svld1_u16(svptrue_b16(), v.data);
-        else return svreinterpret_u16_u8(sve_raw_u8(v));
-    }
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-    else return as<traits::sve_u16_t>(v);
-#endif
-}
-
-template <class V>
-raze_always_inline svint32_t sve_s32(const V& v) noexcept {
-    if constexpr (traits::is_sve_fixed_vec_v<V>) {
-        if (svcntb() != sizeof(V)) __builtin_unreachable();
-        if constexpr (std::is_same_v<typename V::value_type, i32>) return svld1_s32(svptrue_b32(), v.data);
-        else return svreinterpret_s32_u8(sve_raw_u8(v));
-    }
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-    else return as<traits::sve_s32_t>(v);
-#endif
-}
-
-template <class V>
-raze_always_inline svuint32_t sve_u32(const V& v) noexcept {
-    if constexpr (traits::is_sve_fixed_vec_v<V>) {
-        if (svcntb() != sizeof(V)) __builtin_unreachable();
-        if constexpr (std::is_same_v<typename V::value_type, u32>) return svld1_u32(svptrue_b32(), v.data);
-        else return svreinterpret_u32_u8(sve_raw_u8(v));
-    }
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-    else return as<traits::sve_u32_t>(v);
-#endif
-}
-
-template <class V>
-raze_always_inline svint64_t sve_s64(const V& v) noexcept {
-    if constexpr (traits::is_sve_fixed_vec_v<V>) {
-        if (svcntb() != sizeof(V)) __builtin_unreachable();
-        if constexpr (std::is_same_v<typename V::value_type, i64>) return svld1_s64(svptrue_b64(), v.data);
-        else return svreinterpret_s64_u8(sve_raw_u8(v));
-    }
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-    else return as<traits::sve_s64_t>(v);
-#endif
-}
-
-template <class V>
-raze_always_inline svuint64_t sve_u64(const V& v) noexcept {
-    if constexpr (traits::is_sve_fixed_vec_v<V>) {
-        if (svcntb() != sizeof(V)) __builtin_unreachable();
-        if constexpr (std::is_same_v<typename V::value_type, u64>) return svld1_u64(svptrue_b64(), v.data);
-        else return svreinterpret_u64_u8(sve_raw_u8(v));
-    }
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-    else return as<traits::sve_u64_t>(v);
-#endif
-}
-
-template <class V>
-raze_always_inline svfloat32_t sve_f32(const V& v) noexcept {
-    if constexpr (traits::is_sve_fixed_vec_v<V>) {
-        if (svcntb() != sizeof(V)) __builtin_unreachable();
-        if constexpr (std::is_same_v<typename V::value_type, f32>) return svld1_f32(svptrue_b32(), v.data);
-        else return svreinterpret_f32_u8(sve_raw_u8(v));
-    }
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-    else return as<traits::sve_f32_t>(v);
-#endif
-}
-
-template <class V>
-raze_always_inline svfloat64_t sve_f64(const V& v) noexcept {
-    if constexpr (traits::is_sve_fixed_vec_v<V>) {
-        if (svcntb() != sizeof(V)) __builtin_unreachable();
-        if constexpr (std::is_same_v<typename V::value_type, f64>) return svld1_f64(svptrue_b64(), v.data);
-        else return svreinterpret_f64_u8(sve_raw_u8(v));
-    }
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-    else return as<traits::sve_f64_t>(v);
-#endif
-}
-
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
 raze_always_inline traits::sve_s8_t  sve_fix(svint8_t v) noexcept    { return v; }
 raze_always_inline traits::sve_u8_t  sve_fix(svuint8_t v) noexcept   { return v; }
 raze_always_inline traits::sve_s16_t sve_fix(svint16_t v) noexcept   { return v; }
@@ -171,46 +41,10 @@ raze_always_inline traits::sve_s64_t sve_fix(svint64_t v) noexcept   { return v;
 raze_always_inline traits::sve_u64_t sve_fix(svuint64_t v) noexcept  { return v; }
 raze_always_inline traits::sve_f32_t sve_fix(svfloat32_t v) noexcept { return v; }
 raze_always_inline traits::sve_f64_t sve_fix(svfloat64_t v) noexcept { return v; }
-#endif
-
-template <class Sv>
-raze_always_inline svuint8_t sve_sv_to_u8(Sv v) noexcept {
-    if constexpr (std::is_same_v<Sv, svuint8_t>)        return v;
-    else if constexpr (std::is_same_v<Sv, svint8_t>)    return svreinterpret_u8_s8(v);
-    else if constexpr (std::is_same_v<Sv, svint16_t>)   return svreinterpret_u8_s16(v);
-    else if constexpr (std::is_same_v<Sv, svuint16_t>)  return svreinterpret_u8_u16(v);
-    else if constexpr (std::is_same_v<Sv, svint32_t>)   return svreinterpret_u8_s32(v);
-    else if constexpr (std::is_same_v<Sv, svuint32_t>)  return svreinterpret_u8_u32(v);
-    else if constexpr (std::is_same_v<Sv, svint64_t>)   return svreinterpret_u8_s64(v);
-    else if constexpr (std::is_same_v<Sv, svuint64_t>)  return svreinterpret_u8_u64(v);
-    else if constexpr (std::is_same_v<Sv, svfloat32_t>) return svreinterpret_u8_f32(v);
-    else                                                return svreinterpret_u8_f64(v);
-}
 
 template <sve_intrin_type To, class Sv>
 raze_always_inline To sve_ret(Sv v) noexcept {
-    if constexpr (traits::is_sve_fixed_vec_v<To>) {
-        if (svcntb() != sizeof(To)) __builtin_unreachable();
-        To r;
-        using E = typename To::value_type;
-        if constexpr (std::is_same_v<Sv, svint8_t> && std::is_same_v<E, i8>)         svst1_s8(svptrue_b8(), r.data, v);
-        else if constexpr (std::is_same_v<Sv, svuint8_t> && std::is_same_v<E, u8>)   svst1_u8(svptrue_b8(), r.data, v);
-        else if constexpr (std::is_same_v<Sv, svint16_t> && std::is_same_v<E, i16>)  svst1_s16(svptrue_b16(), r.data, v);
-        else if constexpr (std::is_same_v<Sv, svuint16_t> && std::is_same_v<E, u16>) svst1_u16(svptrue_b16(), r.data, v);
-        else if constexpr (std::is_same_v<Sv, svint32_t> && std::is_same_v<E, i32>)  svst1_s32(svptrue_b32(), r.data, v);
-        else if constexpr (std::is_same_v<Sv, svuint32_t> && std::is_same_v<E, u32>) svst1_u32(svptrue_b32(), r.data, v);
-        else if constexpr (std::is_same_v<Sv, svint64_t> && std::is_same_v<E, i64>)  svst1_s64(svptrue_b64(), r.data, v);
-        else if constexpr (std::is_same_v<Sv, svuint64_t> && std::is_same_v<E, u64>) svst1_u64(svptrue_b64(), r.data, v);
-        else if constexpr (std::is_same_v<Sv, svfloat32_t> && std::is_same_v<E, f32>) svst1_f32(svptrue_b32(), r.data, v);
-        else if constexpr (std::is_same_v<Sv, svfloat64_t> && std::is_same_v<E, f64>) svst1_f64(svptrue_b64(), r.data, v);
-        else svst1_u8(svptrue_b8(), reinterpret_cast<uint8_t*>(r.data), sve_sv_to_u8(v));
-        return r;
-    }
-#if RAZE_HAS_NATIVE_SVE_FIXED_TYPES
-    else {
-        return as<To>(sve_fix(v));
-    }
-#endif
+    return as<To>(sve_fix(v));
 }
 
 template <arithmetic_type T>

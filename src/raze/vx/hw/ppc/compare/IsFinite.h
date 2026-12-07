@@ -1,0 +1,38 @@
+#ifndef RAZE_GUARD_SRC_RAZE_VX_HW_PPC_COMPARE_ISFINITE_H_
+#define RAZE_GUARD_SRC_RAZE_VX_HW_PPC_COMPARE_ISFINITE_H_
+#include <src/raze/vx/hw/ppc/PpcCommon.h>
+#include <src/raze/vx/hw/ppc/mask/operations/MaskAnd.h>
+#include <src/raze/vx/hw/ppc/bitwise/LeftShift.h>
+#include <src/raze/vx/hw/ppc/compare/Less.h>
+
+#if defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+
+__RAZE_VX_NAMESPACE_BEGIN
+
+template <arch::ISA ISA, std::floating_point T, ppc_intrin_type V>
+raze_nodiscard raze_always_inline ppc_mask_vec_t<T> is_finite_(ppc_tag, V x) noexcept {
+    using R = ppc_mask_vec_t<T>;
+    if constexpr (std::is_same_v<T, f32>) {
+        const auto shifted = vec_sl(ppc_u32(x), vec_splats(u32(1)));
+        return as<R>(vec_cmplt(shifted, vec_splats(0xFF000000u)));
+    }
+    else {
+#if RAZE_HAS_VSX_SUPPORT
+        const auto shifted = left_shift_<ISA, u64>(ppc_tag{}, ppc_u64(x), u32(1));
+        return as<R>(less_<ISA, u64>(ppc_tag{}, shifted, vec_splats(0xFFE0000000000000ull)));
+#else
+        return R{};
+#endif
+    }
+}
+
+template <arch::ISA ISA, std::floating_point T, ppc_intrin_type V, ppc_mask_type M>
+raze_nodiscard raze_always_inline auto is_finite_(ppc_tag, V x, M mask) noexcept {
+    return ppc_mask_and(is_finite_<ISA, T>(ppc_tag{}, x), mask);
+}
+
+__RAZE_VX_NAMESPACE_END
+
+#endif // defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+#endif
+

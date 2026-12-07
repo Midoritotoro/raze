@@ -9,6 +9,7 @@
 #include <src/raze/vx/hw/cpu/Mask.h>
 #include <src/raze/vx/hw/arm/neon/mask/operations/FirstN.h>
 #include <src/raze/vx/hw/arm/sve/mask/operations/FirstN.h>
+#include <src/raze/vx/hw/ppc/mask/operations/FirstN.h>
 #include <src/raze/vx/hw/x86/mask/operations/FirstN.h>
 
 #include <src/raze/utility/UninitializedTag.h>

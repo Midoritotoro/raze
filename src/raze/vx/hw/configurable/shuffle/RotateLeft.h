@@ -8,6 +8,7 @@
 #include <src/raze/vx/hw/cpu/Shuffle.h>
 #include <src/raze/vx/hw/arm/neon/shuffle/RotateLeft.h>
 #include <src/raze/vx/hw/arm/sve/shuffle/RotateLeft.h>
+#include <src/raze/vx/hw/ppc/shuffle/RotateLeft.h>
 #include <src/raze/vx/hw/x86/shuffle/RotateLeft.h>
 
 

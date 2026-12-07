@@ -9,8 +9,10 @@
 #include <src/raze/vx/hw/cpu/Mask.h>
 #include <src/raze/vx/hw/arm/neon/mask/operations/FindNextSet.h>
 #include <src/raze/vx/hw/arm/sve/mask/operations/FindNextSet.h>
+#include <src/raze/vx/hw/ppc/mask/operations/FindNextSet.h>
 #include <src/raze/vx/hw/arm/neon/mask/operations/NoneOf.h>
 #include <src/raze/vx/hw/arm/sve/mask/operations/NoneOf.h>
+#include <src/raze/vx/hw/ppc/mask/operations/NoneOf.h>
 #include <src/raze/vx/hw/x86/mask/operations/FindNextSet.h>
 #include <src/raze/vx/hw/x86/mask/operations/NoneOf.h>
 

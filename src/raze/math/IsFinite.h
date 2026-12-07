@@ -6,6 +6,7 @@
 #include <src/raze/vx/hw/cpu/Compare.h>
 #include <src/raze/vx/hw/arm/neon/compare/IsFinite.h>
 #include <src/raze/vx/hw/arm/sve/compare/IsFinite.h>
+#include <src/raze/vx/hw/ppc/compare/IsFinite.h>
 #include <src/raze/vx/hw/x86/compare/IsFinite.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

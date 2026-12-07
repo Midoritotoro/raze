@@ -7,8 +7,10 @@
 #include <src/raze/vx/hw/cpu/Bitwise.h>
 #include <src/raze/vx/hw/arm/neon/bitwise/Andnot.h>
 #include <src/raze/vx/hw/arm/sve/bitwise/Andnot.h>
+#include <src/raze/vx/hw/ppc/bitwise/Andnot.h>
 #include <src/raze/vx/hw/arm/neon/mask/operations/MaskAndnot.h>
 #include <src/raze/vx/hw/arm/sve/mask/operations/MaskAndnot.h>
+#include <src/raze/vx/hw/ppc/mask/operations/MaskAndnot.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
 #include <src/raze/vx/hw/x86/bitwise/Andnot.h>
 #include <src/raze/vx/hw/x86/mask/operations/MaskAndnot.h>

@@ -14,6 +14,7 @@
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
 #include <src/raze/vx/hw/arm/neon/Arithmetic.h>
 #include <src/raze/vx/hw/arm/sve/Arithmetic.h>
+#include <src/raze/vx/hw/ppc/Arithmetic.h>
 #include <src/raze/vx/hw/cpu/Convert.h>
 #include <src/raze/vx/hw/x86/Arithmetic.h>
 

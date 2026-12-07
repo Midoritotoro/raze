@@ -8,6 +8,7 @@
 #include <src/raze/vx/hw/cpu/Mask.h>
 #include <src/raze/vx/hw/arm/neon/mask/operations/AllOf.h>
 #include <src/raze/vx/hw/arm/sve/mask/operations/AllOf.h>
+#include <src/raze/vx/hw/ppc/mask/operations/AllOf.h>
 #include <src/raze/vx/hw/x86/mask/operations/AllOf.h>
 
 #include <src/raze/algorithm/TailMask.h>

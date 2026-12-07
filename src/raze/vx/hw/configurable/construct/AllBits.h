@@ -7,6 +7,7 @@
 #include <src/raze/vx/hw/cpu/Construct.h>
 #include <src/raze/vx/hw/arm/neon/construct/AllBits.h>
 #include <src/raze/vx/hw/arm/sve/construct/AllBits.h>
+#include <src/raze/vx/hw/ppc/construct/AllBits.h>
 #include <src/raze/vx/hw/x86/construct/AllBits.h>
 
 

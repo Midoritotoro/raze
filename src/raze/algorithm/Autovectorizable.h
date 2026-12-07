@@ -251,7 +251,7 @@ struct invoke_autovec_helper_t {
     static inline std::atomic<FnPtr> ptr{ &init_and_call };
 #  endif
 #elif defined(raze_processor_arm_64)
-#  if RAZE_AUTO_MULTITARGET_ENABLED
+#  if !defined(RAZE_NO_AUTO_MULTITARGET)
     static constexpr bool allow_sve =
 #    if !defined(RAZE_DISABLE_SVE) && !defined(__ARM_FEATURE_SVE)
         true;
@@ -259,11 +259,19 @@ struct invoke_autovec_helper_t {
         false;
 #    endif
 
+#    if defined(raze_cpp_clang)
+#      define __RAZE_AUTOVEC_SVE_TARGET_STR "sve"
+#    else
+#      define __RAZE_AUTOVEC_SVE_TARGET_STR "+sve"
+#    endif
+
     static constexpr bool needs_dispatch = allow_sve;
 
-    RAZE_AUTOVEC_TARGET(__RAZE_ARM_SVE_TARGET_STR) static void run_sve(Work& w) {
+    RAZE_AUTOVEC_TARGET(__RAZE_AUTOVEC_SVE_TARGET_STR) static void run_sve(Work& w) {
         w(autovectorizable_tag{});
     }
+
+#    undef __RAZE_AUTOVEC_SVE_TARGET_STR
 
     static void run_baseline(Work& w) {
         w(autovectorizable_tag{});
@@ -283,13 +291,107 @@ struct invoke_autovec_helper_t {
     }
 
     static inline std::atomic<FnPtr> ptr{ &init_and_call };
+#  else
+    static constexpr bool needs_dispatch = false;
+#  endif
+#elif defined(raze_processor_power)
+#  if RAZE_AUTO_MULTITARGET_ENABLED
+    static constexpr bool allow_vsx_p10 =
+#    if !defined(RAZE_DISABLE_VSX_P10) && !RAZE_HAS_VSX_P10_SUPPORT
+        true;
+#    else
+        false;
+#    endif
+
+    static constexpr bool allow_vsx_p9 =
+#    if !defined(RAZE_DISABLE_VSX_P9) && !RAZE_HAS_VSX_P9_SUPPORT
+        true;
+#    else
+        false;
+#    endif
+
+    static constexpr bool allow_vsx_p8 =
+#    if !defined(RAZE_DISABLE_VSX_P8) && !RAZE_HAS_VSX_P8_SUPPORT
+        true;
+#    else
+        false;
+#    endif
+
+    static constexpr bool needs_dispatch = allow_vsx_p10 || allow_vsx_p9 || allow_vsx_p8;
+
+#    if defined(raze_cpp_clang)
+#      define __RAZE_AUTOVEC_P10_TARGET_STR "altivec,vsx,power8-vector,power9-vector,isa-v30-instructions,power10-vector,isa-v31-instructions"
+#      define __RAZE_AUTOVEC_P9_TARGET_STR  "altivec,vsx,power8-vector,power9-vector,isa-v30-instructions"
+#      define __RAZE_AUTOVEC_P8_TARGET_STR  "altivec,vsx,power8-vector"
+#    else
+#      define __RAZE_AUTOVEC_P10_TARGET_STR "cpu=power10"
+#      define __RAZE_AUTOVEC_P9_TARGET_STR  "cpu=power9"
+#      define __RAZE_AUTOVEC_P8_TARGET_STR  "cpu=power8"
+#    endif
+
+    RAZE_AUTOVEC_TARGET(__RAZE_AUTOVEC_P10_TARGET_STR) static void run_vsx_p10(Work& w) {
+        w(autovectorizable_tag{});
+    }
+
+    RAZE_AUTOVEC_TARGET(__RAZE_AUTOVEC_P9_TARGET_STR) static void run_vsx_p9(Work& w) {
+        w(autovectorizable_tag{});
+    }
+
+    RAZE_AUTOVEC_TARGET(__RAZE_AUTOVEC_P8_TARGET_STR) static void run_vsx_p8(Work& w) {
+        w(autovectorizable_tag{});
+    }
+
+#    undef __RAZE_AUTOVEC_P10_TARGET_STR
+#    undef __RAZE_AUTOVEC_P9_TARGET_STR
+#    undef __RAZE_AUTOVEC_P8_TARGET_STR
+
+    static void run_baseline(Work& w) {
+        w(autovectorizable_tag{});
+    }
+
+    using FnPtr = void(*)(Work&);
+    static_assert(std::atomic<FnPtr>::is_always_lock_free);
+
+    raze_never_inline static void init_and_call(Work& w) {
+        const u32 mask = arch::ProcessorFeatures::tier_mask();
+        FnPtr chosen = &run_baseline;
+
+        if constexpr (allow_vsx_p10) {
+            if (mask & (1u << static_cast<u8>(arch::dispatch_tier::vsx_p10))) {
+                chosen = &run_vsx_p10;
+                ptr.store(chosen, std::memory_order_relaxed);
+                return chosen(w);
+            }
+        }
+        if constexpr (allow_vsx_p9) {
+            if (mask & (1u << static_cast<u8>(arch::dispatch_tier::vsx_p9))) {
+                chosen = &run_vsx_p9;
+                ptr.store(chosen, std::memory_order_relaxed);
+                return chosen(w);
+            }
+        }
+        if constexpr (allow_vsx_p8) {
+            if (mask & (1u << static_cast<u8>(arch::dispatch_tier::vsx_p8))) {
+                chosen = &run_vsx_p8;
+                ptr.store(chosen, std::memory_order_relaxed);
+                return chosen(w);
+            }
+        }
+
+        ptr.store(chosen, std::memory_order_relaxed);
+        return chosen(w);
+    }
+
+    static inline std::atomic<FnPtr> ptr{ &init_and_call };
+#  else
+    static constexpr bool needs_dispatch = false;
 #  endif
 #else
     static constexpr bool needs_dispatch = false;
 #endif
 
     raze_always_inline static void call(Work& w) {
-#if RAZE_AUTO_MULTITARGET_ENABLED
+#if RAZE_AUTO_MULTITARGET_ENABLED || (defined(raze_processor_arm_64) && !defined(RAZE_NO_AUTO_MULTITARGET))
         if constexpr (needs_dispatch) {
             ptr.load(std::memory_order_relaxed)(w);
         }

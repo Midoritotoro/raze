@@ -189,6 +189,12 @@
 #    define raze_processor_power_32
 #  endif // defined(__ppc64__) || defined(__powerpc64__) || defined(__64BIT__)
 
+#  if defined(__LITTLE_ENDIAN__) || (defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
+#    define raze_byte_order raze_little_endian
+#  elif defined(__BIG_ENDIAN__) || (defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
+#    define raze_byte_order raze_big_endian
+#  endif
+
 
 #elif defined(__riscv)
 #  define raze_processor_riscv

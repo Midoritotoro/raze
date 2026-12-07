@@ -166,14 +166,14 @@ raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> c
                 svint8_t src = sve_s8(x);
                 if constexpr (Saturated && !to_sgn)
                     src = svmax_n_s8_x(svptrue_b8(), src, 0);
-                const auto r32 = convert_<ISA, false, i8, i32>(armsve_tag{}, sve_ret<sve_s8_t>(src));
+                const auto r32 = convert_<ISA, false, i8, i32>(armsve_tag{}, sve_ret<traits::sve_s8_t>(src));
                 auto w = [](auto v) raze_always_inline_lambda {
                     return meta::make_tuple(sve_ret<Reg>(svunpklo_s64(sve_s32(v))), sve_ret<Reg>(svunpkhi_s64(sve_s32(v))));
                 };
                 return meta::cat(w(meta::get<0>(r32)), w(meta::get<1>(r32)), w(meta::get<2>(r32)), w(meta::get<3>(r32)));
             }
             else {
-                const auto r32 = convert_<ISA, false, u8, u32>(armsve_tag{}, sve_ret<sve_u8_t>(sve_u8(x)));
+                const auto r32 = convert_<ISA, false, u8, u32>(armsve_tag{}, sve_ret<traits::sve_u8_t>(sve_u8(x)));
                 auto w = [](auto v) raze_always_inline_lambda {
                     return meta::make_tuple(sve_ret<Reg>(svunpklo_u64(sve_u32(v))), sve_ret<Reg>(svunpkhi_u64(sve_u32(v))));
                 };
@@ -427,7 +427,7 @@ template <arch::ISA ISA, bool Saturated, arithmetic_type From, arithmetic_type T
 raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> convert_(armsve_tag, V x) noexcept {
     alignas(64) From buf[16 / sizeof(From)];
     vst1q_u8(reinterpret_cast<uint8_t*>(buf), neon_u8(x));
-    const sve_u8_t s = sve_ret<sve_u8_t>(svld1_u8(svptrue_b8(), reinterpret_cast<const uint8_t*>(buf)));
+    const traits::sve_u8_t s = svld1_u8(svptrue_b8(), reinterpret_cast<const uint8_t*>(buf));
     using R = deduce_convert_return_type<ISA, From, To, V>;
     constexpr sizetype total_bytes = (16 / sizeof(From)) * sizeof(To);
 

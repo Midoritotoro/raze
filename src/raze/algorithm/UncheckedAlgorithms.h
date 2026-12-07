@@ -119,13 +119,9 @@ consteval arch::ISA find_best_supported_isa() {
 
 template <class T>
 static consteval auto is_best_isa_default() {
-#if defined(raze_processor_x86)
-    return (sizeof(T) >= 4 && vx::has_avx512f<vx::target_isa()>) || (vx::has_avx512bw<vx::target_isa()>);
-#elif defined(raze_processor_arm_64)
-    return (__RAZE_STATIC_SVE_VECTOR_BITS > 0);
-#else
-    return false;
-#endif
+    return (sizeof(T) >= 4 && vx::has_avx512f<vx::target_isa()>) ||
+           vx::has_avx512bw<vx::target_isa()> ||
+           vx::has_vsx_p10<vx::target_isa()>;
 }
 
 template <arch::ISA ... Features>
@@ -164,11 +160,13 @@ public:
             case arch::ISA::AVX512VLBWDQ:    return find_best_supported_isa<arch::ISA::AVX512VLBWDQ, Features...>();
             case arch::ISA::AVX512VBMI2VLDQ: return find_best_supported_isa<arch::ISA::AVX512VBMI2VLDQ, Features...>();
             case arch::ISA::NEON:            return find_best_supported_isa<arch::ISA::NEON, Features...>();
-            case arch::ISA::SVE128:          return find_best_supported_isa<arch::ISA::SVE128, Features...>();
-            case arch::ISA::SVE256:          return find_best_supported_isa<arch::ISA::SVE256, Features...>();
-            case arch::ISA::SVE512:          return find_best_supported_isa<arch::ISA::SVE512, Features...>();
-            case arch::ISA::SVE1024:         return find_best_supported_isa<arch::ISA::SVE1024, Features...>();
-            case arch::ISA::SVE2048:         return find_best_supported_isa<arch::ISA::SVE2048, Features...>();
+            case arch::ISA::SVE:             return find_best_supported_isa<arch::ISA::SVE, Features...>();
+            case arch::ISA::SVE2:            return find_best_supported_isa<arch::ISA::SVE2, Features...>();
+            case arch::ISA::VMX:             return find_best_supported_isa<arch::ISA::VMX, Features...>();
+            case arch::ISA::VSX:             return find_best_supported_isa<arch::ISA::VSX, Features...>();
+            case arch::ISA::VSX_P8:          return find_best_supported_isa<arch::ISA::VSX_P8, Features...>();
+            case arch::ISA::VSX_P9:          return find_best_supported_isa<arch::ISA::VSX_P9, Features...>();
+            case arch::ISA::VSX_P10:         return find_best_supported_isa<arch::ISA::VSX_P10, Features...>();
             default:                         return arch::ISA::None;
             }
         }
