@@ -155,6 +155,25 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			destination_type::from_ptr(_out_iterator, out_ptr + ignore.tail_elements());
 		}
 
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
+			requires(std::same_as<vt_out, vt_in> &&
+				vx::supports_fast_conversion<std::remove_cvref_t<decltype(_function(_proj(std::declval<Tag>())))>, vt_out>)
+		{
+			constexpr auto in_policy  = align::template policy_for<0, Tag>;
+			constexpr auto out_policy = align::template policy_for<1, Tag>;
+			auto* in_ptr  = std::to_address(_in_iterator) + offset;
+			auto* out_ptr = std::to_address(_out_iterator) + offset;
+			const auto data = vx::load<Tag>[vx::safe][pg][in_policy](in_ptr);
+			vx::store[vx::safe][pg][out_policy](out_ptr, vx::convert<vt_out>(_function(_proj(data))));
+		}
+
+		raze_always_inline void operator()(predicated_tag) {
+			const auto count = size() / sizeof(vt_in);
+			source_type::from_ptr(_in_iterator, std::to_address(_in_iterator) + count);
+			destination_type::from_ptr(_out_iterator, std::to_address(_out_iterator) + count);
+		}
+
 		constexpr raze_always_inline std::ranges::unary_transform_result<iterator_type, destination_iterator_type> result() const {
 			return { _source.wrap(_in_iterator), _destination.wrap(_out_iterator) };
 		}
@@ -355,6 +374,36 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			source1_type::from_ptr(_in1_iterator, in1_ptr + tail_len);
 			source2_type::from_ptr(_in2_iterator, in2_ptr + tail_len);
 			destination_type::from_ptr(_out_iterator, out_ptr + tail_len);
+		}
+
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
+			requires(std::same_as<vt_out, vt_in1> && std::same_as<vt_out, vt_in2> &&
+				vx::supports_fast_conversion<projected_v1_t<Tag>, common_proj_t<Tag>> &&
+				vx::supports_fast_conversion<projected_v2_t<Tag>, common_proj_t<Tag>> &&
+				vx::supports_fast_conversion<
+					std::remove_cvref_t<decltype(_function(std::declval<vx::rebind_simd_lanes_t<common_proj_t<Tag>, Tag>>(),
+						std::declval<vx::rebind_simd_lanes_t<common_proj_t<Tag>, Tag>>()))>,
+					vt_out>)
+		{
+			using CommonT = common_proj_t<Tag>;
+			constexpr auto in1_policy = align::template policy_for<0, Tag>;
+			constexpr auto in2_policy = align::template policy_for<1, Tag>;
+			constexpr auto out_policy = align::template policy_for<2, Tag>;
+			auto* in1_ptr = std::to_address(_in1_iterator) + offset;
+			auto* in2_ptr = std::to_address(_in2_iterator) + offset;
+			auto* out_ptr = std::to_address(_out_iterator) + offset;
+			const auto data1 = vx::load<Tag>[vx::safe][pg][in1_policy](in1_ptr);
+			const auto data2 = vx::load<Tag>[vx::safe][pg][in2_policy](in2_ptr);
+			vx::store[vx::safe][pg][out_policy](out_ptr, vx::convert<vt_out>(
+				_function(vx::convert<CommonT>(_proj1(data1)), vx::convert<CommonT>(_proj2(data2)))));
+		}
+
+		raze_always_inline void operator()(predicated_tag) {
+			const auto count = size() / sizeof(vt_in1);
+			source1_type::from_ptr(_in1_iterator, std::to_address(_in1_iterator) + count);
+			source2_type::from_ptr(_in2_iterator, std::to_address(_in2_iterator) + count);
+			destination_type::from_ptr(_out_iterator, std::to_address(_out_iterator) + count);
 		}
 
 		constexpr raze_always_inline std::ranges::binary_transform_result<iterator1_type, iterator2_type, destination_iterator_type> result() const {

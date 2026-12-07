@@ -358,6 +358,86 @@ struct search_t : Traits, dispatchable<search_t<Traits>> {
             return true;
         }
 
+        template <vectorizable_tag Tag>
+        raze_always_inline void operator()(predicated_tag, Tag) {
+            constexpr auto h_policy = align::template policy_for<0, Tag>;
+            constexpr sizetype lanes = Tag::size();
+
+            auto* const ptr = std::to_address(_iterator1);
+            const sizetype count = size() / sizeof(value_type);
+            const auto* needle = std::to_address(_iterator2);
+            const auto needle_len = static_cast<sizetype>(_sentinel2 - _iterator2);
+
+            if (needle_len == 1) {
+                const auto first_vec = _proj2(Tag(needle[0]));
+                sizetype offset = 0;
+
+                raze_disable_unrolling do {
+                    const auto pg = make_predicated_mask<Tag>(offset, count);
+                    const auto equal_first = vx::convert<value_type>(
+                        _predicate(_proj1(vx::load<Tag>[vx::safe][pg][h_policy](ptr + offset)), first_vec)) & pg;
+
+                    if (vx::any_of(equal_first)) {
+                        auto* cand = ptr + offset + vx::find_first_set[vx::not_null](equal_first);
+                        source1_type::from_ptr(_match_begin, cand);
+                        source1_type::from_ptr(_match_end, cand + 1);
+                        return;
+                    }
+
+                    offset += lanes;
+                } while (offset < count);
+
+                source1_type::from_ptr(_match_begin, std::to_address(_sentinel1));
+                source1_type::from_ptr(_match_end, std::to_address(_sentinel1));
+                source1_type::from_ptr(_iterator1, std::to_address(_sentinel1));
+                return;
+            }
+
+            const auto last_offset = (needle_len - 1) * sizeof(value_type);
+            const auto mid_len = needle_len - 2;
+            const auto* needle_mid = needle + 1;
+            const auto first_vec = _proj2(Tag(needle[0]));
+            const auto last_vec = _proj2(Tag(needle[needle_len - 1]));
+
+            sizetype offset = 0;
+            raze_disable_unrolling do {
+                const auto pg = make_predicated_mask<Tag>(offset, count);
+                auto* const cur_ptr = ptr + offset;
+                const auto equal_first = vx::convert<value_type>(
+                    _predicate(_proj1(vx::load<Tag>[vx::safe][pg][h_policy](cur_ptr)), first_vec)) & pg;
+
+                if (vx::any_of(equal_first)) {
+                    const auto equal_last = vx::convert<value_type>(
+                        _predicate(_proj1(vx::load<Tag>[vx::safe][pg](bytes_pointer_offset(cur_ptr, last_offset))), last_vec));
+                    const auto combined = equal_first & equal_last;
+
+                    if (vx::any_of(combined)) {
+                        i32 pos = -1;
+                        for (;;) {
+                            const auto bit = vx::find_next_set(combined, pos);
+                            if (bit <= pos || bit >= static_cast<i32>(lanes))
+                                break;
+
+                            auto* cand = cur_ptr + bit;
+                            if (verify_middle<Tag>(cand + 1, needle_mid, mid_len)) {
+                                source1_type::from_ptr(_match_begin, cand);
+                                source1_type::from_ptr(_match_end, cand + needle_len);
+                                return;
+                            }
+
+                            pos = bit;
+                        }
+                    }
+                }
+
+                offset += lanes;
+            } while (offset < count);
+
+            source1_type::from_ptr(_match_begin, std::to_address(_sentinel1));
+            source1_type::from_ptr(_match_end, std::to_address(_sentinel1));
+            source1_type::from_ptr(_iterator1, std::to_address(_sentinel1));
+        }
+
         raze_nodiscard constexpr raze_always_inline std::ranges::subrange<iterator1_type> result() const {
             return { _source1.wrap(_match_begin), _source1.wrap(_match_end) };
         }

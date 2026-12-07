@@ -100,6 +100,13 @@ struct count_if_t : Traits, dispatchable<count_if_t<Traits>> {
             _count += vx::count_set[ignore](vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[ignore](std::to_address(_iterator))))));
         }
 
+        template <vectorizable_tag Tag>
+        raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
+            auto* ptr = std::to_address(_iterator) + offset;
+            _count += static_cast<difference_type>(
+                vx::count_set[pg](vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[vx::safe][pg](ptr))))));
+        }
+
         raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size() noexcept
             requires(constexpr_sized_source<source_type>)
         {

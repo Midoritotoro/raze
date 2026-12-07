@@ -79,6 +79,20 @@ struct is_sorted_t : Traits, dispatchable<is_sorted_t<Traits>> {
 			return true;
 		}
 
+		template <vectorizable_tag Tag>
+		raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
+			auto* ptr = std::to_address(_in_it) + offset;
+			const auto current = _proj(vx::load<Tag>[vx::safe][pg](ptr));
+			const auto next = _proj(vx::load<Tag>[vx::safe][pg](ptr + 1));
+			const auto hit = vx::convert<vector_value_type>(_comp(next, current)) & pg;
+
+			if (vx::any_of(hit)) {
+				_sorted = false;
+				return false;
+			}
+			return true;
+		}
+
 		constexpr raze_always_inline bool result() const {
 			return _sorted;
 		}

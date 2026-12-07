@@ -101,6 +101,24 @@ struct swap_ranges_t : Traits, dispatchable<swap_ranges_t<Traits>> {
 			source2_type::from_ptr(_in2_iterator, in2_ptr);
 		}
 
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
+			requires(std::same_as<vtype1, vtype2>)
+		{
+			auto* in1_ptr = std::to_address(_in1_iterator) + offset;
+			auto* in2_ptr = std::to_address(_in2_iterator) + offset;
+			const auto v1 = vx::load<Tag>[vx::safe][pg](in1_ptr);
+			const auto v2 = vx::load<Tag>[vx::safe][pg](in2_ptr);
+			vx::store[vx::safe][pg](in1_ptr, v2);
+			vx::store[vx::safe][pg](in2_ptr, v1);
+		}
+
+		raze_always_inline void operator()(predicated_tag) {
+			const auto count = size() / sizeof(InT1);
+			source1_type::from_ptr(_in1_iterator, std::to_address(_in1_iterator) + count);
+			source2_type::from_ptr(_in2_iterator, std::to_address(_in2_iterator) + count);
+		}
+
 		constexpr raze_always_inline std::ranges::swap_ranges_result<iterator1_type, iterator2_type> result() const {
 			return { _source1.wrap(_in1_iterator), _source2.wrap(_in2_iterator) };
 		}

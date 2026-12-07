@@ -110,6 +110,21 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 			source_type::from_ptr(_iterator, ptr);
 		}
 
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
+			constexpr auto alignment = align::template policy_for<0, Tag>;
+			auto* ptr = std::to_address(_iterator) + offset;
+			auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr);
+			auto&& projected = _proj(loaded);
+			_f(projected);
+			if constexpr (std::is_lvalue_reference_v<decltype(projected)>)
+				vx::store[vx::safe][pg][alignment](ptr, loaded);
+		}
+
+		raze_always_inline void operator()(predicated_tag) {
+			source_type::from_ptr(_iterator, bytes_pointer_offset(std::to_address(_iterator), size()));
+		}
+
 		constexpr raze_always_inline auto result() {
 			if constexpr (meta::is_lazy_callable<F>)
 				return std::ranges::for_each_result<iterator_type, decltype(_f._orig)>{ _source.wrap(std::move(_iterator)), std::move(_f._orig) };

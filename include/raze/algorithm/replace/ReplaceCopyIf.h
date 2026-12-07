@@ -148,6 +148,24 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
 			destination_type::from_ptr(_out_iterator, out_ptr + ignore.tail_elements());
 		}
 
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
+			requires(std::same_as<OutT, vector_value_type>)
+		{
+			constexpr auto in_policy  = align::template policy_for<0, Tag>;
+			constexpr auto out_policy = align::template policy_for<1, Tag>;
+			auto* in_ptr  = std::to_address(_in_iterator) + offset;
+			auto* out_ptr = std::to_address(_out_iterator) + offset;
+			const auto data = vx::load<Tag>[vx::safe][pg][in_policy](in_ptr);
+			vx::store[vx::safe][pg][out_policy](out_ptr, vx::select[vx::convert<vector_value_type>(_predicate(_proj(data))), data](Tag(static_cast<vector_value_type>(_new_value))));
+		}
+
+		raze_always_inline void operator()(predicated_tag) {
+			const auto count = size() / sizeof(vector_value_type);
+			source_type::from_ptr(_in_iterator, std::to_address(_in_iterator) + count);
+			destination_type::from_ptr(_out_iterator, std::to_address(_out_iterator) + count);
+		}
+
 		constexpr raze_always_inline std::ranges::unary_transform_result<iterator_type, destination_iterator_type> result() const {
 			return { _source.wrap(_in_iterator), _destination.wrap(_out_iterator) };
 		}

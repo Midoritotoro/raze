@@ -79,6 +79,18 @@ struct any_of_t : Traits, dispatchable<any_of_t<Traits>> {
             _result = vx::any_of[ignore](mask);
         }
 
+        template <vectorizable_tag Tag>
+        raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
+            auto* ptr = std::to_address(_iterator) + offset;
+            const auto hit = vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[vx::safe][pg](ptr)))) & pg;
+
+            if (vx::any_of(hit)) {
+                _result = true;
+                return false;
+            }
+            return true;
+        }
+
         raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size()
             requires(constexpr_sized_source<source_type>)
         {

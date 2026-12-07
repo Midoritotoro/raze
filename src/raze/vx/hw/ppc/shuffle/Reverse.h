@@ -20,12 +20,6 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> reverse_(ppc_tag, co
     const auto u = ppc_u8(s);
 
     if constexpr (sizeof(T) == 1) {
-#if RAZE_HAS_VSX_SUPPORT
-        if constexpr (has_vsx_p9<V::abi_type::isa>) {
-            s = as<Intrin>(vec_revb(u));
-            return r;
-        }
-#endif
         const traits::ppc_u8_t idx = { 15,14,13,12, 11,10,9,8, 7,6,5,4, 3,2,1,0 };
         s = as<Intrin>(vec_perm(u, u, idx));
     }

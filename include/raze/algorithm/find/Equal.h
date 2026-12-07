@@ -131,6 +131,20 @@ struct equal_t : Traits, dispatchable<equal_t<Traits>> {
             source2_type::from_ptr(_iterator2, ptr2);
         }
 
+        template <vectorizable_tag Tag>
+        raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
+            auto* ptr1 = std::to_address(_iterator1) + offset;
+            auto* ptr2 = std::to_address(_iterator2) + offset;
+            const auto mask = vx::convert<vector_value_type>(_predicate(
+                _proj1(vx::load<Tag>[vx::safe][pg](ptr1)), _proj2(vx::load<Tag>[vx::safe][pg](ptr2))));
+
+            if (!vx::all_of[pg](mask)) {
+                _result = false;
+                return false;
+            }
+            return true;
+        }
+
         raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size()
             requires(constexpr_sized_source<source1_type> || constexpr_sized_source<source2_type>)
         {

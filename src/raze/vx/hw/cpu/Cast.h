@@ -81,6 +81,20 @@ raze_nodiscard raze_always_inline ToVector as(FromVector from) noexcept {
         return math::bit_cast<To>(from);
     }
 }
+#if defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+template <intrin_type ToVector, class FromBool>
+    requires (is_ppc_intrin_type_v<ToVector> && (
+        std::is_same_v<std::remove_cvref_t<FromBool>, __vector __bool char> ||
+        std::is_same_v<std::remove_cvref_t<FromBool>, __vector __bool short> ||
+        std::is_same_v<std::remove_cvref_t<FromBool>, __vector __bool int>
+#  if RAZE_HAS_VSX_SUPPORT
+        || std::is_same_v<std::remove_cvref_t<FromBool>, __vector __bool long long>
+#  endif
+    ))
+raze_nodiscard raze_always_inline ToVector as(FromBool from) noexcept {
+    return (ToVector)(from);
+}
+#endif
 #endif // !defined(raze_processor_x86)
 
 __RAZE_VX_NAMESPACE_END

@@ -120,6 +120,29 @@ struct find_last_if_t : Traits, dispatchable<find_last_if_t<Traits>> {
             source_type::from_ptr(_back, target);
         }
 
+        template <vectorizable_tag Tag>
+        raze_always_inline void operator()(predicated_tag, Tag) {
+            constexpr sizetype lanes = Tag::size();
+            auto* const base = std::to_address(_iterator);
+            const sizetype count = _source.size() / sizeof(vector_value_type);
+            if (count == 0) return;
+
+            sizetype rem = count;
+            raze_disable_unrolling
+            do {
+                const sizetype active = rem > lanes ? lanes : rem;
+                rem -= active;
+                const auto pg = make_predicated_mask<Tag>(0, active);
+                auto* const ptr = base + rem;
+                const auto hit = vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[vx::safe][pg](ptr)))) & pg;
+
+                if (vx::any_of(hit)) {
+                    source_type::from_ptr(_back, ptr + (lanes - 1 - vx::find_last_set[vx::not_null](hit)));
+                    return;
+                }
+            } while (rem != 0);
+        }
+
         constexpr raze_always_inline std::ranges::subrange<iterator_type> result() const {
             return { _source.wrap(_back), _source.wrap(_end) };
         }

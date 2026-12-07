@@ -108,6 +108,15 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 			source_type::from_ptr(_iterator, ptr);
 		}
 
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
+			constexpr auto alignment = align::template policy_for<0, Tag>;
+			auto* ptr = std::to_address(_iterator) + offset;
+			const auto data = vx::load<Tag>[vx::safe][pg][alignment](ptr);
+			const auto mask = vx::convert<vector_value_type>(_predicate(_proj(data))) & pg;
+			vx::store[vx::safe][mask][alignment](ptr, Tag(static_cast<vector_value_type>(_new_value)));
+		}
+
 		raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size() requires(constexpr_sized_source<Source>) {
 			return Source::static_size();
 		}

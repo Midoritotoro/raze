@@ -366,6 +366,140 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
             return true;
         }
 
+        template <vectorizable_tag Tag>
+        raze_always_inline void operator()(predicated_tag, Tag) {
+            constexpr sizetype lanes = Tag::size();
+            auto* const base = std::to_address(_iterator);
+            const sizetype count = _source.size() / sizeof(vector_value_type);
+            auto cur = _current_count;
+
+            using ProjTag = std::remove_cvref_t<decltype(_proj(std::declval<Tag>()))>;
+            const auto target = ProjTag(_value);
+
+            if (_count == 1) {
+                sizetype offset = 0;
+                raze_disable_unrolling do {
+                    const auto pg = make_predicated_mask<Tag>(offset, count);
+                    const auto mask = vx::convert<vector_value_type>(
+                        _predicate(_proj(vx::load<Tag>[vx::safe][pg](base + offset)), target)) & pg;
+
+                    if (vx::any_of(mask)) {
+                        auto* const match = base + offset + vx::find_first_set[vx::not_null](mask);
+                        source_type::from_ptr(_candidate, match);
+                        source_type::from_ptr(_result_end, match + 1);
+                        return;
+                    }
+
+                    offset += lanes;
+                } while (offset < count);
+
+                source_type::from_ptr(_candidate, std::to_address(_sentinel));
+                source_type::from_ptr(_result_end, std::to_address(_sentinel));
+                source_type::from_ptr(_iterator, std::to_address(_sentinel));
+                return;
+            }
+
+            if (_count >= static_cast<SizeType>(lanes * 2) &&
+                static_cast<sizetype>(_count) * sizeof(vector_value_type) >= 256)
+            {
+                if (!stride_search<Tag>(base, base + count, cur))
+                    return;
+
+                source_type::from_ptr(_candidate, std::to_address(_sentinel));
+                source_type::from_ptr(_result_end, std::to_address(_sentinel));
+                source_type::from_ptr(_iterator, std::to_address(_sentinel));
+                return;
+            }
+
+            sizetype offset = 0;
+            raze_disable_unrolling do {
+                const auto* const ptr = base + offset;
+                const sizetype rem = count - offset;
+                const sizetype active = rem > lanes ? lanes : rem;
+                const auto pg = make_predicated_mask<Tag>(0, active);
+                const auto mask = vx::convert<vector_value_type>(
+                    _predicate(_proj(vx::load<Tag>[vx::safe][pg](ptr)), target)) & pg;
+
+                if (vx::none_of(mask)) {
+                    cur = 0;
+                    offset += lanes;
+                    continue;
+                }
+
+                if (vx::all_of[pg](mask)) {
+                    if (static_cast<SizeType>(active) >= _count - cur) {
+                        source_type::from_ptr(_candidate, ptr - cur);
+                        source_type::from_ptr(_result_end, ptr - cur + _count);
+                        return;
+                    }
+
+                    cur += static_cast<SizeType>(active);
+                    offset += lanes;
+                    continue;
+                }
+
+                const auto not_mask = !mask;
+                i32 pos = -1;
+
+                if (cur > 0) {
+                    const auto first_zero = vx::find_first_set[vx::not_null](not_mask);
+
+                    if (static_cast<SizeType>(first_zero) >= _count - cur) {
+                        source_type::from_ptr(_candidate, ptr - cur);
+                        source_type::from_ptr(_result_end, ptr - cur + _count);
+                        return;
+                    }
+
+                    cur = 0;
+                    pos = first_zero;
+                }
+
+                if (_count >= static_cast<SizeType>(lanes)) {
+                    if (rem <= lanes)
+                        break;
+                    cur = static_cast<SizeType>(vx::find_last_set[vx::not_null](not_mask));
+                    offset += lanes;
+                    continue;
+                }
+
+                for (;;) {
+                    const auto begin = vx::find_next_set(mask, pos);
+                    if (begin <= pos || begin >= static_cast<i32>(active))
+                        break;
+
+                    if (static_cast<sizetype>(begin) == active - 1) {
+                        cur = 1;
+                        break;
+                    }
+
+                    auto end = vx::find_next_set(not_mask, begin);
+                    if (end <= begin || end > static_cast<i32>(active))
+                        end = static_cast<i32>(active);
+
+                    const auto run = static_cast<SizeType>(end - begin);
+
+                    if (run >= _count) {
+                        source_type::from_ptr(_candidate, ptr + begin);
+                        source_type::from_ptr(_result_end, ptr + begin + _count);
+                        return;
+                    }
+
+                    if (static_cast<sizetype>(end) == active) {
+                        cur = run;
+                        break;
+                    }
+
+                    pos = end;
+                }
+
+                offset += lanes;
+            } while (offset < count);
+
+            source_type::from_ptr(_candidate, std::to_address(_sentinel));
+            source_type::from_ptr(_result_end, std::to_address(_sentinel));
+            source_type::from_ptr(_iterator, std::to_address(_sentinel));
+        }
+
         constexpr raze_always_inline std::ranges::subrange<iterator_type> result() const {
             return { _source.wrap(_candidate), _source.wrap(_result_end) };
         }

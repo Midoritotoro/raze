@@ -111,6 +111,21 @@ struct copy_t : Traits, dispatchable<copy_t<Traits>> {
 			destination_type::from_ptr(_out_iterator, out_ptr + ignore.tail_elements());
 		}
 
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
+			requires(std::same_as<vt_in, vt_out>)
+		{
+			auto* in_ptr = std::to_address(_in_iterator) + offset;
+			auto* out_ptr = std::to_address(_out_iterator) + offset;
+			vx::store[vx::safe][pg](out_ptr, vx::load<Tag>[vx::safe][pg](in_ptr));
+		}
+
+		raze_always_inline void operator()(predicated_tag) {
+			const auto count = size() / sizeof(vt_in);
+			source_type::from_ptr(_in_iterator, std::to_address(_in_iterator) + count);
+			destination_type::from_ptr(_out_iterator, std::to_address(_out_iterator) + count);
+		}
+
 		constexpr raze_always_inline std::ranges::in_out_result<iterator_type, out_iterator_type> result() const {
 			return { _source.wrap(_in_iterator), _dest.wrap(_out_iterator) };
 		}

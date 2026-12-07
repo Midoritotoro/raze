@@ -439,6 +439,78 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
             return true;
         }
 
+        template <vectorizable_tag Tag>
+        raze_always_inline void operator()(predicated_tag, Tag) {
+            constexpr sizetype lanes = Tag::size();
+
+            auto* const base = std::to_address(_iterator1);
+            const sizetype count = size() / sizeof(value_type);
+            const auto* needle = std::to_address(_iterator2);
+            const auto needle_len = static_cast<sizetype>(_sentinel2 - _iterator2);
+
+            if (needle_len == 1) {
+                const auto first_vec = _proj2(Tag(needle[0]));
+                sizetype rem = count;
+
+                raze_disable_unrolling do {
+                    const sizetype active = rem > lanes ? lanes : rem;
+                    rem -= active;
+                    const auto pg = make_predicated_mask<Tag>(0, active);
+                    auto* const start_ptr = base + rem;
+                    const auto equal_first = vx::convert<value_type>(
+                        _predicate(_proj1(vx::load<Tag>[vx::safe][pg](start_ptr)), first_vec)) & pg;
+
+                    if (vx::any_of(equal_first)) {
+                        auto* cand = start_ptr + (lanes - 1 - vx::find_last_set[vx::not_null](equal_first));
+                        source1_type::from_ptr(_match_begin, cand);
+                        source1_type::from_ptr(_match_end, cand + 1);
+                        return;
+                    }
+                } while (rem != 0);
+
+                return;
+            }
+
+            const auto last_offset = (needle_len - 1) * sizeof(value_type);
+            const auto mid_len = needle_len - 2;
+            const auto* needle_mid = needle + 1;
+            const auto first_vec = _proj2(Tag(needle[0]));
+            const auto last_vec = _proj2(Tag(needle[needle_len - 1]));
+
+            sizetype rem = count;
+            raze_disable_unrolling do {
+                const sizetype active = rem > lanes ? lanes : rem;
+                rem -= active;
+                const auto pg = make_predicated_mask<Tag>(0, active);
+                auto* const start_ptr = base + rem;
+                const auto equal_last = vx::convert<value_type>(
+                    _predicate(_proj1(vx::load<Tag>[vx::safe][pg](bytes_pointer_offset(start_ptr, last_offset))), last_vec)) & pg;
+
+                if (vx::none_of(equal_last))
+                    continue;
+
+                const auto equal_first = vx::convert<value_type>(
+                    _predicate(_proj1(vx::load<Tag>[vx::safe][pg](start_ptr)), first_vec));
+                auto combined = equal_first & equal_last;
+
+                while (vx::any_of(combined)) {
+                    const auto cand_idx = lanes - 1 - static_cast<sizetype>(vx::find_last_set[vx::not_null](combined));
+                    auto* cand = start_ptr + cand_idx;
+
+                    if (verify_middle<Tag>(cand + 1, needle_mid, mid_len)) {
+                        source1_type::from_ptr(_match_begin, cand);
+                        source1_type::from_ptr(_match_end, cand + needle_len);
+                        return;
+                    }
+
+                    if (cand_idx == 0)
+                        break;
+
+                    combined = combined & make_predicated_mask<Tag>(0, cand_idx);
+                }
+            } while (rem != 0);
+        }
+
         raze_nodiscard constexpr raze_always_inline std::ranges::subrange<iterator1_type> result() const {
             return { _source1.wrap(_match_begin), _source1.wrap(_match_end) };
         }

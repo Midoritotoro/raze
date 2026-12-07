@@ -201,6 +201,130 @@ struct minmax_element_t : Traits, dispatchable<minmax_element_t<Traits>> {
             source_type::from_ptr(_max, max_ptr);
         }
 
+        template <vectorizable_tag Tag>
+        raze_always_inline void operator()(predicated_tag, Tag) {
+            using unsigned_t = typename IntegerForSizeof<value_type>::Unsigned;
+            using index_simd_t = vx::simd<unsigned_t, vx::abi_t<Tag>>;
+
+            constexpr auto alignment = align::template policy_for<0, Tag>;
+            constexpr sizetype lanes = Tag::size();
+            auto* ptr = std::to_address(_iterator);
+            auto* min_ptr = std::to_address(_min);
+            auto* max_ptr = std::to_address(_max);
+            sizetype remaining = _source.size() / sizeof(value_type);
+
+            constexpr bool needs_chunking = sizeof(unsigned_t) < sizeof(sizetype);
+            constexpr sizetype max_portion_elems = needs_chunking
+                ? static_cast<sizetype>(math::max_limit<unsigned_t>() - 1) * lanes
+                : math::max_limit<sizetype>();
+
+            while (remaining > 0) {
+                const auto portion_count = needs_chunking
+                    ? math::min(max_portion_elems, remaining)
+                    : remaining;
+                remaining -= portion_count;
+
+                auto* portion_begin = ptr;
+                const auto valid_mask = make_predicated_mask<Tag>(0, portion_count);
+                const auto first_vals = _proj(vx::load<Tag>[vx::safe][valid_mask][alignment](portion_begin));
+                using ProjTag = decltype(first_vals);
+                using proj_value_type = typename ProjTag::value_type;
+
+                const auto valid_proj_mask = vx::convert<proj_value_type>(valid_mask);
+                const ProjTag fallback_val(std::invoke(_proj, *portion_begin));
+                auto min_vals = vx::select(valid_proj_mask, first_vals, fallback_val);
+                auto max_vals = min_vals;
+
+                auto curr_idxs = index_simd_t(static_cast<unsigned_t>(1));
+                auto min_idxs = curr_idxs;
+                auto max_idxs = curr_idxs;
+
+                sizetype chunk_off = lanes;
+                raze_disable_unrolling
+                while (chunk_off < portion_count) {
+                    ++curr_idxs;
+                    const auto pg = make_predicated_mask<Tag>(chunk_off, portion_count);
+                    const auto pg_proj = vx::convert<proj_value_type>(pg);
+                    const auto curr_vals = _proj(vx::load<Tag>[vx::safe][pg][alignment](portion_begin + chunk_off));
+
+                    const auto better_min = _comp(curr_vals, min_vals) & pg_proj;
+                    min_idxs = vx::select(vx::convert<unsigned_t>(better_min), curr_idxs, min_idxs);
+                    min_vals = vx::select(better_min, curr_vals, min_vals);
+
+                    const auto update_max = (!_comp(curr_vals, max_vals)) & pg_proj;
+                    max_idxs = vx::select(vx::convert<unsigned_t>(update_max), curr_idxs, max_idxs);
+                    max_vals = vx::select(update_max, curr_vals, max_vals);
+
+                    chunk_off += lanes;
+                }
+                ptr += portion_count;
+
+                proj_value_type portion_min;
+                proj_value_type portion_max;
+
+                if constexpr (is_less_comparator<Comp, proj_value_type>) {
+                    portion_min = vx::horizontal_min(min_vals);
+                    portion_max = vx::horizontal_max(max_vals);
+                }
+                else if constexpr (is_greater_comparator<Comp, proj_value_type>) {
+                    portion_min = vx::horizontal_max(min_vals);
+                    portion_max = vx::horizontal_min(max_vals);
+                }
+                else {
+                    portion_min = vx::fold(min_vals, [comp = _comp](const auto& x, const auto& y) raze_always_inline_lambda {
+                        return vx::select(comp(y, x), y, x);
+                    });
+                    portion_max = vx::fold(max_vals, [comp = _comp](const auto& x, const auto& y) raze_always_inline_lambda {
+                        return vx::select(comp(x, y), y, x);
+                    });
+                }
+
+                if (std::invoke(_comp, portion_min, std::invoke(_proj, *min_ptr))) {
+                    typename ProjTag::mask_type eq_min_mask;
+                    if constexpr (is_less_comparator<Comp, proj_value_type> || is_greater_comparator<Comp, proj_value_type>)
+                        eq_min_mask = (min_vals == portion_min) & valid_proj_mask;
+                    else {
+                        const ProjTag min_vec(portion_min);
+                        eq_min_mask = (!_comp(min_vals, min_vec)) & (!_comp(min_vec, min_vals)) & valid_proj_mask;
+                    }
+
+                    if (vx::any_of(eq_min_mask)) {
+                        const auto idx_eq_min = vx::convert<unsigned_t>(eq_min_mask);
+                        const auto masked_min = vx::select(idx_eq_min, min_idxs, vx::all_bits<index_simd_t>());
+                        const auto best_min_idx = vx::horizontal_min(masked_min);
+                        const auto h_pos = vx::find_first_set[vx::not_null](masked_min == best_min_idx);
+                        const auto v_pos = static_cast<sizetype>(best_min_idx) - 1;
+
+                        min_ptr = portion_begin + v_pos * lanes + static_cast<sizetype>(h_pos);
+                    }
+                }
+
+                if (!std::invoke(_comp, portion_max, std::invoke(_proj, *max_ptr))) {
+                    typename ProjTag::mask_type eq_max_mask;
+                    if constexpr (is_less_comparator<Comp, proj_value_type> || is_greater_comparator<Comp, proj_value_type>)
+                        eq_max_mask = (max_vals == portion_max) & valid_proj_mask;
+                    else {
+                        const ProjTag max_vec(portion_max);
+                        eq_max_mask = (!_comp(max_vals, max_vec)) & (!_comp(max_vec, max_vals)) & valid_proj_mask;
+                    }
+
+                    if (vx::any_of(eq_max_mask)) {
+                        const auto idx_eq_max = vx::convert<unsigned_t>(eq_max_mask);
+                        const auto masked_max = vx::select(idx_eq_max, max_idxs, vx::zero<index_simd_t>());
+                        const auto best_max_idx = vx::horizontal_max(masked_max);
+                        const auto h_pos = lanes - 1 - vx::find_last_set[vx::not_null](masked_max == best_max_idx);
+                        const auto v_pos = static_cast<sizetype>(best_max_idx) - 1;
+
+                        max_ptr = portion_begin + v_pos * lanes + static_cast<sizetype>(h_pos);
+                    }
+                }
+            }
+
+            source_type::from_ptr(_iterator, std::to_address(_sentinel));
+            source_type::from_ptr(_min, min_ptr);
+            source_type::from_ptr(_max, max_ptr);
+        }
+
         raze_nodiscard constexpr raze_always_inline result_type result() const {
             return { _source.wrap(_min), _source.wrap(_max) };
         }

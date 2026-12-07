@@ -14,7 +14,7 @@ __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
 template <class Traits>
 struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
-	template <source Source, class Predicate, class Projection>
+	template <source Source, class WriteIt, class Predicate, class Projection>
 	struct kernel {
 		using source_type = std::remove_cvref_t<Source>;
 		using iterator_type = typename source_type::iterator_type;
@@ -37,7 +37,7 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
 		raze_no_unique_address Predicate _predicate;
 		raze_no_unique_address Projection _proj;
 
-		constexpr explicit kernel(Source&& source, unchecked_iterator_type write_it, Predicate pred, Projection proj)
+		constexpr explicit kernel(Source&& source, WriteIt write_it, Predicate pred, Projection proj)
 			: _source(std::forward<Source>(source)),
 			  _write_iterator(std::move(write_it)), _in_iterator(_source.ubegin()),
 			  _in_sentinel(_source.uend()), _predicate(std::move(pred)), _proj(std::move(proj))
@@ -71,6 +71,20 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
 			source_type::from_ptr(_write_iterator, out_ptr);
 		}
 
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
+			auto* in_ptr  = std::to_address(_in_iterator) + offset;
+			auto* out_ptr = std::to_address(_write_iterator);
+			const auto loaded = vx::load<Tag>[vx::safe][pg](in_ptr);
+			const auto remove_mask = vx::convert<vector_value_type>(_predicate(_proj(loaded))) | !pg;
+			out_ptr = vx::compress_store(out_ptr, loaded, remove_mask);
+			source_type::from_ptr(_write_iterator, out_ptr);
+		}
+
+		raze_always_inline void operator()(predicated_tag) {
+			source_type::from_ptr(_in_iterator, std::to_address(_in_sentinel));
+		}
+
 		constexpr raze_always_inline std::ranges::subrange<iterator_type> result() const {
 			return { _source.wrap(_write_iterator), _source.wrap(_in_iterator) };
 		}
@@ -84,8 +98,12 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
 		}
 
 		static consteval auto targets() {
+#if defined(raze_processor_x86)
 			if constexpr (sizeof(vector_value_type) >= 4) return algorithm::targets<arch::ISA::AVX512F, arch::ISA::AVX2, arch::ISA::SSSE3>{};
 			else return algorithm::targets<arch::ISA::AVX512VBMI2, arch::ISA::AVX2, arch::ISA::SSSE3>{};
+#else
+			return algorithm::targets<>{};
+#endif
 		}
 	};
 

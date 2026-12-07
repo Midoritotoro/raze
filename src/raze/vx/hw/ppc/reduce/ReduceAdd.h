@@ -28,20 +28,20 @@ raze_nodiscard raze_always_inline reduce_type<T> reduce_add_(ppc_tag, V x) noexc
         return R{};
 #endif
     }
-    else if constexpr (std::is_same_v<T, i8>) {
+    else if constexpr (sizeof(T) == 1 && std::is_signed_v<T>) {
         const auto s = vec_sum4s(ppc_s8(x), vec_splat_s32(0));
         return static_cast<R>(s[0]) + static_cast<R>(s[1]) + static_cast<R>(s[2]) + static_cast<R>(s[3]);
     }
-    else if constexpr (std::is_same_v<T, u8>) {
+    else if constexpr (sizeof(T) == 1 && std::is_unsigned_v<T>) {
         const auto s = vec_sum4s(ppc_u8(x), as<traits::ppc_u32_t>(ppc_zero_u8()));
         return static_cast<R>(s[0]) + static_cast<R>(s[1]) + static_cast<R>(s[2]) + static_cast<R>(s[3]);
     }
-    else if constexpr (std::is_same_v<T, i16>) {
+    else if constexpr (sizeof(T) == 2 && std::is_signed_v<T>) {
         const auto s = ppc_s16(x);
         const auto sum32 = vec_add(vec_unpackh(s), vec_unpackl(s));
         return static_cast<R>(sum32[0]) + static_cast<R>(sum32[1]) + static_cast<R>(sum32[2]) + static_cast<R>(sum32[3]);
     }
-    else if constexpr (std::is_same_v<T, u16>) {
+    else if constexpr (sizeof(T) == 2 && std::is_unsigned_v<T>) {
         const auto z = (traits::ppc_u8_t)ppc_zero_u8();
         const auto u = ppc_u16(x);
 #if raze_byte_order == raze_little_endian
@@ -54,17 +54,17 @@ raze_nodiscard raze_always_inline reduce_type<T> reduce_add_(ppc_tag, V x) noexc
         const auto sum32 = vec_add(lo, hi);
         return static_cast<R>(sum32[0]) + static_cast<R>(sum32[1]) + static_cast<R>(sum32[2]) + static_cast<R>(sum32[3]);
     }
-    else if constexpr (std::is_same_v<T, i32>) {
+    else if constexpr (sizeof(T) == 4 && std::is_signed_v<T>) {
         const auto s = ppc_s32(x);
         return static_cast<R>(s[0]) + static_cast<R>(s[1]) + static_cast<R>(s[2]) + static_cast<R>(s[3]);
     }
-    else if constexpr (std::is_same_v<T, u32>) {
+    else if constexpr (sizeof(T) == 4 && std::is_unsigned_v<T>) {
         const auto u = ppc_u32(x);
         return static_cast<R>(u[0]) + static_cast<R>(u[1]) + static_cast<R>(u[2]) + static_cast<R>(u[3]);
     }
     else {
 #if RAZE_HAS_VSX_SUPPORT
-        if constexpr (std::is_same_v<T, i64>) {
+        if constexpr (std::is_signed_v<T>) {
             const auto s = ppc_s64(x);
             return static_cast<R>(s[0] + s[1]);
         }

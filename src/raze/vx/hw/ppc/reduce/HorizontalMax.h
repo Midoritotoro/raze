@@ -18,7 +18,7 @@ raze_nodiscard raze_always_inline T horizontal_max_(ppc_tag, V x) noexcept {
                 traits::ppc_u8_t{ 8,9,10,11,12,13,14,15, 0,1,2,3,4,5,6,7 }));
             return vec_extract(vec_max(d, swapped), 0);
         }
-        else if constexpr (std::is_same_v<T, i64>) {
+        else if constexpr (std::is_signed_v<T>) {
             const auto s = ppc_s64(x);
             return static_cast<T>(s[0] > s[1] ? s[0] : s[1]);
         }

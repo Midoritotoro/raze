@@ -227,6 +227,78 @@ struct minmax_t : Traits, dispatchable<minmax_t<Traits>> {
             source_type::from_ptr(_iterator, ptr);
         }
 
+        template <vectorizable_tag Tag>
+        raze_always_inline void operator()(predicated_tag, Tag) {
+            constexpr auto alignment = align::template policy_for<0, Tag>;
+            constexpr bool identity_proj = std::same_as<
+                std::remove_cvref_t<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Projection>>>,
+                std::identity>;
+            auto* const ptr = std::to_address(_iterator);
+            const sizetype count = _source.size() / sizeof(value_type);
+
+            auto vmin = Tag(*ptr);
+            auto vmax = vmin;
+            sizetype offset = 0;
+
+            if constexpr (is_less_comparator<Comp, value_type> && identity_proj) {
+                raze_disable_unrolling
+                do {
+                    const auto pg = make_predicated_mask<Tag>(offset, count);
+                    const auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr + offset);
+                    vmin = vx::select(pg, vx::vertical_min(loaded, vmin), vmin);
+                    vmax = vx::select(pg, vx::vertical_max(vmax, loaded), vmax);
+                    offset += Tag::size();
+                } while (offset < count);
+
+                merge_value({ vx::horizontal_min(vmin), vx::horizontal_max(vmax) });
+            }
+            else if constexpr (is_greater_comparator<Comp, value_type> && identity_proj) {
+                raze_disable_unrolling
+                do {
+                    const auto pg = make_predicated_mask<Tag>(offset, count);
+                    const auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr + offset);
+                    vmin = vx::select(pg, vx::vertical_max(loaded, vmin), vmin);
+                    vmax = vx::select(pg, vx::vertical_min(vmax, loaded), vmax);
+                    offset += Tag::size();
+                } while (offset < count);
+
+                merge_value({ vx::horizontal_max(vmin), vx::horizontal_min(vmax) });
+            }
+            else {
+                auto pmin = _proj(vmin);
+                auto pmax = pmin;
+                using proj_value_type = typename decltype(pmin)::value_type;
+
+                raze_disable_unrolling
+                do {
+                    const auto pg = make_predicated_mask<Tag>(offset, count);
+                    const auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr + offset);
+                    const auto ploaded = _proj(loaded);
+                    const auto pg_proj = vx::convert<proj_value_type>(pg);
+
+                    const auto better_min = _comp(ploaded, pmin) & pg_proj;
+                    vmin = vx::select(vx::convert<value_type>(better_min), loaded, vmin);
+                    pmin = vx::select(better_min, ploaded, pmin);
+
+                    const auto update_max = (!_comp(ploaded, pmax)) & pg_proj;
+                    vmax = vx::select(vx::convert<value_type>(update_max), loaded, vmax);
+                    pmax = vx::select(update_max, ploaded, pmax);
+
+                    offset += Tag::size();
+                } while (offset < count);
+
+                auto cand_min = vx::fold(vmin, [comp = _comp, proj = _proj](const auto& x, const auto& y) raze_always_inline_lambda {
+                    return vx::select(vx::convert<value_type>(comp(proj(y), proj(x))), y, x);
+                });
+                auto cand_max = vx::fold(vmax, [comp = _comp, proj = _proj](const auto& x, const auto& y) raze_always_inline_lambda {
+                    return vx::select(vx::convert<value_type>(comp(proj(y), proj(x))), x, y);
+                });
+                merge_value({ std::move(cand_min), std::move(cand_max) });
+            }
+
+            source_type::from_ptr(_iterator, std::to_address(_sentinel));
+        }
+
         raze_nodiscard constexpr raze_always_inline std::optional<result_type> result() const {
             if constexpr (use_flat_storage)
                 return _has_value ? std::optional<result_type>{std::in_place, _value} : std::nullopt;

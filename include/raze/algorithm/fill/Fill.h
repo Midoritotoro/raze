@@ -108,6 +108,17 @@ struct fill_t : Traits, dispatchable<fill_t<Traits>> {
 			source_type::from_ptr(_iterator, ptr);
 		}
 
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
+			constexpr auto policy = align::template policy_for<0, Tag>;
+			auto* ptr = std::to_address(_iterator) + offset;
+			vx::store[vx::safe][pg][policy](ptr, Tag(math::bit_cast<vector_value_type>(static_cast<value_type>(_value))));
+		}
+
+		raze_always_inline void operator()(predicated_tag) {
+			source_type::from_ptr(_iterator, bytes_pointer_offset(std::to_address(_iterator), size()));
+		}
+
 		constexpr raze_always_inline iterator_type result() const {
 			return _source.wrap(_iterator);
 		}

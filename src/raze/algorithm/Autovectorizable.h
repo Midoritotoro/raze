@@ -32,6 +32,12 @@ struct autovectorizable_tag {};
 */
 struct native_tag {};
 
+/**
+ * @ingroup raze_algo_dispatch
+ * @brief Tag type passed to `kernel::operator()` for single-step predicated SIMD loops (SVE / RVV).
+*/
+struct predicated_tag {};
+
 template <class Work>
 concept autovectorizable_kernel = requires(Work& w) { w(autovectorizable_tag{}); };
 

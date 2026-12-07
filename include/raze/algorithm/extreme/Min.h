@@ -196,6 +196,64 @@ struct min_t : Traits, dispatchable<min_t<Traits>> {
             source_type::from_ptr(_iterator, ptr);
         }
 
+        template <vectorizable_tag Tag>
+        raze_always_inline void operator()(predicated_tag, Tag) {
+            constexpr auto alignment = align::template policy_for<0, Tag>;
+            constexpr bool identity_proj = std::same_as<
+                std::remove_cvref_t<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Projection>>>,
+                std::identity>;
+            auto* const ptr = std::to_address(_iterator);
+            const sizetype count = _source.size() / sizeof(value_type);
+
+            auto vmin = Tag(*ptr);
+            sizetype offset = 0;
+
+            if constexpr (is_less_comparator<Comp, value_type> && identity_proj) {
+                raze_disable_unrolling
+                do {
+                    const auto pg = make_predicated_mask<Tag>(offset, count);
+                    const auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr + offset);
+                    vmin = vx::select(pg, vx::vertical_min(vmin, loaded), vmin);
+                    offset += Tag::size();
+                } while (offset < count);
+
+                merge_value(vx::horizontal_min(vmin));
+            }
+            else if constexpr (is_greater_comparator<Comp, value_type> && identity_proj) {
+                raze_disable_unrolling
+                do {
+                    const auto pg = make_predicated_mask<Tag>(offset, count);
+                    const auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr + offset);
+                    vmin = vx::select(pg, vx::vertical_max(vmin, loaded), vmin);
+                    offset += Tag::size();
+                } while (offset < count);
+
+                merge_value(vx::horizontal_max(vmin));
+            }
+            else {
+                auto pmin = _proj(vmin);
+                using proj_value_type = typename decltype(pmin)::value_type;
+
+                raze_disable_unrolling
+                do {
+                    const auto pg = make_predicated_mask<Tag>(offset, count);
+                    const auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr + offset);
+                    const auto ploaded = _proj(loaded);
+                    const auto pg_proj = vx::convert<proj_value_type>(pg);
+                    const auto better = _comp(ploaded, pmin) & pg_proj;
+                    vmin = vx::select(vx::convert<value_type>(better), loaded, vmin);
+                    pmin = vx::select(better, ploaded, pmin);
+                    offset += Tag::size();
+                } while (offset < count);
+
+                merge_value(vx::fold(vmin, [comp = _comp, proj = _proj](const auto& x, const auto& y) raze_always_inline_lambda {
+                    return vx::select(vx::convert<value_type>(comp(proj(y), proj(x))), y, x);
+                }));
+            }
+
+            source_type::from_ptr(_iterator, std::to_address(_sentinel));
+        }
+
         raze_nodiscard constexpr raze_always_inline std::optional<value_type> result() const {
             if constexpr (use_flat_storage)
                 return _has_value ? std::optional<value_type>{std::in_place, _value} : std::nullopt;

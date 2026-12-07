@@ -10,16 +10,16 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, arithmetic_type T, neon_intrin_type V>
 raze_nodiscard raze_always_inline neon_mask_vec_t<T> less_(armneon_tag, V x, V y) noexcept {
     using R = neon_mask_vec_t<T>;
-    if constexpr (std::is_same_v<T, f32>)      return as<R>(vcltq_f32(neon_f32(x), neon_f32(y)));
-    else if constexpr (std::is_same_v<T, f64>) return as<R>(vcltq_f64(neon_f64(x), neon_f64(y)));
-    else if constexpr (std::is_same_v<T, i8>)  return as<R>(vcltq_s8(neon_s8(x), neon_s8(y)));
-    else if constexpr (std::is_same_v<T, u8>)  return as<R>(vcltq_u8(neon_u8(x), neon_u8(y)));
-    else if constexpr (std::is_same_v<T, i16>) return as<R>(vcltq_s16(neon_s16(x), neon_s16(y)));
-    else if constexpr (std::is_same_v<T, u16>) return as<R>(vcltq_u16(neon_u16(x), neon_u16(y)));
-    else if constexpr (std::is_same_v<T, i32>) return as<R>(vcltq_s32(neon_s32(x), neon_s32(y)));
-    else if constexpr (std::is_same_v<T, u32>) return as<R>(vcltq_u32(neon_u32(x), neon_u32(y)));
-    else if constexpr (std::is_same_v<T, i64>) return as<R>(vcltq_s64(neon_s64(x), neon_s64(y)));
-    else                                       return as<R>(vcltq_u64(neon_u64(x), neon_u64(y)));
+    if constexpr (std::is_same_v<T, f32>)                        return as<R>(vcltq_f32(neon_f32(x), neon_f32(y)));
+    else if constexpr (std::is_same_v<T, f64>)                   return as<R>(vcltq_f64(neon_f64(x), neon_f64(y)));
+    else if constexpr (sizeof(T) == 1 && std::is_signed_v<T>)    return as<R>(vcltq_s8(neon_s8(x), neon_s8(y)));
+    else if constexpr (sizeof(T) == 1 && std::is_unsigned_v<T>)  return as<R>(vcltq_u8(neon_u8(x), neon_u8(y)));
+    else if constexpr (sizeof(T) == 2 && std::is_signed_v<T>)    return as<R>(vcltq_s16(neon_s16(x), neon_s16(y)));
+    else if constexpr (sizeof(T) == 2 && std::is_unsigned_v<T>)  return as<R>(vcltq_u16(neon_u16(x), neon_u16(y)));
+    else if constexpr (sizeof(T) == 4 && std::is_signed_v<T>)    return as<R>(vcltq_s32(neon_s32(x), neon_s32(y)));
+    else if constexpr (sizeof(T) == 4 && std::is_unsigned_v<T>)  return as<R>(vcltq_u32(neon_u32(x), neon_u32(y)));
+    else if constexpr (sizeof(T) == 8 && std::is_signed_v<T>)    return as<R>(vcltq_s64(neon_s64(x), neon_s64(y)));
+    else                                                         return as<R>(vcltq_u64(neon_u64(x), neon_u64(y)));
 }
 
 template <arch::ISA ISA, arithmetic_type T, neon_intrin_type V, neon_mask_type M>

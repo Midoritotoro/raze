@@ -23,25 +23,25 @@ raze_nodiscard raze_always_inline reduce_type<T> reduce_add_(armneon_tag, V x) n
     else if constexpr (std::is_same_v<T, f64>) {
         return vaddvq_f64(neon_f64(x));
     }
-    else if constexpr (std::is_same_v<T, i8>) {
+    else if constexpr (sizeof(T) == 1 && std::is_signed_v<T>) {
         return static_cast<reduce_type<T>>(vaddlvq_s8(neon_s8(x)));
     }
-    else if constexpr (std::is_same_v<T, u8>) {
+    else if constexpr (sizeof(T) == 1 && std::is_unsigned_v<T>) {
         return static_cast<reduce_type<T>>(vaddlvq_u8(neon_u8(x)));
     }
-    else if constexpr (std::is_same_v<T, i16>) {
+    else if constexpr (sizeof(T) == 2 && std::is_signed_v<T>) {
         return static_cast<reduce_type<T>>(vaddlvq_s16(neon_s16(x)));
     }
-    else if constexpr (std::is_same_v<T, u16>) {
+    else if constexpr (sizeof(T) == 2 && std::is_unsigned_v<T>) {
         return static_cast<reduce_type<T>>(vaddlvq_u16(neon_u16(x)));
     }
-    else if constexpr (std::is_same_v<T, i32>) {
+    else if constexpr (sizeof(T) == 4 && std::is_signed_v<T>) {
         return static_cast<reduce_type<T>>(vaddlvq_s32(neon_s32(x)));
     }
-    else if constexpr (std::is_same_v<T, u32>) {
+    else if constexpr (sizeof(T) == 4 && std::is_unsigned_v<T>) {
         return static_cast<reduce_type<T>>(vaddlvq_u32(neon_u32(x)));
     }
-    else if constexpr (std::is_same_v<T, i64>) {
+    else if constexpr (sizeof(T) == 8 && std::is_signed_v<T>) {
         return vaddvq_s64(neon_s64(x));
     }
     else {

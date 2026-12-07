@@ -113,6 +113,32 @@ struct copy_backward_t : Traits, dispatchable<copy_backward_t<Traits>> {
 			destination_type::from_ptr(_out_iterator, out_ptr);
 		}
 
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(predicated_tag, Tag)
+			requires(std::same_as<vt_in, vt_out>)
+		{
+			constexpr sizetype lanes = Tag::size();
+			const sizetype count = size() / sizeof(vt_in);
+			auto* in_ptr = std::to_address(_in_end);
+			auto* out_ptr = std::to_address(_out_iterator);
+
+			if (count != 0) {
+				sizetype rem = count;
+				raze_disable_unrolling
+				do {
+					const sizetype active = rem > lanes ? lanes : rem;
+					rem -= active;
+					in_ptr -= active;
+					out_ptr -= active;
+					const auto pg = make_predicated_mask<Tag>(0, active);
+					vx::store[vx::safe][pg](out_ptr, vx::load<Tag>[vx::safe][pg](in_ptr));
+				} while (rem != 0);
+
+				source_type::from_ptr(_in_end, in_ptr);
+				destination_type::from_ptr(_out_iterator, out_ptr);
+			}
+		}
+
 		constexpr raze_always_inline std::ranges::in_out_result<iterator_type, out_iterator_type> result() const {
 			return { _source.wrap(_in_start_ret), _dest.wrap(_out_iterator) };
 		}

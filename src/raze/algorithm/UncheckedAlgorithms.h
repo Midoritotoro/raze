@@ -179,6 +179,48 @@ public:
     }
 };
 
+template <class PredTag>
+raze_always_inline typename PredTag::mask_type make_predicated_mask(sizetype offset, sizetype count) noexcept {
+    using Mask = typename PredTag::mask_type;
+    return vx::first_n(count - offset, options::as<Mask>());
+}
+
+template <class PredTag, class Kernel>
+raze_always_inline decltype(auto) run_predicated(Kernel& work) {
+    using Value = typename PredTag::value_type;
+    using Mask = typename PredTag::mask_type;
+    constexpr sizetype lanes = PredTag::size();
+    const sizetype count = work.size() / sizeof(Value);
+
+    constexpr bool has_early_exit = std::same_as<
+        decltype(work(predicated_tag{}, PredTag{ ::raze::uninitialized }, sizetype{}, std::declval<const Mask&>())),
+        bool>;
+
+    if (count != 0) {
+        sizetype offset = 0;
+        raze_disable_unrolling
+        do {
+            const Mask pg = make_predicated_mask<PredTag>(offset, count);
+
+            if constexpr (has_early_exit) {
+                if (!work(predicated_tag{}, PredTag{ ::raze::uninitialized }, offset, pg)) {
+                    if constexpr (requires { work.result(); }) return work.result();
+                    else return;
+                }
+            }
+            else {
+                work(predicated_tag{}, PredTag{ ::raze::uninitialized }, offset, pg);
+            }
+            offset += lanes;
+        } while (offset < count);
+    }
+
+    if constexpr (requires { work(predicated_tag{}); })
+        work(predicated_tag{});
+
+    if constexpr (requires { work.result(); }) return work.result();
+}
+
 template <class F>
 class dispatchable {
     template <class Kernel>
@@ -217,10 +259,8 @@ public:
         }();
 
 #if defined(raze_cpp_clang) || defined(raze_cpp_gnu)
-        constexpr bool can_auto_vectorize = []() consteval {
-            if constexpr (force_scalar || can_manual_vectorize) return false;
-            else if constexpr (!autovectorizable_kernel<Kernel>) return false;
-            else if constexpr (requires { Kernel::autovectorizable(); }) return Kernel::autovectorizable();
+        constexpr bool can_auto_vectorize = (!force_scalar && !can_manual_vectorize && autovectorizable_kernel<Kernel>) && []() consteval {
+            if constexpr (requires { Kernel::autovectorizable(); }) return Kernel::autovectorizable();
             else return true;
         }();
 #else
@@ -287,12 +327,32 @@ public:
                         (is_gcc_or_clang && has_supported_isa) ||
                         has_best || options::is_fstatic<Traits>();
 
+                    if constexpr (is_fstatic && has_supported_isa && (vx::has_sve<static_isa> || arch::is_riscv_isa<static_isa>)) {
+                        constexpr sizetype lanes = vx::default_width<static_isa> / (8 * sizeof(Value));
+                        using PredTag = vx::simd<Value, vx::runtime_abi<static_isa, lanes>>;
+                        using PredMask = typename PredTag::mask_type;
+                        if constexpr (requires(Kernel& w, PredTag tag) {
+                            w(predicated_tag{}, tag);
+                        }) {
+                            work(predicated_tag{}, PredTag{ ::raze::uninitialized });
+                            if constexpr (requires { work.result(); }) return work.result();
+                            else return;
+                        }
+                        else if constexpr (requires(Kernel& w, PredTag tag, sizetype off, const PredMask& pg) {
+                            w(predicated_tag{}, tag, off, pg);
+                        }) {
+                            return run_predicated<PredTag>(work);
+                        }
+                    }
+
                     constexpr auto dispatcher = target_policy.template make_dispatcher<Value, Traits, Kernel, is_fstatic, static_isa>();
                     return dispatcher(work.size(), work);
                 }
             }
         }
+#if defined(raze_cpp_clang) || defined(raze_cpp_gnu)
         else if constexpr (can_auto_vectorize) return __RAZE_ALGORITHM_NS::invoke_scalar_autovec<in_target_pass || options::is_fstatic<Traits>()>(work);
+#endif
 
         return options::unroller<Traits, vx::scalar_tag>(work);
     }

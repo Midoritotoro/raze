@@ -8,18 +8,18 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, neon_intrin_type V>
 raze_nodiscard raze_always_inline T horizontal_min_(armneon_tag, V x) noexcept {
-    if constexpr (std::is_same_v<T, i8>)       return vminvq_s8(neon_s8(x));
-    else if constexpr (std::is_same_v<T, u8>)  return vminvq_u8(neon_u8(x));
-    else if constexpr (std::is_same_v<T, i16>) return vminvq_s16(neon_s16(x));
-    else if constexpr (std::is_same_v<T, u16>) return vminvq_u16(neon_u16(x));
-    else if constexpr (std::is_same_v<T, i32>) return vminvq_s32(neon_s32(x));
-    else if constexpr (std::is_same_v<T, u32>) return vminvq_u32(neon_u32(x));
-    else if constexpr (std::is_same_v<T, f32>) return vminnmvq_f32(neon_f32(x));
+    if constexpr (std::is_same_v<T, f32>)      return vminnmvq_f32(neon_f32(x));
     else if constexpr (std::is_same_v<T, f64>) {
         const auto v = neon_f64(x);
         return vgetq_lane_f64(vpminnmq_f64(v, v), 0);
     }
-    else if constexpr (std::is_same_v<T, i64>) {
+    else if constexpr (sizeof(T) == 1 && std::is_signed_v<T>)   return vminvq_s8(neon_s8(x));
+    else if constexpr (sizeof(T) == 1 && std::is_unsigned_v<T>) return vminvq_u8(neon_u8(x));
+    else if constexpr (sizeof(T) == 2 && std::is_signed_v<T>)   return vminvq_s16(neon_s16(x));
+    else if constexpr (sizeof(T) == 2 && std::is_unsigned_v<T>) return vminvq_u16(neon_u16(x));
+    else if constexpr (sizeof(T) == 4 && std::is_signed_v<T>)   return vminvq_s32(neon_s32(x));
+    else if constexpr (sizeof(T) == 4 && std::is_unsigned_v<T>) return vminvq_u32(neon_u32(x));
+    else if constexpr (sizeof(T) == 8 && std::is_signed_v<T>) {
         const auto v = neon_s64(x);
         const T a = vgetq_lane_s64(v, 0);
         const T b = vgetq_lane_s64(v, 1);

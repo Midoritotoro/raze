@@ -88,6 +88,24 @@ struct adjacent_find_t : Traits, dispatchable<adjacent_find_t<Traits>> {
             return true;
         }
 
+        template <vectorizable_tag Tag>
+        raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
+            auto* ptr = std::to_address(_iterator) + offset;
+            const auto current = _proj(vx::load<Tag>[vx::safe][pg](ptr));
+            const auto next = _proj(vx::load<Tag>[vx::safe][pg](ptr + 1));
+            const auto hit = vx::convert<vector_value_type>(_predicate(current, next)) & pg;
+
+            if (vx::any_of(hit)) {
+                source_type::from_ptr(_iterator, ptr + vx::find_first_set[vx::not_null](hit));
+                return false;
+            }
+            return true;
+        }
+
+        raze_always_inline void operator()(predicated_tag) {
+            source_type::from_ptr(_iterator, std::to_address(_sentinel));
+        }
+
         raze_nodiscard constexpr raze_always_inline auto size() const {
             const auto total = _source.size();
             return total > sizeof(value_type) ? total - sizeof(value_type) : sizetype(0);

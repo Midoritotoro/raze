@@ -9,16 +9,16 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V>
 raze_nodiscard raze_always_inline T horizontal_min_(armsve_tag, V x) noexcept {
-    if constexpr (std::is_same_v<T, f32>)      return svminnmv_f32(svptrue_b32(), sve_f32(x));
-    else if constexpr (std::is_same_v<T, f64>) return svminnmv_f64(svptrue_b64(), sve_f64(x));
-    else if constexpr (std::is_same_v<T, i8>)  return svminv_s8(svptrue_b8(), sve_s8(x));
-    else if constexpr (std::is_same_v<T, u8>)  return svminv_u8(svptrue_b8(), sve_u8(x));
-    else if constexpr (std::is_same_v<T, i16>) return svminv_s16(svptrue_b16(), sve_s16(x));
-    else if constexpr (std::is_same_v<T, u16>) return svminv_u16(svptrue_b16(), sve_u16(x));
-    else if constexpr (std::is_same_v<T, i32>) return svminv_s32(svptrue_b32(), sve_s32(x));
-    else if constexpr (std::is_same_v<T, u32>) return svminv_u32(svptrue_b32(), sve_u32(x));
-    else if constexpr (std::is_same_v<T, i64>) return svminv_s64(svptrue_b64(), sve_s64(x));
-    else                                       return svminv_u64(svptrue_b64(), sve_u64(x));
+    if constexpr (std::is_same_v<T, f32>)                        return svminnmv_f32(svptrue_b32(), sve_f32(x));
+    else if constexpr (std::is_same_v<T, f64>)                   return svminnmv_f64(svptrue_b64(), sve_f64(x));
+    else if constexpr (sizeof(T) == 1 && std::is_signed_v<T>)    return svminv_s8(svptrue_b8(), sve_s8(x));
+    else if constexpr (sizeof(T) == 1 && std::is_unsigned_v<T>)  return svminv_u8(svptrue_b8(), sve_u8(x));
+    else if constexpr (sizeof(T) == 2 && std::is_signed_v<T>)    return svminv_s16(svptrue_b16(), sve_s16(x));
+    else if constexpr (sizeof(T) == 2 && std::is_unsigned_v<T>)  return svminv_u16(svptrue_b16(), sve_u16(x));
+    else if constexpr (sizeof(T) == 4 && std::is_signed_v<T>)    return svminv_s32(svptrue_b32(), sve_s32(x));
+    else if constexpr (sizeof(T) == 4 && std::is_unsigned_v<T>)  return svminv_u32(svptrue_b32(), sve_u32(x));
+    else if constexpr (sizeof(T) == 8 && std::is_signed_v<T>)    return svminv_s64(svptrue_b64(), sve_s64(x));
+    else                                                         return svminv_u64(svptrue_b64(), sve_u64(x));
 }
 
 template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, sve_mask_type M>

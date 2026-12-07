@@ -79,6 +79,24 @@ struct is_sorted_until_t : Traits, dispatchable<is_sorted_until_t<Traits>> {
 			return true;
 		}
 
+		template <vectorizable_tag Tag>
+		raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
+			auto* ptr = std::to_address(_in_it) + offset;
+			const auto current = _proj(vx::load<Tag>[vx::safe][pg](ptr));
+			const auto next = _proj(vx::load<Tag>[vx::safe][pg](ptr + 1));
+			const auto hit = vx::convert<vector_value_type>(_comp(next, current)) & pg;
+
+			if (vx::any_of(hit)) {
+				source_type::from_ptr(_in_it, ptr + 1 + vx::find_first_set[vx::not_null](hit));
+				return false;
+			}
+			return true;
+		}
+
+		raze_always_inline void operator()(predicated_tag) {
+			source_type::from_ptr(_in_it, std::to_address(_in_sent));
+		}
+
 		constexpr raze_always_inline iterator_type result() const {
 			return _source.wrap(_in_it);
 		}

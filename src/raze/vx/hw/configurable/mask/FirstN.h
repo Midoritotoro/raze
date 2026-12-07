@@ -18,42 +18,55 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_first_n_t : options::conditional_callable<configurable_first_n_t, Options> {
-    template <simd_mask_type M>
-    raze_nodiscard raze_always_inline M operator()(i32 n, const options::as<M>& type) const noexcept {
+    template <std::integral Int, simd_mask_type M>
+    raze_nodiscard raze_always_inline M operator()(Int n, const options::as<M>& type) const noexcept {
         return options::dispatch_call(*this, n, type);
     }
 
-    template <simd_mask_type M>
-    static raze_always_inline auto deferred_call(auto, i32 n, const options::as<M>&) noexcept {
+    template <std::integral Int, simd_mask_type M>
+    static raze_always_inline auto deferred_call(auto, Int n, const options::as<M>&) noexcept {
         using Mask = options::fetch_t<options::condition_key, Options>;
         static_assert(!options::complete_mask<Mask>, "Not supported. ");
 
         using Value = typename M::value_type;
         using Abi = typename M::abi_type;
 
+        u64 clamped = 0;
+        if constexpr (std::is_signed_v<Int>) {
+            clamped = (n <= 0) ? u64(0) : static_cast<u64>(n);
+        }
+        else {
+            clamped = static_cast<u64>(n);
+        }
+
         M x(uninitialized);
 
         if constexpr (meta::size_v<M> == 1) {
-            const auto clamped = n <= 0 ? u32(0) : static_cast<u32>(n);
             meta::for_each([clamped] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
                 using StorageType = std::remove_cvref_t<decltype(ustorage(chunk))>;
-                chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(arch_tag<Abi::isa>, clamped);
+                if constexpr (requires { first_n_<Abi::isa, Chunk::size, StorageType, Value>(arch_tag<Abi::isa>, clamped); }) {
+                    chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(arch_tag<Abi::isa>, clamped);
+                }
+                else {
+                    const u32 c = (clamped > Chunk::size) ? Chunk::size : static_cast<u32>(clamped);
+                    chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(arch_tag<Abi::isa>, c);
+                }
             }, x);
         }
         else {
-            i32 remaining = n;
+            u64 remaining = clamped;
 
             auto chunk_op = [&remaining] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
                 using StorageType = std::remove_cvref_t<decltype(ustorage(chunk))>;
-                constexpr i32 chunk_size = static_cast<i32>(Chunk::size);
+                constexpr u64 chunk_size = static_cast<u64>(Chunk::size);
 
                 if (remaining > 0) {
-                    i32 chunk_n = (remaining < chunk_size) ? remaining : chunk_size;
+                    const u32 chunk_n = (remaining < chunk_size) ? static_cast<u32>(remaining) : static_cast<u32>(chunk_size);
                     chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(arch_tag<Abi::isa>, chunk_n);
-                    remaining -= chunk_size;
+                    remaining = (remaining > chunk_size) ? (remaining - chunk_size) : 0;
                 }
                 else {
-                    chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(arch_tag<Abi::isa>, 0);
+                    chunk = first_n_<Abi::isa, Chunk::size, StorageType, Value>(arch_tag<Abi::isa>, u32(0));
                 }
             };
 

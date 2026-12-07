@@ -39,6 +39,56 @@ raze_nodiscard raze_always_inline T mirror_fold_(armsve_tag, V x, Reduce reduce)
     return extract_<ISA, T>(armsve_tag{}, x, std::integral_constant<sizetype, 0>{});
 }
 
+template <class V>
+    requires (sve_native_simd<V>)
+raze_nodiscard raze_always_inline std::pair<V, V> sve_uzp_pair_(V v) noexcept {
+    using T = typename V::value_type;
+    const auto s = ustorage(meta::get<0>(v));
+    using Intrin = std::remove_cvref_t<decltype(s)>;
+    auto wrap = [](Intrin raw) raze_always_inline_lambda -> V {
+        V out(uninitialized);
+        ustorage(meta::get<0>(out)) = raw;
+        return out;
+    };
+    if constexpr (std::is_same_v<T, f32>) {
+        const auto fs = sve_f32(s);
+        return { wrap(sve_ret<Intrin>(svuzp1_f32(fs, fs))), wrap(sve_ret<Intrin>(svuzp2_f32(fs, fs))) };
+    }
+    else if constexpr (std::is_same_v<T, f64>) {
+        const auto ds = sve_f64(s);
+        return { wrap(sve_ret<Intrin>(svuzp1_f64(ds, ds))), wrap(sve_ret<Intrin>(svuzp2_f64(ds, ds))) };
+    }
+    else if constexpr (sizeof(T) == 1) {
+        const auto bs = sve_u8(s);
+        return { wrap(sve_ret<Intrin>(svuzp1_u8(bs, bs))), wrap(sve_ret<Intrin>(svuzp2_u8(bs, bs))) };
+    }
+    else if constexpr (sizeof(T) == 2) {
+        const auto hs = sve_u16(s);
+        return { wrap(sve_ret<Intrin>(svuzp1_u16(hs, hs))), wrap(sve_ret<Intrin>(svuzp2_u16(hs, hs))) };
+    }
+    else if constexpr (sizeof(T) == 4) {
+        const auto ws = sve_u32(s);
+        return { wrap(sve_ret<Intrin>(svuzp1_u32(ws, ws))), wrap(sve_ret<Intrin>(svuzp2_u32(ws, ws))) };
+    }
+    else {
+        const auto qs = sve_u64(s);
+        return { wrap(sve_ret<Intrin>(svuzp1_u64(qs, qs))), wrap(sve_ret<Intrin>(svuzp2_u64(qs, qs))) };
+    }
+}
+
+template <class V, class F>
+    requires (sve_native_simd<V> && (V::size() >= 2) && ((V::size() & (V::size() - 1)) == 0))
+raze_nodiscard raze_always_inline auto sve_fold_uzp_(V x, F f) noexcept {
+    constexpr sizetype depth = std::bit_width(sizetype(V::size())) - 1;
+    [&]<sizetype... Is>(std::integer_sequence<sizetype, Is...>) raze_always_inline_lambda {
+        (([&](auto) raze_always_inline_lambda {
+            auto [even, odd] = sve_uzp_pair_(x);
+            x = f(even, odd);
+        }(std::integral_constant<sizetype, Is>{})), ...);
+    }(std::make_index_sequence<depth>{});
+    return x;
+}
+
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT

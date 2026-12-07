@@ -63,6 +63,14 @@ raze_nodiscard raze_always_inline svbool_t sve_whilelt(u32 begin, u32 end) noexc
     else                               return svwhilelt_b64_u32(begin, end);
 }
 
+template <arithmetic_type T>
+raze_nodiscard raze_always_inline svbool_t sve_whilelt(u64 begin, u64 end) noexcept {
+    if constexpr (sizeof(T) == 1)      return svwhilelt_b8_u64(begin, end);
+    else if constexpr (sizeof(T) == 2) return svwhilelt_b16_u64(begin, end);
+    else if constexpr (sizeof(T) == 4) return svwhilelt_b32_u64(begin, end);
+    else                               return svwhilelt_b64_u64(begin, end);
+}
+
 template <arithmetic_type T, sve_mask_type M>
 raze_nodiscard raze_always_inline svbool_t sve_to_pred(M mask) noexcept {
     if constexpr (sizeof(T) == 1)      return svcmplt_n_s8(svptrue_b8(), sve_s8(mask), 0);

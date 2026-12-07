@@ -83,6 +83,20 @@ struct remove_copy_if_t : Traits, dispatchable<remove_copy_if_t<Traits>> {
 			destination_type::from_ptr(_out_it, out_ptr);
 		}
 
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
+			auto* in_ptr  = std::to_address(_in_it) + offset;
+			auto* out_ptr = std::to_address(_out_it);
+			const auto loaded = vx::load<Tag>[vx::safe][pg](in_ptr);
+			const auto remove_mask = vx::convert<vector_value_type>(_predicate(_proj(loaded))) | !pg;
+			out_ptr = vx::compress_store(out_ptr, loaded, remove_mask);
+			destination_type::from_ptr(_out_it, out_ptr);
+		}
+
+		raze_always_inline void operator()(predicated_tag) {
+			source_type::from_ptr(_in_it, std::to_address(_in_sent));
+		}
+
 		constexpr raze_always_inline std::ranges::in_out_result<iterator_type, out_iterator_type> result() const {
 			return std::ranges::in_out_result<iterator_type, out_iterator_type> { _source.wrap(_in_it), _dest.wrap(_out_it) };
 		}
@@ -96,8 +110,12 @@ struct remove_copy_if_t : Traits, dispatchable<remove_copy_if_t<Traits>> {
 		}
 
 		static consteval auto targets() {
+#if defined(raze_processor_x86)
 			if constexpr (sizeof(vector_value_type) >= 4) return algorithm::targets<arch::ISA::AVX512F, arch::ISA::AVX2, arch::ISA::SSSE3>{};
 			else return algorithm::targets<arch::ISA::AVX512VBMI2, arch::ISA::AVX2, arch::ISA::SSSE3>{};
+#else
+			return algorithm::targets<>{};
+#endif
 		}
 	};
 
