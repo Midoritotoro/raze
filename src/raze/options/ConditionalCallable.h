@@ -53,32 +53,14 @@ struct conditional_callable_impl:  callable<F, OptionsValues, Options...> {
     raze_always_inline constexpr auto operator[](const Condition& condition, const Alternative& source) const noexcept
         requires(alternative_type<Condition, Alternative> && requires(const base_t& base) { base[or_(condition, source)]; })
     {
-        if constexpr (OptionsValues::size() == 0) {
-            using C = std::remove_cvref_t<Condition>;
-            using A = std::remove_cvref_t<Alternative>;
-            using opt_t = option<condition_key_t, or_<C, A>>;
-            using opts_t = options<settings<opt_t>>;
-            return F<opts_t>{ opts_t{ opt_t{ or_<C, A>{ condition, source } } } };
-        }
-        else {
-            return base_t::operator[](or_(condition, source));
-        }
+        return make_or(condition, source);
     }
 
     template <class Alternative, condition_type Condition>
     raze_always_inline constexpr auto operator[](const Alternative& source, const Condition& condition) const noexcept
         requires(!condition_type<Alternative> && alternative_type<Condition, Alternative> && requires(const base_t& base) { base[or_(condition, source)]; })
     {
-        if constexpr (OptionsValues::size() == 0) {
-            using C = std::remove_cvref_t<Condition>;
-            using A = std::remove_cvref_t<Alternative>;
-            using opt_t = option<condition_key_t, or_<C, A>>;
-            using opts_t = options<settings<opt_t>>;
-            return F<opts_t>{ opts_t{ opt_t{ or_<C, A>{ condition, source } } } };
-        }
-        else {
-            return base_t::operator[](or_(condition, source));
-        }
+        return make_or(condition, source);
     }
 
     template <class ... Ts>
@@ -87,6 +69,21 @@ struct conditional_callable_impl:  callable<F, OptionsValues, Options...> {
         noexcept(noexcept(func_t::deferred_call(opts, std::forward<Ts>(xs)...)))
     {
         return func_t::deferred_call(opts, std::forward<Ts>(xs)...);
+    }
+
+private:
+    template <class Condition, class Alternative>
+    raze_always_inline constexpr auto make_or(const Condition& condition, const Alternative& source) const noexcept {
+        if constexpr (OptionsValues::size() == 0) {
+            using C = std::remove_cvref_t<Condition>;
+            using A = std::remove_cvref_t<Alternative>;
+            using opt_t = option<condition_key_t, or_<C, A>>;
+            using opts_t = options<settings<opt_t>>;
+            return F<opts_t>{ opts_t{ opt_t{ or_<C, A>{ condition, source } } } };
+        }
+        else {
+            return base_t::operator[](or_(condition, source));
+        }
     }
 };
 

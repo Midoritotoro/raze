@@ -24,7 +24,7 @@ raze_always_inline constexpr decltype(auto) visit_range(sizetype idx, F&& f, T&&
  * @ingroup raze_meta_tuple_visit
  * @brief Dispatches runtime index `idx` via a compile-time binary search tree to invoke `f(get<idx>(t))`.
  *
- * @warning Precondition: `idx < size_v<T>`. Out-of-bounds indices invoke `std::unreachable()` (UB).
+ * @warning Precondition: `idx < size_v<T>`. Out-of-bounds indices invoke `raze_unreachable()` (UB).
  *          Use `try_visit_at` when bounds checking is required.
  *
  * @tparam F Visitor callable returning a common type across all element types of `T`.
@@ -36,7 +36,7 @@ raze_always_inline constexpr decltype(auto) visit_range(sizetype idx, F&& f, T&&
  */
 template <class F, non_empty_tuple_like T>
 raze_always_inline constexpr decltype(auto) visit_at(sizetype idx, F&& f, T&& t) {
-    if (idx >= size_v<T>) std::unreachable();
+    if (idx >= size_v<T>) raze_unreachable();
     return visit_range<false, 0, size_v<T>>(idx, std::forward<F>(f), std::forward<T>(t));
 }
 
@@ -44,7 +44,7 @@ raze_always_inline constexpr decltype(auto) visit_at(sizetype idx, F&& f, T&& t)
  * @ingroup raze_meta_tuple_visit
  * @brief Dispatches runtime index `idx` to invoke `f(index<I>, get<I>(t))` where `I == idx`.
  *
- * @warning Precondition: `idx < size_v<T>`. Out-of-bounds indices invoke `std::unreachable()` (UB).
+ * @warning Precondition: `idx < size_v<T>`. Out-of-bounds indices invoke `raze_unreachable()` (UB).
  *
  * @tparam F Visitor callable accepting `(index_t<I>, member_t<I, T>)`.
  * @tparam T A `non_empty_tuple_like` type.
@@ -55,7 +55,7 @@ raze_always_inline constexpr decltype(auto) visit_at(sizetype idx, F&& f, T&& t)
  */
 template <class F, non_empty_tuple_like T>
 raze_always_inline constexpr decltype(auto) visit_at_index(sizetype idx, F&& f, T&& t) {
-    if (idx >= size_v<T>) std::unreachable();
+    if (idx >= size_v<T>) raze_unreachable();
     return visit_range<true, 0, size_v<T>>(idx, std::forward<F>(f), std::forward<T>(t));
 }
 

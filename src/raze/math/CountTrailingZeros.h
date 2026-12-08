@@ -87,10 +87,8 @@ constexpr raze_always_inline i32 ctz_bits_window(T u) noexcept {
 
 #if defined(raze_cpp_msvc_only)
     if constexpr (Bits < 32) {
-        const u32 val = [&]() raze_always_inline_lambda {
-            if constexpr (Unsafe) return static_cast<u32>(u);
-            else return static_cast<u32>(u) | (1u << Bits);
-        }();
+        constexpr u32 sentinel = Unsafe ? 0u : (1u << Bits);
+        const u32 val = static_cast<u32>(u) | sentinel;
         if constexpr (vx::has_bmi1<ISA>) {
             return static_cast<i32>(_tzcnt_u32(val));
         }
@@ -113,10 +111,8 @@ constexpr raze_always_inline i32 ctz_bits_window(T u) noexcept {
         }
     }
     else {
-        const u64 val = [&]() raze_always_inline_lambda {
-            if constexpr (Bits == 64 || Unsafe) return static_cast<u64>(u);
-            else return static_cast<u64>(u) | (1ull << Bits);
-        }();
+        constexpr u64 sentinel = (Bits < 64 && !Unsafe) ? (1ull << (Bits < 64 ? Bits : 0)) : 0ull;
+        const u64 val = static_cast<u64>(u) | sentinel;
 #  if defined(raze_processor_x86_64)
         if constexpr (vx::has_bmi1<ISA>) {
             return static_cast<i32>(_tzcnt_u64(val));
@@ -145,10 +141,8 @@ constexpr raze_always_inline i32 ctz_bits_window(T u) noexcept {
     }
 #else
     if constexpr (Bits < 32) {
-        const u32 val = [&]() raze_always_inline_lambda {
-            if constexpr (Unsafe) return static_cast<u32>(u);
-            else return static_cast<u32>(u) | (1u << Bits);
-        }();
+        constexpr u32 sentinel = Unsafe ? 0u : (1u << Bits);
+        const u32 val = static_cast<u32>(u) | sentinel;
         return static_cast<i32>(__builtin_ctz(val));
     }
     else if constexpr (Bits == 32) {
@@ -157,10 +151,8 @@ constexpr raze_always_inline i32 ctz_bits_window(T u) noexcept {
         return static_cast<i32>(__builtin_ctz(val));
     }
     else if constexpr (Bits < 64) {
-        const u64 val = [&]() raze_always_inline_lambda {
-            if constexpr (Unsafe) return static_cast<u64>(u);
-            else return static_cast<u64>(u) | (1ull << Bits);
-        }();
+        constexpr u64 sentinel = Unsafe ? 0ull : (1ull << Bits);
+        const u64 val = static_cast<u64>(u) | sentinel;
         return static_cast<i32>(__builtin_ctzll(val));
     }
     else {

@@ -449,11 +449,10 @@ raze_always_inline void vla_store_mask(void* mem, Vec x, const MP& mp) noexcept 
 #endif
 }
 
-template <vla_cmp_kind K, vla_simd_type Vec>
-raze_nodiscard raze_always_inline auto vla_cmp_vv(Vec x, Vec y) noexcept {
-    using Norm = vla_value_type_t<Vec>;
 #if __RAZE_SVE_VLA_ACTIVE
-    const svbool_t pg = vla_ptrue<Norm>();
+template <vla_cmp_kind K, vla_simd_type Vec>
+raze_nodiscard raze_always_inline svbool_t vla_cmp_vv_pg(svbool_t pg, Vec x, Vec y) noexcept {
+    using Norm = vla_value_type_t<Vec>;
 #  define __RAZE_VLA_SVE_CMP_CASE(type_t, suffix) \
     if constexpr (std::is_same_v<Norm, type_t>) { \
         if constexpr (K == vla_cmp_kind::eq)      return svcmpeq_##suffix(pg, x, y); \
@@ -474,6 +473,14 @@ raze_nodiscard raze_always_inline auto vla_cmp_vv(Vec x, Vec y) noexcept {
     else __RAZE_VLA_SVE_CMP_CASE(f32, f32)
     else __RAZE_VLA_SVE_CMP_CASE(f64, f64)
 #  undef __RAZE_VLA_SVE_CMP_CASE
+}
+#endif
+
+template <vla_cmp_kind K, vla_simd_type Vec>
+raze_nodiscard raze_always_inline auto vla_cmp_vv(Vec x, Vec y) noexcept {
+    using Norm = vla_value_type_t<Vec>;
+#if __RAZE_SVE_VLA_ACTIVE
+    return vla_cmp_vv_pg<K>(vla_ptrue<Norm>(), x, y);
 #elif __RAZE_RVV_VLA_ACTIVE
     const size_t vl = vla_ptrue<Norm>();
 #  define __RAZE_VLA_RVV_CMP_CASE(type_t, eq_fn, ne_fn, lt_fn, le_fn) \
@@ -1592,6 +1599,17 @@ raze_nodiscard raze_always_inline M vla_apply_mask_bin(const auto& opts, M x, M 
 template <vla_cmp_kind K, class Options, vla_simd_type Vec>
 raze_nodiscard raze_always_inline auto vla_apply_cmp(const auto& opts, Vec x, Vec y) noexcept {
     using Mask = options::fetch_t<options::condition_key, Options>;
+#if __RAZE_SVE_VLA_ACTIVE
+    if constexpr (options::complete_mask<Mask>) {
+        const auto& condition = opts[options::condition_key];
+        const svbool_t m = vla_to_raw_mask(condition.mask());
+        const svbool_t r = vla_cmp_vv_pg<K>(m, x, y);
+        if constexpr (Mask::has_alternative)
+            return vla_mask_or_impl(r, vla_mask_andnot_impl(m, condition.alternative()));
+        else
+            return r;
+    }
+#endif
     const auto r = vla_cmp_vv<K>(x, y);
     if constexpr (options::complete_mask<Mask>) {
         const auto& condition = opts[options::condition_key];

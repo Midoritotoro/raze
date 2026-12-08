@@ -178,7 +178,7 @@ raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::rsqrt_op<R
 
 template <class To, bool S, bool I>
 raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::convert_op<To, S, I>) noexcept {
-    if constexpr (S && I) return vx::convert<To>[vx::saturated, vx::ignore_unsupported];
+    if constexpr (S && I) return vx::convert<To>[vx::saturated][vx::ignore_unsupported];
     else if constexpr (S) return vx::convert<To>[vx::saturated];
     else if constexpr (I) return vx::convert<To>[vx::ignore_unsupported];
     else                  return (vx::convert<To>);

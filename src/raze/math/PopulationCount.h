@@ -12,6 +12,7 @@
 #include <src/raze/traits/IntegralProperties.h>
 #include <src/raze/math/IntegralTypesConversions.h>
 #include <src/raze/vx/hw/SimdIntegralTypesCheck.h>
+#include <bit>
 #include <concepts>
 #include <limits>
 
@@ -46,41 +47,22 @@ __RAZE_MATH_NAMESPACE_BEGIN
 #endif // (defined(raze_processor_x86_32) || defined(raze_processor_x86_64))
 
 
+constexpr raze_always_inline i32 popcnt_12(u64 x) noexcept {
+    return static_cast<i32>(((x & 0xfff) * 0x1001001001001ull & 0x84210842108421ull) % 0x1f);
+}
+
 template <std::unsigned_integral T>
 constexpr raze_always_inline i32 bit_hacks_population_count(T v) noexcept {
-    if constexpr (sizeof(T) == 8) {
-        return (((v) & 0xfff) * static_cast<u64>(0x1001001001001)
-            & static_cast<u64>(0x84210842108421)) % 0x1f +
-        (((v >> 12) & 0xfff) * static_cast<u64>(0x1001001001001)
-            & static_cast<u64>(0x84210842108421)) % 0x1f +
-        (((v >> 24) & 0xfff) * static_cast<u64>(0x1001001001001)
-            & static_cast<u64>(0x84210842108421)) % 0x1f +
-        (((v >> 36) & 0xfff) * static_cast<u64>(0x1001001001001)
-            & static_cast<u64>(0x84210842108421)) % 0x1f +
-        (((v >> 48) & 0xfff) * static_cast<u64>(0x1001001001001)
-            & static_cast<u64>(0x84210842108421)) % 0x1f +
-        (((v >> 60) & 0xfff) * static_cast<u64>(0x1001001001001)
-            & static_cast<u64>(0x84210842108421)) % 0x1f;
+    const u64 x = static_cast<u64>(v);
+    i32 sum = popcnt_12(x);
+    if constexpr (sizeof(T) >= 2) sum += popcnt_12(x >> 12);
+    if constexpr (sizeof(T) >= 4) sum += popcnt_12(x >> 24);
+    if constexpr (sizeof(T) >= 8) {
+        sum += popcnt_12(x >> 36);
+        sum += popcnt_12(x >> 48);
+        sum += popcnt_12(x >> 60);
     }
-    else if constexpr (sizeof(T) == 4) {
-        return (((v) & 0xfff) * static_cast<u64>(0x1001001001001)
-            & static_cast<u64>(0x84210842108421)) % 0x1f +
-        (((v >> 12) & 0xfff) * static_cast<u64>(0x1001001001001)
-            & static_cast<u64>(0x84210842108421)) % 0x1f +
-        (((v >> 24) & 0xfff) * static_cast<u64>(0x1001001001001)
-            & static_cast<u64>(0x84210842108421)) % 0x1f;
-    }
-    else if constexpr (sizeof(T) == 2) {
-        return (((v) & 0xfff) * static_cast<u64>(0x1001001001001)
-            & static_cast<u64>(0x84210842108421)) % 0x1f +
-            (((v >> 12) & 0xfff) * static_cast<u64>(0x1001001001001)
-                & static_cast<u64>(0x84210842108421)) % 0x1f;
-    }
-    else {
-        static_assert(sizeof(T) == 1);
-        return (((v) & 0xfff) * static_cast<u64>(0x1001001001001)
-            & static_cast<u64>(0x84210842108421)) % 0x1f;
-    }
+    return sum;
 }
 
 #if defined(raze_processor_x86)
@@ -126,6 +108,10 @@ constexpr raze_always_inline i32 population_count_impl(T v) noexcept {
         if constexpr (sizeof(T) <= 4) return __builtin_popcount(static_cast<u32>(v));
         else                          return __builtin_popcountll(static_cast<u64>(v));
 #  endif
+    }
+#elif defined(raze_processor_arm_64) && defined(raze_cpp_msvc_only)
+    if !consteval {
+        return static_cast<i32>(std::popcount(v));
     }
 #endif
     return bit_hacks_population_count(v);

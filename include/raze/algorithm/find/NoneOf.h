@@ -44,6 +44,21 @@ struct none_of_t : Traits, dispatchable<none_of_t<Traits>> {
               _proj(std::move(proj))
         {}
 
+        raze_always_inline constexpr void operator()(autovectorizable_tag)
+            requires(contiguous_source<source_type> && !traits::is_iterator_volatile_v<iterator_type>)
+        {
+            auto [first, last] = source_type::to_raw_range(_iterator, _sentinel);
+
+            for (; first != last; ++first) {
+                if (__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj, *first))) {
+                    _result = false;
+                    break;
+                }
+            }
+
+            source_type::from_ptr(_iterator, first);
+        }
+
         raze_always_inline constexpr void operator()() {
             raze_disable_unrolling
             for (; _iterator != _sentinel; ++_iterator) {

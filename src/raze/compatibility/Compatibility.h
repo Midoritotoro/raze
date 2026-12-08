@@ -43,11 +43,11 @@ namespace detail {
 consteval bool detect_aocc() noexcept {
 #if defined(raze_cpp_clang) && !defined(raze_cpp_icpx)
 #  if defined(__clang_version__)
-    if (std::string_view(__clang_version__).contains("AOCC"))
+    if (std::string_view(__clang_version__).find("AOCC") != std::string_view::npos)
         return true;
 #  endif
 #  if defined(__VERSION__)
-    if (std::string_view(__VERSION__).contains("AOCC"))
+    if (std::string_view(__VERSION__).find("AOCC") != std::string_view::npos)
         return true;
 #  endif
 #endif

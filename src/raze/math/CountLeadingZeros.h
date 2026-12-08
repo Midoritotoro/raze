@@ -6,36 +6,14 @@ __RAZE_MATH_NAMESPACE_BEGIN
 
 template <std::unsigned_integral T>
 constexpr raze_always_inline i32 bit_hacks_clz(T v) noexcept {
-    if constexpr (sizeof(T) == 8) {
-        v = v | (v >> 1);
-        v = v | (v >> 2);
-        v = v | (v >> 4);
-        v = v | (v >> 8);
-        v = v | (v >> 16);
-        v = v | (v >> 32);
-        return bit_hacks_population_count(static_cast<T>(~v));
-    }
-    else if constexpr (sizeof(T) == 4) {
-        v = v | (v >> 1);
-        v = v | (v >> 2);
-        v = v | (v >> 4);
-        v = v | (v >> 8);
-        v = v | (v >> 16);
-        return bit_hacks_population_count(static_cast<T>(~v));
-    }
-    else if constexpr (sizeof(T) == 2) {
-        v = v | (v >> 1);
-        v = v | (v >> 2);
-        v = v | (v >> 4);
-        v = v | (v >> 8);
-        return bit_hacks_population_count(static_cast<T>(~v));
-    }
-    else {
-        v = v | (v >> 1);
-        v = v | (v >> 2);
-        v = v | (v >> 4);
-        return bit_hacks_population_count(static_cast<T>(~v));
-    }
+    u64 x = static_cast<u64>(v);
+    x |= (x >> 1);
+    x |= (x >> 2);
+    x |= (x >> 4);
+    if constexpr (sizeof(T) >= 2) x |= (x >> 8);
+    if constexpr (sizeof(T) >= 4) x |= (x >> 16);
+    if constexpr (sizeof(T) >= 8) x |= (x >> 32);
+    return bit_hacks_population_count(static_cast<T>(~x));
 }
 
 template <std::unsigned_integral T>
@@ -153,7 +131,7 @@ struct clz_not_n_bits_implementation {
 
 template <arch::ISA ISA, sizetype Bits, bool Unsafe, std::unsigned_integral T>
 constexpr raze_always_inline i32 clz_not_n_bits(T v) noexcept {
-    static_assert(Bits <= 64);
+    static_assert(Bits > 0 && Bits <= 64);
     static_assert(raze_sizeof_in_bits(T) >= Bits);
 
     return clz_not_n_bits_implementation<ISA, Bits, Unsafe>()(v);
