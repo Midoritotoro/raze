@@ -36,7 +36,7 @@ RTTS_CASE_TPL("raze::vx::horizontal_sum", rtts::simd::all_simd_infos)
         Mask mask = rtts::simd::make_random_mask<Mask>();
 
         {
-            auto result = raze::vx::horizontal_sum[mask, fbk](v);
+            auto result = raze::vx::horizontal_sum[mask][fbk](v);
             R expected = R(0);
 
             for (size_t i = 0; i < N; ++i)

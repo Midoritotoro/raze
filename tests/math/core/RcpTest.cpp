@@ -32,8 +32,8 @@ namespace {
 
             const V r1 = raze::math::rcp[raze::math::raw](a);
             const V r2 = raze::math::rcp[raze::math::raw][m](a);
-            const V r3 = raze::math::rcp[raze::math::raw][m, src](a);
-            const V r4 = raze::math::rcp[m, src][raze::math::raw](a);
+            const V r3 = raze::math::rcp[raze::math::raw][m][src](a);
+            const V r4 = raze::math::rcp[m][src][raze::math::raw](a);
 
             for (size_t i = 0; i < N; ++i) {
                 const T erc = T(1) / arrA[i];
@@ -57,12 +57,12 @@ RTTS_CASE("raze::math::rcp scalar, non-native and constraints") {
     rtts::math_fp::test_unary_scalar_exact<raze::f32>(raze::math::rcp, ref, rtts::math_fp::sqrt_rcp_values<raze::f32>());
     rtts::math_fp::test_unary_scalar_exact<raze::f64>(raze::math::rcp, ref, rtts::math_fp::sqrt_rcp_values<raze::f64>());
     RTTS_EXPECT(rtts::math_fp::bits_match(raze::math::rcp[raze::math::raw](4.0f), 0.25f));
-    RTTS_EXPECT(rtts::math_fp::bits_match(raze::math::rcp[raze::math::raw][false, -9.0](4.0), -9.0));
+    RTTS_EXPECT(rtts::math_fp::bits_match(raze::math::rcp[raze::math::raw][false][-9.0](4.0), -9.0));
 
     static_assert(raze::math::rcp(2.0f) == 0.5f);
     static_assert(raze::math::rcp[false](2.0) == 0.0);
-    static_assert(raze::math::rcp[true, -3.0](4.0) == 0.25);
-    static_assert(raze::math::rcp[false, -3.0](4.0) == -3.0);
+    static_assert(raze::math::rcp[true][-3.0](4.0) == 0.25);
+    static_assert(raze::math::rcp[false][-3.0](4.0) == -3.0);
     static_assert(raze::math::rcp[raze::math::raw](2.0) == 0.5);
 
     test_rcp_vector<raze::vx::simd<raze::f32, raze::vx::fixed_abi<3>>>();

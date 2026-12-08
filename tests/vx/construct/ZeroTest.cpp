@@ -23,7 +23,7 @@ RTTS_CASE_TPL("raze::vx::zero", rtts::simd::all_simd_infos)
 
     auto r1 = raze::vx::zero<V>();
     auto r2 = raze::vx::zero<V>[m]();
-    auto r3 = raze::vx::zero<V>[m, src]();
+    auto r3 = raze::vx::zero<V>[m][src]();
 
     RTTS_ALL_VALIDATE_VECTOR(r1, [&](auto)    { return T(0); });
     RTTS_ALL_VALIDATE_VECTOR(r2, [&](auto)    { return T(0); });

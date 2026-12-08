@@ -6,13 +6,22 @@ project(raze
     LANGUAGES C CXX
 )
 
-set(RAZE_HAS_CXX23_FEATURE TRUE)
-if(CMAKE_CXX_COMPILER_ID STREQUAL "NVHPC" AND NOT ("cxx_std_23" IN_LIST CMAKE_CXX_COMPILE_FEATURES))
-    set(RAZE_HAS_CXX23_FEATURE FALSE)
-    set(CMAKE_CXX_STANDARD_REQUIRED OFF)
-    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-std=c++23>)
-else()
+if(NOT DEFINED CMAKE_CXX_STANDARD)
     set(CMAKE_CXX_STANDARD 23)
+endif()
+
+set(RAZE_TARGET_CXX_STD 20)
+if(CMAKE_CXX_STANDARD GREATER_EQUAL 23)
+    set(RAZE_TARGET_CXX_STD 23)
+endif()
+
+set(RAZE_HAS_CXX_FEATURE TRUE)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "NVHPC" AND NOT ("cxx_std_${RAZE_TARGET_CXX_STD}" IN_LIST CMAKE_CXX_COMPILE_FEATURES))
+    set(RAZE_HAS_CXX_FEATURE FALSE)
+    set(CMAKE_CXX_STANDARD_REQUIRED OFF)
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-std=c++${RAZE_TARGET_CXX_STD}>)
+else()
+    set(CMAKE_CXX_STANDARD ${RAZE_TARGET_CXX_STD})
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
 endif()
 
@@ -87,17 +96,23 @@ endif()
 add_library(raze INTERFACE)
 add_library(raze::raze ALIAS raze)
 
-if(RAZE_HAS_CXX23_FEATURE)
+if(RAZE_HAS_CXX_FEATURE)
     target_compile_features(
         raze
         INTERFACE
-        cxx_std_23
+        cxx_std_20
+    )
+elseif("cxx_std_20" IN_LIST CMAKE_CXX_COMPILE_FEATURES)
+    target_compile_features(
+        raze
+        INTERFACE
+        cxx_std_20
     )
 else()
     target_compile_options(
         raze
         INTERFACE
-        $<$<COMPILE_LANGUAGE:CXX>:-std=c++23>
+        $<$<COMPILE_LANGUAGE:CXX>:-std=c++20>
     )
 endif()
 

@@ -28,7 +28,7 @@ RTTS_CASE_TPL("raze::vx::neg", rtts::simd::all_simd_infos)
 
         auto r1 = raze::vx::neg(a);
         auto r2 = raze::vx::neg[m](a);
-        auto r3 = raze::vx::neg[m, src](a);
+        auto r3 = raze::vx::neg[m][src](a);
 
         RTTS_ALL_VALIDATE_VECTOR(r1, [&](auto i) { return T(-arrA[i]); });
         RTTS_ALL_VALIDATE_VECTOR(r2, [&](auto i) { return m[i] ? T(-arrA[i]) : T(0); });

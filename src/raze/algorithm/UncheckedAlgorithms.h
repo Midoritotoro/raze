@@ -69,7 +69,7 @@ raze_always_inline constexpr decltype(auto) unpack_mt_arg(Arg&& arg) {
 template <template <class> class AlgoTpl, class TraitsObj, class... CallArgs>
 raze_never_inline auto __run_algo_target_stateless(::raze::algorithm::__algo_param_t<CallArgs>... args) {
     using TargetSupports = options::supports_traits<AlgoTpl, const TraitsObj>;
-    return AlgoTpl<TargetSupports>{ TargetSupports(TraitsObj{}) }.dispatch(__RAZE_ALGORITHM_NS::unpack_mt_arg(auto(args))...);
+    return AlgoTpl<TargetSupports>{ TargetSupports(TraitsObj{}) }.dispatch(__RAZE_ALGORITHM_NS::unpack_mt_arg(std::decay_t<decltype(args)>(args))...);
 }
 
 template <template <class> class AlgoTpl, class TraitsObj, class... CallArgs>
@@ -78,7 +78,7 @@ raze_never_inline auto __run_algo_target_stateful(
     ::raze::algorithm::__algo_param_t<CallArgs>... args)
 {
     using TargetSupports = options::supports_traits<AlgoTpl, const TraitsObj>;
-    return AlgoTpl<TargetSupports>{ TargetSupports(traits_obj) }.dispatch(__RAZE_ALGORITHM_NS::unpack_mt_arg(auto(args))...);
+    return AlgoTpl<TargetSupports>{ TargetSupports(traits_obj) }.dispatch(__RAZE_ALGORITHM_NS::unpack_mt_arg(std::decay_t<decltype(args)>(args))...);
 }
 
 #if !defined(RAZE_TARGET_NAMESPACE) && RAZE_AUTO_MULTITARGET_ENABLED
@@ -664,7 +664,7 @@ public:
                            vx::single_satisfies<Plan::lowest_tier_isa, vx::target_isa()>()));
 
                     if constexpr (need_mt && (is_arg_multitarget_safe<Value, Args>() && ...)) {
-                        if !consteval {
+                        if (!std::is_constant_evaluated()) {
                             using ExpectedRet = typename decltype(deduce_expected_kernel_ret<Kernel>())::type;
                             if constexpr (std::is_void_v<ExpectedRet>) {
                                 Invoker::template call<decltype(target_policy), Value>(
@@ -697,7 +697,7 @@ public:
 
         if constexpr (requires { work.expects(); } && raze::is_debug) work.expects();
 
-        if !consteval {
+        if (!std::is_constant_evaluated()) {
             if constexpr (use_native) {
                 work(native_tag{});
                 if constexpr (requires { work.result(); }) return __RAZE_ALGORITHM_NS::kernel_result(work);
@@ -706,7 +706,7 @@ public:
         }
 
         if constexpr (can_manual_vectorize) {
-            if !consteval {
+            if (!std::is_constant_evaluated()) {
                 constexpr arch::ISA static_isa = target_policy.template resolve_static_isa<Value>();
                 constexpr bool has_supported_isa = (static_isa != arch::ISA::None);
 

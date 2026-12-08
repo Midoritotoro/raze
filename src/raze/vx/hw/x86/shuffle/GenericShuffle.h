@@ -783,7 +783,7 @@ raze_always_inline auto generic_shuffle_(x86_tag, const pattern_vector_t<Pattern
 		}, dup_1, dup_2);
 
 		const auto mask = p.to_mask([](auto idx) { return idx >= (V::size() / 2); });
-		return vx::select[mask, dup_1](dup_2);
+		return vx::select[mask][dup_1](dup_2);
 #endif
 	}
 	else return generic_shuffle_scalar_fallback_(x, p);

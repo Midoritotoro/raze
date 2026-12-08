@@ -88,7 +88,7 @@ raze_always_inline i32 popcnt_population_count(T v) noexcept {
 template <arch::ISA ISA, std::unsigned_integral T>
 constexpr raze_always_inline i32 population_count_impl(T v) noexcept {
 #if defined(raze_processor_x86)
-    if !consteval {
+    if (!std::is_constant_evaluated()) {
         if constexpr (vx::has_sse42<ISA>) return popcnt_population_count(v);
         else { 
 #if defined(raze_cpp_msvc_only)
@@ -98,7 +98,7 @@ constexpr raze_always_inline i32 population_count_impl(T v) noexcept {
     }
 #elif (defined(raze_processor_arm_64) || defined(raze_processor_power) || defined(raze_processor_wasm) || defined(raze_processor_riscv)) && \
       (defined(raze_cpp_clang) || defined(raze_cpp_gnu))
-    if !consteval {
+    if (!std::is_constant_evaluated()) {
 #  if defined(raze_processor_riscv)
         if constexpr (vx::has_rvv_b<ISA>) {
             if constexpr (sizeof(T) <= 4) return __builtin_popcount(static_cast<u32>(v));
@@ -110,7 +110,7 @@ constexpr raze_always_inline i32 population_count_impl(T v) noexcept {
 #  endif
     }
 #elif defined(raze_processor_arm_64) && defined(raze_cpp_msvc_only)
-    if !consteval {
+    if (!std::is_constant_evaluated()) {
         return static_cast<i32>(std::popcount(v));
     }
 #endif

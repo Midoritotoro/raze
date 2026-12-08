@@ -38,7 +38,7 @@ struct uninitialized_default_construct_t : Traits, dispatchable<uninitialized_de
 
 		raze_always_inline constexpr void operator()() {
 			if constexpr (std::is_trivially_default_constructible_v<value_type>) {
-				if !consteval {
+				if (!std::is_constant_evaluated()) {
 					std::ranges::advance(_cur, _sent);
 					return;
 				}
@@ -46,7 +46,7 @@ struct uninitialized_default_construct_t : Traits, dispatchable<uninitialized_de
 
 			detail::uninit_destroy_guard<unchecked_iterator_type> guard{ _first, _cur };
 			for (; _cur != _sent; ++_cur) {
-				if consteval {
+				if (std::is_constant_evaluated()) {
 					std::construct_at(std::addressof(*_cur));
 				}
 				else {

@@ -80,7 +80,7 @@ struct configurable_cos_t: options::conditional_callable<configurable_cos_t, Opt
             const auto mask = condition.mask();
 
             if constexpr (Mask::has_alternative) 
-                return vx::select[mask, condition.alternative()](cos_impl(x));
+                return vx::select[mask][condition.alternative()](cos_impl(x));
             else return vx::select[mask](cos_impl(x));
         }
         else return cos_impl(x);

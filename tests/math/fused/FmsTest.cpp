@@ -32,7 +32,7 @@ RTTS_CASE_TPL("raze::math::fms", rtts::simd::all_simd_infos)
         mask[i] = !(i & 1);
 
     const auto r       = raze::math::fms(a, b, c);
-    const auto r_merge = raze::math::fms[mask, src](a, b, c);
+    const auto r_merge = raze::math::fms[mask][src](a, b, c);
     const auto r_zero  = raze::math::fms[mask](a, b, c);
 
     const auto reference_fms = [](T x, T y, T z) -> T {
@@ -47,7 +47,7 @@ RTTS_CASE_TPL("raze::math::fms", rtts::simd::all_simd_infos)
         RTTS_EXPECT(r_zero[i] == (mask[i] ? expected : T(0)));
 
         const T masked_expected = mask[i] ? expected : S[i];
-        auto raze_scalar = raze::math::fms[bool(mask[i]), T(S[i])](A[i], B[i], C[i]);
+        auto raze_scalar = raze::math::fms[bool(mask[i])][T(S[i])](A[i], B[i], C[i]);
         RTTS_EXPECT(raze_scalar == masked_expected);
     }
 };

@@ -17,7 +17,7 @@ void test_scalar_abs() {
 
     auto test_value = [check_result] (auto x, auto expected) { check_result(raze::math::abs(x), expected); };
     auto test_cond = [check_result] (auto x, auto expected, bool cond) { check_result(raze::math::abs[cond](x), cond ? expected : T(0)); };
-    auto test_cond_fbk = [check_result] (auto x, bool cond, auto fallback) { check_result(raze::math::abs[cond, fallback](x), cond ? std::abs(x) : fallback); };
+    auto test_cond_fbk = [check_result] (auto x, bool cond, auto fallback) { check_result(raze::math::abs[cond][fallback](x), cond ? std::abs(x) : fallback); };
 
     std::mt19937_64 rng(0x123456789ABCDEFULL);
 
@@ -87,7 +87,7 @@ RTTS_CASE_TPL("raze::math::abs", rtts::simd::all_simd_infos)
         }
 
         {
-            auto r = raze::math::abs[m, fbk](v);
+            auto r = raze::math::abs[m][fbk](v);
 
             for (size_t i = 0; i < N; ++i) {
                 const T expected_mfbk = m[i] ? raze::math::abs(arr[i]) : fallback[i];

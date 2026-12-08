@@ -30,7 +30,7 @@ RTTS_CASE_TPL("raze::vx::vertical_max", rtts::simd::all_simd_infos)
 
         auto r1 = raze::vx::vmax(a, b);
         auto r2 = raze::vx::vmax[m](a, b);
-        auto r3 = raze::vx::vmax[m, src](a, b);
+        auto r3 = raze::vx::vmax[m][src](a, b);
 
         RTTS_ALL_VALIDATE_VECTOR(r1, [&](auto i) { return raze::math::max(arrA[i], arrB[i]); });
         RTTS_ALL_VALIDATE_VECTOR(r2, [&](auto i) { return m[i] ? raze::math::max(arrA[i], arrB[i]) : T(0); });

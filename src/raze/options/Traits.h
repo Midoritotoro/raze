@@ -730,7 +730,7 @@ struct alignments {
     static raze_always_inline constexpr void verify(const Arg& arg) noexcept
         requires (Index < Arity)
     {
-        if !consteval {
+        if (!std::is_constant_evaluated()) {
             if constexpr (get<Index> > 1) {
                 if (!is_empty_arg(arg))
                     verify_one<Index>(arg);
@@ -742,7 +742,7 @@ struct alignments {
     static raze_always_inline constexpr void verify(const Args&... args) noexcept
         requires (sizeof...(Args) == Arity)
     {
-        if !consteval {
+        if (!std::is_constant_evaluated()) {
             if constexpr (!pack_type::is_unaligned()) {
                 if ((is_empty_arg(args) || ...))
                     return;

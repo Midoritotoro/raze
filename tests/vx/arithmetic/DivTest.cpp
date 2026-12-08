@@ -31,10 +31,10 @@ RTTS_CASE_TPL("raze::vx::div", rtts::simd::all_simd_infos)
 
         auto r1 = raze::vx::div(a, b);
         auto r2 = raze::vx::div[m](a, b);
-        auto r3 = raze::vx::div[m, src](a, b);
+        auto r3 = raze::vx::div[m][src](a, b);
         auto r4 = raze::vx::div(a, b[0]);
         auto r5 = raze::vx::div[m](a, b[0]);
-        auto r6 = raze::vx::div[m, src](a, b[0]);
+        auto r6 = raze::vx::div[m][src](a, b[0]);
 
         RTTS_ALL_VALIDATE_VECTOR(r1, [&](auto i) { return T(arrA[i] / arrB[i]); });
         RTTS_ALL_VALIDATE_VECTOR(r2, [&](auto i) { return m[i] ? T(arrA[i] / arrB[i]) : T(0); });

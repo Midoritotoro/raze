@@ -71,7 +71,7 @@ RTTS_CASE_TPL("raze::vx::load", rtts::simd::all_simd_infos)
             for (size_t i = 0; i < N; ++i)
                 src[i] = static_cast<T>(i * 7 + 3);
 
-            V v = raze::vx::load<V>[mask, fallback_v](src);
+            V v = raze::vx::load<V>[mask][fallback_v](src);
             RTTS_ALL_VALIDATE_VECTOR(v, [&](auto i) { return mask[i] ? src[i] : fallback_v[i]; });
         }
 
@@ -81,7 +81,7 @@ RTTS_CASE_TPL("raze::vx::load", rtts::simd::all_simd_infos)
             for (size_t i = 0; i < N; ++i)
                 src[i] = static_cast<T>(i * 11 + 4);
 
-            V v = raze::vx::load<V>[mask, fallback_v][raze::vx::aligned](src);
+            V v = raze::vx::load<V>[mask][fallback_v][raze::vx::aligned](src);
             RTTS_ALL_VALIDATE_VECTOR(v, [&](auto i) { return mask[i] ? src[i] : fallback_v[i]; });
         }
 
@@ -118,7 +118,7 @@ RTTS_CASE_TPL("raze::vx::load", rtts::simd::all_simd_infos)
             for (size_t i = 0; i < N; ++i)
                 src[i] = static_cast<T>(i * 7 + 2);
 
-            V v = raze::vx::load<V>[mask, fallback_v][raze::vx::safe](src);
+            V v = raze::vx::load<V>[mask][fallback_v][raze::vx::safe](src);
 
             for (size_t i = 0; i < N; ++i) {
                 T expected = mask[i] ? src[i] : fallback_v[i];
@@ -133,7 +133,7 @@ RTTS_CASE_TPL("raze::vx::load", rtts::simd::all_simd_infos)
             for (size_t i = 0; i < N; ++i)
                 src[i] = static_cast<T>(i * 11 + 4);
 
-            V v = raze::vx::load<V>[mask, fallback_v][raze::vx::safe](src);
+            V v = raze::vx::load<V>[mask][fallback_v][raze::vx::safe](src);
 
             for (size_t i = 0; i < N; ++i) {
                 T expected = mask[i] ? src[i] : fallback_v[i];

@@ -9,6 +9,25 @@
 #include <list>
 #include <random>
 
+namespace {
+    template <class R, class T, class F>
+    auto ref_fold_left(R&& r, T init, F f) {
+#if defined(__cpp_lib_ranges_fold) && __cpp_lib_ranges_fold >= 202207L
+        return std::ranges::fold_left(std::forward<R>(r), std::move(init), std::move(f));
+#else
+        auto it = std::ranges::begin(r);
+        auto sent = std::ranges::end(r);
+        using U = std::decay_t<decltype(f(std::move(init), *it))>;
+        if (it == sent)
+            return U(std::move(init));
+        U acc = f(std::move(init), *it);
+        for (++it; it != sent; ++it)
+            acc = f(std::move(acc), *it);
+        return acc;
+#endif
+    }
+}
+
 RTTS_CASE_TPL("raze::algorithm::fold_left", rtts::algorithm::all_types)
 <class T>(rtts::type<T>) {
     namespace opt = raze::options;
@@ -18,7 +37,7 @@ RTTS_CASE_TPL("raze::algorithm::fold_left", rtts::algorithm::all_types)
         for (size_t i = 0; i < sz; ++i)
             v[i] = static_cast<T>((i & 1) ? 1 : 2);
 
-        const auto exp = std::ranges::fold_left(v, std::int64_t{ 5 }, std::plus<>{});
+        const auto exp = ref_fold_left(v, std::int64_t{ 5 }, std::plus<>{});
         RTTS_EQUAL(raze::algorithm::fold_left(v, std::int64_t{ 5 }, std::plus<>{}), exp);
         RTTS_EQUAL(raze::algorithm::fold_left[opt::fscalar](v.begin(), v.end(), std::int64_t{ 5 }, std::plus<>{}), exp);
         RTTS_EQUAL(raze::algorithm::fold_left[opt::fstatic](v, std::int64_t{ 5 }, std::plus<>{}), exp);
@@ -73,7 +92,7 @@ namespace {
                                              v.begin() + static_cast<std::ptrdiff_t>(hi));
             const std::int64_t init = static_cast<std::int64_t>(rng() % 101u) - 50;
 
-            const auto exp_sum = std::ranges::fold_left(sub, init, std::plus<>{});
+            const auto exp_sum = ref_fold_left(sub, init, std::plus<>{});
             RTTS_EQUAL(raze::algorithm::fold_left(sub, init, std::plus<>{}), exp_sum);
             RTTS_EQUAL(raze::algorithm::fold_left(sub.begin(), sub.end(), init, std::plus<>{}), exp_sum);
             RTTS_EQUAL(raze::algorithm::fold_left[opt::fscalar](sub, init, std::plus<>{}), exp_sum);
@@ -82,7 +101,7 @@ namespace {
             auto mix = [](std::int64_t acc, T x) -> std::int64_t {
                 return (acc * 3 + static_cast<std::int64_t>(x)) % 1000000007LL;
             };
-            const auto exp_mix = std::ranges::fold_left(sub, init, mix);
+            const auto exp_mix = ref_fold_left(sub, init, mix);
             RTTS_EQUAL(raze::algorithm::fold_left(sub, init, mix), exp_mix);
             RTTS_EQUAL(raze::algorithm::fold_left[opt::fscalar](sub.begin(), sub.end(), init, mix), exp_mix);
 

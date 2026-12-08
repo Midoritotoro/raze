@@ -25,7 +25,7 @@ RTTS_CASE_TPL("raze::vx::broadcast", rtts::simd::all_simd_infos)
 
     auto r1 = raze::vx::broadcast<V>(value);
     auto r2 = raze::vx::broadcast<V>[m](value);
-    auto r3 = raze::vx::broadcast<V>[m, src](value);
+    auto r3 = raze::vx::broadcast<V>[m][src](value);
 
     RTTS_ALL_VALIDATE_VECTOR(r1, [&](auto) { return value; });
     RTTS_ALL_VALIDATE_VECTOR(r2, [&](auto i) { return m[i] ? value : T(0); });

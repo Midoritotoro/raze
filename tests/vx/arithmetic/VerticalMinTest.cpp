@@ -30,7 +30,7 @@ RTTS_CASE_TPL("raze::vx::vertical_min", rtts::simd::all_simd_infos)
 
         auto r1 = raze::vx::vmin(a, b);
         auto r2 = raze::vx::vmin[m](a, b);
-        auto r3 = raze::vx::vmin[m, src](a, b);
+        auto r3 = raze::vx::vmin[m][src](a, b);
 
         RTTS_ALL_VALIDATE_VECTOR(r1, [&](auto i) { return raze::math::min(arrA[i], arrB[i]); });
         RTTS_ALL_VALIDATE_VECTOR(r2, [&](auto i) { return m[i] ? raze::math::min(arrA[i], arrB[i]) : T(0); });

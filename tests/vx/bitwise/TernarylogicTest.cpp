@@ -14,7 +14,7 @@ V call_tlogic(V a, V b, V c) {
 
 template <class V, raze::u8 Op>
 V call_tlogic_masked(V a, V b, V c, typename V::mask_type m, V src) {
-    return raze::vx::ternarylogic[m, src](a, b, c, std::integral_constant<raze::u8, Op>{});
+    return raze::vx::ternarylogic[m][src](a, b, c, std::integral_constant<raze::u8, Op>{});
 }
 
 template <class V>

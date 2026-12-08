@@ -32,8 +32,8 @@ namespace {
 
             const V r1 = raze::math::rsqrt[raze::math::raw](a);
             const V r2 = raze::math::rsqrt[raze::math::raw][m](a);
-            const V r3 = raze::math::rsqrt[raze::math::raw][m, src](a);
-            const V r4 = raze::math::rsqrt[m, src][raze::math::raw](a);
+            const V r3 = raze::math::rsqrt[raze::math::raw][m][src](a);
+            const V r4 = raze::math::rsqrt[m][src][raze::math::raw](a);
 
             for (size_t i = 0; i < N; ++i) {
                 const T ers = T(1) / std::sqrt(arrA[i]);
@@ -57,8 +57,8 @@ RTTS_CASE("raze::math::rsqrt scalar, non-native and constraints") {
     rtts::math_fp::test_unary_scalar_exact<raze::f32>(raze::math::rsqrt, ref, rtts::math_fp::sqrt_rcp_values<raze::f32>());
     rtts::math_fp::test_unary_scalar_exact<raze::f64>(raze::math::rsqrt, ref, rtts::math_fp::sqrt_rcp_values<raze::f64>());
     RTTS_EXPECT(rtts::math_fp::bits_match(raze::math::rsqrt[raze::math::raw](4.0f), 0.5f));
-    RTTS_EXPECT(rtts::math_fp::bits_match(raze::math::rsqrt[raze::math::raw][true, -1.0](4.0), 0.5));
-    RTTS_EXPECT(rtts::math_fp::bits_match(raze::math::rsqrt[raze::math::raw][false, -1.0](4.0), -1.0));
+    RTTS_EXPECT(rtts::math_fp::bits_match(raze::math::rsqrt[raze::math::raw][true][-1.0](4.0), 0.5));
+    RTTS_EXPECT(rtts::math_fp::bits_match(raze::math::rsqrt[raze::math::raw][false][-1.0](4.0), -1.0));
 
     test_rsqrt_vector<raze::vx::simd<raze::f32, raze::vx::fixed_abi<3>>>();
     test_rsqrt_vector<raze::vx::simd<raze::f64, raze::vx::fixed_abi<3>>>();

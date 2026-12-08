@@ -241,8 +241,29 @@ struct __RAZE_META_EMPTY_BASES indexed_storage<std::index_sequence<Is...>, Ts...
 {
     static constexpr bool is_leaf_storage = true;
 
+    template <sizetype I>
+    raze_always_inline constexpr decltype(auto) get() & noexcept {
+        return get_impl<I>(*this);
+    }
+
+    template <sizetype I>
+    raze_always_inline constexpr decltype(auto) get() const& noexcept {
+        return get_impl<I>(*this);
+    }
+
+    template <sizetype I>
+    raze_always_inline constexpr decltype(auto) get() && noexcept {
+        return get_impl<I>(std::move(*this));
+    }
+
+    template <sizetype I>
+    raze_always_inline constexpr decltype(auto) get() const&& noexcept {
+        return get_impl<I>(std::move(*this));
+    }
+
+private:
     template <sizetype I, class Self>
-    raze_always_inline constexpr decltype(auto) get(this Self&& self) noexcept {
+    static raze_always_inline constexpr decltype(auto) get_impl(Self&& self) noexcept {
         using elem_t = nth_type_t<I, Ts...>;
         using leaf_t = std::conditional_t<std::is_const_v<std::remove_reference_t<Self>>, const leaf<I, elem_t>, leaf<I, elem_t>>;
 

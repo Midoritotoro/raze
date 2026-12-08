@@ -10,6 +10,32 @@
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
+#if defined(__cpp_lib_ranges_iota) && __cpp_lib_ranges_iota >= 202202L
+template <class O, class T>
+using iota_result = std::ranges::iota_result<O, T>;
+#else
+template <class O, class T>
+struct out_value_result {
+	raze_no_unique_address O out;
+	raze_no_unique_address T value;
+
+	template <class O2, class T2>
+		requires std::convertible_to<const O&, O2> && std::convertible_to<const T&, T2>
+	constexpr operator out_value_result<O2, T2>() const& {
+		return { out, value };
+	}
+
+	template <class O2, class T2>
+		requires std::convertible_to<O, O2> && std::convertible_to<T, T2>
+	constexpr operator out_value_result<O2, T2>() && {
+		return { std::move(out), std::move(value) };
+	}
+};
+
+template <class O, class T>
+using iota_result = out_value_result<O, T>;
+#endif
+
 template <class Traits>
 struct iota_t : Traits, dispatchable<iota_t<Traits>> {
 	template <source Source, class T>
@@ -42,14 +68,14 @@ struct iota_t : Traits, dispatchable<iota_t<Traits>> {
 				*_it = std::as_const(_value);
 		}
 
-		raze_nodiscard constexpr raze_always_inline std::ranges::iota_result<iterator_type, T> result() {
+		raze_nodiscard constexpr raze_always_inline iota_result<iterator_type, T> result() {
 			return { _source.wrap(std::move(_it)), std::move(_value) };
 		}
 	};
 
 	template <std::input_or_output_iterator Out, std::sentinel_for<Out> Sent,
 		class T = iter_value_or_void_t<Out>>
-	constexpr raze_always_inline std::ranges::iota_result<Out, T>
+	constexpr raze_always_inline iota_result<Out, T>
 	operator()(Out first, Sent last, T value) const
 		requires(std::weakly_incrementable<T> && std::indirectly_writable<Out, const T&>)
 	{
@@ -57,7 +83,7 @@ struct iota_t : Traits, dispatchable<iota_t<Traits>> {
 	}
 
 	template <std::ranges::range R, class T = iter_value_or_void_t<std::ranges::iterator_t<R>>>
-	constexpr raze_always_inline std::ranges::iota_result<std::ranges::borrowed_iterator_t<R>, T>
+	constexpr raze_always_inline iota_result<std::ranges::borrowed_iterator_t<R>, T>
 	operator()(R&& r, T value) const
 		requires(std::weakly_incrementable<T> && std::ranges::output_range<R, const T&>)
 	{

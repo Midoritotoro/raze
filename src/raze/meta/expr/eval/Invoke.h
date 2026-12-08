@@ -134,21 +134,21 @@ raze_always_inline auto invoke_masked_m(const M& m, const Alt& alt, const Args&.
 
     if constexpr (std::same_as<BaseOp, expr_ops::shl_op>) {
         auto&& [a, b] = std::tie(args...);
-        return vx::bit_shl[m, src](a, static_cast<u32>(b));
+        return vx::bit_shl[m][src](a, static_cast<u32>(b));
     }
     else if constexpr (std::same_as<BaseOp, expr_ops::shr_op>) {
         auto&& [a, b] = std::tie(args...);
-        return vx::bit_shr[m, src](a, static_cast<u32>(b));
+        return vx::bit_shr[m][src](a, static_cast<u32>(b));
     }
     else if constexpr (is_ternarylogic_op<BaseOp>::value) {
-        return vx::ternarylogic[m, src](
+        return vx::ternarylogic[m][src](
             broadcast_if_scalar<T>(args)..., std::integral_constant<u8, BaseOp::imm>{});
     }
     else if constexpr (std::same_as<BaseOp, expr_ops::clamp_op>) {
-        return math::clamp[m, src](broadcast_if_scalar<T>(args)...);
+        return math::clamp[m][src](broadcast_if_scalar<T>(args)...);
     }
     else {
-        return resolve_functor(BaseOp{})[m, src](args...);
+        return resolve_functor(BaseOp{})[m][src](args...);
     }
 }
 

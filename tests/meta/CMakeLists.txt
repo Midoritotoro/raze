@@ -12,7 +12,9 @@ endif()
 include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/tools/GenerateTest.cmake)
 
 enable_testing()
-set(CMAKE_CXX_STANDARD 23)
+if(NOT DEFINED CMAKE_CXX_STANDARD)
+    set(CMAKE_CXX_STANDARD 23)
+endif()
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")

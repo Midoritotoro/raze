@@ -11,6 +11,36 @@
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
+#if defined(__cpp_lib_ranges_fold) && __cpp_lib_ranges_fold >= 202207L
+template <class I, class T>
+using fold_left_with_iter_result = std::ranges::fold_left_with_iter_result<I, T>;
+template <class I, class T>
+using fold_left_first_with_iter_result = std::ranges::fold_left_first_with_iter_result<I, T>;
+#else
+template <class I, class T>
+struct in_value_result {
+	raze_no_unique_address I in;
+	raze_no_unique_address T value;
+
+	template <class I2, class T2>
+		requires std::convertible_to<const I&, I2> && std::convertible_to<const T&, T2>
+	constexpr operator in_value_result<I2, T2>() const& {
+		return { in, value };
+	}
+
+	template <class I2, class T2>
+		requires std::convertible_to<I, I2> && std::convertible_to<T, T2>
+	constexpr operator in_value_result<I2, T2>() && {
+		return { std::move(in), std::move(value) };
+	}
+};
+
+template <class I, class T>
+using fold_left_with_iter_result = in_value_result<I, T>;
+template <class I, class T>
+using fold_left_first_with_iter_result = in_value_result<I, T>;
+#endif
+
 namespace detail {
 
 template <class F, class T, class It, class U>
@@ -91,7 +121,7 @@ struct fold_left_with_iter_t : Traits, dispatchable<fold_left_with_iter_t<Traits
 		}
 
 		raze_nodiscard constexpr raze_always_inline
-		std::ranges::fold_left_with_iter_result<iterator_type, result_value_type> result() {
+		fold_left_with_iter_result<iterator_type, result_value_type> result() {
 			return { _source.wrap(std::move(_it)), std::move(*_accum) };
 		}
 	};
@@ -117,7 +147,7 @@ struct fold_left_with_iter_t : Traits, dispatchable<fold_left_with_iter_t<Traits
 		if constexpr (std::ranges::borrowed_range<R>)
 			return res;
 		else
-			return std::ranges::fold_left_with_iter_result<std::ranges::dangling, decltype(res.value)>{
+			return fold_left_with_iter_result<std::ranges::dangling, decltype(res.value)>{
 				std::ranges::dangling{}, std::move(res.value)
 			};
 	}

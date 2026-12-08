@@ -309,28 +309,28 @@ RTTS_CASE("raze::algorithm::find_last views and edge cases") {
     {
         auto iv = views::iota(1, 30);
         auto ri = raze::algorithm::find_last(iv, 17);
-        auto si = std::ranges::find_last(iv, 17);
+        auto si = ref_find_last(iv, 17);
         RTTS_EXPECT(ri.begin() == si.begin() && ri.end() == si.end());
 
         const std::vector<int> src = { 1, 2, 3, 2, 4, 2, 5, 6, 2, 7 };
         auto dv = src | views::drop(1) | views::take(7);
         auto rd = raze::algorithm::find_last[opt::fstatic](dv, 2);
-        auto sd = std::ranges::find_last(dv, 2);
+        auto sd = ref_find_last(dv, 2);
         RTTS_EXPECT(rd.begin() == sd.begin() && rd.end() == sd.end());
 
         auto rv = src | views::reverse;
         auto rr = raze::algorithm::find_last(rv, 2);
-        auto sr = std::ranges::find_last(rv, 2);
+        auto sr = ref_find_last(rv, 2);
         RTTS_EXPECT(rr.begin() == sr.begin() && rr.end() == sr.end());
 
         auto chain = src | views::filter([](int x) { return x < 6; }) | views::transform([](int x) { return x * 2; });
         auto rc = raze::algorithm::find_last[opt::aligned<64>](chain, 4);
-        auto sc = std::ranges::find_last(chain, 4);
+        auto sc = ref_find_last(chain, 4);
         RTTS_EXPECT(rc.begin() == sc.begin() && rc.end() == sc.end());
 
         auto nc = rtts::make_non_common(src);
         auto rn = raze::algorithm::find_last(nc, 2);
-        auto sn = std::ranges::find_last(nc, 2);
+        auto sn = ref_find_last(nc, 2);
         RTTS_EXPECT(rn.begin() == sn.begin() && rn.end() == sn.end());
     }
 

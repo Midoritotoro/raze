@@ -88,13 +88,13 @@ RTTS_CASE_TPL("raze::vx::rem", rtts::simd::all_simd_infos)
 
             const V r1 = raze::vx::rem(a, b);
             const V r2 = raze::vx::rem[m](a, b);
-            const V r3 = raze::vx::rem[m, src](a, b);
+            const V r3 = raze::vx::rem[m][src](a, b);
             const V r4 = raze::vx::rem(a, s);
             const V r5 = raze::vx::rem[m](a, s);
-            const V r6 = raze::vx::rem[m, src](a, s);
+            const V r6 = raze::vx::rem[m][src](a, s);
             const V r7 = raze::vx::rem(lhs_s, b);
             const V r8 = raze::vx::rem[m](lhs_s, b);
-            const V r9 = raze::vx::rem[m, src](lhs_s, b);
+            const V r9 = raze::vx::rem[m][src](lhs_s, b);
 
             RTTS_ALL_VALIDATE_VECTOR(op_vv, [&](auto i) { return static_cast<T>(arrA[i] % arrB[i]); });
             RTTS_ALL_VALIDATE_VECTOR(op_vs, [&](auto i) { return static_cast<T>(arrA[i] % s); });
@@ -166,7 +166,7 @@ RTTS_CASE_TPL("raze::vx::rem", rtts::simd::all_simd_infos)
         const V safe_src = raze::vx::load<V>(arrSrc);
 
         const V safe_r1 = raze::vx::rem[alt](safe_a, safe_b);
-        const V safe_r2 = raze::vx::rem[alt, safe_src](safe_a, safe_b);
+        const V safe_r2 = raze::vx::rem[alt][safe_src](safe_a, safe_b);
 
         RTTS_ALL_VALIDATE_VECTOR(safe_r1, [&](auto i) {
             return alt[i] ? static_cast<T>(arrA[i] % arrB[i]) : T(0);

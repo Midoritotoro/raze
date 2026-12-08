@@ -1,21 +1,29 @@
 /**
  * @page supported_compilers Supported Compilers
  *
- * RAZE requires a C++23-compliant compiler. Using older versions may result in compilation failures due 
- * to missing C++23 language or standard library features.
+ * RAZE supports **C++20** and **C++23**. Building with older standards (C++17 or earlier) is unsupported due to heavy reliance on concepts, `consteval`, and `<ranges>`.
  *
  * ### Compiler Support
  *
- * | Compiler | Minimum Version |
- * | :--- | :--- |
- * | **GCC** | 14.1 |
- * | **clang** | 18.1 |
- * | **clang-cl** | 18.1 |
- * | **MSVC** | 19.35 (VS 2022 17.5) |
- * | **icpx** | 2025.0 (oneAPI) |
- * | **AOCC** | 6.0 |
- * | **nvc++** | 24.3 (NVIDIA HPC SDK) |
- * | **em++** | 3.1.56 (Emscripten) |
+ * | Compiler | Minimum Version (C++20) | Minimum Version (C++23) |
+ * | :--- | :--- | :--- |
+ * | **GCC** | 12.1 | 14.1 |
+ * | **clang** | 16.0 | 18.1 |
+ * | **clang-cl** | 16.0 | 18.1 |
+ * | **MSVC** | 19.35 (VS 2022 17.5) | 19.35 (VS 2022 17.5) |
+ * | **icpx** | 2024.0 (oneAPI) | 2025.0 (oneAPI) |
+ * | **AOCC** | 5.0 | 6.0 |
+ * | **nvc++** | 24.3 (NVIDIA HPC SDK) | 24.3 (NVIDIA HPC SDK) |
+ * | **em++** | 3.1.56 (Emscripten) | 3.1.56 (Emscripten) |
+ *
+ * ### C++20 vs C++23 Syntax Differences
+ *
+ * - **Masked `operator[]` with merge alternative**:
+ *   - In **C++23** (`__cpp_multidimensional_subscript`), both chained `op[m][src]` and multidimensional
+ *     `op[m, src]` / `op[src, m]` forms are supported.
+ *   - In **C++20**, multidimensional subscript is unavailable, so use chained `op[m][src]` (mask first,
+ *     alternative second) or explicit `op[raze::options::or_(m, src)]`. Passing an alternative without
+ *     a preceding mask (`op[src]`) is rejected at compile time in both standards.
  *
  * ### Compiler-Specific Behaviors
  *
@@ -25,7 +33,7 @@
  *   manual SIMD and compiler auto-vectorized (`autovec`) kernels.
  *   See @ref dynamic_dispatch and @ref vectorization_semantics for details.
  *
- * - **WebAssembly (`em++` / Emscripten)**: Configure C++23 Emscripten builds using
+ * - **WebAssembly (`em++` / Emscripten)**: Configure Emscripten builds using
  *   `emcmake cmake` and enable WebAssembly SIMD via `-msimd128` (and optionally
  *   `-mrelaxed-simd`). WebAssembly validates SIMD instructions statically at module load
  *   time rather than through runtime CPUID multiversioning, so SIMD targets are selected at

@@ -27,7 +27,7 @@ RTTS_CASE_TPL("raze::vx::sub", rtts::simd::all_simd_infos)
 
     auto r1 = raze::vx::sub(a, b);
     auto r2 = raze::vx::sub[m](a, b);
-    auto r3 = raze::vx::sub[m, src](a, b);
+    auto r3 = raze::vx::sub[m][src](a, b);
 
     RTTS_ALL_VALIDATE_VECTOR(r1, [&](auto i) { return T(arrA[i] - arrB[i]); });
     RTTS_ALL_VALIDATE_VECTOR(r2, [&](auto i) { return m[i] ? T(arrA[i] - arrB[i]) : T(0); });

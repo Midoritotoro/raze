@@ -13,6 +13,23 @@ namespace {
         char, short, int, long long,
         unsigned char, unsigned short, unsigned int, unsigned long long
     >;
+
+    template <class Out, class Sent, class T>
+    constexpr raze::algorithm::iota_result<Out, T> ref_iota(Out first, Sent last, T value) {
+#if defined(__cpp_lib_ranges_iota) && __cpp_lib_ranges_iota >= 202202L
+        auto r = std::ranges::iota(std::move(first), std::move(last), std::move(value));
+        return { std::move(r.out), std::move(r.value) };
+#else
+        for (; first != last; ++first, ++value)
+            *first = value;
+        return { std::move(first), std::move(value) };
+#endif
+    }
+
+    template <class R, class T>
+    constexpr auto ref_iota(R&& r, T value) {
+        return ref_iota(std::ranges::begin(r), std::ranges::end(r), std::move(value));
+    }
 }
 
 RTTS_CASE_TPL("raze::algorithm::iota", iota_integral_types)
@@ -21,7 +38,7 @@ RTTS_CASE_TPL("raze::algorithm::iota", iota_integral_types)
 
     for (size_t sz : { size_t(0), size_t(1), size_t(5), size_t(32), size_t(64) }) {
         std::vector<T> exp(sz), a(sz), b(sz), c(sz);
-        auto er = std::ranges::iota(exp, T(1));
+        auto er = ref_iota(exp, T(1));
         auto ra = raze::algorithm::iota(a, T(1));
         auto rb = raze::algorithm::iota[opt::fscalar](b.begin(), b.end(), T(1));
         auto rc = raze::algorithm::iota[opt::fstatic](c, T(1));
@@ -93,8 +110,8 @@ namespace {
                 start = static_cast<T>(static_cast<int>(rng() % 1001u) - (std::is_signed_v<T> ? 500 : 0));
 
             auto exp = base, v1 = base, v2 = base, v3 = base, v4 = base;
-            auto re = std::ranges::iota(exp.begin() + static_cast<std::ptrdiff_t>(lo),
-                                        exp.begin() + static_cast<std::ptrdiff_t>(hi), start);
+            auto re = ref_iota(exp.begin() + static_cast<std::ptrdiff_t>(lo),
+                               exp.begin() + static_cast<std::ptrdiff_t>(hi), start);
             auto r1 = raze::algorithm::iota(v1.begin() + static_cast<std::ptrdiff_t>(lo),
                                             v1.begin() + static_cast<std::ptrdiff_t>(hi), start);
             auto r2 = raze::algorithm::iota(std::ranges::subrange(v2.begin() + static_cast<std::ptrdiff_t>(lo),

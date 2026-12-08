@@ -120,7 +120,7 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
 				const auto data = vx::load<Tag>[in_policy](in_ptr);
 				const auto mask = _predicate(_proj(data));
 				const auto converted = vx::convert<OutT>(data);
-				vx::store[out_policy](out_ptr, vx::select[vx::convert<OutT>(mask), converted](broadcasted));
+				vx::store[out_policy](out_ptr, vx::select[vx::convert<OutT>(mask)][converted](broadcasted));
 				in_ptr += Tag::size();
 				out_ptr += Tag::size();
 			} while (in_ptr != aligned_end);
@@ -142,7 +142,7 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
 			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator);
 
 			const auto data = vx::load<Tag>[ignore][in_policy](in_ptr);
-			vx::store[ignore][out_policy](out_ptr, vx::select[vx::convert<vector_value_type>(_predicate(_proj(data))), data](Tag(static_cast<vector_value_type>(_new_value))));
+			vx::store[ignore][out_policy](out_ptr, vx::select[vx::convert<vector_value_type>(_predicate(_proj(data)))][data](Tag(static_cast<vector_value_type>(_new_value))));
 
 			source_type::from_ptr(_in_iterator, in_ptr + ignore.tail_elements());
 			destination_type::from_ptr(_out_iterator, out_ptr + ignore.tail_elements());
@@ -161,7 +161,7 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
 			const auto mask = vx::convert<vector_value_type>(
 				__RAZE_ALGORITHM_NS::invoke_pred(_predicate, __RAZE_ALGORITHM_NS::invoke_pred(_proj, data)));
 			vx::store[vx::safe][pg][out_policy](out_ptr,
-				vx::select[mask, data](vx::broadcast<Tag>(static_cast<vector_value_type>(_new_value))));
+				vx::select[mask][data](vx::broadcast<Tag>(static_cast<vector_value_type>(_new_value))));
 		}
 
 		raze_always_inline void operator()(predicated_tag) {

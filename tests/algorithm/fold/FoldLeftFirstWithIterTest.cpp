@@ -8,6 +8,26 @@
 #include <list>
 #include <random>
 
+namespace {
+    template <class R, class F>
+    auto ref_fold_left_first_with_iter(R&& r, F f) {
+#if defined(__cpp_lib_ranges_fold) && __cpp_lib_ranges_fold >= 202207L
+        return std::ranges::fold_left_first_with_iter(std::forward<R>(r), std::move(f));
+#else
+        auto it = std::ranges::begin(r);
+        auto sent = std::ranges::end(r);
+        using U = std::decay_t<decltype(f(std::ranges::range_value_t<R>(*it), *it))>;
+        std::optional<U> acc;
+        if (it == sent)
+            return raze::algorithm::fold_left_first_with_iter_result<decltype(it), std::optional<U>>{ it, std::move(acc) };
+        acc.emplace(*it);
+        for (++it; it != sent; ++it)
+            *acc = f(std::move(*acc), *it);
+        return raze::algorithm::fold_left_first_with_iter_result<decltype(it), std::optional<U>>{ it, std::move(acc) };
+#endif
+    }
+}
+
 RTTS_CASE_TPL("raze::algorithm::fold_left_first_with_iter", rtts::algorithm::all_types)
 <class T>(rtts::type<T>) {
     namespace opt = raze::options;
@@ -17,7 +37,7 @@ RTTS_CASE_TPL("raze::algorithm::fold_left_first_with_iter", rtts::algorithm::all
         for (size_t i = 0; i < sz; ++i)
             v[i] = static_cast<T>((i & 1) ? 0 : 1);
 
-        const auto exp = std::ranges::fold_left_first_with_iter(v, std::plus<>{});
+        const auto exp = ref_fold_left_first_with_iter(v, std::plus<>{});
         auto r1 = raze::algorithm::fold_left_first_with_iter(v, std::plus<>{});
         auto r2 = raze::algorithm::fold_left_first_with_iter[opt::fscalar](v.begin(), v.end(), std::plus<>{});
 
@@ -69,7 +89,7 @@ namespace {
             auto sub = std::ranges::subrange(v.begin() + static_cast<std::ptrdiff_t>(lo),
                                              v.begin() + static_cast<std::ptrdiff_t>(hi));
 
-            const auto exp = std::ranges::fold_left_first_with_iter(sub, std::plus<>{});
+            const auto exp = ref_fold_left_first_with_iter(sub, std::plus<>{});
             auto r1 = raze::algorithm::fold_left_first_with_iter(sub, std::plus<>{});
             auto r2 = raze::algorithm::fold_left_first_with_iter(sub.begin(), sub.end(), std::plus<>{});
             auto r3 = raze::algorithm::fold_left_first_with_iter[opt::fscalar](sub, std::plus<>{});
@@ -83,7 +103,7 @@ namespace {
             auto mix = [](T acc, T x) -> T {
                 return static_cast<T>((static_cast<int>(acc) * 3 + static_cast<int>(x)) % 31);
             };
-            const auto exp_m = std::ranges::fold_left_first_with_iter(sub, mix);
+            const auto exp_m = ref_fold_left_first_with_iter(sub, mix);
             auto rm = raze::algorithm::fold_left_first_with_iter(sub, mix);
             RTTS_EXPECT(rm.in == exp_m.in && rm.value == exp_m.value);
 

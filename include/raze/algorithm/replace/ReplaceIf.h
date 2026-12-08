@@ -88,7 +88,7 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 
 			raze_disable_unrolling do {
 				const auto data = vx::load<Tag>[alignment](ptr);
-				vx::store[alignment](ptr, vx::select[vx::convert<vector_value_type>(_predicate(_proj(data))), data](broadcasted));
+				vx::store[alignment](ptr, vx::select[vx::convert<vector_value_type>(_predicate(_proj(data)))][data](broadcasted));
 				advance_bytes(ptr, sizeof(Tag));
 			} while (ptr != aligned_end);
 

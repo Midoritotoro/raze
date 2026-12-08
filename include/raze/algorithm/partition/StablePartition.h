@@ -144,7 +144,7 @@ struct stable_partition_t : Traits, dispatchable<stable_partition_t<Traits>> {
 
 			const auto len = std::ranges::distance(lo, hi);
 
-			if !consteval {
+			if (!std::is_constant_evaluated()) {
 				if constexpr (std::is_move_constructible_v<value_type> && std::is_move_assignable_v<value_type>) {
 					if (len >= 16) {
 						detail::temporary_buffer<value_type> buf(static_cast<std::size_t>(len));

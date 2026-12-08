@@ -81,7 +81,7 @@ struct configurable_sin_t: options::conditional_callable<configurable_sin_t, Opt
             const auto mask = condition.mask();
 
             if constexpr (Mask::has_alternative) 
-                return vx::select[mask, condition.alternative()](sin_impl(x));
+                return vx::select[mask][condition.alternative()](sin_impl(x));
             else return vx::select[mask](sin_impl(x));
         }
         else return sin_impl(x);

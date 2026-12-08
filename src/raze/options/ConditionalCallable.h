@@ -24,28 +24,59 @@ struct condition_key_t : as_keyword<condition_key_t> {
 
 constexpr inline condition_key_t condition_key = {};
 
+template <class T>
+struct is_if_condition : std::false_type {};
+
+template <class C>
+struct is_if_condition<if_<C>> : std::true_type {};
+
+template <class T>
+inline constexpr bool is_if_condition_v = is_if_condition<std::remove_cvref_t<T>>::value;
+
 template <template <class> class F, class OptionsValues, class ... Options>
 struct conditional_callable_impl:  callable<F, OptionsValues, Options...> {
     using func_t = F<OptionsValues>;
     using base_t = callable<F, OptionsValues, Options...>;
 
-    using base_t::operator[];
-
-    template <class M, class Self>
-        requires (::raze::meta::expr_node<M>&&
-            requires { typename std::remove_cvref_t<Self>::expr_op; })
-    raze_nodiscard raze_always_inline constexpr auto operator[](this const Self&, const M& mask) noexcept {
-        using OpTag = typename std::remove_cvref_t<Self>::expr_op;
-        return ::raze::meta::lazy_masked_callable_z<OpTag, M>{ mask };
+    template <class T>
+        requires (!::raze::meta::expr_node<T> && requires(const base_t& base, const T& t) { base[t]; })
+    raze_always_inline constexpr auto operator[](const T& t) const noexcept {
+        return base_t::operator[](t);
     }
 
-    template <class M, class Alt, class Self>
+    template <class T>
+        requires (!::raze::meta::expr_node<T> && !requires(const base_t& base, const T& t) { base[t]; })
+    raze_always_inline void operator[](const T&) const noexcept = delete;
+
+    template <class M, class Derived = func_t>
+        requires (::raze::meta::expr_node<M> &&
+            requires { typename Derived::expr_op; })
+    raze_nodiscard raze_always_inline constexpr auto operator[](const M& mask) const noexcept {
+        using OpTag = typename Derived::expr_op;
+        if constexpr (OptionsValues::contains(condition_key)) {
+            using Cond = fetch_t<condition_key, OptionsValues>;
+            if constexpr (is_if_condition_v<Cond>) {
+                return ::raze::meta::lazy_masked_callable_m<OpTag, typename Cond::condition_type, M>{
+                    this->options()[condition_key].mask(), mask
+                };
+            }
+            else {
+                return ::raze::meta::lazy_masked_callable_z<OpTag, M>{ mask };
+            }
+        }
+        else {
+            return ::raze::meta::lazy_masked_callable_z<OpTag, M>{ mask };
+        }
+    }
+
+#if raze_has_cxx23 && defined(__cpp_multidimensional_subscript) && __cpp_multidimensional_subscript >= 202110L
+    template <class M, class Alt, class Derived = func_t>
         requires (::raze::meta::any_expr_node_v<M, Alt> &&
     (!std::is_empty_v<M> || ::raze::meta::expr_node<M>) &&
         (!std::is_empty_v<Alt> || ::raze::meta::expr_node<Alt>) &&
-        requires { typename std::remove_cvref_t<Self>::expr_op; })
-    raze_nodiscard raze_always_inline constexpr auto operator[](this const Self&, const M& mask, const Alt& alt) noexcept {
-        using OpTag = typename std::remove_cvref_t<Self>::expr_op;
+        requires { typename Derived::expr_op; })
+    raze_nodiscard raze_always_inline constexpr auto operator[](const M& mask, const Alt& alt) const noexcept {
+        using OpTag = typename Derived::expr_op;
         return ::raze::meta::lazy_masked_callable_m<OpTag, M, Alt>{ mask, alt };
     }
 
@@ -62,6 +93,7 @@ struct conditional_callable_impl:  callable<F, OptionsValues, Options...> {
     {
         return make_or(condition, source);
     }
+#endif
 
     template <class ... Ts>
     constexpr raze_always_inline auto behavior(callable_options auto const& opts,
@@ -71,6 +103,7 @@ struct conditional_callable_impl:  callable<F, OptionsValues, Options...> {
         return func_t::deferred_call(opts, std::forward<Ts>(xs)...);
     }
 
+#if raze_has_cxx23 && defined(__cpp_multidimensional_subscript) && __cpp_multidimensional_subscript >= 202110L
 private:
     template <class Condition, class Alternative>
     raze_always_inline constexpr auto make_or(const Condition& condition, const Alternative& source) const noexcept {
@@ -85,6 +118,7 @@ private:
             return base_t::operator[](or_(condition, source));
         }
     }
+#endif
 };
 
 template <class T>
@@ -105,8 +139,19 @@ struct conditional_option {
         return process(base, condition_key = if_<std::remove_cvref_t<decltype(o)>>(o));
     }
 
-    raze_always_inline constexpr auto process(const auto& base, boolean_condition auto o) const noexcept {
+    template <class Base, boolean_condition Bool>
+        requires (!std::remove_cvref_t<Base>::contains(condition_key))
+    raze_always_inline constexpr auto process(const Base& base, Bool o) const noexcept {
         return process(base, condition_key = if_(o));
+    }
+
+    template <class Base, class Alternative>
+        requires (std::remove_cvref_t<Base>::contains(condition_key) &&
+            is_if_condition_v<fetch_t<condition_key, std::remove_cvref_t<Base>>> &&
+            alternative_type<typename fetch_t<condition_key, std::remove_cvref_t<Base>>::condition_type, Alternative>)
+    raze_always_inline constexpr auto process(const Base& base, const Alternative& alt) const noexcept {
+        const auto& cond = base[condition_key];
+        return process(base, condition_key = or_(cond.mask(), alt));
     }
 
     raze_always_inline constexpr auto process(const auto& base, conditional_expression auto const& o) const noexcept {

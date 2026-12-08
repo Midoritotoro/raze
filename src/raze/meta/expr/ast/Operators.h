@@ -5,9 +5,18 @@
 
 namespace raze::meta {
 
+template <class OpTag, class A0, class A1>
+struct lazy_masked_callable_m;
+
 template <class OpTag, class M>
 struct lazy_masked_callable_z {
     M _mask;
+
+    template <class Alt>
+        requires (!std::is_empty_v<Alt> || expr_node<Alt>)
+    raze_nodiscard raze_always_inline constexpr auto operator[](const Alt& alt) const noexcept {
+        return lazy_masked_callable_m<OpTag, M, Alt>{ _mask, alt };
+    }
 
     template <class... Args>
         requires (sizeof...(Args) >= 1 && sizeof...(Args) <= 3)

@@ -193,7 +193,7 @@ namespace rtts::math_fp {
 
             const V r1 = op(a);
             const V r2 = op[m](a);
-            const V r3 = op[m, src](a);
+            const V r3 = op[m][src](a);
 
             for (size_t i = 0; i < N; ++i) {
                 const T e = ref(arrA[i]);
@@ -234,8 +234,8 @@ namespace rtts::math_fp {
             RTTS_EXPECT(bits_match(op(x), expected));
             RTTS_EXPECT(bits_match(op[true](x), expected));
             RTTS_EXPECT(bits_match(op[false](x), T(0)));
-            RTTS_EXPECT(bits_match(op[true, fb](x), expected));
-            RTTS_EXPECT(bits_match(op[false, fb](x), fb));
+            RTTS_EXPECT(bits_match(op[true][fb](x), expected));
+            RTTS_EXPECT(bits_match(op[false][fb](x), fb));
         }
     }
 }

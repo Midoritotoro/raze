@@ -46,7 +46,7 @@ struct clz_n_bits_implementation {
 
         constexpr auto digits = std::numeric_limits<T>::digits;
 
-        if consteval {
+        if (std::is_constant_evaluated()) {
             if constexpr (!Unsafe) {
                 if (v == 0) return static_cast<i32>(Bits);
             }

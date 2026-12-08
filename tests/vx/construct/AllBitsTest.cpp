@@ -26,7 +26,7 @@ RTTS_CASE_TPL("raze::vx::all_bits", rtts::simd::all_simd_infos)
 
     auto r1 = raze::vx::all_bits<V>();
     auto r2 = raze::vx::all_bits<V>[m]();
-    auto r3 = raze::vx::all_bits<V>[m, src]();
+    auto r3 = raze::vx::all_bits<V>[m][src]();
 
     raze::vx::store(arrR1, r1);
     raze::vx::store(arrR2, r2);

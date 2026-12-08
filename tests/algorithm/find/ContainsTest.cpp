@@ -21,9 +21,26 @@ namespace {
         bool operator==(const contains_item&) const = default;
     };
 
+    template <class It, class Sent, class T>
+    constexpr bool ref_contains(It first, Sent last, const T& value) {
+#if defined(__cpp_lib_ranges_contains) && __cpp_lib_ranges_contains >= 202207L
+        return std::ranges::contains(std::move(first), std::move(last), value);
+#else
+        for (; first != last; ++first) {
+            if (*first == value) return true;
+        }
+        return false;
+#endif
+    }
+
+    template <class R, class T>
+    constexpr bool ref_contains(const R& r, const T& value) {
+        return ref_contains(std::ranges::begin(r), std::ranges::end(r), value);
+    }
+
     template <class T>
     void check_contains_variants(const std::vector<T>& input, T target) {
-        const bool exp = std::ranges::contains(input, target);
+        const bool exp = ref_contains(input, target);
 
         RTTS_EXPECT(raze::algorithm::contains(input, target) == exp);
         RTTS_EXPECT(raze::algorithm::contains(input.begin(), input.end(), target) == exp);
@@ -76,7 +93,7 @@ namespace {
             auto input = rtts::random::vector<T>(n, seed + static_cast<unsigned>(i));
             const T target = n == 0 ? T(0) : input[rng() % n];
 
-            const bool exp = std::ranges::contains(input, target);
+            const bool exp = ref_contains(input, target);
 
             RTTS_EXPECT(raze::algorithm::contains(input, target) == exp);
             RTTS_EXPECT(raze::algorithm::contains[raze::options::fscalar](input.begin(), input.end(), target) == exp);
@@ -92,7 +109,7 @@ namespace {
 
             const size_t first = n == 0 ? 0 : rng() % (n + 1);
             const size_t last = first + (n == first ? 0 : rng() % (n - first + 1));
-            const bool sub_exp = std::ranges::contains(input.begin() + first, input.begin() + last, target);
+            const bool sub_exp = ref_contains(input.begin() + first, input.begin() + last, target);
             RTTS_EXPECT(raze::algorithm::contains(input.begin() + first, input.begin() + last, target) == sub_exp);
         }
     }
@@ -110,13 +127,13 @@ namespace {
         auto check_iter = [&](auto algo) {
             run<n, T>(cfg,
                 [algo, target_of](auto c) { return algo(c.first(), c.last(), target_of(c)); },
-                [target_of](auto c) { return std::ranges::contains(c.first(), c.last(), target_of(c)); });
+                [target_of](auto c) { return ref_contains(c.first(), c.last(), target_of(c)); });
         };
 
         auto check_range = [&](auto algo) {
             run<n, T>(cfg,
                 [algo, target_of](auto c) { return algo(c.range(), target_of(c)); },
-                [target_of](auto c) { return std::ranges::contains(c.range(), target_of(c)); });
+                [target_of](auto c) { return ref_contains(c.range(), target_of(c)); });
         };
 
         check_iter(raze::algorithm::contains);
@@ -133,11 +150,11 @@ namespace {
             auto check_aligned = [&]<size_t Align>(auto algo) {
                 run_aligned<Align, n, T>(acfg,
                     [algo, target_of](auto c) { return algo(c.first(), c.last(), target_of(c)); },
-                    [target_of](auto c) { return std::ranges::contains(c.first(), c.last(), target_of(c)); });
+                    [target_of](auto c) { return ref_contains(c.first(), c.last(), target_of(c)); });
 
                 run_aligned<Align, n, T>(acfg,
                     [algo, target_of](auto c) { return algo(c.range(), target_of(c)); },
-                    [target_of](auto c) { return std::ranges::contains(c.range(), target_of(c)); });
+                    [target_of](auto c) { return ref_contains(c.range(), target_of(c)); });
             };
 
             check_aligned.template operator()<16>(raze::algorithm::contains[opt::aligned<16>]);
@@ -153,12 +170,12 @@ namespace {
 
         static_assert(constexpr_run<T, range, 0>(
             [](auto c) { return raze::algorithm::contains(c.first(), c.last(), T(1)); },
-            [](auto c) { return std::ranges::contains(c.first(), c.last(), T(1)); }));
+            [](auto c) { return ref_contains(c.first(), c.last(), T(1)); }));
 
         constexpr auto check_ce = [target_of](auto algo) {
             return constexpr_run<T, n, 5, 3>(
                 [algo, target_of](auto c) { return algo(c.range(), target_of(c)); },
-                [target_of](auto c) { return std::ranges::contains(c.range(), target_of(c)); });
+                [target_of](auto c) { return ref_contains(c.range(), target_of(c)); });
         };
 
         static_assert(check_ce(raze::algorithm::contains));

@@ -21,11 +21,11 @@ namespace {
 
             const V r1 = raze::math::copysign(a, b);
             const V r2 = raze::math::copysign[m](a, b);
-            const V r3 = raze::math::copysign[m, src](a, b);
+            const V r3 = raze::math::copysign[m][src](a, b);
             const V r4 = raze::math::copysign(a, arrB[0]);
             const V r5 = raze::math::copysign(arrA[0], b);
-            const V r6 = raze::math::copysign[m, src](a, arrB[0]);
-            const V r7 = raze::math::copysign[m, src](arrA[0], b);
+            const V r6 = raze::math::copysign[m][src](a, arrB[0]);
+            const V r7 = raze::math::copysign[m][src](arrA[0], b);
 
             for (size_t i = 0; i < N; ++i) {
                 const T e1 = std::copysign(arrA[i], arrB[i]);
@@ -81,8 +81,8 @@ namespace {
                 RTTS_EXPECT(rtts::math_fp::bits_match(raze::math::copysign(a, b), e));
                 RTTS_EXPECT(rtts::math_fp::bits_match(raze::math::copysign[true](a, b), e));
                 RTTS_EXPECT(rtts::math_fp::bits_match(raze::math::copysign[false](a, b), T(0)));
-                RTTS_EXPECT(rtts::math_fp::bits_match(raze::math::copysign[true, fb](a, b), e));
-                RTTS_EXPECT(rtts::math_fp::bits_match(raze::math::copysign[false, fb](a, b), fb));
+                RTTS_EXPECT(rtts::math_fp::bits_match(raze::math::copysign[true][fb](a, b), e));
+                RTTS_EXPECT(rtts::math_fp::bits_match(raze::math::copysign[false][fb](a, b), fb));
                 if (std::isnan(a)) {
                     RTTS_EXPECT(std::signbit(raze::math::copysign(a, b)) == std::signbit(b));
                 }
@@ -104,7 +104,7 @@ RTTS_CASE("raze::math::copysign scalar, non-native and constraints") {
     static_assert(raze::math::copysign(3.5f, -1.0f) == -3.5f);
     static_assert(raze::math::copysign(-3.5, 2.0) == 3.5);
     static_assert(raze::math::copysign[false](3.5, -1.0) == 0.0);
-    static_assert(raze::math::copysign[false, 9.0](3.5, -1.0) == 9.0);
+    static_assert(raze::math::copysign[false][9.0](3.5, -1.0) == 9.0);
     static_assert(std::same_as<decltype(raze::math::copysign(3.5f, -1.0)), raze::f64>);
 
     test_copysign_vector<raze::vx::simd<raze::f32, raze::vx::fixed_abi<3>>>();

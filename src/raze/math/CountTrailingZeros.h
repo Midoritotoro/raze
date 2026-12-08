@@ -68,7 +68,7 @@ constexpr raze_always_inline i32 ctz_bits_window(T u) noexcept {
     static_assert(Bits > 0 && Bits <= 64);
     static_assert(raze_sizeof_in_bits(T) >= Bits);
 
-    if consteval {
+    if (std::is_constant_evaluated()) {
         if constexpr (Bits < 64) {
             const u64 masked = static_cast<u64>(u) & ((1ull << Bits) - 1ull);
             if constexpr (!Unsafe) {

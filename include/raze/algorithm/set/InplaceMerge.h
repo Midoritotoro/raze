@@ -92,7 +92,7 @@ constexpr void inplace_merge_impl(It first, It middle, It last, Comp& comp, Proj
 	const auto len1 = std::ranges::distance(first, middle);
 	const auto len2 = std::ranges::distance(middle, last);
 
-	if !consteval {
+	if (!std::is_constant_evaluated()) {
 		if constexpr (std::is_move_constructible_v<value_type> && std::is_move_assignable_v<value_type>) {
 			const auto min_len = (len1 < len2) ? len1 : len2;
 			if (min_len >= 8) {

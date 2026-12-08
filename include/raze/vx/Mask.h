@@ -377,22 +377,24 @@ struct std::tuple_element<I, __RAZE_VX_NS::simd_mask<T, Abi>> :
  * For a primitive `op` (a `options::functor`):
  *
  * ```cpp
- * op(...);              // (1) unmasked
- * op[m](...);           // (2) maskz
- * op[m, src](...);      // (3) merge
- * op[src, m](...);      // (3') merge, arguments in any order
+ * op(...);                  // (1) unmasked
+ * op[m](...);               // (2) maskz
+ * op[m][src](...);          // (3) merge (C++20 and C++23; mask must precede src)
+ * op[m, src](...);          // (3') merge (C++23)
+ * op[src, m](...);          // (3'') merge, arguments in any order (C++23)
+ * op[options::or_(m, src)]; // (3''') explicit merge (C++20 and C++23)
  * ```
  *
  * - **Unmasked (1)** — every lane receives the primitive's natural result.
  * - **Maskz (2)** — lane `i` receives the result if `m` selects it, else the
- *   lane is zeroed. 
- * - **Merge (3)/(3')** — lane `i` receives the result if `m` selects it, else
- *   `src[i]`. `m` and `src` may be given in either order; both overloads
- *   normalize to the same `or_(m, src)` expression.
+ *   lane is zeroed.
+ * - **Merge (3)/(3')/(3'')/(3''')** — lane `i` receives the result if `m` selects it, else
+ *   `src[i]`. In `op[m][src]`, `m` must precede `src`; passing `op[src]` without a mask is a
+ *   compile-time error. Under C++23 (`__cpp_multidimensional_subscript`), `m` and `src` may also be
+ *   passed in either order via `op[m, src]` / `op[src, m]`.
  * ### Low-level equivalence
  *
  * This is mostly useful inside generic code that builds conditions
- * dynamically; ordinary call sites should use the `[m]` / `[m, src]`
- * shorthands.
+ * dynamically; ordinary call sites should use `[m]` / `[m][src]` (or `[m, src]` in C++23).
 */
 #endif

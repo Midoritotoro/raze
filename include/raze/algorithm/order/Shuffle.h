@@ -14,7 +14,7 @@ namespace detail {
 
 template <class Diff, class Gen>
 constexpr Diff uniform_bounded_index(Gen& g, Diff bound) {
-	if !consteval {
+	if (!std::is_constant_evaluated()) {
 		std::uniform_int_distribution<Diff> dist(Diff(0), bound - 1);
 		return dist(g);
 	}

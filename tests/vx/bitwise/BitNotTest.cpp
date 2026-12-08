@@ -32,7 +32,7 @@ RTTS_CASE_TPL("raze::vx::bit_not", rtts::simd::all_simd_infos)
 
     auto r1 = raze::vx::bit_not(a);
     auto r2 = raze::vx::bit_not[m](a);
-    auto r3 = raze::vx::bit_not[m, src](a);
+    auto r3 = raze::vx::bit_not[m][src](a);
 
     RTTS_ALL_VALIDATE_VECTOR(r1, [&](auto i) { return scalar_eval(i); });
     RTTS_ALL_VALIDATE_VECTOR(r2, [&](auto i) { return m[i] ? scalar_eval(i) : T(0); });

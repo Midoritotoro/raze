@@ -8,6 +8,29 @@
 #include <vector>
 #include <random>
 
+namespace {
+    template <class R, class F>
+    auto ref_fold_right_last(R&& r, F f) {
+#if defined(__cpp_lib_ranges_fold) && __cpp_lib_ranges_fold >= 202207L
+        return std::ranges::fold_right_last(std::forward<R>(r), std::move(f));
+#else
+        auto first = std::ranges::begin(r);
+        auto it = std::ranges::next(first, std::ranges::end(r));
+        using U = std::decay_t<decltype(f(*first, std::ranges::range_value_t<R>(*first)))>;
+        std::optional<U> acc;
+        if (it == first)
+            return acc;
+        --it;
+        acc.emplace(*it);
+        while (it != first) {
+            --it;
+            *acc = f(*it, std::move(*acc));
+        }
+        return acc;
+#endif
+    }
+}
+
 RTTS_CASE_TPL("raze::algorithm::fold_right_last", rtts::algorithm::all_types)
 <class T>(rtts::type<T>) {
     namespace opt = raze::options;
@@ -17,7 +40,7 @@ RTTS_CASE_TPL("raze::algorithm::fold_right_last", rtts::algorithm::all_types)
         for (size_t i = 0; i < sz; ++i)
             v[i] = static_cast<T>((i & 1) ? 0 : 1);
 
-        const auto exp = std::ranges::fold_right_last(v, std::plus<>{});
+        const auto exp = ref_fold_right_last(v, std::plus<>{});
         RTTS_EXPECT(raze::algorithm::fold_right_last(v, std::plus<>{}) == exp);
         RTTS_EXPECT(raze::algorithm::fold_right_last[opt::fscalar](v.begin(), v.end(), std::plus<>{}) == exp);
     }
@@ -59,7 +82,7 @@ namespace {
             auto sub = std::ranges::subrange(v.begin() + static_cast<std::ptrdiff_t>(lo),
                                              v.begin() + static_cast<std::ptrdiff_t>(hi));
 
-            const auto exp_sum = std::ranges::fold_right_last(sub, std::plus<>{});
+            const auto exp_sum = ref_fold_right_last(sub, std::plus<>{});
             RTTS_EXPECT(raze::algorithm::fold_right_last(sub, std::plus<>{}) == exp_sum);
             RTTS_EXPECT(raze::algorithm::fold_right_last(sub.begin(), sub.end(), std::plus<>{}) == exp_sum);
             RTTS_EXPECT(raze::algorithm::fold_right_last[opt::fscalar](sub, std::plus<>{}) == exp_sum);
@@ -68,7 +91,7 @@ namespace {
             auto mix = [](T x, T acc) -> T {
                 return static_cast<T>((static_cast<int>(acc) * 3 + static_cast<int>(x)) % 31);
             };
-            const auto exp_mix = std::ranges::fold_right_last(sub, mix);
+            const auto exp_mix = ref_fold_right_last(sub, mix);
             RTTS_EXPECT(raze::algorithm::fold_right_last(sub, mix) == exp_mix);
             RTTS_EXPECT(raze::algorithm::fold_right_last[opt::fscalar](sub.begin(), sub.end(), mix) == exp_mix);
 

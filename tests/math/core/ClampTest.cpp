@@ -33,9 +33,9 @@ RTTS_CASE_TPL("raze::math::clamp", rtts::simd::all_simd_infos)
 
     auto r1 = raze::math::clamp(v, low, high);
     auto r2 = raze::math::clamp[m](v, low, high);
-    auto r3 = raze::math::clamp[m, src](v, low, high);
+    auto r3 = raze::math::clamp[m][src](v, low, high);
     auto r4 = raze::math::clamp(v, arrLow[0], arrHigh[0]);
-    auto r5 = raze::math::clamp[m, src](v, arrLow[0], arrHigh[0]);
+    auto r5 = raze::math::clamp[m][src](v, arrLow[0], arrHigh[0]);
 
     RTTS_ALL_VALIDATE_VECTOR(r1, [&](auto i) { return scalar_eval(i); });
     RTTS_ALL_VALIDATE_VECTOR(r2, [&](auto i) { return m[i] ? scalar_eval(i) : T(0); });
@@ -49,16 +49,16 @@ RTTS_CASE("raze::math::clamp scalar and constexpr") {
     static_assert(raze::math::clamp(15, 10, 20) == 15);
     static_assert(raze::math::clamp(25, 10, 20) == 20);
     static_assert(raze::math::clamp[false](15, 10, 20) == 0);
-    static_assert(raze::math::clamp[true, -1](25, 10, 20) == 20);
-    static_assert(raze::math::clamp[false, -1](25, 10, 20) == -1);
+    static_assert(raze::math::clamp[true][-1](25, 10, 20) == 20);
+    static_assert(raze::math::clamp[false][-1](25, 10, 20) == -1);
     static_assert(raze::math::clamp(-3.5, -1.0, 2.5) == -1.0);
-    static_assert(raze::math::clamp[false, 42.0f](1.5f, 0.0f, 1.0f) == 42.0f);
+    static_assert(raze::math::clamp[false][42.0f](1.5f, 0.0f, 1.0f) == 42.0f);
 
     RTTS_EQUAL(raze::math::clamp(-5, -2, 3), -2);
     RTTS_EQUAL(raze::math::clamp(4, -2, 3), 3);
     RTTS_EQUAL(raze::math::clamp[true](1, -2, 3), 1);
     RTTS_EQUAL(raze::math::clamp[false](1, -2, 3), 0);
-    const auto masked_fb = raze::math::clamp[false, 99](1, -2, 3);
+    const auto masked_fb = raze::math::clamp[false][99](1, -2, 3);
     RTTS_EQUAL(masked_fb, 99);
     RTTS_EQUAL(raze::math::clamp(1.25f, 0.0f, 1.0f), 1.0f);
 };

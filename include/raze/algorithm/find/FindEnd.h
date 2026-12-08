@@ -245,7 +245,7 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
 
         raze_always_inline constexpr void operator()() {
             if constexpr (contiguous_source<source1_type> && contiguous_source<source2_type>) {
-                if !consteval {
+                if (!std::is_constant_evaluated()) {
                     if constexpr (!options::is_fscalar<traits_type>() && !options::is_fautovec<traits_type>()) {
                         if constexpr (vectorizable()) {
                             const auto first_ptr = __RAZE_ALGORITHM_NS::to_address(_iterator1);

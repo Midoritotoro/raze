@@ -82,11 +82,32 @@ struct tuple {
      * @tparam I Zero-based element index (`I < sizeof...(Ts)`).
      * @return Reference to the `I`-th element.
      */
-    template <sizetype I, class Self>
-    raze_nodiscard raze_always_inline constexpr decltype(auto) get(this Self&& self) noexcept 
+    template <sizetype I>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) get() & noexcept
         requires (I < sizeof...(Ts))
     {
-        return std::forward<Self>(self)._impl.template get<I>();
+        return _impl.template get<I>();
+    }
+
+    template <sizetype I>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) get() const& noexcept
+        requires (I < sizeof...(Ts))
+    {
+        return _impl.template get<I>();
+    }
+
+    template <sizetype I>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) get() && noexcept
+        requires (I < sizeof...(Ts))
+    {
+        return std::move(_impl).template get<I>();
+    }
+
+    template <sizetype I>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) get() const&& noexcept
+        requires (I < sizeof...(Ts))
+    {
+        return std::move(_impl).template get<I>();
     }
 
     /**
@@ -97,11 +118,32 @@ struct tuple {
      * @tparam T Unique element type to retrieve.
      * @return Reference to the element of type `T`.
      */
-    template <class T, class Self>
-    raze_nodiscard raze_always_inline constexpr decltype(auto) get(this Self&& self) noexcept
+    template <class T>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) get() & noexcept
         requires (index_of_unique_type<T, Ts...>() < sizeof...(Ts))
     {
-        return std::forward<Self>(self)._impl.template get<index_of_unique_type<T, Ts...>()>();
+        return _impl.template get<index_of_unique_type<T, Ts...>()>();
+    }
+
+    template <class T>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) get() const& noexcept
+        requires (index_of_unique_type<T, Ts...>() < sizeof...(Ts))
+    {
+        return _impl.template get<index_of_unique_type<T, Ts...>()>();
+    }
+
+    template <class T>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) get() && noexcept
+        requires (index_of_unique_type<T, Ts...>() < sizeof...(Ts))
+    {
+        return std::move(_impl).template get<index_of_unique_type<T, Ts...>()>();
+    }
+
+    template <class T>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) get() const&& noexcept
+        requires (index_of_unique_type<T, Ts...>() < sizeof...(Ts))
+    {
+        return std::move(_impl).template get<index_of_unique_type<T, Ts...>()>();
     }
 
     /**
@@ -109,11 +151,32 @@ struct tuple {
      * @tparam I Zero-based element index (`I < sizeof...(Ts)`).
      * @return Reference to the `I`-th element with preserved value category.
      */
-    template <sizetype I, class Self>
-    raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](this Self&& self, index_t<I>) noexcept 
+    template <sizetype I>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](index_t<I>) & noexcept
         requires (I < sizeof...(Ts))
     {
-        return std::forward<Self>(self)._impl.template get<I>();
+        return _impl.template get<I>();
+    }
+
+    template <sizetype I>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](index_t<I>) const& noexcept
+        requires (I < sizeof...(Ts))
+    {
+        return _impl.template get<I>();
+    }
+
+    template <sizetype I>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](index_t<I>) && noexcept
+        requires (I < sizeof...(Ts))
+    {
+        return std::move(_impl).template get<I>();
+    }
+
+    template <sizetype I>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](index_t<I>) const&& noexcept
+        requires (I < sizeof...(Ts))
+    {
+        return std::move(_impl).template get<I>();
     }
 
     /**
@@ -121,11 +184,32 @@ struct tuple {
      * @tparam I Zero-based element index (`I < sizeof...(Ts)`).
      * @return Reference to the `I`-th element with preserved value category.
      */
-    template <sizetype I, class Self>
+    template <sizetype I>
     raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](
-        this Self&& self, std::integral_constant<sizetype, I>) noexcept requires (I < sizeof...(Ts))
+        std::integral_constant<sizetype, I>) & noexcept requires (I < sizeof...(Ts))
     {
-        return std::forward<Self>(self)._impl.template get<I>();
+        return _impl.template get<I>();
+    }
+
+    template <sizetype I>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](
+        std::integral_constant<sizetype, I>) const& noexcept requires (I < sizeof...(Ts))
+    {
+        return _impl.template get<I>();
+    }
+
+    template <sizetype I>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](
+        std::integral_constant<sizetype, I>) && noexcept requires (I < sizeof...(Ts))
+    {
+        return std::move(_impl).template get<I>();
+    }
+
+    template <sizetype I>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](
+        std::integral_constant<sizetype, I>) const&& noexcept requires (I < sizeof...(Ts))
+    {
+        return std::move(_impl).template get<I>();
     }
 
     /**
@@ -133,11 +217,32 @@ struct tuple {
      * @tparam T Unique element type present in `Ts...`.
      * @return Reference to the element of type `T` with preserved value category.
      */
-    template <class T, class Self>
-    raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](this Self&& self, type_t<T>) noexcept 
+    template <class T>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](type_t<T>) & noexcept
         requires (index_of_unique_type<T, Ts...>() < sizeof...(Ts))
     {
-        return std::forward<Self>(self)._impl.template get<index_of_unique_type<T, Ts...>()>();
+        return _impl.template get<index_of_unique_type<T, Ts...>()>();
+    }
+
+    template <class T>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](type_t<T>) const& noexcept
+        requires (index_of_unique_type<T, Ts...>() < sizeof...(Ts))
+    {
+        return _impl.template get<index_of_unique_type<T, Ts...>()>();
+    }
+
+    template <class T>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](type_t<T>) && noexcept
+        requires (index_of_unique_type<T, Ts...>() < sizeof...(Ts))
+    {
+        return std::move(_impl).template get<index_of_unique_type<T, Ts...>()>();
+    }
+
+    template <class T>
+    raze_nodiscard raze_always_inline constexpr decltype(auto) operator[](type_t<T>) const&& noexcept
+        requires (index_of_unique_type<T, Ts...>() < sizeof...(Ts))
+    {
+        return std::move(_impl).template get<index_of_unique_type<T, Ts...>()>();
     }
 
     /**

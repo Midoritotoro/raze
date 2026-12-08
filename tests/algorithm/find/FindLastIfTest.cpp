@@ -361,18 +361,18 @@ RTTS_CASE("raze::algorithm::find_last_if views and edge cases") {
         auto pred_branch = [](auto x) { if ((x % 4) == 0) return true; return false; };
         auto iv = views::iota(1, 30);
         auto ri = raze::algorithm::find_last_if[opt::fautovec][opt::fstatic](iv, pred_branch);
-        auto si = std::ranges::find_last_if(iv, pred_branch);
+        auto si = ref_find_last_if(iv, pred_branch);
         RTTS_EXPECT(ri.begin() == si.begin() && ri.end() == si.end());
 
         const std::vector<int> src = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
         auto chain = src | views::reverse | views::filter([](int x) { return x > 2; }) | views::transform([](int x) { return x * 3; });
         auto rc = raze::algorithm::find_last_if[opt::aligned<64>](chain, [](int x) { return (x % 2) == 0; });
-        auto sc = std::ranges::find_last_if(chain, [](int x) { return (x % 2) == 0; });
+        auto sc = ref_find_last_if(chain, [](int x) { return (x % 2) == 0; });
         RTTS_EXPECT(rc.begin() == sc.begin() && rc.end() == sc.end());
 
         auto nc = rtts::make_non_common(src);
         auto rn = raze::algorithm::find_last_if(nc, [](auto x) { return x < 7; });
-        auto sn = std::ranges::find_last_if(nc, [](int x) { return x < 7; });
+        auto sn = ref_find_last_if(nc, [](int x) { return x < 7; });
         RTTS_EXPECT(rn.begin() == sn.begin() && rn.end() == sn.end());
     }
 

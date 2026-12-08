@@ -1,9 +1,10 @@
 #pragma once
 
 #include <src/raze/compatibility/CompilerDetection.h>
+#include <src/raze/compatibility/CxxVersionDetection.h>
 #include <src/raze/compatibility/LanguageFeatures.h>
 
-#if defined(__cpp_static_call_operator) && __cpp_static_call_operator >= 202207L
+#if raze_has_cxx23 && defined(__cpp_static_call_operator) && __cpp_static_call_operator >= 202207L
 
 #  if !defined(raze_static_operator)
 #    define raze_static_operator static

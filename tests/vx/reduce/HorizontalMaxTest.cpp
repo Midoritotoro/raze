@@ -35,7 +35,7 @@ RTTS_CASE_TPL("raze::vx::horizontal_max", rtts::simd::all_simd_infos)
         Mask mask = rtts::simd::make_random_mask<Mask>();
 
         {
-            auto result = raze::vx::horizontal_max[fbk, mask](v);
+            auto result = raze::vx::horizontal_max[mask][fbk](v);
 
             T expected = mask[0] ? arr[0] : fallback[0];
 

@@ -83,7 +83,7 @@ RTTS_CASE_TPL("raze::vx::store", rtts::simd::all_simd_infos)
             alignas(std::hardware_constructive_interference_size) T buf[N * 2 + PAD];
             T* dst = buf + 1;
 
-            raze::vx::store[mask, fallback_v](dst, val);
+            raze::vx::store[mask][fallback_v](dst, val);
 
             for (size_t i = 0; i < N; ++i) {
                 T expected = mask[i] ? val[i] : fallback_v[i];
@@ -94,7 +94,7 @@ RTTS_CASE_TPL("raze::vx::store", rtts::simd::all_simd_infos)
         {
             alignas(std::hardware_constructive_interference_size) T dst[N];
 
-            raze::vx::store[mask, fallback_v][raze::vx::aligned](dst, val);
+            raze::vx::store[mask][fallback_v][raze::vx::aligned](dst, val);
 
             for (size_t i = 0; i < N; ++i) {
                 T expected = mask[i] ? val[i] : fallback_v[i];
@@ -137,7 +137,7 @@ RTTS_CASE_TPL("raze::vx::store", rtts::simd::all_simd_infos)
             for (size_t i = 0; i < N; ++i)
                 dst[i] = static_cast<T>(0x12345678);
 
-            raze::vx::store[mask, fallback_v][raze::vx::safe](dst, val);
+            raze::vx::store[mask][fallback_v][raze::vx::safe](dst, val);
 
             for (size_t i = 0; i < N; ++i) {
                 T expected = mask[i] ? val[i] : fallback_v[i];
@@ -152,7 +152,7 @@ RTTS_CASE_TPL("raze::vx::store", rtts::simd::all_simd_infos)
             for (size_t i = 0; i < N; ++i)
                 dst[i] = static_cast<T>(0x87654321);
 
-            raze::vx::store[mask, fallback_v][raze::vx::safe](dst, val);
+            raze::vx::store[mask][fallback_v][raze::vx::safe](dst, val);
 
             for (size_t i = 0; i < N; ++i) {
                 T expected = mask[i] ? val[i] : fallback_v[i];
