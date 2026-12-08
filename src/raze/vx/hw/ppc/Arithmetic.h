@@ -24,4 +24,3 @@
 #include <src/raze/vx/hw/ppc/arithmetic/VerticalMax.h>
 #include <src/raze/vx/hw/ppc/arithmetic/VerticalMin.h>
 #endif
-

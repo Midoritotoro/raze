@@ -28,7 +28,8 @@ enum class ISA : raze::uchar {
 	AVX512VBMI2VLDQ,	// AVX512VBMI2 + AVX512BW + AVX512DQ + AVX512VL
 	NEON, NEON_DOT, SVE, SVE2, SME,
 	VMX, VSX, VSX_P8, VSX_P9, VSX_P10,
-	RVV10, RVV10_B
+	RVV10, RVV10_B,
+	WASM_SIMD128, WASM_RELAXED_SIMD
 };
 
 template <ISA Feature, ISA Candidate, class	Enable = void>
@@ -95,12 +96,54 @@ constexpr inline bool is_ppc_isa = is_ppc_vmx_isa<Feature>;
 template <ISA Feature>
 constexpr inline bool is_riscv_isa = Feature == ISA::RVV10 || Feature == ISA::RVV10_B;
 
+template <ISA Feature>
+constexpr inline bool is_wasm_simd128_isa =
+	Feature == ISA::WASM_SIMD128 || Feature == ISA::WASM_RELAXED_SIMD;
+
+template <ISA Feature>
+constexpr inline bool is_wasm_relaxed_isa =
+	Feature == ISA::WASM_RELAXED_SIMD;
+
+template <ISA Feature>
+constexpr inline bool is_wasm_isa = is_wasm_simd128_isa<Feature>;
+
+#if defined(raze_processor_arm_64) && defined(__ARM_FEATURE_SVE_BITS) && \
+    (__ARM_FEATURE_SVE_BITS == 128 || __ARM_FEATURE_SVE_BITS == 256 || __ARM_FEATURE_SVE_BITS == 512 || \
+     __ARM_FEATURE_SVE_BITS == 1024 || __ARM_FEATURE_SVE_BITS == 2048)
+constexpr inline bool arm_sve_fixed_vlen = true;
+#else
+constexpr inline bool arm_sve_fixed_vlen = false;
+#endif
+
 #if defined(raze_processor_arm_64) && defined(__ARM_FEATURE_SVE) && defined(__ARM_FEATURE_SVE_BITS) && \
     (__ARM_FEATURE_SVE_BITS == 128 || __ARM_FEATURE_SVE_BITS == 256 || __ARM_FEATURE_SVE_BITS == 512 || \
      __ARM_FEATURE_SVE_BITS == 1024 || __ARM_FEATURE_SVE_BITS == 2048)
 constexpr inline u32 arm_sve_bits = __ARM_FEATURE_SVE_BITS;
+#elif defined(raze_processor_arm_64) && (defined(raze_cpp_gnu) || defined(raze_cpp_clang)) && \
+      __has_include(<arm_sve.h>) && __has_include(<arm_neon_sve_bridge.h>)
+constexpr inline u32 arm_sve_bits = 128;
 #else
 constexpr inline u32 arm_sve_bits = 0;
+#endif
+
+#if defined(raze_processor_riscv) && defined(__riscv_vector)
+#  if defined(__riscv_v_fixed_vlen) && \
+      (__riscv_v_fixed_vlen == 128 || __riscv_v_fixed_vlen == 256 || __riscv_v_fixed_vlen == 512 || \
+       __riscv_v_fixed_vlen == 1024 || __riscv_v_fixed_vlen == 2048)
+constexpr inline u32  riscv_rvv_bits = __riscv_v_fixed_vlen;
+constexpr inline bool riscv_rvv_fixed_vlen = true;
+#  elif defined(__riscv_v_min_vlen) && \
+        (__riscv_v_min_vlen == 128 || __riscv_v_min_vlen == 256 || __riscv_v_min_vlen == 512 || \
+         __riscv_v_min_vlen == 1024 || __riscv_v_min_vlen == 2048)
+constexpr inline u32  riscv_rvv_bits = __riscv_v_min_vlen;
+constexpr inline bool riscv_rvv_fixed_vlen = false;
+#  else
+constexpr inline u32  riscv_rvv_bits = 128;
+constexpr inline bool riscv_rvv_fixed_vlen = false;
+#  endif
+#else
+constexpr inline u32  riscv_rvv_bits = 0;
+constexpr inline bool riscv_rvv_fixed_vlen = false;
 #endif
 
 __RAZE_ARCH_NAMESPACE_END

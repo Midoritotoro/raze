@@ -9,6 +9,8 @@
 #include <src/raze/vx/hw/arm/neon/shuffle/Reverse.h>
 #include <src/raze/vx/hw/arm/sve/shuffle/Reverse.h>
 #include <src/raze/vx/hw/ppc/shuffle/Reverse.h>
+#include <src/raze/vx/hw/riscv/shuffle/Reverse.h>
+#include <src/raze/vx/hw/wasm/shuffle/Reverse.h>
 #include <src/raze/vx/hw/x86/shuffle/Reverse.h>
 
 

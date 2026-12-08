@@ -8,6 +8,8 @@
 #include <src/raze/vx/hw/arm/neon/compare/IsUnordered.h>
 #include <src/raze/vx/hw/arm/sve/compare/IsUnordered.h>
 #include <src/raze/vx/hw/ppc/compare/IsUnordered.h>
+#include <src/raze/vx/hw/riscv/compare/IsUnordered.h>
+#include <src/raze/vx/hw/wasm/compare/IsUnordered.h>
 #include <src/raze/vx/hw/x86/compare/IsUnordered.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

@@ -7,7 +7,7 @@
 #include <src/raze/vx/hw/arm/sve/mask/operations/MaskBroadcast.h>
 #include <src/raze/vx/hw/arm/sve/mask/operations/BitRightShift.h>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 
 __RAZE_VX_NAMESPACE_BEGIN
 
@@ -17,7 +17,10 @@ raze_nodiscard raze_always_inline M slide_left_(armsve_tag, M x, i32 shift) noex
 }
 
 template <arch::ISA ISA, sve_intrin_type V, arithmetic_type T, sve_mask_type M, i32 Shift>
-raze_nodiscard raze_always_inline M slide_left_(armsve_tag, M x, std::integral_constant<i32, Shift>) noexcept {
+raze_nodiscard raze_always_inline M slide_left_(armsve_tag, M x, std::integral_constant<i32, Shift> sh_c) noexcept {
+    if constexpr (!RAZE_SVE_FIXED_VLEN) {
+        return slide_left_<ISA, V, T>(armneon_tag{}, x, sh_c);
+    }
     constexpr i32 N = static_cast<i32>(sizeof(V) / sizeof(T));
     if constexpr (Shift <= 0) return x;
     else if constexpr (Shift >= N) return mask_zero_<ISA, M>(armsve_tag{});
@@ -26,5 +29,5 @@ raze_nodiscard raze_always_inline M slide_left_(armsve_tag, M x, std::integral_c
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif

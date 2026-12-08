@@ -10,9 +10,13 @@
 #include <src/raze/vx/hw/arm/neon/mask/operations/FindLastSet.h>
 #include <src/raze/vx/hw/arm/sve/mask/operations/FindLastSet.h>
 #include <src/raze/vx/hw/ppc/mask/operations/FindLastSet.h>
+#include <src/raze/vx/hw/riscv/mask/operations/FindLastSet.h>
+#include <src/raze/vx/hw/wasm/mask/operations/FindLastSet.h>
 #include <src/raze/vx/hw/arm/neon/mask/operations/NoneOf.h>
 #include <src/raze/vx/hw/arm/sve/mask/operations/NoneOf.h>
 #include <src/raze/vx/hw/ppc/mask/operations/NoneOf.h>
+#include <src/raze/vx/hw/riscv/mask/operations/NoneOf.h>
+#include <src/raze/vx/hw/wasm/mask/operations/NoneOf.h>
 #include <src/raze/vx/hw/x86/mask/operations/FindLastSet.h>
 #include <src/raze/vx/hw/x86/mask/operations/NoneOf.h>
 

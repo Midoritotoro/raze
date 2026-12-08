@@ -1,0 +1,194 @@
+#ifndef RAZE_GUARD_SRC_RAZE_VX_HW_RISCV_RISCVCOMMON_H_
+#define RAZE_GUARD_SRC_RAZE_VX_HW_RISCV_RISCVCOMMON_H_
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Cast.h>
+#include <src/raze/vx/hw/cpu/CpuCommon.h>
+#include <cstddef>
+
+#if defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+
+__RAZE_VX_NAMESPACE_BEGIN
+
+template <class V>
+concept rvv_intrin_type = is_rvv_intrin_type<std::remove_cvref_t<V>>::value;
+
+template <class V>
+concept rvv_mask_type = rvv_intrin_type<V>;
+
+template <arithmetic_type T>
+using rvv_mask_vec_t = std::conditional_t<sizeof(T) == 1, traits::rvv_u8_t,
+    std::conditional_t<sizeof(T) == 2, traits::rvv_u16_t,
+    std::conditional_t<sizeof(T) == 4, traits::rvv_u32_t,
+#if !defined(__riscv_v_elen) || (__riscv_v_elen >= 64)
+    std::conditional_t<sizeof(T) == 8, traits::rvv_u64_t, void>>>>;
+#else
+    void>>>;
+#endif
+
+template <class T>
+consteval std::size_t rvv_vl() noexcept {
+    return static_cast<std::size_t>(arch::riscv_rvv_bits / (8u * sizeof(T)));
+}
+
+consteval std::size_t rvv_bytes_vl() noexcept {
+    return static_cast<std::size_t>(arch::riscv_rvv_bits / 8u);
+}
+
+template <class V>
+concept rvv_native_simd = requires {
+    { V::is_native() } -> std::same_as<bool>;
+    typename V::tuple_type;
+} && V::is_native() && rvv_intrin_type<typename meta::element_t<0, typename V::tuple_type>::unwrapped_type>;
+
+#if RAZE_RVV_FIXED_VLEN
+template <class V> raze_always_inline vint8m1_t   rvv_s8(V v)  noexcept { return as<traits::rvv_s8_t>(v); }
+template <class V> raze_always_inline vuint8m1_t  rvv_u8(V v)  noexcept { return as<traits::rvv_u8_t>(v); }
+template <class V> raze_always_inline vint16m1_t  rvv_s16(V v) noexcept { return as<traits::rvv_s16_t>(v); }
+template <class V> raze_always_inline vuint16m1_t rvv_u16(V v) noexcept { return as<traits::rvv_u16_t>(v); }
+template <class V> raze_always_inline vint32m1_t  rvv_s32(V v) noexcept { return as<traits::rvv_s32_t>(v); }
+template <class V> raze_always_inline vuint32m1_t rvv_u32(V v) noexcept { return as<traits::rvv_u32_t>(v); }
+#  if !defined(__riscv_v_elen) || (__riscv_v_elen >= 64)
+template <class V> raze_always_inline vint64m1_t  rvv_s64(V v) noexcept { return as<traits::rvv_s64_t>(v); }
+template <class V> raze_always_inline vuint64m1_t rvv_u64(V v) noexcept { return as<traits::rvv_u64_t>(v); }
+#  endif
+#  if !defined(__riscv_v_elen_fp) || (__riscv_v_elen_fp >= 32)
+template <class V> raze_always_inline vfloat32m1_t rvv_f32(V v) noexcept { return as<traits::rvv_f32_t>(v); }
+#  endif
+#  if !defined(__riscv_v_elen_fp) || (__riscv_v_elen_fp >= 64)
+template <class V> raze_always_inline vfloat64m1_t rvv_f64(V v) noexcept { return as<traits::rvv_f64_t>(v); }
+#  endif
+
+template <rvv_intrin_type To, class Rv>
+raze_always_inline To rvv_ret(Rv v) noexcept {
+    if constexpr (std::is_same_v<Rv, vint8m1_t>)         return as<To>(static_cast<traits::rvv_s8_t>(v));
+    else if constexpr (std::is_same_v<Rv, vuint8m1_t>)   return as<To>(static_cast<traits::rvv_u8_t>(v));
+    else if constexpr (std::is_same_v<Rv, vint16m1_t>)   return as<To>(static_cast<traits::rvv_s16_t>(v));
+    else if constexpr (std::is_same_v<Rv, vuint16m1_t>)  return as<To>(static_cast<traits::rvv_u16_t>(v));
+    else if constexpr (std::is_same_v<Rv, vint32m1_t>)   return as<To>(static_cast<traits::rvv_s32_t>(v));
+    else if constexpr (std::is_same_v<Rv, vuint32m1_t>)  return as<To>(static_cast<traits::rvv_u32_t>(v));
+#  if !defined(__riscv_v_elen) || (__riscv_v_elen >= 64)
+    else if constexpr (std::is_same_v<Rv, vint64m1_t>)   return as<To>(static_cast<traits::rvv_s64_t>(v));
+    else if constexpr (std::is_same_v<Rv, vuint64m1_t>)  return as<To>(static_cast<traits::rvv_u64_t>(v));
+#  endif
+#  if !defined(__riscv_v_elen_fp) || (__riscv_v_elen_fp >= 32)
+    else if constexpr (std::is_same_v<Rv, vfloat32m1_t>) return as<To>(static_cast<traits::rvv_f32_t>(v));
+#  endif
+#  if !defined(__riscv_v_elen_fp) || (__riscv_v_elen_fp >= 64)
+    else                                                 return as<To>(static_cast<traits::rvv_f64_t>(v));
+#  endif
+}
+#else
+template <class V>
+raze_always_inline vuint8m1_t rvv_u8(V v) noexcept {
+    alignas(64) u8 buf[rvv_bytes_vl()];
+    std::memcpy(buf, &v, sizeof(buf));
+    return __riscv_vle8_v_u8m1(buf, rvv_bytes_vl());
+}
+
+template <class V> raze_always_inline vint8m1_t   rvv_s8(V v)  noexcept { return __riscv_vreinterpret_v_u8m1_i8m1(rvv_u8(v)); }
+template <class V> raze_always_inline vuint16m1_t rvv_u16(V v) noexcept { return __riscv_vreinterpret_v_u8m1_u16m1(rvv_u8(v)); }
+template <class V> raze_always_inline vint16m1_t  rvv_s16(V v) noexcept { return __riscv_vreinterpret_v_u16m1_i16m1(rvv_u16(v)); }
+template <class V> raze_always_inline vuint32m1_t rvv_u32(V v) noexcept { return __riscv_vreinterpret_v_u8m1_u32m1(rvv_u8(v)); }
+template <class V> raze_always_inline vint32m1_t  rvv_s32(V v) noexcept { return __riscv_vreinterpret_v_u32m1_i32m1(rvv_u32(v)); }
+#  if !defined(__riscv_v_elen) || (__riscv_v_elen >= 64)
+template <class V> raze_always_inline vuint64m1_t rvv_u64(V v) noexcept { return __riscv_vreinterpret_v_u8m1_u64m1(rvv_u8(v)); }
+template <class V> raze_always_inline vint64m1_t  rvv_s64(V v) noexcept { return __riscv_vreinterpret_v_u64m1_i64m1(rvv_u64(v)); }
+#  endif
+#  if !defined(__riscv_v_elen_fp) || (__riscv_v_elen_fp >= 32)
+template <class V> raze_always_inline vfloat32m1_t rvv_f32(V v) noexcept { return __riscv_vreinterpret_v_u32m1_f32m1(rvv_u32(v)); }
+#  endif
+#  if !defined(__riscv_v_elen_fp) || (__riscv_v_elen_fp >= 64)
+template <class V> raze_always_inline vfloat64m1_t rvv_f64(V v) noexcept { return __riscv_vreinterpret_v_u64m1_f64m1(rvv_u64(v)); }
+#  endif
+
+template <rvv_intrin_type To, class Rv>
+raze_always_inline To rvv_ret(Rv v) noexcept {
+    vuint8m1_t raw{};
+    if constexpr (std::is_same_v<Rv, vuint8m1_t>)        raw = v;
+    else if constexpr (std::is_same_v<Rv, vint8m1_t>)    raw = __riscv_vreinterpret_v_i8m1_u8m1(v);
+    else if constexpr (std::is_same_v<Rv, vint16m1_t>)   raw = __riscv_vreinterpret_v_u16m1_u8m1(__riscv_vreinterpret_v_i16m1_u16m1(v));
+    else if constexpr (std::is_same_v<Rv, vuint16m1_t>)  raw = __riscv_vreinterpret_v_u16m1_u8m1(v);
+    else if constexpr (std::is_same_v<Rv, vint32m1_t>)   raw = __riscv_vreinterpret_v_u32m1_u8m1(__riscv_vreinterpret_v_i32m1_u32m1(v));
+    else if constexpr (std::is_same_v<Rv, vuint32m1_t>)  raw = __riscv_vreinterpret_v_u32m1_u8m1(v);
+#  if !defined(__riscv_v_elen) || (__riscv_v_elen >= 64)
+    else if constexpr (std::is_same_v<Rv, vint64m1_t>)   raw = __riscv_vreinterpret_v_u64m1_u8m1(__riscv_vreinterpret_v_i64m1_u64m1(v));
+    else if constexpr (std::is_same_v<Rv, vuint64m1_t>)  raw = __riscv_vreinterpret_v_u64m1_u8m1(v);
+#  endif
+#  if !defined(__riscv_v_elen_fp) || (__riscv_v_elen_fp >= 32)
+    else if constexpr (std::is_same_v<Rv, vfloat32m1_t>) raw = __riscv_vreinterpret_v_u32m1_u8m1(__riscv_vreinterpret_v_f32m1_u32m1(v));
+#  endif
+#  if !defined(__riscv_v_elen_fp) || (__riscv_v_elen_fp >= 64)
+    else                                                 raw = __riscv_vreinterpret_v_u64m1_u8m1(__riscv_vreinterpret_v_f64m1_u64m1(v));
+#  endif
+
+    alignas(64) u8 buf[rvv_bytes_vl()];
+    __riscv_vse8_v_u8m1(buf, raw, rvv_bytes_vl());
+    To out{};
+    std::memcpy(&out, buf, sizeof(buf));
+    return out;
+}
+#endif
+
+raze_nodiscard raze_always_inline vuint8m1_t rvv_zero_u8() noexcept {
+    return __riscv_vmv_v_x_u8m1(0, rvv_bytes_vl());
+}
+
+raze_nodiscard raze_always_inline vuint8m1_t rvv_allones_u8() noexcept {
+    return __riscv_vmv_v_x_u8m1(0xFFu, rvv_bytes_vl());
+}
+
+template <arithmetic_type T>
+using rvv_pred_t = std::conditional_t<sizeof(T) == 1, vbool8_t,
+    std::conditional_t<sizeof(T) == 2, vbool16_t,
+    std::conditional_t<sizeof(T) == 4, vbool32_t, vbool64_t>>>;
+
+template <arithmetic_type T, rvv_mask_type M>
+raze_nodiscard raze_always_inline auto rvv_to_pred(M mask) noexcept {
+    constexpr std::size_t vl = rvv_vl<T>();
+    if constexpr (sizeof(T) == 1)      return __riscv_vmslt_vx_i8m1_b8(rvv_s8(mask), 0, vl);
+    else if constexpr (sizeof(T) == 2) return __riscv_vmslt_vx_i16m1_b16(rvv_s16(mask), 0, vl);
+    else if constexpr (sizeof(T) == 4) return __riscv_vmslt_vx_i32m1_b32(rvv_s32(mask), 0, vl);
+    else                               return __riscv_vmslt_vx_i64m1_b64(rvv_s64(mask), 0, vl);
+}
+
+template <rvv_mask_type R, arithmetic_type T, class Pred>
+raze_nodiscard raze_always_inline R rvv_from_pred(Pred pred) noexcept {
+    constexpr std::size_t vl = rvv_vl<T>();
+    if constexpr (sizeof(T) == 1) {
+        return rvv_ret<R>(__riscv_vmerge_vxm_i8m1(__riscv_vmv_v_x_i8m1(0, vl), -1, pred, vl));
+    }
+    else if constexpr (sizeof(T) == 2) {
+        return rvv_ret<R>(__riscv_vmerge_vxm_i16m1(__riscv_vmv_v_x_i16m1(0, vl), -1, pred, vl));
+    }
+    else if constexpr (sizeof(T) == 4) {
+        return rvv_ret<R>(__riscv_vmerge_vxm_i32m1(__riscv_vmv_v_x_i32m1(0, vl), -1, pred, vl));
+    }
+    else {
+        return rvv_ret<R>(__riscv_vmerge_vxm_i64m1(__riscv_vmv_v_x_i64m1(0, vl), -1, pred, vl));
+    }
+}
+
+template <class M, class Res>
+raze_always_inline Res rvv_mask_and(Res r, M mask) noexcept {
+    return rvv_ret<Res>(__riscv_vand_vv_u8m1(rvv_u8(r), rvv_u8(mask), rvv_bytes_vl()));
+}
+
+template <arithmetic_type T, rvv_intrin_type V, rvv_mask_type M>
+raze_nodiscard raze_always_inline V rvv_select_raw(V x, V src, M mask) noexcept {
+    constexpr std::size_t vl = rvv_vl<T>();
+    const auto pred = rvv_to_pred<T>(mask);
+    if constexpr (sizeof(T) == 1)      return rvv_ret<V>(__riscv_vmerge_vvm_u8m1(rvv_u8(src), rvv_u8(x), pred, vl));
+    else if constexpr (sizeof(T) == 2) return rvv_ret<V>(__riscv_vmerge_vvm_u16m1(rvv_u16(src), rvv_u16(x), pred, vl));
+    else if constexpr (sizeof(T) == 4) return rvv_ret<V>(__riscv_vmerge_vvm_u32m1(rvv_u32(src), rvv_u32(x), pred, vl));
+    else                               return rvv_ret<V>(__riscv_vmerge_vvm_u64m1(rvv_u64(src), rvv_u64(x), pred, vl));
+}
+
+template <rvv_intrin_type V, rvv_mask_type M>
+raze_nodiscard raze_always_inline V rvv_selectz_raw(V x, M mask) noexcept {
+    return rvv_ret<V>(__riscv_vand_vv_u8m1(rvv_u8(x), rvv_u8(mask), rvv_bytes_vl()));
+}
+
+__RAZE_VX_NAMESPACE_END
+
+#endif // defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#endif

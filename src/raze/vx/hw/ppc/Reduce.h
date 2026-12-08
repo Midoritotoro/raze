@@ -5,4 +5,3 @@
 #include <src/raze/vx/hw/ppc/reduce/HorizontalMax.h>
 #include <src/raze/vx/hw/ppc/reduce/ReduceAdd.h>
 #endif
-

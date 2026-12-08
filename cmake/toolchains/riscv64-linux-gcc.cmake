@@ -67,4 +67,26 @@ endif()
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
-set(CMAKE_FIND_R
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
+
+set(RAZE_USE_QEMU ON CACHE BOOL "Run unit tests through QEMU user-mode emulator")
+
+if(NOT RAZE_QEMU_EXECUTABLE)
+    find_program(_raze_qemu_bin NAMES qemu-riscv64 qemu-riscv64-static NO_CACHE)
+    if(_raze_qemu_bin)
+        set(RAZE_QEMU_EXECUTABLE "${_raze_qemu_bin}" CACHE FILEPATH "Path to qemu-riscv64")
+    endif()
+endif()
+
+if(NOT RAZE_QEMU_SYSROOT AND _raze_detected_qemu_sysroot)
+    set(RAZE_QEMU_SYSROOT "${_raze_detected_qemu_sysroot}" CACHE PATH "Target sysroot for QEMU -L")
+endif()
+
+if(RAZE_QEMU_EXECUTABLE)
+    set(_raze_emu "${RAZE_QEMU_EXECUTABLE}")
+    if(RAZE_QEMU_SYSROOT AND NOT RAZE_QEMU_STATIC)
+        list(APPEND _raze_emu -L "${RAZE_QEMU_SYSROOT}")
+    endif()
+    list(APPEND _raze_emu -cpu rv64,v=true,vlen=256,elen=64)
+    set(CMAKE_CROSSCOMPILING_EMULATOR "${_raze_emu}" CACHE STRING "Default QEMU emulator for CMake")
+endif()

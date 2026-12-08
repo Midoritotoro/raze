@@ -3,7 +3,7 @@
 #include <src/raze/vx/hw/arm/sve/SveCommon.h>
 #include <src/raze/vx/hw/arm/neon/merge/Select.h>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 
 __RAZE_VX_NAMESPACE_BEGIN
 
@@ -24,5 +24,5 @@ raze_nodiscard raze_always_inline V select_zero_(armsve_tag, V x, M mask) noexce
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif

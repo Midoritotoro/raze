@@ -5,18 +5,18 @@
 #include <src/raze/vx/hw/x86/memory/AlignmentPolicy.h>
 #include <memory>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, sve_intrin_type V>
 raze_nodiscard raze_always_inline V loadu_(armsve_tag, const void* mem) noexcept {
-    return sve_ret<V>(svld1_u8(svptrue_b8(), static_cast<const uint8_t*>(mem)));
+    return sve_ret<V>(svld1_u8(sve_ptrue<u8>(), static_cast<const uint8_t*>(mem)));
 }
 
 template <arch::ISA ISA, sve_intrin_type V>
 raze_nodiscard raze_always_inline V loada_(armsve_tag, const void* mem) noexcept {
-    return sve_ret<V>(svld1_u8(svptrue_b8(), std::assume_aligned<16>(static_cast<const uint8_t*>(mem))));
+    return sve_ret<V>(svld1_u8(sve_ptrue<u8>(), std::assume_aligned<16>(static_cast<const uint8_t*>(mem))));
 }
 
 template <arch::ISA ISA, sve_intrin_type V, class Policy = unaligned_policy>
@@ -29,5 +29,5 @@ raze_nodiscard raze_always_inline V load_(armsve_tag, const void* mem, Policy = 
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif

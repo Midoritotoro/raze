@@ -16,4 +16,3 @@
 #include <src/raze/vx/hw/ppc/compare/IsUnordered.h>
 #include <src/raze/vx/hw/ppc/compare/SignBit.h>
 #endif
-

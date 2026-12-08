@@ -7,6 +7,8 @@
 #include <src/raze/vx/hw/arm/neon/arithmetic/Round.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Round.h>
 #include <src/raze/vx/hw/ppc/arithmetic/Round.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Round.h>
+#include <src/raze/vx/hw/wasm/arithmetic/Round.h>
 #include <src/raze/vx/hw/x86/arithmetic/Round.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

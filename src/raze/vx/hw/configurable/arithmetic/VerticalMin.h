@@ -8,6 +8,8 @@
 #include <src/raze/vx/hw/arm/neon/arithmetic/VerticalMin.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/VerticalMin.h>
 #include <src/raze/vx/hw/ppc/arithmetic/VerticalMin.h>
+#include <src/raze/vx/hw/riscv/arithmetic/VerticalMin.h>
+#include <src/raze/vx/hw/wasm/arithmetic/VerticalMin.h>
 #include <src/raze/vx/hw/x86/arithmetic/VerticalMin.h>
 
 

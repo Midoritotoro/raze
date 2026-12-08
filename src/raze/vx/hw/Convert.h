@@ -5,5 +5,7 @@
 #include <src/raze/vx/hw/arm/neon/Convert.h>
 #include <src/raze/vx/hw/arm/sve/Convert.h>
 #include <src/raze/vx/hw/ppc/Convert.h>
+#include <src/raze/vx/hw/riscv/Convert.h>
+#include <src/raze/vx/hw/wasm/Convert.h>
 #include <src/raze/vx/hw/x86/Convert.h>
 #endif

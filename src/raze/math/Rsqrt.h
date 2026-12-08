@@ -8,6 +8,8 @@
 #include <src/raze/vx/hw/arm/neon/arithmetic/Rsqrt.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Rsqrt.h>
 #include <src/raze/vx/hw/ppc/arithmetic/Rsqrt.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Rsqrt.h>
+#include <src/raze/vx/hw/wasm/arithmetic/Rsqrt.h>
 #include <src/raze/vx/hw/x86/arithmetic/Rsqrt.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

@@ -9,6 +9,8 @@
 #include <src/raze/vx/hw/arm/neon/shuffle/SlideRightMerge.h>
 #include <src/raze/vx/hw/arm/sve/shuffle/SlideRightMerge.h>
 #include <src/raze/vx/hw/ppc/shuffle/SlideRightMerge.h>
+#include <src/raze/vx/hw/riscv/shuffle/SlideRightMerge.h>
+#include <src/raze/vx/hw/wasm/shuffle/SlideRightMerge.h>
 #include <src/raze/vx/hw/x86/shuffle/SlideRightMerge.h>
 
 

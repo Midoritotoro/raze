@@ -8,9 +8,13 @@
 #include <src/raze/vx/hw/arm/neon/bitwise/BitNot.h>
 #include <src/raze/vx/hw/arm/sve/bitwise/BitNot.h>
 #include <src/raze/vx/hw/ppc/bitwise/BitNot.h>
+#include <src/raze/vx/hw/riscv/bitwise/BitNot.h>
+#include <src/raze/vx/hw/wasm/bitwise/BitNot.h>
 #include <src/raze/vx/hw/arm/neon/mask/operations/MaskNot.h>
 #include <src/raze/vx/hw/arm/sve/mask/operations/MaskNot.h>
 #include <src/raze/vx/hw/ppc/mask/operations/MaskNot.h>
+#include <src/raze/vx/hw/riscv/mask/operations/MaskNot.h>
+#include <src/raze/vx/hw/wasm/mask/operations/MaskNot.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
 #include <src/raze/vx/hw/x86/bitwise/BitNot.h>
 #include <src/raze/vx/hw/x86/mask/operations/MaskNot.h>

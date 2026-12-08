@@ -6,13 +6,16 @@
 #include <src/raze/vx/hw/cpu/Shuffle.h>
 #include <src/raze/vx/hw/arm/sve/shuffle/SveShuffleCommon.h>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <simd_type V, sizetype Slide>
     requires (sve_native_simd<V>)
-raze_nodiscard raze_always_inline V slide_right_merge_(armsve_tag, const V& x, const V& y, std::integral_constant<sizetype, Slide>) noexcept {
+raze_nodiscard raze_always_inline V slide_right_merge_(armsve_tag, const V& x, const V& y, std::integral_constant<sizetype, Slide> s_c) noexcept {
+    if constexpr (!RAZE_SVE_FIXED_VLEN) {
+        return slide_right_merge_(armneon_tag{}, x, y, s_c);
+    }
     using T = typename V::value_type;
     if constexpr (Slide == 0) {
         return x;
@@ -44,7 +47,7 @@ raze_nodiscard raze_always_inline V slide_right_merge_(armsve_tag, const V& x, c
     const u32 start = N - static_cast<u32>(sh);
     const svbool_t pg = sve_ptrue<T>();
 
-#if RAZE_HAS_SVE2_SUPPORT
+#if __RAZE_CUR_HAS_SVE2
     if constexpr (has_sve2<Abi::isa>) {
         if constexpr (sizeof(T) == 1) {
             const svbool_t hi_m = svcmplt_n_u8(pg, svindex_u8(0, 1), static_cast<u8>(sh));
@@ -100,5 +103,5 @@ raze_nodiscard raze_always_inline V slide_right_merge_(armsve_tag, const V& x, c
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif

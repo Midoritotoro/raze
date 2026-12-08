@@ -5,18 +5,18 @@
 #include <src/raze/vx/hw/x86/memory/AlignmentPolicy.h>
 #include <memory>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <sve_intrin_type V>
 raze_always_inline void storeu_(armsve_tag, void* mem, V x) noexcept {
-    svst1_u8(svptrue_b8(), static_cast<uint8_t*>(mem), sve_u8(x));
+    svst1_u8(sve_ptrue<u8>(), static_cast<uint8_t*>(mem), sve_u8(x));
 }
 
 template <sve_intrin_type V>
 raze_always_inline void storea_(armsve_tag, void* mem, V x) noexcept {
-    svst1_u8(svptrue_b8(), std::assume_aligned<16>(static_cast<uint8_t*>(mem)), sve_u8(x));
+    svst1_u8(sve_ptrue<u8>(), std::assume_aligned<16>(static_cast<uint8_t*>(mem)), sve_u8(x));
 }
 
 template <sve_intrin_type V, class Policy = unaligned_policy>
@@ -29,5 +29,5 @@ raze_always_inline void store_(armsve_tag, void* mem, V x, Policy = Policy{}) no
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif

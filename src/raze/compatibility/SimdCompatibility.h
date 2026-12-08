@@ -51,8 +51,11 @@
 #  include <arm_neon.h>
 #endif
 
-#if defined(raze_processor_arm_64) && defined(__ARM_FEATURE_SVE) && defined(__ARM_FEATURE_SVE_BITS) && (__ARM_FEATURE_SVE_BITS >= 128)
+#if defined(raze_processor_arm_64) && (defined(raze_cpp_gnu) || defined(raze_cpp_clang)) && __has_include(<arm_sve.h>)
 #  include <arm_sve.h>
+#  if __has_include(<arm_neon_sve_bridge.h>)
+#    include <arm_neon_sve_bridge.h>
+#  endif
 #endif
 
 #if defined(raze_processor_power) && defined(__ALTIVEC__)
@@ -60,6 +63,14 @@
 #  undef vector
 #  undef pixel
 #  undef bool
+#endif
+
+#if defined(raze_processor_riscv) && defined(__riscv_vector)
+#  include <riscv_vector.h>
+#endif
+
+#if defined(raze_processor_wasm) && defined(__wasm_simd128__)
+#  include <wasm_simd128.h>
 #endif
 
 #if defined(raze_processor_x86) && defined(raze_cpp_nvhpc)

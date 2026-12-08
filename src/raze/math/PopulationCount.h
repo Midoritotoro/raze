@@ -113,7 +113,20 @@ constexpr raze_always_inline i32 population_count_impl(T v) noexcept {
 #endif
         }
     }
-#endif // defined(raze_processor_x86)
+#elif (defined(raze_processor_arm_64) || defined(raze_processor_power) || defined(raze_processor_wasm) || defined(raze_processor_riscv)) && \
+      (defined(raze_cpp_clang) || defined(raze_cpp_gnu))
+    if !consteval {
+#  if defined(raze_processor_riscv)
+        if constexpr (vx::has_rvv_b<ISA>) {
+            if constexpr (sizeof(T) <= 4) return __builtin_popcount(static_cast<u32>(v));
+            else                          return __builtin_popcountll(static_cast<u64>(v));
+        }
+#  else
+        if constexpr (sizeof(T) <= 4) return __builtin_popcount(static_cast<u32>(v));
+        else                          return __builtin_popcountll(static_cast<u64>(v));
+#  endif
+    }
+#endif
     return bit_hacks_population_count(v);
 }
 

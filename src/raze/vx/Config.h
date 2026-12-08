@@ -137,11 +137,22 @@
 #  endif
 #endif
 
-#if !defined(RAZE_SVE_VECTOR_BITS)
-#  if defined(raze_processor_arm_64) && defined(__ARM_FEATURE_SVE) && defined(__ARM_FEATURE_SVE_BITS) && \
+#if !defined(RAZE_SVE_FIXED_VLEN)
+#  if defined(raze_processor_arm_64) && defined(__ARM_FEATURE_SVE_BITS) && \
         (__ARM_FEATURE_SVE_BITS == 128 || __ARM_FEATURE_SVE_BITS == 256 || __ARM_FEATURE_SVE_BITS == 512 || \
          __ARM_FEATURE_SVE_BITS == 1024 || __ARM_FEATURE_SVE_BITS == 2048)
+#    define RAZE_SVE_FIXED_VLEN 1
+#  else
+#    define RAZE_SVE_FIXED_VLEN 0
+#  endif
+#endif
+
+#if !defined(RAZE_SVE_VECTOR_BITS)
+#  if defined(raze_processor_arm_64) && defined(__ARM_FEATURE_SVE) && RAZE_SVE_FIXED_VLEN
 #    define RAZE_SVE_VECTOR_BITS __ARM_FEATURE_SVE_BITS
+#  elif defined(raze_processor_arm_64) && (defined(raze_cpp_gnu) || defined(raze_cpp_clang)) && \
+         __has_include(<arm_sve.h>) && __has_include(<arm_neon_sve_bridge.h>)
+#    define RAZE_SVE_VECTOR_BITS 128
 #  else
 #    define RAZE_SVE_VECTOR_BITS 0
 #  endif
@@ -203,12 +214,82 @@
 #  endif
 #endif
 
+#if !defined(RAZE_RVV_VECTOR_BITS)
+#  if defined(raze_processor_riscv) && defined(__riscv_vector)
+#    if defined(__riscv_v_fixed_vlen) && \
+        (__riscv_v_fixed_vlen == 128 || __riscv_v_fixed_vlen == 256 || __riscv_v_fixed_vlen == 512 || \
+         __riscv_v_fixed_vlen == 1024 || __riscv_v_fixed_vlen == 2048)
+#      define RAZE_RVV_VECTOR_BITS __riscv_v_fixed_vlen
+#      define RAZE_RVV_FIXED_VLEN  1
+#    elif defined(__riscv_v_min_vlen) && \
+          (__riscv_v_min_vlen == 128 || __riscv_v_min_vlen == 256 || __riscv_v_min_vlen == 512 || \
+           __riscv_v_min_vlen == 1024 || __riscv_v_min_vlen == 2048)
+#      define RAZE_RVV_VECTOR_BITS __riscv_v_min_vlen
+#      define RAZE_RVV_FIXED_VLEN  0
+#    else
+#      define RAZE_RVV_VECTOR_BITS 128
+#      define RAZE_RVV_FIXED_VLEN  0
+#    endif
+#  else
+#    define RAZE_RVV_VECTOR_BITS 0
+#    define RAZE_RVV_FIXED_VLEN  0
+#  endif
+#elif !defined(RAZE_RVV_FIXED_VLEN)
+#  define RAZE_RVV_FIXED_VLEN 0
+#endif
+
 #if !defined(RAZE_HAS_RVV_SUPPORT)
-#  if defined(__riscv_vector)
+#  if defined(raze_processor_riscv) && defined(__riscv_vector) && (RAZE_RVV_VECTOR_BITS >= 128)
 #    define RAZE_HAS_RVV_SUPPORT 1
 #  else
 #    define RAZE_HAS_RVV_SUPPORT 0
 #  endif
+#endif
+
+#if !defined(RAZE_HAS_RVV_B_SUPPORT)
+#  if RAZE_HAS_RVV_SUPPORT && defined(__riscv_zba) && defined(__riscv_zbb)
+#    define RAZE_HAS_RVV_B_SUPPORT 1
+#  else
+#    define RAZE_HAS_RVV_B_SUPPORT 0
+#  endif
+#endif
+
+#if !defined(RAZE_HAS_WASM_SIMD128_SUPPORT)
+#  if defined(raze_processor_wasm) && defined(__wasm_simd128__)
+#    define RAZE_HAS_WASM_SIMD128_SUPPORT 1
+#  else
+#    define RAZE_HAS_WASM_SIMD128_SUPPORT 0
+#  endif
+#endif
+
+#if !defined(RAZE_HAS_WASM_RELAXED_SIMD_SUPPORT)
+#  if RAZE_HAS_WASM_SIMD128_SUPPORT && defined(__wasm_relaxed_simd__)
+#    define RAZE_HAS_WASM_RELAXED_SIMD_SUPPORT 1
+#  else
+#    define RAZE_HAS_WASM_RELAXED_SIMD_SUPPORT 0
+#  endif
+#endif
+
+#undef __RAZE_CUR_HAS_SVE
+#undef __RAZE_CUR_HAS_SVE2
+#undef __RAZE_CUR_HAS_RVV_B
+
+#if defined(RAZE_TARGET_SVE_OVERRIDE)
+#  define __RAZE_CUR_HAS_SVE RAZE_TARGET_SVE_OVERRIDE
+#else
+#  define __RAZE_CUR_HAS_SVE RAZE_HAS_SVE_SUPPORT
+#endif
+
+#if defined(RAZE_TARGET_SVE2_OVERRIDE)
+#  define __RAZE_CUR_HAS_SVE2 RAZE_TARGET_SVE2_OVERRIDE
+#else
+#  define __RAZE_CUR_HAS_SVE2 RAZE_HAS_SVE2_SUPPORT
+#endif
+
+#if defined(RAZE_TARGET_RVV_B_OVERRIDE)
+#  define __RAZE_CUR_HAS_RVV_B RAZE_TARGET_RVV_B_OVERRIDE
+#else
+#  define __RAZE_CUR_HAS_RVV_B RAZE_HAS_RVV_B_SUPPORT
 #endif
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -282,8 +363,14 @@ constexpr raze_always_inline arch::ISA target_isa() noexcept {
     return arch::ISA::VSX;
 #elif RAZE_HAS_VMX_SUPPORT
     return arch::ISA::VMX;
+#elif RAZE_HAS_RVV_B_SUPPORT
+    return arch::ISA::RVV10_B;
 #elif RAZE_HAS_RVV_SUPPORT
     return arch::ISA::RVV10;
+#elif RAZE_HAS_WASM_RELAXED_SIMD_SUPPORT
+    return arch::ISA::WASM_RELAXED_SIMD;
+#elif RAZE_HAS_WASM_SIMD128_SUPPORT
+    return arch::ISA::WASM_SIMD128;
 #else
     return arch::ISA::None;
 #endif

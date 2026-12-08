@@ -38,7 +38,7 @@ template <class T> struct is_neon_intrin_type : std::false_type {};
 template <class T>
 constexpr bool is_neon_intrin_type_v = false;
 #  endif
-#  if RAZE_HAS_SVE_SUPPORT
+#  if __RAZE_CUR_HAS_SVE
 template <class T> struct is_sve_intrin_type : std::false_type {};
 template <> struct is_sve_intrin_type<traits::sve_s8_t>  : std::true_type {};
 template <> struct is_sve_intrin_type<traits::sve_u8_t>  : std::true_type {};
@@ -97,6 +97,59 @@ struct is_intrin_type : std::bool_constant<is_ppc_intrin_type<std::remove_cvref_
 
 template <class T>
 constexpr bool is_intrin_type_v = is_intrin_type<T>::value;
+#elif defined(raze_processor_riscv)
+#  if RAZE_HAS_RVV_SUPPORT
+template <class T> struct is_rvv_intrin_type : std::false_type {};
+template <> struct is_rvv_intrin_type<traits::rvv_s8_t>  : std::true_type {};
+template <> struct is_rvv_intrin_type<traits::rvv_u8_t>  : std::true_type {};
+template <> struct is_rvv_intrin_type<traits::rvv_s16_t> : std::true_type {};
+template <> struct is_rvv_intrin_type<traits::rvv_u16_t> : std::true_type {};
+template <> struct is_rvv_intrin_type<traits::rvv_s32_t> : std::true_type {};
+template <> struct is_rvv_intrin_type<traits::rvv_u32_t> : std::true_type {};
+#    if !defined(__riscv_v_elen) || (__riscv_v_elen >= 64)
+template <> struct is_rvv_intrin_type<traits::rvv_s64_t> : std::true_type {};
+template <> struct is_rvv_intrin_type<traits::rvv_u64_t> : std::true_type {};
+#    endif
+#    if !defined(__riscv_v_elen_fp) || (__riscv_v_elen_fp >= 32)
+template <> struct is_rvv_intrin_type<traits::rvv_f32_t> : std::true_type {};
+#    endif
+#    if !defined(__riscv_v_elen_fp) || (__riscv_v_elen_fp >= 64)
+template <> struct is_rvv_intrin_type<traits::rvv_f64_t> : std::true_type {};
+#    endif
+
+template <class T>
+constexpr bool is_rvv_intrin_type_v = is_rvv_intrin_type<std::remove_cvref_t<T>>::value;
+#  else
+template <class T> struct is_rvv_intrin_type : std::false_type {};
+
+template <class T>
+constexpr bool is_rvv_intrin_type_v = false;
+#  endif
+
+template <class T>
+struct is_intrin_type : std::bool_constant<is_rvv_intrin_type<std::remove_cvref_t<T>>::value> {};
+
+template <class T>
+constexpr bool is_intrin_type_v = is_intrin_type<T>::value;
+#elif defined(raze_processor_wasm)
+#  if RAZE_HAS_WASM_SIMD128_SUPPORT
+template <class T> struct is_wasm_intrin_type : std::false_type {};
+template <> struct is_wasm_intrin_type<traits::wasm_v128_t> : std::true_type {};
+
+template <class T>
+constexpr bool is_wasm_intrin_type_v = is_wasm_intrin_type<std::remove_cvref_t<T>>::value;
+#  else
+template <class T> struct is_wasm_intrin_type : std::false_type {};
+
+template <class T>
+constexpr bool is_wasm_intrin_type_v = false;
+#  endif
+
+template <class T>
+struct is_intrin_type : std::bool_constant<is_wasm_intrin_type<std::remove_cvref_t<T>>::value> {};
+
+template <class T>
+constexpr bool is_intrin_type_v = is_intrin_type<T>::value;
 #else
 template <class T>
 struct is_intrin_type : std::false_type {};
@@ -105,7 +158,7 @@ template <class T>
 constexpr bool is_intrin_type_v = false;
 #endif
 
-#if defined(raze_processor_arm_64) || defined(raze_processor_power)
+#if defined(raze_processor_arm_64) || defined(raze_processor_power) || defined(raze_processor_riscv) || defined(raze_processor_wasm)
 template <class T>
 concept intrin_type = is_intrin_type<T>::value;
 #else
@@ -265,10 +318,10 @@ template <arch::ISA ISA>
 concept has_neon = (RAZE_HAS_NEON_SUPPORT != 0) && arch::is_arm_neon_isa<ISA>;
 
 template <arch::ISA ISA>
-concept has_sve = (RAZE_HAS_SVE_SUPPORT != 0) && arch::is_arm_sve_isa<ISA>;
+concept has_sve = (RAZE_SVE_VECTOR_BITS > 0) && arch::is_arm_sve_isa<ISA>;
 
 template <arch::ISA ISA>
-concept has_sve2 = (RAZE_HAS_SVE2_SUPPORT != 0) && (ISA == arch::ISA::SVE2 || ISA == arch::ISA::SME);
+concept has_sve2 = (RAZE_SVE_VECTOR_BITS > 0) && (ISA == arch::ISA::SVE2 || ISA == arch::ISA::SME);
 
 template <arch::ISA ISA>
 concept has_vmx = (RAZE_HAS_VMX_SUPPORT != 0) && arch::is_ppc_vmx_isa<ISA>;
@@ -289,13 +342,27 @@ concept has_vsx_p10 = (RAZE_HAS_VSX_SUPPORT != 0) &&
     (ISA == arch::ISA::VSX_P10);
 
 template <arch::ISA ISA>
+concept has_rvv = (RAZE_HAS_RVV_SUPPORT != 0) && arch::is_riscv_isa<ISA>;
+
+template <arch::ISA ISA>
+concept has_rvv_b = (RAZE_HAS_RVV_SUPPORT != 0) && (ISA == arch::ISA::RVV10_B);
+
+template <arch::ISA ISA>
+concept has_wasm_simd128 = (RAZE_HAS_WASM_SIMD128_SUPPORT != 0) && arch::is_wasm_simd128_isa<ISA>;
+
+template <arch::ISA ISA>
+concept has_wasm_relaxed_simd = (RAZE_HAS_WASM_RELAXED_SIMD_SUPPORT != 0) && arch::is_wasm_relaxed_isa<ISA>;
+
+template <arch::ISA ISA>
 constexpr inline u32 max_isa_width_v =
     has_avx512f<ISA> ? 512 :
     has_avx<ISA> ? 256 :
     has_sse2<ISA> ? 128 :
     has_sve<ISA> ? arch::arm_sve_bits :
     has_neon<ISA> ? 128 :
-    has_vmx<ISA> ? 128 : 0;
+    has_vmx<ISA> ? 128 :
+    has_rvv<ISA> ? arch::riscv_rvv_bits :
+    has_wasm_simd128<ISA> ? 128 : 0;
 
 __RAZE_VX_NAMESPACE_END
 #endif

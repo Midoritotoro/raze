@@ -9,6 +9,8 @@
 #include <src/raze/vx/hw/arm/neon/compare/GreaterEqual.h>
 #include <src/raze/vx/hw/arm/sve/compare/GreaterEqual.h>
 #include <src/raze/vx/hw/ppc/compare/GreaterEqual.h>
+#include <src/raze/vx/hw/riscv/compare/GreaterEqual.h>
+#include <src/raze/vx/hw/wasm/compare/GreaterEqual.h>
 #include <src/raze/vx/hw/x86/compare/GreaterEqual.h>
 
 

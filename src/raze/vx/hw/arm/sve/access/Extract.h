@@ -5,7 +5,7 @@
 #include <src/raze/vx/hw/cpu/Access.h>
 #include <cstring>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #  if __has_include(<arm_neon_sve_bridge.h>)
 #    include <arm_neon_sve_bridge.h>
 #  endif
@@ -43,9 +43,12 @@ raze_nodiscard raze_always_inline Extract extract_vector_(armsve_tag, V v, std::
     if constexpr (sizeof(V) == sizeof(Extract)) {
         return as<Extract>(v);
     }
+    else if constexpr (!RAZE_SVE_FIXED_VLEN) {
+        return extract_vector_<Extract, ISA>(armneon_tag{}, v, std::integral_constant<sizetype, I>{});
+    }
     else {
         alignas(64) u8 buf[sizeof(V)];
-        svst1_u8(svptrue_b8(), buf, sve_u8(v));
+        svst1_u8(sve_ptrue<u8>(), buf, sve_u8(v));
         Extract out{};
         std::memcpy(&out, buf + I * sizeof(Extract), sizeof(Extract));
         return out;
@@ -54,5 +57,5 @@ raze_nodiscard raze_always_inline Extract extract_vector_(armsve_tag, V v, std::
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif

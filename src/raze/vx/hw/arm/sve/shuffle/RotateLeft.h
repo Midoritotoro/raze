@@ -6,13 +6,16 @@
 #include <src/raze/vx/hw/cpu/Shuffle.h>
 #include <src/raze/vx/hw/arm/sve/shuffle/SveShuffleCommon.h>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Pattern>
     requires (sve_native_simd<pattern_vector_t<Pattern>>)
 raze_nodiscard raze_always_inline pattern_vector_t<Pattern> rotate_left_(armsve_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
+    if constexpr (!RAZE_SVE_FIXED_VLEN) {
+        return rotate_left_(armneon_tag{}, x, p);
+    }
     using V = pattern_vector_t<Pattern>;
     using T = typename V::value_type;
     constexpr sizetype shift = get_rotate_left_shift(p) % V::size();
@@ -61,5 +64,5 @@ raze_nodiscard raze_always_inline V rotate_left_(armsve_tag, const V& x, i32 shi
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif

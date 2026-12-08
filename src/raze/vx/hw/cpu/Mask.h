@@ -2,7 +2,6 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CPU_MASK_H_
 #include <src/raze/vx/hw/cpu/CpuCommon.h>
 #include <src/raze/vx/hw/x86/memory/AlignmentPolicy.h>
-#include <src/raze/vx/hw/x86/memory/AlignmentPolicy.h>
 #include <src/raze/math/CountLeadingZeros.h>
 #include <src/raze/math/CountTrailingZeros.h>
 #include <src/raze/math/PopulationCount.h>
@@ -326,25 +325,25 @@ raze_nodiscard raze_always_inline i32 find_first_not_set_(cpu_tag, M x, ControlM
 
 template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, raw_mask_type M>
 raze_nodiscard raze_always_inline i32 find_last_set_(cpu_tag, M x) noexcept {
-    if constexpr (std::is_same_v<std::remove_cvref_t<M>, bool>) return x ? 0 : -1;
+    if constexpr (std::is_same_v<std::remove_cvref_t<M>, bool>) return !x;
     else return math::clz_n_bits<ISA, N, Unsafe>(static_cast<mmask_for_elements_t<N>>(cpu_unpack_mask<T, N>(x)));
 }
 
 template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, raw_mask_type M, raw_mask_type ControlMask>
 raze_nodiscard raze_always_inline i32 find_last_set_(cpu_tag, M x, ControlMask mask) noexcept {
-    if constexpr (std::is_same_v<std::remove_cvref_t<M>, bool>) return (mask && x) ? 0 : -1;
+    if constexpr (std::is_same_v<std::remove_cvref_t<M>, bool>) return !mask || !x;
     else return math::clz_n_bits<ISA, N, Unsafe>(static_cast<mmask_for_elements_t<N>>(cpu_unpack_mask<T, N>(x) & cpu_unpack_mask<T, N>(mask)));
 }
 
 template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, raw_mask_type M>
 raze_nodiscard raze_always_inline i32 find_last_not_set_(cpu_tag, M x) noexcept {
-    if constexpr (std::is_same_v<std::remove_cvref_t<M>, bool>) return x ? -1 : 0;
+    if constexpr (std::is_same_v<std::remove_cvref_t<M>, bool>) return x;
     else return math::clz_not_n_bits<ISA, N, Unsafe>(static_cast<mmask_for_elements_t<N>>(cpu_unpack_mask<T, N>(x)));
 }
 
 template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, raw_mask_type M, raw_mask_type ControlMask>
 raze_nodiscard raze_always_inline i32 find_last_not_set_(cpu_tag, M x, ControlMask mask) noexcept {
-    if constexpr (std::is_same_v<std::remove_cvref_t<M>, bool>) return (!mask || x) ? -1 : 0;
+    if constexpr (std::is_same_v<std::remove_cvref_t<M>, bool>) return !mask || x;
     else {
         const u64 bits = cpu_unpack_mask<T, N>(x) | (~cpu_unpack_mask<T, N>(mask));
         return math::clz_not_n_bits<ISA, N, Unsafe>(static_cast<mmask_for_elements_t<N>>(bits));

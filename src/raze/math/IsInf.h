@@ -7,6 +7,8 @@
 #include <src/raze/vx/hw/arm/neon/compare/IsInf.h>
 #include <src/raze/vx/hw/arm/sve/compare/IsInf.h>
 #include <src/raze/vx/hw/ppc/compare/IsInf.h>
+#include <src/raze/vx/hw/riscv/compare/IsInf.h>
+#include <src/raze/vx/hw/wasm/compare/IsInf.h>
 #include <src/raze/vx/hw/x86/compare/IsInf.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

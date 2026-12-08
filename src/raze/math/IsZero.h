@@ -7,6 +7,8 @@
 #include <src/raze/vx/hw/arm/neon/compare/IsZero.h>
 #include <src/raze/vx/hw/arm/sve/compare/IsZero.h>
 #include <src/raze/vx/hw/ppc/compare/IsZero.h>
+#include <src/raze/vx/hw/riscv/compare/IsZero.h>
+#include <src/raze/vx/hw/wasm/compare/IsZero.h>
 #include <src/raze/vx/hw/x86/compare/IsZero.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

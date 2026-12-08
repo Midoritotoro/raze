@@ -10,6 +10,10 @@
 #include <src/raze/vx/hw/x86/access/Extract.h>
 #include <src/raze/vx/hw/ppc/access/Insert.h>
 #include <src/raze/vx/hw/ppc/access/Extract.h>
+#include <src/raze/vx/hw/riscv/access/Insert.h>
+#include <src/raze/vx/hw/riscv/access/Extract.h>
+#include <src/raze/vx/hw/wasm/access/Insert.h>
+#include <src/raze/vx/hw/wasm/access/Extract.h>
 #include <src/raze/vx/Concepts.h>
 #include <raze/vx/Abi.h>
 
@@ -99,6 +103,18 @@ struct best_chunk {
         return 0;
 #elif defined(raze_processor_power)
         if constexpr (has_vmx<Abi::isa>) {
+            if constexpr (total_bits >= 128)
+                return 128;
+        }
+        return 0;
+#elif defined(raze_processor_riscv)
+        if constexpr (has_rvv<Abi::isa> && arch::riscv_rvv_bits > 0) {
+            if constexpr (total_bits >= arch::riscv_rvv_bits)
+                return arch::riscv_rvv_bits;
+        }
+        return 0;
+#elif defined(raze_processor_wasm)
+        if constexpr (has_wasm_simd128<Abi::isa>) {
             if constexpr (total_bits >= 128)
                 return 128;
         }

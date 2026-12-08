@@ -35,6 +35,18 @@ struct multitarget_invoker<::raze::algorithm::RAZE_ALGO_TPL, Dependent> {
                 return __RAZE_MT_ENTRY(__RAZE_NS_VSX_P8, __run_algo_target_stateless, TraitsObj, CallArgs...);
             else
                 return __RAZE_MT_ENTRY(__RAZE_NS_VSX, __run_algo_target_stateless, TraitsObj, CallArgs...);
+#elif defined(raze_processor_arm_64)
+            if constexpr (Tier == ::raze::arch::dispatch_tier::sve2)
+                return __RAZE_MT_ENTRY(__RAZE_NS_SVE2, __run_algo_target_stateless, TraitsObj, CallArgs...);
+            else if constexpr (Tier == ::raze::arch::dispatch_tier::sve)
+                return __RAZE_MT_ENTRY(__RAZE_NS_SVE, __run_algo_target_stateless, TraitsObj, CallArgs...);
+            else
+                return __RAZE_MT_ENTRY(__RAZE_NS_NEON, __run_algo_target_stateless, TraitsObj, CallArgs...);
+#elif defined(raze_processor_riscv)
+            if constexpr (Tier == ::raze::arch::dispatch_tier::rvv10_b)
+                return __RAZE_MT_ENTRY(__RAZE_NS_RVV10_B, __run_algo_target_stateless, TraitsObj, CallArgs...);
+            else
+                return __RAZE_MT_ENTRY(__RAZE_NS_RVV10, __run_algo_target_stateless, TraitsObj, CallArgs...);
 #else
             if constexpr (Tier == ::raze::arch::dispatch_tier::avx512_vbmi2)
                 return __RAZE_MT_ENTRY(__RAZE_NS_AVX512VBMI2VLDQ, __run_algo_target_stateless, TraitsObj, CallArgs...);
@@ -62,6 +74,18 @@ struct multitarget_invoker<::raze::algorithm::RAZE_ALGO_TPL, Dependent> {
                 return __RAZE_MT_ENTRY(__RAZE_NS_VSX_P8, __run_algo_target_stateful, TraitsObj, CallArgs...);
             else
                 return __RAZE_MT_ENTRY(__RAZE_NS_VSX, __run_algo_target_stateful, TraitsObj, CallArgs...);
+#elif defined(raze_processor_arm_64)
+            if constexpr (Tier == ::raze::arch::dispatch_tier::sve2)
+                return __RAZE_MT_ENTRY(__RAZE_NS_SVE2, __run_algo_target_stateful, TraitsObj, CallArgs...);
+            else if constexpr (Tier == ::raze::arch::dispatch_tier::sve)
+                return __RAZE_MT_ENTRY(__RAZE_NS_SVE, __run_algo_target_stateful, TraitsObj, CallArgs...);
+            else
+                return __RAZE_MT_ENTRY(__RAZE_NS_NEON, __run_algo_target_stateful, TraitsObj, CallArgs...);
+#elif defined(raze_processor_riscv)
+            if constexpr (Tier == ::raze::arch::dispatch_tier::rvv10_b)
+                return __RAZE_MT_ENTRY(__RAZE_NS_RVV10_B, __run_algo_target_stateful, TraitsObj, CallArgs...);
+            else
+                return __RAZE_MT_ENTRY(__RAZE_NS_RVV10, __run_algo_target_stateful, TraitsObj, CallArgs...);
 #else
             if constexpr (Tier == ::raze::arch::dispatch_tier::avx512_vbmi2)
                 return __RAZE_MT_ENTRY(__RAZE_NS_AVX512VBMI2VLDQ, __run_algo_target_stateful, TraitsObj, CallArgs...);

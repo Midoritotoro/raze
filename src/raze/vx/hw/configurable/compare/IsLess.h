@@ -9,6 +9,8 @@
 #include <src/raze/vx/hw/arm/neon/compare/Less.h>
 #include <src/raze/vx/hw/arm/sve/compare/Less.h>
 #include <src/raze/vx/hw/ppc/compare/Less.h>
+#include <src/raze/vx/hw/riscv/compare/Less.h>
+#include <src/raze/vx/hw/wasm/compare/Less.h>
 #include <src/raze/vx/hw/x86/compare/Less.h>
 
 

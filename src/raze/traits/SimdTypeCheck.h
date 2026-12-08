@@ -36,7 +36,7 @@ constexpr inline bool is_vector_type_supported_v = []() consteval {
     }
 }();
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT && RAZE_SVE_FIXED_VLEN
     using sve_f32_t  = svfloat32_t __attribute__((arm_sve_vector_bits(__ARM_FEATURE_SVE_BITS)));
     using sve_f64_t  = svfloat64_t __attribute__((arm_sve_vector_bits(__ARM_FEATURE_SVE_BITS)));
 
@@ -51,6 +51,19 @@ constexpr inline bool is_vector_type_supported_v = []() consteval {
     using sve_u64_t  = svuint64_t  __attribute__((arm_sve_vector_bits(__ARM_FEATURE_SVE_BITS)));
 
     using sve_bool_t = svbool_t    __attribute__((arm_sve_vector_bits(__ARM_FEATURE_SVE_BITS)));
+#elif defined(raze_processor_arm_64) && RAZE_HAS_NEON_SUPPORT && (RAZE_SVE_VECTOR_BITS == 128)
+    using sve_f32_t  = float32x4_t;
+    using sve_f64_t  = float64x2_t;
+
+    using sve_s8_t   = int8x16_t;
+    using sve_s16_t  = int16x8_t;
+    using sve_s32_t  = int32x4_t;
+    using sve_s64_t  = int64x2_t;
+
+    using sve_u8_t   = uint8x16_t;
+    using sve_u16_t  = uint16x8_t;
+    using sve_u32_t  = uint32x4_t;
+    using sve_u64_t  = uint64x2_t;
 #endif
 
 #if defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
@@ -66,6 +79,48 @@ constexpr inline bool is_vector_type_supported_v = []() consteval {
     using ppc_u64_t = __vector unsigned long long;
     using ppc_f64_t = __vector double;
 #  endif
+#endif
+
+#if defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#  if RAZE_RVV_FIXED_VLEN
+    using rvv_s8_t  = vint8m1_t    __attribute__((riscv_rvv_vector_bits(RAZE_RVV_VECTOR_BITS)));
+    using rvv_u8_t  = vuint8m1_t   __attribute__((riscv_rvv_vector_bits(RAZE_RVV_VECTOR_BITS)));
+    using rvv_s16_t = vint16m1_t   __attribute__((riscv_rvv_vector_bits(RAZE_RVV_VECTOR_BITS)));
+    using rvv_u16_t = vuint16m1_t  __attribute__((riscv_rvv_vector_bits(RAZE_RVV_VECTOR_BITS)));
+    using rvv_s32_t = vint32m1_t   __attribute__((riscv_rvv_vector_bits(RAZE_RVV_VECTOR_BITS)));
+    using rvv_u32_t = vuint32m1_t  __attribute__((riscv_rvv_vector_bits(RAZE_RVV_VECTOR_BITS)));
+#    if defined(__riscv_v_elen) && (__riscv_v_elen >= 64)
+    using rvv_s64_t = vint64m1_t   __attribute__((riscv_rvv_vector_bits(RAZE_RVV_VECTOR_BITS)));
+    using rvv_u64_t = vuint64m1_t  __attribute__((riscv_rvv_vector_bits(RAZE_RVV_VECTOR_BITS)));
+#    endif
+#    if defined(__riscv_v_elen_fp) && (__riscv_v_elen_fp >= 32)
+    using rvv_f32_t = vfloat32m1_t __attribute__((riscv_rvv_vector_bits(RAZE_RVV_VECTOR_BITS)));
+#    endif
+#    if defined(__riscv_v_elen_fp) && (__riscv_v_elen_fp >= 64)
+    using rvv_f64_t = vfloat64m1_t __attribute__((riscv_rvv_vector_bits(RAZE_RVV_VECTOR_BITS)));
+#    endif
+#  else
+    using rvv_s8_t  = i8  __attribute__((vector_size(RAZE_RVV_VECTOR_BITS / 8)));
+    using rvv_u8_t  = u8  __attribute__((vector_size(RAZE_RVV_VECTOR_BITS / 8)));
+    using rvv_s16_t = i16 __attribute__((vector_size(RAZE_RVV_VECTOR_BITS / 8)));
+    using rvv_u16_t = u16 __attribute__((vector_size(RAZE_RVV_VECTOR_BITS / 8)));
+    using rvv_s32_t = i32 __attribute__((vector_size(RAZE_RVV_VECTOR_BITS / 8)));
+    using rvv_u32_t = u32 __attribute__((vector_size(RAZE_RVV_VECTOR_BITS / 8)));
+#    if !defined(__riscv_v_elen) || (__riscv_v_elen >= 64)
+    using rvv_s64_t = i64 __attribute__((vector_size(RAZE_RVV_VECTOR_BITS / 8)));
+    using rvv_u64_t = u64 __attribute__((vector_size(RAZE_RVV_VECTOR_BITS / 8)));
+#    endif
+#    if !defined(__riscv_v_elen_fp) || (__riscv_v_elen_fp >= 32)
+    using rvv_f32_t = f32 __attribute__((vector_size(RAZE_RVV_VECTOR_BITS / 8)));
+#    endif
+#    if !defined(__riscv_v_elen_fp) || (__riscv_v_elen_fp >= 64)
+    using rvv_f64_t = f64 __attribute__((vector_size(RAZE_RVV_VECTOR_BITS / 8)));
+#    endif
+#  endif
+#endif
+
+#if defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
+    using wasm_v128_t = v128_t;
 #endif
 
 template <class T, u32 Width>
@@ -103,7 +158,7 @@ private:
             return std::type_identity<void>{};
         }
 #elif defined(raze_processor_arm_64)
-#  if RAZE_HAS_SVE_SUPPORT
+#  if RAZE_HAS_SVE_SUPPORT && RAZE_SVE_FIXED_VLEN
         if constexpr (Width == arch::arm_sve_bits) {
             if constexpr (is_fp64) return std::type_identity<sve_f64_t>{};
             else if constexpr (is_fp32) return std::type_identity<sve_f32_t>{};
@@ -164,6 +219,42 @@ private:
 #  endif
                 else                                          return std::type_identity<void>{};
             }
+            else return std::type_identity<void>{};
+        }
+        else {
+            return std::type_identity<void>{};
+        }
+#elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+        if constexpr (Width == arch::riscv_rvv_bits) {
+#  if !defined(__riscv_v_elen_fp) || (__riscv_v_elen_fp >= 64)
+            if constexpr (is_fp64) return std::type_identity<rvv_f64_t>{};
+            else
+#  endif
+#  if !defined(__riscv_v_elen_fp) || (__riscv_v_elen_fp >= 32)
+            if constexpr (is_fp32) return std::type_identity<rvv_f32_t>{};
+            else
+#  endif
+            if constexpr (use_i) {
+                if constexpr (sizeof(Type) == 1 && is_u)      return std::type_identity<rvv_u8_t>{};
+                else if constexpr (sizeof(Type) == 1)         return std::type_identity<rvv_s8_t>{};
+                else if constexpr (sizeof(Type) == 2 && is_u) return std::type_identity<rvv_u16_t>{};
+                else if constexpr (sizeof(Type) == 2)         return std::type_identity<rvv_s16_t>{};
+                else if constexpr (sizeof(Type) == 4 && is_u) return std::type_identity<rvv_u32_t>{};
+                else if constexpr (sizeof(Type) == 4)         return std::type_identity<rvv_s32_t>{};
+#  if !defined(__riscv_v_elen) || (__riscv_v_elen >= 64)
+                else if constexpr (sizeof(Type) == 8 && is_u) return std::type_identity<rvv_u64_t>{};
+                else if constexpr (sizeof(Type) == 8)         return std::type_identity<rvv_s64_t>{};
+#  endif
+                else                                          return std::type_identity<void>{};
+            }
+            else return std::type_identity<void>{};
+        }
+        else {
+            return std::type_identity<void>{};
+        }
+#elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
+        if constexpr (Width == 128) {
+            if constexpr (is_fp64 || is_fp32 || use_i) return std::type_identity<wasm_v128_t>{};
             else return std::type_identity<void>{};
         }
         else {

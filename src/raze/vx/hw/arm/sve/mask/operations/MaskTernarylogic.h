@@ -13,13 +13,13 @@
 #include <src/raze/vx/hw/arm/sve/mask/operations/MaskBitSelect.h>
 #include <src/raze/vx/hw/x86/bitwise/emulated/Ternarylogic.h>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, sizetype N, arithmetic_type T, sve_mask_type M, u8 Op>
 raze_nodiscard raze_always_inline M mask_ternarylogic_(armsve_tag, M x, M y, M z, std::integral_constant<u8, Op> op) noexcept {
-#if RAZE_HAS_SVE2_SUPPORT
+#if __RAZE_CUR_HAS_SVE2
     if constexpr (has_sve2<ISA>) {
         const auto ux = sve_u64(x);
         const auto uy = sve_u64(y);
@@ -54,5 +54,5 @@ raze_nodiscard raze_always_inline M mask_ternarylogic_(armsve_tag, M x, M y, M z
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif

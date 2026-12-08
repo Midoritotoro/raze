@@ -16,6 +16,8 @@
 #include <src/raze/vx/hw/arm/neon/Bitwise.h>
 #include <src/raze/vx/hw/arm/sve/Bitwise.h>
 #include <src/raze/vx/hw/ppc/Bitwise.h>
+#include <src/raze/vx/hw/riscv/Bitwise.h>
+#include <src/raze/vx/hw/wasm/Bitwise.h>
 #include <src/raze/vx/hw/x86/Bitwise.h>
 
 __RAZE_VX_NAMESPACE_BEGIN

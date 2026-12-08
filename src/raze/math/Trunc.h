@@ -7,6 +7,8 @@
 #include <src/raze/vx/hw/arm/neon/arithmetic/Trunc.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Trunc.h>
 #include <src/raze/vx/hw/ppc/arithmetic/Trunc.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Trunc.h>
+#include <src/raze/vx/hw/wasm/arithmetic/Trunc.h>
 #include <src/raze/vx/hw/x86/arithmetic/Trunc.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

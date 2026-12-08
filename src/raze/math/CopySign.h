@@ -8,6 +8,8 @@
 #include <src/raze/vx/hw/arm/neon/arithmetic/CopySign.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/CopySign.h>
 #include <src/raze/vx/hw/ppc/arithmetic/CopySign.h>
+#include <src/raze/vx/hw/riscv/arithmetic/CopySign.h>
+#include <src/raze/vx/hw/wasm/arithmetic/CopySign.h>
 #include <src/raze/vx/hw/x86/arithmetic/CopySign.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

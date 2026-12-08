@@ -8,6 +8,8 @@
 #include <src/raze/vx/hw/arm/neon/reduce/ReduceAdd.h>
 #include <src/raze/vx/hw/arm/sve/reduce/ReduceAdd.h>
 #include <src/raze/vx/hw/ppc/reduce/ReduceAdd.h>
+#include <src/raze/vx/hw/riscv/reduce/ReduceAdd.h>
+#include <src/raze/vx/hw/wasm/reduce/ReduceAdd.h>
 #include <src/raze/vx/hw/x86/reduce/ReduceAdd.h>
 
 

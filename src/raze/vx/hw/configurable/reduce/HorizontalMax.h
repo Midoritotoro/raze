@@ -8,6 +8,8 @@
 #include <src/raze/vx/hw/arm/neon/reduce/HorizontalMax.h>
 #include <src/raze/vx/hw/arm/sve/reduce/HorizontalMax.h>
 #include <src/raze/vx/hw/ppc/reduce/HorizontalMax.h>
+#include <src/raze/vx/hw/riscv/reduce/HorizontalMax.h>
+#include <src/raze/vx/hw/wasm/reduce/HorizontalMax.h>
 #include <src/raze/vx/hw/x86/reduce/HorizontalMax.h>
 
 

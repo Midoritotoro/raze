@@ -7,6 +7,8 @@
 #include <src/raze/vx/hw/arm/neon/compare/SignBit.h>
 #include <src/raze/vx/hw/arm/sve/compare/SignBit.h>
 #include <src/raze/vx/hw/ppc/compare/SignBit.h>
+#include <src/raze/vx/hw/riscv/compare/SignBit.h>
+#include <src/raze/vx/hw/wasm/compare/SignBit.h>
 #include <src/raze/vx/hw/x86/compare/SignBit.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

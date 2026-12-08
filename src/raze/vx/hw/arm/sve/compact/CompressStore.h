@@ -5,33 +5,36 @@
 #include <src/raze/algorithm/AdvanceBytes.h>
 #include <src/raze/vx/hw/x86/memory/AlignmentPolicy.h>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, bool Unsafe, sve_intrin_type V, sve_mask_type M, class Policy = unaligned_policy>
 raze_always_inline void* compress_store_(armsve_tag, void* dst, V x, M mask, Policy = Policy{}) noexcept {
     if constexpr (sizeof(T) == 4) {
-        const svbool_t pg = svptrue_b32();
+        const svbool_t pg = sve_ptrue<u32>();
         const svbool_t keep = svnot_b_z(pg, sve_to_pred<T>(mask));
         const svuint32_t packed = svcompact_u32(keep, sve_u32(x));
         const u64 count = svcntp_b32(pg, keep);
-        const svbool_t st_b8 = Unsafe ? svptrue_b8() : svwhilelt_b8_u64(0ull, count * 4);
+        const svbool_t st_b8 = Unsafe ? sve_ptrue<u8>() : svwhilelt_b8_u64(0ull, count * 4);
         svst1_u8(st_b8, static_cast<uint8_t*>(dst), svreinterpret_u8_u32(packed));
         return algorithm::bytes_pointer_offset(dst, static_cast<sizetype>(count * sizeof(T)));
     }
     else if constexpr (sizeof(T) == 8) {
-        const svbool_t pg = svptrue_b64();
+        const svbool_t pg = sve_ptrue<u64>();
         const svbool_t keep = svnot_b_z(pg, sve_to_pred<T>(mask));
         const svuint64_t packed = svcompact_u64(keep, sve_u64(x));
         const u64 count = svcntp_b64(pg, keep);
-        const svbool_t st_b8 = Unsafe ? svptrue_b8() : svwhilelt_b8_u64(0ull, count * 8);
+        const svbool_t st_b8 = Unsafe ? sve_ptrue<u8>() : svwhilelt_b8_u64(0ull, count * 8);
         svst1_u8(st_b8, static_cast<uint8_t*>(dst), svreinterpret_u8_u64(packed));
         return algorithm::bytes_pointer_offset(dst, static_cast<sizetype>(count * sizeof(T)));
     }
+    else if constexpr (!RAZE_SVE_FIXED_VLEN) {
+        return compress_store_<ISA, T, Unsafe>(armneon_tag{}, dst, x, mask);
+    }
     else if constexpr (sizeof(T) == 2) {
-        const svbool_t pg16 = svptrue_b16();
-        const svbool_t pg32 = svptrue_b32();
+        const svbool_t pg16 = sve_ptrue<u16>();
+        const svbool_t pg32 = sve_ptrue<u32>();
         const svbool_t keep16 = svnot_b_z(pg16, sve_to_pred<T>(mask));
 
         const svbool_t keep_lo = svunpklo_b(keep16);
@@ -52,8 +55,8 @@ raze_always_inline void* compress_store_(armsve_tag, void* dst, V x, M mask, Pol
         return algorithm::bytes_pointer_offset(dst, static_cast<sizetype>((c_lo + c_hi) * sizeof(T)));
     }
     else {
-        const svbool_t pg8  = svptrue_b8();
-        const svbool_t pg32 = svptrue_b32();
+        const svbool_t pg8  = sve_ptrue<u8>();
+        const svbool_t pg32 = sve_ptrue<u32>();
         const svbool_t keep8 = svnot_b_z(pg8, sve_to_pred<T>(mask));
 
         const svbool_t keep16_lo = svunpklo_b(keep8);
@@ -80,5 +83,5 @@ raze_always_inline void* compress_store_(armsve_tag, void* dst, V x, M mask, Pol
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif

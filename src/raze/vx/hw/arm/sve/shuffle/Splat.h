@@ -6,7 +6,7 @@
 #include <src/raze/vx/hw/cpu/Shuffle.h>
 #include <src/raze/vx/hw/arm/sve/shuffle/SveShuffleCommon.h>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 
 __RAZE_VX_NAMESPACE_BEGIN
 
@@ -49,5 +49,5 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> splat_(armsve_tag, c
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif

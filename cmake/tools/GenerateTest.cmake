@@ -75,6 +75,22 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^riscv64$")
         set(RAZE_TEST_ARCH_CONFIGS
             "RVV10|-march=rv64gcv| | | |vlen128@-cpu rv64,v=true,vlen=128,elen=64::vlen256@-cpu rv64,v=true,vlen=256,elen=64::vlen512@-cpu rv64,v=true,vlen=512,elen=64"
             "RVV10_B|-march=rv64gcv_zba_zbb| | | |vlen128@-cpu rv64,v=true,zba=true,zbb=true,vlen=128,elen=64::vlen256@-cpu rv64,v=true,zba=true,zbb=true,vlen=256,elen=64::vlen512@-cpu rv64,v=true,zba=true,zbb=true,vlen=512,elen=64"
+            "RVV10_VLEN128|-march=rv64gcv_zvl128b -mrvv-vector-bits=zvl| | | |vlen128@-cpu rv64,v=true,vlen=128,elen=64"
+            "RVV10_VLEN256|-march=rv64gcv_zvl256b -mrvv-vector-bits=zvl| | | |vlen256@-cpu rv64,v=true,vlen=256,elen=64"
+            "RVV10_VLEN512|-march=rv64gcv_zvl512b -mrvv-vector-bits=zvl| | | |vlen512@-cpu rv64,v=true,vlen=512,elen=64"
+        )
+    endif()
+
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(wasm32|wasm64)$")
+    set(_RAZE_TARGET_ARCH_FAMILY "wasm")
+    set(_RAZE_DEFAULT_QEMU_NAMES "")
+    set(_RAZE_DEFAULT_QEMU_CPU_ARGS "")
+    set(_RAZE_DEFAULT_SYSROOT "")
+
+    if(NOT DEFINED RAZE_TEST_ARCH_CONFIGS)
+        set(RAZE_TEST_ARCH_CONFIGS
+            "WASM_SIMD128|-msimd128| | | |default@ "
+            "WASM_RELAXED_SIMD|-msimd128 -mrelaxed-simd| | | |default@ "
         )
     endif()
 

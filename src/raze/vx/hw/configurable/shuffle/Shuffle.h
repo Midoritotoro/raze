@@ -9,6 +9,8 @@
 #include <src/raze/vx/hw/arm/neon/shuffle/Shuffle.h>
 #include <src/raze/vx/hw/arm/sve/shuffle/Shuffle.h>
 #include <src/raze/vx/hw/ppc/shuffle/Shuffle.h>
+#include <src/raze/vx/hw/riscv/shuffle/Shuffle.h>
+#include <src/raze/vx/hw/wasm/shuffle/Shuffle.h>
 #include <src/raze/vx/hw/x86/shuffle/Shuffle.h>
 
 

@@ -8,6 +8,8 @@
 #include <src/raze/vx/hw/arm/neon/construct/Zero.h>
 #include <src/raze/vx/hw/arm/sve/construct/Zero.h>
 #include <src/raze/vx/hw/ppc/construct/Zero.h>
+#include <src/raze/vx/hw/riscv/construct/Zero.h>
+#include <src/raze/vx/hw/wasm/construct/Zero.h>
 #include <src/raze/vx/hw/x86/construct/Zero.h>
 
 

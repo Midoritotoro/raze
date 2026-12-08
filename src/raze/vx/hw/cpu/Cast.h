@@ -43,7 +43,7 @@ raze_nodiscard raze_always_inline ToVector as(FromVector from) noexcept {
         else                                                  return vreinterpretq_f64_u8(raw);
     }
 #endif
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT && RAZE_SVE_FIXED_VLEN
     else if constexpr (is_sve_intrin_type_v<From> && is_sve_intrin_type_v<To>) {
         auto to_u8 = [](From v) raze_always_inline_lambda -> traits::sve_u8_t {
             if constexpr (std::is_same_v<From, traits::sve_u8_t>)       return v;
@@ -75,6 +75,47 @@ raze_nodiscard raze_always_inline ToVector as(FromVector from) noexcept {
 #if defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
     else if constexpr (is_ppc_intrin_type_v<From> && is_ppc_intrin_type_v<To>) {
         return (To)(from);
+    }
+#endif
+#if defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT && RAZE_RVV_FIXED_VLEN
+    else if constexpr (is_rvv_intrin_type_v<From> && is_rvv_intrin_type_v<To>) {
+        auto to_u8 = [](From v) raze_always_inline_lambda -> traits::rvv_u8_t {
+            if constexpr (std::is_same_v<From, traits::rvv_u8_t>)       return v;
+            else if constexpr (std::is_same_v<From, traits::rvv_s8_t>)  return __riscv_vreinterpret_v_i8m1_u8m1(v);
+            else if constexpr (std::is_same_v<From, traits::rvv_s16_t>) return __riscv_vreinterpret_v_u16m1_u8m1(__riscv_vreinterpret_v_i16m1_u16m1(v));
+            else if constexpr (std::is_same_v<From, traits::rvv_u16_t>) return __riscv_vreinterpret_v_u16m1_u8m1(v);
+            else if constexpr (std::is_same_v<From, traits::rvv_s32_t>) return __riscv_vreinterpret_v_u32m1_u8m1(__riscv_vreinterpret_v_i32m1_u32m1(v));
+            else if constexpr (std::is_same_v<From, traits::rvv_u32_t>) return __riscv_vreinterpret_v_u32m1_u8m1(v);
+#  if !defined(__riscv_v_elen) || (__riscv_v_elen >= 64)
+            else if constexpr (std::is_same_v<From, traits::rvv_s64_t>) return __riscv_vreinterpret_v_u64m1_u8m1(__riscv_vreinterpret_v_i64m1_u64m1(v));
+            else if constexpr (std::is_same_v<From, traits::rvv_u64_t>) return __riscv_vreinterpret_v_u64m1_u8m1(v);
+#  endif
+#  if !defined(__riscv_v_elen_fp) || (__riscv_v_elen_fp >= 32)
+            else if constexpr (std::is_same_v<From, traits::rvv_f32_t>) return __riscv_vreinterpret_v_u32m1_u8m1(__riscv_vreinterpret_v_f32m1_u32m1(v));
+#  endif
+#  if !defined(__riscv_v_elen_fp) || (__riscv_v_elen_fp >= 64)
+            else                                                        return __riscv_vreinterpret_v_u64m1_u8m1(__riscv_vreinterpret_v_f64m1_u64m1(v));
+#  endif
+        };
+
+        const traits::rvv_u8_t raw = to_u8(from);
+
+        if constexpr (std::is_same_v<To, traits::rvv_u8_t>)         return raw;
+        else if constexpr (std::is_same_v<To, traits::rvv_s8_t>)    return __riscv_vreinterpret_v_u8m1_i8m1(raw);
+        else if constexpr (std::is_same_v<To, traits::rvv_s16_t>)   return __riscv_vreinterpret_v_u16m1_i16m1(__riscv_vreinterpret_v_u8m1_u16m1(raw));
+        else if constexpr (std::is_same_v<To, traits::rvv_u16_t>)   return __riscv_vreinterpret_v_u8m1_u16m1(raw);
+        else if constexpr (std::is_same_v<To, traits::rvv_s32_t>)   return __riscv_vreinterpret_v_u32m1_i32m1(__riscv_vreinterpret_v_u8m1_u32m1(raw));
+        else if constexpr (std::is_same_v<To, traits::rvv_u32_t>)   return __riscv_vreinterpret_v_u8m1_u32m1(raw);
+#  if !defined(__riscv_v_elen) || (__riscv_v_elen >= 64)
+        else if constexpr (std::is_same_v<To, traits::rvv_s64_t>)   return __riscv_vreinterpret_v_u64m1_i64m1(__riscv_vreinterpret_v_u8m1_u64m1(raw));
+        else if constexpr (std::is_same_v<To, traits::rvv_u64_t>)   return __riscv_vreinterpret_v_u8m1_u64m1(raw);
+#  endif
+#  if !defined(__riscv_v_elen_fp) || (__riscv_v_elen_fp >= 32)
+        else if constexpr (std::is_same_v<To, traits::rvv_f32_t>)   return __riscv_vreinterpret_v_u32m1_f32m1(__riscv_vreinterpret_v_u8m1_u32m1(raw));
+#  endif
+#  if !defined(__riscv_v_elen_fp) || (__riscv_v_elen_fp >= 64)
+        else                                                        return __riscv_vreinterpret_v_u64m1_f64m1(__riscv_vreinterpret_v_u8m1_u64m1(raw));
+#  endif
     }
 #endif
     else {

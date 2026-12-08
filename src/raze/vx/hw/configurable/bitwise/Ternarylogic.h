@@ -8,9 +8,13 @@
 #include <src/raze/vx/hw/arm/neon/bitwise/Ternarylogic.h>
 #include <src/raze/vx/hw/arm/sve/bitwise/Ternarylogic.h>
 #include <src/raze/vx/hw/ppc/bitwise/Ternarylogic.h>
+#include <src/raze/vx/hw/riscv/bitwise/Ternarylogic.h>
+#include <src/raze/vx/hw/wasm/bitwise/Ternarylogic.h>
 #include <src/raze/vx/hw/arm/neon/mask/operations/MaskTernarylogic.h>
 #include <src/raze/vx/hw/arm/sve/mask/operations/MaskTernarylogic.h>
 #include <src/raze/vx/hw/ppc/mask/operations/MaskTernarylogic.h>
+#include <src/raze/vx/hw/riscv/mask/operations/MaskTernarylogic.h>
+#include <src/raze/vx/hw/wasm/mask/operations/MaskTernarylogic.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
 #include <src/raze/vx/hw/x86/bitwise/Ternarylogic.h>
 #include <src/raze/vx/hw/x86/mask/operations/MaskTernarylogic.h>

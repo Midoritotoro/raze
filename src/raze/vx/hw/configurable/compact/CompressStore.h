@@ -11,6 +11,8 @@
 #include <src/raze/vx/hw/arm/neon/compact/CompressStore.h>
 #include <src/raze/vx/hw/arm/sve/compact/CompressStore.h>
 #include <src/raze/vx/hw/ppc/compact/CompressStore.h>
+#include <src/raze/vx/hw/riscv/compact/CompressStore.h>
+#include <src/raze/vx/hw/wasm/compact/CompressStore.h>
 #include <src/raze/vx/hw/x86/compact/CompressStore.h>
 
 __RAZE_VX_NAMESPACE_BEGIN

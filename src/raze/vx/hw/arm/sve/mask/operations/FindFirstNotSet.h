@@ -5,7 +5,7 @@
 #include <src/raze/vx/hw/cpu/Mask.h>
 #include <src/raze/vx/hw/SimdMaskTypeCheck.h>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 
 __RAZE_VX_NAMESPACE_BEGIN
 
@@ -24,5 +24,5 @@ raze_nodiscard raze_always_inline i32 find_first_not_set_(armsve_tag, M x, Contr
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif

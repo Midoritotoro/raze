@@ -10,6 +10,8 @@
 #include <src/raze/vx/hw/arm/neon/arithmetic/Abs.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Abs.h>
 #include <src/raze/vx/hw/ppc/arithmetic/Abs.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Abs.h>
+#include <src/raze/vx/hw/wasm/arithmetic/Abs.h>
 #include <src/raze/vx/hw/x86/arithmetic/Abs.h>
 
 

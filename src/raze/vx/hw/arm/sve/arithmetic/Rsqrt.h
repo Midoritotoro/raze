@@ -3,7 +3,7 @@
 #include <src/raze/vx/hw/arm/sve/SveCommon.h>
 #include <src/raze/vx/hw/arm/neon/arithmetic/Rsqrt.h>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 
 __RAZE_VX_NAMESPACE_BEGIN
 
@@ -13,20 +13,20 @@ raze_nodiscard raze_always_inline V rsqrt_(armsve_tag, V x) noexcept {
         const auto a = sve_f32(x);
         if constexpr (Raw) {
             const auto e = svrsqrte_f32(a);
-            return sve_ret<V>(svmul_f32_x(svptrue_b32(), e, svrsqrts_f32(svmul_f32_x(svptrue_b32(), e, e), a)));
+            return sve_ret<V>(svmul_f32_x(sve_ptrue<u32>(), e, svrsqrts_f32(svmul_f32_x(sve_ptrue<u32>(), e, e), a)));
         }
         else {
-            return sve_ret<V>(svdivr_n_f32_x(svptrue_b32(), svsqrt_f32_x(svptrue_b32(), a), 1.0f));
+            return sve_ret<V>(svdivr_n_f32_x(sve_ptrue<u32>(), svsqrt_f32_x(sve_ptrue<u32>(), a), 1.0f));
         }
     }
     else {
         const auto a = sve_f64(x);
         if constexpr (Raw) {
             const auto e = svrsqrte_f64(a);
-            return sve_ret<V>(svmul_f64_x(svptrue_b64(), e, svrsqrts_f64(svmul_f64_x(svptrue_b64(), e, e), a)));
+            return sve_ret<V>(svmul_f64_x(sve_ptrue<u64>(), e, svrsqrts_f64(svmul_f64_x(sve_ptrue<u64>(), e, e), a)));
         }
         else {
-            return sve_ret<V>(svdivr_n_f64_x(svptrue_b64(), svsqrt_f64_x(svptrue_b64(), a), 1.0));
+            return sve_ret<V>(svdivr_n_f64_x(sve_ptrue<u64>(), svsqrt_f64_x(sve_ptrue<u64>(), a), 1.0));
         }
     }
 }
@@ -43,5 +43,5 @@ raze_nodiscard raze_always_inline V rsqrt_(armsve_tag, V x, M mask, V src) noexc
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif

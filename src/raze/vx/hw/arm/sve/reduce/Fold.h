@@ -4,12 +4,16 @@
 #include <src/raze/vx/hw/arm/neon/reduce/Fold.h>
 #include <src/raze/vx/hw/arm/sve/access/Extract.h>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, class Reduce>
 raze_nodiscard raze_always_inline T mirror_fold_(armsve_tag, V x, Reduce reduce) noexcept {
+    if constexpr (!RAZE_SVE_FIXED_VLEN) {
+        return mirror_fold_<ISA, T>(armneon_tag{}, x, reduce);
+    }
+    else {
     constexpr sizetype vec_bytes = sizeof(V);
     auto step = [&] <sizetype Bytes> () raze_always_inline_lambda {
         if constexpr (Bytes >= sizeof(T)) {
@@ -37,6 +41,7 @@ raze_nodiscard raze_always_inline T mirror_fold_(armsve_tag, V x, Reduce reduce)
     step.template operator()<2>();
     step.template operator()<1>();
     return extract_<ISA, T>(armsve_tag{}, x, std::integral_constant<sizetype, 0>{});
+    }
 }
 
 template <class V>
@@ -79,6 +84,10 @@ raze_nodiscard raze_always_inline std::pair<V, V> sve_uzp_pair_(V v) noexcept {
 template <class V, class F>
     requires (sve_native_simd<V> && (V::size() >= 2) && ((V::size() & (V::size() - 1)) == 0))
 raze_nodiscard raze_always_inline auto fold_(armsve_tag, V x, F f) noexcept {
+    if constexpr (!RAZE_SVE_FIXED_VLEN) {
+        return fold_(armneon_tag{}, x, f);
+    }
+    else {
     constexpr sizetype depth = std::bit_width(sizetype(V::size())) - 1;
     [&]<sizetype... Is>(std::integer_sequence<sizetype, Is...>) raze_always_inline_lambda {
         (([&](auto) raze_always_inline_lambda {
@@ -87,9 +96,10 @@ raze_nodiscard raze_always_inline auto fold_(armsve_tag, V x, F f) noexcept {
         }(std::integral_constant<sizetype, Is>{})), ...);
     }(std::make_index_sequence<depth>{});
     return x;
+    }
 }
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif

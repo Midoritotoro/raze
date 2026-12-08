@@ -7,6 +7,8 @@
 #include <src/raze/vx/hw/arm/neon/compare/IsNotFinite.h>
 #include <src/raze/vx/hw/arm/sve/compare/IsNotFinite.h>
 #include <src/raze/vx/hw/ppc/compare/IsNotFinite.h>
+#include <src/raze/vx/hw/riscv/compare/IsNotFinite.h>
+#include <src/raze/vx/hw/wasm/compare/IsNotFinite.h>
 #include <src/raze/vx/hw/x86/compare/IsNotFinite.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

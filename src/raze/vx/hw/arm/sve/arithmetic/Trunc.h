@@ -3,14 +3,14 @@
 #include <src/raze/vx/hw/arm/sve/SveCommon.h>
 #include <src/raze/vx/hw/arm/neon/arithmetic/Trunc.h>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, std::floating_point T, sve_intrin_type V>
 raze_nodiscard raze_always_inline V trunc_(armsve_tag, V x) noexcept {
-    if constexpr (std::is_same_v<T, f32>) return sve_ret<V>(svrintz_f32_x(svptrue_b32(), sve_f32(x)));
-    else                                  return sve_ret<V>(svrintz_f64_x(svptrue_b64(), sve_f64(x)));
+    if constexpr (std::is_same_v<T, f32>) return sve_ret<V>(svrintz_f32_x(sve_ptrue<u32>(), sve_f32(x)));
+    else                                  return sve_ret<V>(svrintz_f64_x(sve_ptrue<u64>(), sve_f64(x)));
 }
 
 template <arch::ISA ISA, std::floating_point T, sve_intrin_type V, sve_mask_type M>
@@ -25,5 +25,5 @@ raze_nodiscard raze_always_inline V trunc_(armsve_tag, V x, M mask, V src) noexc
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif

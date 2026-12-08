@@ -5,18 +5,18 @@
 #include <src/raze/vx/hw/cpu/Mask.h>
 #include <src/raze/vx/hw/SimdMaskTypeCheck.h>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, sve_mask_type M>
 raze_nodiscard raze_always_inline M mask_or_(armsve_tag, M x, M y) noexcept {
-    return sve_ret<M>(svorr_u8_x(svptrue_b8(), sve_u8(x), sve_u8(y)));
+    return sve_ret<M>(svorr_u8_x(sve_ptrue<u8>(), sve_u8(x), sve_u8(y)));
 }
 
 template <arch::ISA ISA, arithmetic_type T, sve_mask_type M, sve_mask_type ControlMask>
 raze_nodiscard raze_always_inline M mask_or_(armsve_tag, M x, M y, ControlMask mask) noexcept {
-    return sve_ret<M>(svand_u8_x(svptrue_b8(), svorr_u8_x(svptrue_b8(), sve_u8(x), sve_u8(y)), sve_u8(mask)));
+    return sve_ret<M>(svand_u8_x(sve_ptrue<u8>(), svorr_u8_x(sve_ptrue<u8>(), sve_u8(x), sve_u8(y)), sve_u8(mask)));
 }
 
 template <arch::ISA ISA, arithmetic_type T, sve_mask_type M, sve_mask_type ControlMask>
@@ -26,5 +26,5 @@ raze_nodiscard raze_always_inline M mask_or_(armsve_tag, M x, M y, ControlMask m
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif

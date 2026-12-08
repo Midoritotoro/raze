@@ -9,6 +9,8 @@
 #include <src/raze/vx/hw/arm/neon/shuffle/SlideLeft.h>
 #include <src/raze/vx/hw/arm/sve/shuffle/SlideLeft.h>
 #include <src/raze/vx/hw/ppc/shuffle/SlideLeft.h>
+#include <src/raze/vx/hw/riscv/shuffle/SlideLeft.h>
+#include <src/raze/vx/hw/wasm/shuffle/SlideLeft.h>
 #include <src/raze/vx/hw/x86/shuffle/SlideLeft.h>
 
 

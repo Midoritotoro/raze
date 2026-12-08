@@ -8,6 +8,8 @@
 #include <src/raze/vx/hw/arm/neon/arithmetic/VerticalMax.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/VerticalMax.h>
 #include <src/raze/vx/hw/ppc/arithmetic/VerticalMax.h>
+#include <src/raze/vx/hw/riscv/arithmetic/VerticalMax.h>
+#include <src/raze/vx/hw/wasm/arithmetic/VerticalMax.h>
 #include <src/raze/vx/hw/x86/arithmetic/VerticalMax.h>
 
 

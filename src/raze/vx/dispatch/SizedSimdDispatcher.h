@@ -9,34 +9,40 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA>
-consteval u32 to_feature_mask() {
-    constexpr u32 f_none = 0;
-    constexpr u32 f_sse = 1u << 1;
-    constexpr u32 f_sse2 = (1u << 2) | f_sse;
-    constexpr u32 f_sse3 = (1u << 3) | f_sse2;
-    constexpr u32 f_ssse3 = (1u << 4) | f_sse3;
-    constexpr u32 f_sse41 = (1u << 5) | f_ssse3;
-    constexpr u32 f_sse42 = (1u << 6) | f_sse41;
-    constexpr u32 f_avx = (1u << 7) | f_sse42;
-    constexpr u32 f_fma3 = (1u << 8) | f_avx;
-    constexpr u32 f_avx2 = (1u << 9) | f_avx;
-    constexpr u32 f_avx512f = (1u << 10) | f_avx2;
-    constexpr u32 f_avx512bw = (1u << 11) | f_avx512f;
-    constexpr u32 f_avx512dq = (1u << 12) | f_avx512f;
-    constexpr u32 f_avx512vl = (1u << 13) | f_avx512f;
-    constexpr u32 f_avx512vbmi = (1u << 14) | f_avx512bw;
-    constexpr u32 f_avx512vbmi2 = (1u << 15) | f_avx512vbmi;
+consteval u64 to_feature_mask() {
+    constexpr u64 f_none = 0;
+    constexpr u64 f_sse = 1ull << 1;
+    constexpr u64 f_sse2 = (1ull << 2) | f_sse;
+    constexpr u64 f_sse3 = (1ull << 3) | f_sse2;
+    constexpr u64 f_ssse3 = (1ull << 4) | f_sse3;
+    constexpr u64 f_sse41 = (1ull << 5) | f_ssse3;
+    constexpr u64 f_sse42 = (1ull << 6) | f_sse41;
+    constexpr u64 f_avx = (1ull << 7) | f_sse42;
+    constexpr u64 f_fma3 = (1ull << 8) | f_avx;
+    constexpr u64 f_avx2 = (1ull << 9) | f_avx;
+    constexpr u64 f_avx512f = (1ull << 10) | f_avx2;
+    constexpr u64 f_avx512bw = (1ull << 11) | f_avx512f;
+    constexpr u64 f_avx512dq = (1ull << 12) | f_avx512f;
+    constexpr u64 f_avx512vl = (1ull << 13) | f_avx512f;
+    constexpr u64 f_avx512vbmi = (1ull << 14) | f_avx512bw;
+    constexpr u64 f_avx512vbmi2 = (1ull << 15) | f_avx512vbmi;
 
-    constexpr u32 f_neon = (1u << 16);
-    constexpr u32 f_neon_dot = (1u << 17) | f_neon;
-    constexpr u32 f_sve = (1u << 18) | f_neon;
-    constexpr u32 f_sve2 = (1u << 19) | f_sve;
+    constexpr u64 f_neon = (1ull << 16);
+    constexpr u64 f_neon_dot = (1ull << 17) | f_neon;
+    constexpr u64 f_sve = (1ull << 18) | f_neon;
+    constexpr u64 f_sve2 = (1ull << 19) | f_sve;
 
-    constexpr u32 f_vmx = (1u << 20);
-    constexpr u32 f_vsx = (1u << 21) | f_vmx;
-    constexpr u32 f_vsx_p8 = (1u << 22) | f_vsx;
-    constexpr u32 f_vsx_p9 = (1u << 23) | f_vsx_p8;
-    constexpr u32 f_vsx_p10 = (1u << 24) | f_vsx_p9;
+    constexpr u64 f_vmx = (1ull << 20);
+    constexpr u64 f_vsx = (1ull << 21) | f_vmx;
+    constexpr u64 f_vsx_p8 = (1ull << 22) | f_vsx;
+    constexpr u64 f_vsx_p9 = (1ull << 23) | f_vsx_p8;
+    constexpr u64 f_vsx_p10 = (1ull << 24) | f_vsx_p9;
+
+    constexpr u64 f_rvv10 = (1ull << 25);
+    constexpr u64 f_rvv10_b = (1ull << 26) | f_rvv10;
+
+    constexpr u64 f_wasm_simd128 = (1ull << 27);
+    constexpr u64 f_wasm_relaxed_simd = (1ull << 28) | f_wasm_simd128;
 
     if constexpr (ISA == arch::ISA::None)            return f_none;
     else if constexpr (ISA == arch::ISA::SSE)             return f_sse;
@@ -74,6 +80,10 @@ consteval u32 to_feature_mask() {
     else if constexpr (ISA == arch::ISA::VSX_P8)          return f_vsx_p8;
     else if constexpr (ISA == arch::ISA::VSX_P9)          return f_vsx_p9;
     else if constexpr (ISA == arch::ISA::VSX_P10)         return f_vsx_p10;
+    else if constexpr (ISA == arch::ISA::RVV10)           return f_rvv10;
+    else if constexpr (ISA == arch::ISA::RVV10_B)         return f_rvv10_b;
+    else if constexpr (ISA == arch::ISA::WASM_SIMD128)    return f_wasm_simd128;
+    else if constexpr (ISA == arch::ISA::WASM_RELAXED_SIMD) return f_wasm_relaxed_simd;
     else return 0;
 }
 
@@ -116,12 +126,12 @@ struct configurable_isa_dispatcher_t {
             return has_avx512vl<target_isa()>;
         }
 
-        static raze_always_inline bool runtime_has_avx512(i32 all) noexcept {
+        static raze_always_inline bool runtime_has_avx512(u64 all) noexcept {
             if constexpr (sizeof(T) >= 4) return arch::ProcessorFeatures::has<arch::features::AVX512F>(all);
             else return arch::ProcessorFeatures::has<arch::features::AVX512BW>(all);
         }
 
-        static raze_always_inline arch::ISA detect_best_isa(i32 all) noexcept {
+        static raze_always_inline arch::ISA detect_best_isa(u64 all) noexcept {
             if constexpr (compile_has_avx512())
                 return avx512_isa();
             if (runtime_has_avx512(all))
@@ -140,7 +150,7 @@ struct configurable_isa_dispatcher_t {
             return arch::ISA::SSE2;
         }
 
-        static raze_always_inline arch::ISA detect_best_isa_at_most_avx2(i32 all) noexcept {
+        static raze_always_inline arch::ISA detect_best_isa_at_most_avx2(u64 all) noexcept {
             if constexpr (has_avx2<target_isa()>)
                 return arch::ISA::AVX2;
             if (arch::ProcessorFeatures::has<arch::features::AVX2>(all) || runtime_has_avx512(all))
@@ -230,7 +240,7 @@ struct configurable_isa_dispatcher_t {
                 return call_const<avx512_isa(), 64, Size>(work);
             }
             else {
-                const i32 all = arch::ProcessorFeatures::all();
+                const u64 all = arch::ProcessorFeatures::all();
                 switch (detect_best_isa(all)) {
                 case arch::ISA::AVX512F:
                 case arch::ISA::AVX512BW:
@@ -275,7 +285,7 @@ struct configurable_isa_dispatcher_t {
                         return call_tail<target_isa(), 64>(size, work);
                 }
                 else if constexpr (has_avx2<target_isa()>) {
-                    const i32 all = arch::ProcessorFeatures::all();
+                    const u64 all = arch::ProcessorFeatures::all();
 
                     if (runtime_has_avx512(all)) {
                         if constexpr (has_working_simd<avx512_isa(), Work>) {
@@ -292,7 +302,7 @@ struct configurable_isa_dispatcher_t {
                     }
                 }
                 else {
-                    const i32 all = arch::ProcessorFeatures::all();
+                    const u64 all = arch::ProcessorFeatures::all();
 
                     switch (detect_best_isa(all)) {
                     case arch::ISA::AVX512F:
@@ -336,7 +346,7 @@ struct configurable_isa_dispatcher_t {
         }
 
         template <arch::ISA ISA, arch::ISA ... Rest, class Work>
-        static raze_always_inline decltype(auto) try_dispatch(sizetype size, i32 all, Work& work) {
+        static raze_always_inline decltype(auto) try_dispatch(sizetype size, u64 all, Work& work) {
             if constexpr (!has_working_simd<ISA, Work>) {
                 if constexpr (sizeof...(Rest) != 0) return try_dispatch<Rest...>(size, all, work);
                 else return F<vx::scalar_tag>()(work);

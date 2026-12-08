@@ -18,6 +18,7 @@ struct vmx_tag     : ppc_tag {};
 struct vsx_tag     : vmx_tag {};
 
 struct riscv_tag   : cpu_tag {};
+struct wasm_tag    : cpu_tag {};
 
 template <arch::ISA ISA>
 consteval auto arch_tag_of() noexcept {
@@ -33,6 +34,8 @@ consteval auto arch_tag_of() noexcept {
         return vmx_tag{};
     else if constexpr (arch::is_riscv_isa<ISA>)
         return riscv_tag{};
+    else if constexpr (arch::is_wasm_isa<ISA>)
+        return wasm_tag{};
     else
         return cpu_tag{};
 }

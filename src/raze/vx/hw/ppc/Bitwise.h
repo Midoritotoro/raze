@@ -9,4 +9,3 @@
 #include <src/raze/vx/hw/ppc/bitwise/RightShift.h>
 #include <src/raze/vx/hw/ppc/bitwise/Ternarylogic.h>
 #endif
-

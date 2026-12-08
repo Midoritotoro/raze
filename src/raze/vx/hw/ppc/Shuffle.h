@@ -11,4 +11,3 @@
 #include <src/raze/vx/hw/ppc/shuffle/GenericShuffle.h>
 #include <src/raze/vx/hw/ppc/shuffle/Shuffle.h>
 #endif
-

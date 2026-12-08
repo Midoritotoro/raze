@@ -7,6 +7,8 @@
 #include <src/raze/vx/hw/arm/neon/compare/IsNormal.h>
 #include <src/raze/vx/hw/arm/sve/compare/IsNormal.h>
 #include <src/raze/vx/hw/ppc/compare/IsNormal.h>
+#include <src/raze/vx/hw/riscv/compare/IsNormal.h>
+#include <src/raze/vx/hw/wasm/compare/IsNormal.h>
 #include <src/raze/vx/hw/x86/compare/IsNormal.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

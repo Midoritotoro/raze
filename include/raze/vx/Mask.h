@@ -1,13 +1,14 @@
 #ifndef RAZE_GUARD_INCLUDE_RAZE_VX_MASK_H_
 #define RAZE_GUARD_INCLUDE_RAZE_VX_MASK_H_
 #include <src/raze/vx/Storage.h>
-#include <src/raze/vx/hw/x86/memory/AlignmentPolicy.h>
-#include <src/raze/algorithm/AdvanceBytes.h>
 #include <src/raze/algorithm/AdvanceBytes.h>
 #include <src/raze/vx/hw/x86/memory/AlignmentPolicy.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
 #include <src/raze/vx/hw/arm/neon/Mask.h>
 #include <src/raze/vx/hw/arm/sve/Mask.h>
+#include <src/raze/vx/hw/ppc/Mask.h>
+#include <src/raze/vx/hw/riscv/Mask.h>
+#include <src/raze/vx/hw/wasm/Mask.h>
 #include <src/raze/vx/hw/x86/mask/operations/MaskBroadcast.h>
 #include <src/raze/vx/hw/x86/mask/operations/LoadMask.h>
 #include <src/raze/vx/hw/x86/mask/operations/StoreMask.h>

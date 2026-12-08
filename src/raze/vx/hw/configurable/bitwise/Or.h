@@ -8,9 +8,13 @@
 #include <src/raze/vx/hw/arm/neon/bitwise/BitOr.h>
 #include <src/raze/vx/hw/arm/sve/bitwise/BitOr.h>
 #include <src/raze/vx/hw/ppc/bitwise/BitOr.h>
+#include <src/raze/vx/hw/riscv/bitwise/BitOr.h>
+#include <src/raze/vx/hw/wasm/bitwise/BitOr.h>
 #include <src/raze/vx/hw/arm/neon/mask/operations/MaskOr.h>
 #include <src/raze/vx/hw/arm/sve/mask/operations/MaskOr.h>
 #include <src/raze/vx/hw/ppc/mask/operations/MaskOr.h>
+#include <src/raze/vx/hw/riscv/mask/operations/MaskOr.h>
+#include <src/raze/vx/hw/wasm/mask/operations/MaskOr.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
 #include <src/raze/vx/hw/x86/bitwise/BitOr.h>
 #include <src/raze/vx/hw/x86/mask/operations/MaskOr.h>

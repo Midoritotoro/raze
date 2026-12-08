@@ -276,7 +276,7 @@ inline void* __raze_memcpy(void* raze_restrict dst,
 	if (bytes >= 16) {
 		if (bytes >= 32) {
 			if (bytes >= erms_threshold) {
-				i32 all_features = arch::ProcessorFeatures::all();
+				u64 all_features = arch::ProcessorFeatures::all();
 
 				if (arch::ProcessorFeatures::has<arch::features::ERMS>(all_features)) {
 					__movsb(ch_dst, ch_src, bytes);
@@ -328,7 +328,7 @@ inline void* __raze_memcpy(void* raze_restrict dst,
 				}
 			}
 			else {
-				i32 all_features = arch::ProcessorFeatures::all();
+				u64 all_features = arch::ProcessorFeatures::all();
 
 				if (arch::ProcessorFeatures::has<arch::features::AVX512F>(all_features)) {
 					while (bytes >= 256) {

@@ -1,0 +1,26 @@
+#ifndef RAZE_GUARD_SRC_RAZE_VX_HW_RISCV_ARITHMETIC_H_
+#define RAZE_GUARD_SRC_RAZE_VX_HW_RISCV_ARITHMETIC_H_
+#include <src/raze/vx/hw/riscv/arithmetic/Abs.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Add.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Ceil.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Convert.h>
+#include <src/raze/vx/hw/riscv/arithmetic/CopySign.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Div.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Floor.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Fma.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Fms.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Fnma.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Fnms.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Mul.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Nearest.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Negate.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Rcp.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Rem.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Round.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Rsqrt.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Sqrt.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Sub.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Trunc.h>
+#include <src/raze/vx/hw/riscv/arithmetic/VerticalMax.h>
+#include <src/raze/vx/hw/riscv/arithmetic/VerticalMin.h>
+#endif

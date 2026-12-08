@@ -7,6 +7,8 @@
 #include <src/raze/vx/hw/arm/neon/arithmetic/Sqrt.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Sqrt.h>
 #include <src/raze/vx/hw/ppc/arithmetic/Sqrt.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Sqrt.h>
+#include <src/raze/vx/hw/wasm/arithmetic/Sqrt.h>
 #include <src/raze/vx/hw/x86/arithmetic/Sqrt.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

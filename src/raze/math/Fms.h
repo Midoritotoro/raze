@@ -9,6 +9,8 @@
 #include <src/raze/vx/hw/arm/neon/arithmetic/Fms.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Fms.h>
 #include <src/raze/vx/hw/ppc/arithmetic/Fms.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Fms.h>
+#include <src/raze/vx/hw/wasm/arithmetic/Fms.h>
 #include <src/raze/vx/hw/x86/arithmetic/Fms.h>
 
 

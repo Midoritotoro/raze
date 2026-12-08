@@ -6,12 +6,15 @@
 #include <src/raze/vx/hw/SimdMaskTypeCheck.h>
 #include <src/raze/vx/hw/arm/sve/mask/operations/MaskAnd.h>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, sve_mask_type M>
 raze_nodiscard raze_always_inline i32 find_last_set_(armsve_tag, M x) noexcept {
+    if constexpr (!RAZE_SVE_FIXED_VLEN) {
+        return find_last_set_<ISA, N, T, Unsafe>(armneon_tag{}, x);
+    }
     constexpr u32 total = static_cast<u32>(sizeof(M) / sizeof(T));
     const svbool_t pg = sve_whilelt<T>(0u, N);
     const svbool_t px = svand_b_z(pg, pg, sve_to_pred<T>(x));
@@ -28,5 +31,5 @@ raze_nodiscard raze_always_inline i32 find_last_set_(armsve_tag, M x, ControlMas
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif

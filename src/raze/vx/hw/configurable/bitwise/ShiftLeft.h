@@ -8,6 +8,8 @@
 #include <src/raze/vx/hw/arm/neon/bitwise/LeftShift.h>
 #include <src/raze/vx/hw/arm/sve/bitwise/LeftShift.h>
 #include <src/raze/vx/hw/ppc/bitwise/LeftShift.h>
+#include <src/raze/vx/hw/riscv/bitwise/LeftShift.h>
+#include <src/raze/vx/hw/wasm/bitwise/LeftShift.h>
 #include <src/raze/vx/hw/x86/bitwise/LeftShift.h>
 
 

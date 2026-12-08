@@ -7,6 +7,8 @@
 #include <src/raze/vx/hw/arm/neon/compare/IsNan.h>
 #include <src/raze/vx/hw/arm/sve/compare/IsNan.h>
 #include <src/raze/vx/hw/ppc/compare/IsNan.h>
+#include <src/raze/vx/hw/riscv/compare/IsNan.h>
+#include <src/raze/vx/hw/wasm/compare/IsNan.h>
 #include <src/raze/vx/hw/x86/compare/IsNan.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

@@ -11,6 +11,9 @@ __RAZE_VX_NAMESPACE_BEGIN
 #elif defined(raze_processor_arm_64)
   template <arch::ISA ISA, class T>
   concept native_conditional_memory_access = arithmetic_type<T> && has_sve<ISA>;
+#elif defined(raze_processor_riscv)
+  template <arch::ISA ISA, class T>
+  concept native_conditional_memory_access = arithmetic_type<T> && has_rvv<ISA>;
 #else
   template <arch::ISA ISA, class T>
   concept native_conditional_memory_access = false;

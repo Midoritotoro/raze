@@ -13,7 +13,7 @@
 #include <src/raze/vx/hw/arm/sve/shuffle/SlideRight.h>
 #include <array>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 
 __RAZE_VX_NAMESPACE_BEGIN
 
@@ -34,12 +34,15 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> generic_shuffle_(arm
         V r = x;
         auto& s = ustorage(meta::get<0>(r));
         using Intrin = std::remove_cvref_t<decltype(s)>;
-        if constexpr (sizeof(T) == 1)      s = sve_ret<Intrin>(svrevb_u16_x(svptrue_b16(), sve_u16(s)));
-        else if constexpr (sizeof(T) == 2) s = sve_ret<Intrin>(svrevh_u32_x(svptrue_b32(), sve_u32(s)));
-        else                               s = sve_ret<Intrin>(svrevw_u64_x(svptrue_b64(), sve_u64(s)));
+        if constexpr (sizeof(T) == 1)      s = sve_ret<Intrin>(svrevb_u16_x(sve_ptrue<u16>(), sve_u16(s)));
+        else if constexpr (sizeof(T) == 2) s = sve_ret<Intrin>(svrevh_u32_x(sve_ptrue<u32>(), sve_u32(s)));
+        else                               s = sve_ret<Intrin>(svrevw_u64_x(sve_ptrue<u64>(), sve_u64(s)));
         return r;
     }
     else {
+        if constexpr (!RAZE_SVE_FIXED_VLEN) {
+            return generic_shuffle_(armneon_tag{}, x, p);
+        }
         using IdxType = std::conditional_t<sizeof(T) == 1, u16, typename IntegerForSizeof<T>::Unsigned>;
         alignas(64) static constexpr auto tbl = sve_make_shuffle_indices_<Pattern, IdxType>();
 
@@ -49,7 +52,7 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> generic_shuffle_(arm
         constexpr sizetype N = V::size();
 
         if constexpr (sizeof(T) == 1) {
-            const svbool_t pg16 = svptrue_b16();
+            const svbool_t pg16 = sve_ptrue<u16>();
             const svuint8_t src = sve_u8(s);
             const svuint16_t lo_i = svld1_u16(pg16, tbl.data());
             const svuint16_t hi_i = svld1_u16(pg16, tbl.data() + N / 2);
@@ -64,10 +67,10 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> generic_shuffle_(arm
                     return bits;
                 }();
                 const svuint8_t lane_idx = svindex_u8(0, 1);
-                const svuint8_t byte_i = svlsr_n_u8_x(svptrue_b8(), lane_idx, 3);
-                const svuint8_t bit_i  = svand_n_u8_x(svptrue_b8(), lane_idx, 7u);
-                const svuint8_t mb = svtbl_u8(svld1_u8(svptrue_b8(), oob_tbl.data()), byte_i);
-                const svbool_t ok = svcmpne_n_u8(svptrue_b8(), svand_u8_x(svptrue_b8(), mb, svlsl_u8_x(svptrue_b8(), svdup_n_u8(1u), bit_i)), 0u);
+                const svuint8_t byte_i = svlsr_n_u8_x(sve_ptrue<u8>(), lane_idx, 3);
+                const svuint8_t bit_i  = svand_n_u8_x(sve_ptrue<u8>(), lane_idx, 7u);
+                const svuint8_t mb = svtbl_u8(svld1_u8(sve_ptrue<u8>(), oob_tbl.data()), byte_i);
+                const svbool_t ok = svcmpne_n_u8(sve_ptrue<u8>(), svand_u8_x(sve_ptrue<u8>(), mb, svlsl_u8_x(sve_ptrue<u8>(), svdup_n_u8(1u), bit_i)), 0u);
                 s = sve_ret<Intrin>(svand_u8_z(ok, raw_res, raw_res));
             }
             else {
@@ -75,15 +78,15 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> generic_shuffle_(arm
             }
         }
         else if constexpr (sizeof(T) == 2) {
-            const svuint16_t idx16 = svreinterpret_u16_u8(svld1_u8(svptrue_b8(), reinterpret_cast<const uint8_t*>(tbl.data())));
+            const svuint16_t idx16 = svreinterpret_u16_u8(svld1_u8(sve_ptrue<u8>(), reinterpret_cast<const uint8_t*>(tbl.data())));
             s = sve_ret<Intrin>(svtbl_u16(sve_u16(s), idx16));
         }
         else if constexpr (sizeof(T) == 4) {
-            const svuint32_t idx32 = svreinterpret_u32_u8(svld1_u8(svptrue_b8(), reinterpret_cast<const uint8_t*>(tbl.data())));
+            const svuint32_t idx32 = svreinterpret_u32_u8(svld1_u8(sve_ptrue<u8>(), reinterpret_cast<const uint8_t*>(tbl.data())));
             s = sve_ret<Intrin>(svtbl_u32(sve_u32(s), idx32));
         }
         else {
-            const svuint64_t idx64 = svreinterpret_u64_u8(svld1_u8(svptrue_b8(), reinterpret_cast<const uint8_t*>(tbl.data())));
+            const svuint64_t idx64 = svreinterpret_u64_u8(svld1_u8(sve_ptrue<u8>(), reinterpret_cast<const uint8_t*>(tbl.data())));
             s = sve_ret<Intrin>(svtbl_u64(sve_u64(s), idx64));
         }
         return r;
@@ -109,5 +112,5 @@ raze_nodiscard raze_always_inline V generic_shuffle_(armsve_tag, const V& x, con
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif

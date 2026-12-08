@@ -11,8 +11,12 @@
 #include <src/raze/compatibility/Inline.h>
 #include <src/raze/compatibility/Nodiscard.h>
 
-#if (defined(raze_processor_arm_64) || defined(raze_processor_power)) && defined(__linux__)
+#if (defined(raze_processor_arm_64) || defined(raze_processor_power) || defined(raze_processor_riscv)) && defined(__linux__)
 #  include <sys/auxv.h>
+#  if defined(raze_processor_riscv) && __has_include(<sys/syscall.h>) && __has_include(<unistd.h>)
+#    include <sys/syscall.h>
+#    include <unistd.h>
+#  endif
 #  if defined(raze_processor_arm_64)
 #    if !defined(HWCAP_SVE)
 #      define HWCAP_SVE (1UL << 22)
@@ -46,12 +50,13 @@ enum class features : u8 {
     ERMS, SSE, SSE2, SSE3, SSSE3, SSE41, SSE42, AVX, AVX2, FMA3,
     AVX512F, AVX512BW, AVX512PF, AVX512ER, AVX512CD, AVX512VL,
     AVX512DQ, AVX512VBMI, AVX512VBMI2, POPCNT, BMI1, BMI2, LZCNT,
-    NEON, SVE, SVE2, VMX, VSX, VSX_P8, VSX_P9, VSX_P10, UNKNOWN
+    NEON, SVE, SVE2, VMX, VSX, VSX_P8, VSX_P9, VSX_P10,
+    RVV10, RVV10_B, WASM_SIMD128, WASM_RELAXED_SIMD, UNKNOWN
 };
 
-consteval u32 feature_mask_of(ISA isa) noexcept {
-    constexpr auto bit = [](features f) constexpr noexcept -> u32 {
-        return 1u << static_cast<u32>(f);
+consteval u64 feature_mask_of(ISA isa) noexcept {
+    constexpr auto bit = [](features f) constexpr noexcept -> u64 {
+        return 1ull << static_cast<u32>(f);
     };
 
     switch (isa) {
@@ -90,6 +95,10 @@ consteval u32 feature_mask_of(ISA isa) noexcept {
         case ISA::VSX_P8:         return bit(features::VMX) | bit(features::VSX) | bit(features::VSX_P8);
         case ISA::VSX_P9:         return bit(features::VMX) | bit(features::VSX) | bit(features::VSX_P8) | bit(features::VSX_P9);
         case ISA::VSX_P10:        return bit(features::VMX) | bit(features::VSX) | bit(features::VSX_P8) | bit(features::VSX_P9) | bit(features::VSX_P10);
+        case ISA::RVV10:          return bit(features::RVV10);
+        case ISA::RVV10_B:        return bit(features::RVV10) | bit(features::RVV10_B);
+        case ISA::WASM_SIMD128:   return bit(features::WASM_SIMD128);
+        case ISA::WASM_RELAXED_SIMD: return bit(features::WASM_SIMD128) | bit(features::WASM_RELAXED_SIMD);
         default:                  return bit(features::UNKNOWN);
     }
 }
@@ -120,6 +129,10 @@ consteval features feature_of(ISA isa) noexcept {
         case ISA::VSX_P8: return features::VSX_P8;
         case ISA::VSX_P9: return features::VSX_P9;
         case ISA::VSX_P10: return features::VSX_P10;
+        case ISA::RVV10: return features::RVV10;
+        case ISA::RVV10_B: return features::RVV10_B;
+        case ISA::WASM_SIMD128: return features::WASM_SIMD128;
+        case ISA::WASM_RELAXED_SIMD: return features::WASM_RELAXED_SIMD;
         default: return features::UNKNOWN;
     }
 }
@@ -144,12 +157,16 @@ constexpr inline std::array<ISA, dispatch_tier_count> dispatch_tier_isas = {
 };
 #elif defined(raze_processor_arm_64)
 enum class dispatch_tier : u8 {
-    neon = 0
+    sve2 = 0,
+    sve  = 1,
+    neon = 2
 };
 
-constexpr inline sizetype dispatch_tier_count = 1;
+constexpr inline sizetype dispatch_tier_count = 3;
 
 constexpr inline std::array<ISA, dispatch_tier_count> dispatch_tier_isas = {
+    ISA::SVE2,
+    ISA::SVE,
     ISA::NEON
 };
 #elif defined(raze_processor_power)
@@ -168,6 +185,52 @@ constexpr inline std::array<ISA, dispatch_tier_count> dispatch_tier_isas = {
     ISA::VSX_P8,
     ISA::VSX
 };
+#elif defined(raze_processor_riscv)
+#  if defined(raze_cpp_clang) && defined(__riscv_vector)
+enum class dispatch_tier : u8 {
+    rvv10_b = 0,
+    rvv10   = 1
+};
+
+constexpr inline sizetype dispatch_tier_count = 2;
+
+constexpr inline std::array<ISA, dispatch_tier_count> dispatch_tier_isas = {
+    ISA::RVV10_B,
+    ISA::RVV10
+};
+#  else
+enum class dispatch_tier : u8 {
+    rvv = 0
+};
+
+constexpr inline sizetype dispatch_tier_count = 1;
+
+constexpr inline std::array<ISA, dispatch_tier_count> dispatch_tier_isas = {
+#    if defined(__riscv_vector) && defined(__riscv_zba) && defined(__riscv_zbb)
+    ISA::RVV10_B
+#    elif defined(__riscv_vector)
+    ISA::RVV10
+#    else
+    ISA::None
+#    endif
+};
+#  endif
+#elif defined(raze_processor_wasm)
+enum class dispatch_tier : u8 {
+    wasm = 0
+};
+
+constexpr inline sizetype dispatch_tier_count = 1;
+
+constexpr inline std::array<ISA, dispatch_tier_count> dispatch_tier_isas = {
+#if defined(__wasm_simd128__) && defined(__wasm_relaxed_simd__)
+    ISA::WASM_RELAXED_SIMD
+#elif defined(__wasm_simd128__)
+    ISA::WASM_SIMD128
+#else
+    ISA::None
+#endif
+};
 #else
 enum class dispatch_tier : u8 {
     baseline = 0
@@ -180,9 +243,9 @@ constexpr inline std::array<ISA, dispatch_tier_count> dispatch_tier_isas = {
 };
 #endif
 
-consteval u32 tier_feature_mask(ISA tier) noexcept {
-    constexpr auto bit = [](features f) constexpr noexcept -> u32 {
-        return 1u << static_cast<u32>(f);
+consteval u64 tier_feature_mask(ISA tier) noexcept {
+    constexpr auto bit = [](features f) constexpr noexcept -> u64 {
+        return 1ull << static_cast<u32>(f);
     };
 
     switch (tier) {
@@ -202,11 +265,17 @@ consteval u32 tier_feature_mask(ISA tier) noexcept {
                 bit(features::AVX512CD) | bit(features::POPCNT) |
                 bit(features::BMI1) | bit(features::BMI2) | bit(features::LZCNT);
         case ISA::NEON:
+        case ISA::SVE:
+        case ISA::SVE2:
         case ISA::VMX:
         case ISA::VSX:
         case ISA::VSX_P8:
         case ISA::VSX_P9:
         case ISA::VSX_P10:
+        case ISA::RVV10:
+        case ISA::RVV10_B:
+        case ISA::WASM_SIMD128:
+        case ISA::WASM_RELAXED_SIMD:
             return feature_mask_of(tier);
         default:
             return bit(features::UNKNOWN);
@@ -216,7 +285,7 @@ consteval u32 tier_feature_mask(ISA tier) noexcept {
 class ProcessorFeatures
 {
 public:
-    raze_nodiscard raze_always_inline static i32 all() noexcept;
+    raze_nodiscard raze_always_inline static u64 all() noexcept;
 
     raze_nodiscard raze_always_inline static bool SSE()         noexcept;
     raze_nodiscard raze_always_inline static bool SSE2()        noexcept;
@@ -251,6 +320,11 @@ public:
     raze_nodiscard raze_always_inline static bool VSX_P8()        noexcept;
     raze_nodiscard raze_always_inline static bool VSX_P9()        noexcept;
     raze_nodiscard raze_always_inline static bool VSX_P10()       noexcept;
+    raze_nodiscard raze_always_inline static bool RVV10()         noexcept;
+    raze_nodiscard raze_always_inline static bool RVV10_B()       noexcept;
+    raze_nodiscard raze_always_inline static u32  RVVVectorBits() noexcept;
+    raze_nodiscard raze_always_inline static bool WASM_SIMD128()      noexcept;
+    raze_nodiscard raze_always_inline static bool WASM_RELAXED_SIMD() noexcept;
 
     raze_nodiscard raze_always_inline static u32 tier_mask() noexcept;
     
@@ -258,15 +332,15 @@ public:
     raze_nodiscard raze_always_inline static bool isSupported() noexcept;
 
     template <features Feature>
-    static raze_always_inline bool has(i32 all) noexcept {
-        constexpr auto bit = 1u << static_cast<u32>(Feature);
+    static raze_always_inline bool has(u64 all) noexcept {
+        constexpr auto bit = 1ull << static_cast<u32>(Feature);
         return (all & bit) != 0;
     }
 
     template <arch::ISA Feature>
-    static raze_always_inline bool has_isa(i32 all) noexcept {
-        constexpr u32 mask = feature_mask_of(Feature);
-        return (static_cast<u32>(all) & mask) == mask;
+    static raze_always_inline bool has_isa(u64 all) noexcept {
+        constexpr u64 mask = feature_mask_of(Feature);
+        return (all & mask) == mask;
     }
 private:
     class ProcessorFeaturesInternal
@@ -313,9 +387,24 @@ private:
         bool _vsx_p9 = false;
         bool _vsx_p10 = false;
 
+        bool _rvv10 = false;
+        bool _rvv10_b = false;
+        u32  _rvv_bits = 0;
+
+        bool _wasm_simd128 = false;
+        bool _wasm_relaxed_simd = false;
+
         u32 _tier_mask = 0;
-        i32 _all = 0;
+        u64 _all = 0;
     };
+
+#if defined(raze_processor_riscv) && defined(__riscv_vector) && (defined(__clang__) || defined(__GNUC__))
+    static u32 query_runtime_rvv_bits() noexcept {
+        unsigned long vlenb = 0;
+        __asm__ volatile("csrr %0, vlenb" : "=r"(vlenb));
+        return static_cast<u32>(vlenb * 8ul);
+    }
+#endif
 
 #if defined(raze_processor_arm_64) && (defined(__clang__) || defined(__GNUC__))
 #  if defined(__clang__)
@@ -420,36 +509,36 @@ ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexce
         _lzcnt = ((registers[2] >> 5) & 1) != 0;
     }
 
-    _all = (i32(_sse) << static_cast<u32>(features::SSE)) |
-        (i32(_sse2) << static_cast<u32>(features::SSE2)) |
-        (i32(_sse3) << static_cast<u32>(features::SSE3)) |
-        (i32(_ssse3) << static_cast<u32>(features::SSSE3)) |
-        (i32(_sse41) << static_cast<u32>(features::SSE41)) |
-        (i32(_sse42) << static_cast<u32>(features::SSE42)) |
-        (i32(_avx) << static_cast<u32>(features::AVX)) |
-        (i32(_avx2) << static_cast<u32>(features::AVX2)) |
-        (i32(_fma3) << static_cast<u32>(features::FMA3)) |
-        (i32(_avx512f) << static_cast<u32>(features::AVX512F)) |
-        (i32(_avx512bw) << static_cast<u32>(features::AVX512BW)) |
-        (i32(_avx512pf) << static_cast<u32>(features::AVX512PF)) |
-        (i32(_avx512er) << static_cast<u32>(features::AVX512ER)) |
-        (i32(_avx512cd) << static_cast<u32>(features::AVX512CD)) |
-        (i32(_avx512vl) << static_cast<u32>(features::AVX512VL)) |
-        (i32(_avx512dq) << static_cast<u32>(features::AVX512DQ)) |
-        (i32(_avx512vbmi) << static_cast<u32>(features::AVX512VBMI)) |
-        (i32(_avx512vbmi2) << static_cast<u32>(features::AVX512VBMI2)) |
-        (i32(_popcnt) << static_cast<u32>(features::POPCNT)) |
-        (i32(_erms) << static_cast<u32>(features::ERMS)) |
-        (i32(_bmi1) << static_cast<u32>(features::BMI1)) |
-        (i32(_bmi2) << static_cast<u32>(features::BMI2)) |
-        (i32(_lzcnt) << static_cast<u32>(features::LZCNT));
+    _all = (u64(_sse) << static_cast<u32>(features::SSE)) |
+        (u64(_sse2) << static_cast<u32>(features::SSE2)) |
+        (u64(_sse3) << static_cast<u32>(features::SSE3)) |
+        (u64(_ssse3) << static_cast<u32>(features::SSSE3)) |
+        (u64(_sse41) << static_cast<u32>(features::SSE41)) |
+        (u64(_sse42) << static_cast<u32>(features::SSE42)) |
+        (u64(_avx) << static_cast<u32>(features::AVX)) |
+        (u64(_avx2) << static_cast<u32>(features::AVX2)) |
+        (u64(_fma3) << static_cast<u32>(features::FMA3)) |
+        (u64(_avx512f) << static_cast<u32>(features::AVX512F)) |
+        (u64(_avx512bw) << static_cast<u32>(features::AVX512BW)) |
+        (u64(_avx512pf) << static_cast<u32>(features::AVX512PF)) |
+        (u64(_avx512er) << static_cast<u32>(features::AVX512ER)) |
+        (u64(_avx512cd) << static_cast<u32>(features::AVX512CD)) |
+        (u64(_avx512vl) << static_cast<u32>(features::AVX512VL)) |
+        (u64(_avx512dq) << static_cast<u32>(features::AVX512DQ)) |
+        (u64(_avx512vbmi) << static_cast<u32>(features::AVX512VBMI)) |
+        (u64(_avx512vbmi2) << static_cast<u32>(features::AVX512VBMI2)) |
+        (u64(_popcnt) << static_cast<u32>(features::POPCNT)) |
+        (u64(_erms) << static_cast<u32>(features::ERMS)) |
+        (u64(_bmi1) << static_cast<u32>(features::BMI1)) |
+        (u64(_bmi2) << static_cast<u32>(features::BMI2)) |
+        (u64(_lzcnt) << static_cast<u32>(features::LZCNT));
 
-    constexpr u32 sse42_mask  = tier_feature_mask(ISA::SSE42);
-    constexpr u32 avx2_mask   = tier_feature_mask(ISA::AVX2FMA3);
-    constexpr u32 avx512_mask = tier_feature_mask(ISA::AVX512VLBWDQ);
-    constexpr u32 vbmi2_mask  = tier_feature_mask(ISA::AVX512VBMI2VLDQ);
+    constexpr u64 sse42_mask  = tier_feature_mask(ISA::SSE42);
+    constexpr u64 avx2_mask   = tier_feature_mask(ISA::AVX2FMA3);
+    constexpr u64 avx512_mask = tier_feature_mask(ISA::AVX512VLBWDQ);
+    constexpr u64 vbmi2_mask  = tier_feature_mask(ISA::AVX512VBMI2VLDQ);
 
-    const u32 uall = static_cast<u32>(_all);
+    const u64 uall = _all;
     _tier_mask =
         (u32((uall & vbmi2_mask)  == vbmi2_mask)  << static_cast<u32>(dispatch_tier::avx512_vbmi2)) |
         (u32((uall & avx512_mask) == avx512_mask) << static_cast<u32>(dispatch_tier::avx512)) |
@@ -479,11 +568,14 @@ ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexce
     }
 
     _all =
-        (i32(_neon) << static_cast<u32>(features::NEON)) |
-        (i32(_sve)  << static_cast<u32>(features::SVE)) |
-        (i32(_sve2) << static_cast<u32>(features::SVE2));
+        (u64(_neon) << static_cast<u32>(features::NEON)) |
+        (u64(_sve)  << static_cast<u32>(features::SVE)) |
+        (u64(_sve2) << static_cast<u32>(features::SVE2));
 
-    _tier_mask = u32(_neon) << static_cast<u32>(dispatch_tier::neon);
+    _tier_mask =
+        (u32(_sve2) << static_cast<u32>(dispatch_tier::sve2)) |
+        (u32(_sve)  << static_cast<u32>(dispatch_tier::sve)) |
+        (u32(_neon) << static_cast<u32>(dispatch_tier::neon));
 #elif defined(raze_processor_power)
 #  if defined(__linux__)
     const unsigned long hwcap = ::getauxval(AT_HWCAP);
@@ -511,24 +603,80 @@ ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexce
 #    endif
 #  endif
 
-    const u32 ppc_all =
-        (u32(_vmx)     << static_cast<u32>(features::VMX)) |
-        (u32(_vsx)     << static_cast<u32>(features::VSX)) |
-        (u32(_vsx_p8)  << static_cast<u32>(features::VSX_P8)) |
-        (u32(_vsx_p9)  << static_cast<u32>(features::VSX_P9)) |
-        (u32(_vsx_p10) << static_cast<u32>(features::VSX_P10));
+    const u64 ppc_all =
+        (u64(_vmx)     << static_cast<u32>(features::VMX)) |
+        (u64(_vsx)     << static_cast<u32>(features::VSX)) |
+        (u64(_vsx_p8)  << static_cast<u32>(features::VSX_P8)) |
+        (u64(_vsx_p9)  << static_cast<u32>(features::VSX_P9)) |
+        (u64(_vsx_p10) << static_cast<u32>(features::VSX_P10));
 
-    _all = static_cast<i32>(ppc_all);
+    _all = ppc_all;
     _tier_mask =
         (u32(_vsx_p10) << static_cast<u32>(dispatch_tier::vsx_p10)) |
         (u32(_vsx_p9)  << static_cast<u32>(dispatch_tier::vsx_p9)) |
         (u32(_vsx_p8)  << static_cast<u32>(dispatch_tier::vsx_p8)) |
         (u32(_vsx)     << static_cast<u32>(dispatch_tier::vsx));
+#elif defined(raze_processor_riscv)
+#  if defined(__linux__)
+    const unsigned long hwcap = ::getauxval(AT_HWCAP);
+    _rvv10 = (hwcap & (1UL << ('V' - 'A'))) != 0;
+#    if __has_include(<sys/syscall.h>) && __has_include(<unistd.h>)
+    struct raze_riscv_hwprobe {
+        i64 key;
+        u64 value;
+    };
+    raze_riscv_hwprobe pair{ 4, 0ull };
+    if (::syscall(258, &pair, 1, 0, nullptr, 0) == 0) {
+        if ((pair.value & (1ull << 2)) != 0)
+            _rvv10 = true;
+        _rvv10_b = _rvv10 && ((pair.value & ((1ull << 3) | (1ull << 4))) == ((1ull << 3) | (1ull << 4)));
+    }
+#    endif
+#  elif defined(__riscv_vector)
+    _rvv10 = true;
+#  endif
+#  if defined(__riscv_zba) && defined(__riscv_zbb)
+    _rvv10_b = _rvv10_b || _rvv10;
+#  endif
+#  if defined(__riscv_vector)
+    if (_rvv10) {
+#    if defined(__clang__) || defined(__GNUC__)
+        _rvv_bits = ProcessorFeatures::query_runtime_rvv_bits();
+#    else
+        _rvv_bits = riscv_rvv_bits;
+#    endif
+    }
+#  endif
+
+    _all =
+        (u64(_rvv10)   << static_cast<u32>(features::RVV10)) |
+        (u64(_rvv10_b) << static_cast<u32>(features::RVV10_B));
+
+#  if defined(raze_cpp_clang) && defined(__riscv_vector)
+    _tier_mask =
+        (u32(_rvv10_b) << static_cast<u32>(dispatch_tier::rvv10_b)) |
+        (u32(_rvv10)   << static_cast<u32>(dispatch_tier::rvv10));
+#  else
+    _tier_mask = u32(_rvv10) << static_cast<u32>(dispatch_tier::rvv);
+#  endif
+#elif defined(raze_processor_wasm)
+#  if defined(__wasm_simd128__)
+    _wasm_simd128 = true;
+#    if defined(__wasm_relaxed_simd__)
+    _wasm_relaxed_simd = true;
+#    endif
+#  endif
+
+    _all =
+        (u64(_wasm_simd128)      << static_cast<u32>(features::WASM_SIMD128)) |
+        (u64(_wasm_relaxed_simd) << static_cast<u32>(features::WASM_RELAXED_SIMD));
+
+    _tier_mask = u32(_wasm_simd128) << static_cast<u32>(dispatch_tier::wasm);
 #endif // defined(raze_processor_x86)
 }
 
 u32 ProcessorFeatures::tier_mask() noexcept { return instance()._tier_mask; }
-i32 ProcessorFeatures::all() noexcept { return instance()._all; }
+u64 ProcessorFeatures::all() noexcept { return instance()._all; }
 bool ProcessorFeatures::ERMS() noexcept { return instance()._erms; }
 bool ProcessorFeatures::SSE() noexcept { return instance()._sse; }
 bool ProcessorFeatures::SSE2() noexcept { return instance()._sse2; }
@@ -561,6 +709,11 @@ bool ProcessorFeatures::VSX() noexcept { return instance()._vsx; }
 bool ProcessorFeatures::VSX_P8() noexcept { return instance()._vsx_p8; }
 bool ProcessorFeatures::VSX_P9() noexcept { return instance()._vsx_p9; }
 bool ProcessorFeatures::VSX_P10() noexcept { return instance()._vsx_p10; }
+bool ProcessorFeatures::RVV10() noexcept { return instance()._rvv10; }
+bool ProcessorFeatures::RVV10_B() noexcept { return instance()._rvv10_b; }
+u32  ProcessorFeatures::RVVVectorBits() noexcept { return instance()._rvv_bits; }
+bool ProcessorFeatures::WASM_SIMD128() noexcept { return instance()._wasm_simd128; }
+bool ProcessorFeatures::WASM_RELAXED_SIMD() noexcept { return instance()._wasm_relaxed_simd; }
 
 template <arch::ISA Feature>
 bool ProcessorFeatures::isSupported() noexcept {

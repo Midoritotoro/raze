@@ -3,7 +3,7 @@
 #include <src/raze/vx/hw/arm/sve/SveCommon.h>
 #include <src/raze/vx/hw/arm/neon/memory/Prefetch.h>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 
 __RAZE_VX_NAMESPACE_BEGIN
 
@@ -14,5 +14,5 @@ raze_always_inline void prefetch_(armsve_tag, const void* addr) noexcept {
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif

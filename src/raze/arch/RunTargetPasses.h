@@ -96,3 +96,68 @@
 #  include <src/raze/arch/RunSingleTargetPass.h>
 #endif
 
+#if __RAZE_RUN_NEON
+#  define RAZE_TARGET_NAMESPACE      N_NEON
+#  define RAZE_TARGET_ISA_OVERRIDE   ::raze::arch::ISA::NEON
+#  define RAZE_TARGET_SVE_OVERRIDE   0
+#  define RAZE_TARGET_SVE2_OVERRIDE  0
+#  define RAZE_TARGET_BMI1_OVERRIDE  0
+#  define RAZE_TARGET_BMI2_OVERRIDE  0
+#  if defined(raze_cpp_clang)
+#    define RAZE_TARGET_ATTR_STR     "neon"
+#  else
+#    define RAZE_TARGET_ATTR_STR     "+simd"
+#  endif
+#  include <src/raze/arch/RunSingleTargetPass.h>
+#endif
+
+#if __RAZE_RUN_SVE
+#  define RAZE_TARGET_NAMESPACE      N_SVE
+#  define RAZE_TARGET_ISA_OVERRIDE   ::raze::arch::ISA::SVE
+#  define RAZE_TARGET_SVE_OVERRIDE   1
+#  define RAZE_TARGET_SVE2_OVERRIDE  0
+#  define RAZE_TARGET_BMI1_OVERRIDE  0
+#  define RAZE_TARGET_BMI2_OVERRIDE  0
+#  if defined(raze_cpp_clang)
+#    define RAZE_TARGET_ATTR_STR     "sve"
+#  else
+#    define RAZE_TARGET_ATTR_STR     "+sve"
+#  endif
+#  include <src/raze/arch/RunSingleTargetPass.h>
+#endif
+
+#if __RAZE_RUN_SVE2
+#  define RAZE_TARGET_NAMESPACE      N_SVE2
+#  define RAZE_TARGET_ISA_OVERRIDE   ::raze::arch::ISA::SVE2
+#  define RAZE_TARGET_SVE_OVERRIDE   1
+#  define RAZE_TARGET_SVE2_OVERRIDE  1
+#  define RAZE_TARGET_BMI1_OVERRIDE  0
+#  define RAZE_TARGET_BMI2_OVERRIDE  0
+#  if defined(raze_cpp_clang)
+#    define RAZE_TARGET_ATTR_STR     "sve,sve2"
+#  else
+#    define RAZE_TARGET_ATTR_STR     "+sve2"
+#  endif
+#  include <src/raze/arch/RunSingleTargetPass.h>
+#endif
+
+#if __RAZE_RUN_RVV10
+#  define RAZE_TARGET_NAMESPACE      N_RVV10
+#  define RAZE_TARGET_ISA_OVERRIDE   ::raze::arch::ISA::RVV10
+#  define RAZE_TARGET_RVV_B_OVERRIDE 0
+#  define RAZE_TARGET_BMI1_OVERRIDE  0
+#  define RAZE_TARGET_BMI2_OVERRIDE  0
+#  define RAZE_TARGET_ATTR_STR       "arch=+v"
+#  include <src/raze/arch/RunSingleTargetPass.h>
+#endif
+
+#if __RAZE_RUN_RVV10_B
+#  define RAZE_TARGET_NAMESPACE      N_RVV10_B
+#  define RAZE_TARGET_ISA_OVERRIDE   ::raze::arch::ISA::RVV10_B
+#  define RAZE_TARGET_RVV_B_OVERRIDE 1
+#  define RAZE_TARGET_BMI1_OVERRIDE  0
+#  define RAZE_TARGET_BMI2_OVERRIDE  0
+#  define RAZE_TARGET_ATTR_STR       "arch=+v,+zba,+zbb"
+#  include <src/raze/arch/RunSingleTargetPass.h>
+#endif
+

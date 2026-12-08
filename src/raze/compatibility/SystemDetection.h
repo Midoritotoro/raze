@@ -48,6 +48,18 @@
 #elif defined(__EMSCRIPTEN__)
 #  define raze_os_emscripten
 
+#elif defined(__wasi__)
+#  define raze_os_wasi
+
+#elif defined(__wasm__) || defined(__wasm32__) || defined(__wasm64__)
+#  define raze_os_wasm
+
+#elif defined(__wasi__)
+#  define raze_os_wasi
+
+#elif defined(__wasm__) || defined(__wasm32__) || defined(__wasm64__)
+#  define raze_os_wasm
+
 #elif defined(__rtems__)
 #  define raze_os_rtems
 

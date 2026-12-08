@@ -9,6 +9,8 @@
 #include <src/raze/vx/hw/arm/neon/mask/operations/CountSet.h>
 #include <src/raze/vx/hw/arm/sve/mask/operations/CountSet.h>
 #include <src/raze/vx/hw/ppc/mask/operations/CountSet.h>
+#include <src/raze/vx/hw/riscv/mask/operations/CountSet.h>
+#include <src/raze/vx/hw/wasm/mask/operations/CountSet.h>
 #include <src/raze/vx/hw/x86/mask/operations/CountSet.h>
 
 #include <src/raze/algorithm/TailMask.h>

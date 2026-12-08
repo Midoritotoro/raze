@@ -8,6 +8,8 @@
 #include <src/raze/vx/hw/arm/neon/merge/Select.h>
 #include <src/raze/vx/hw/arm/sve/merge/Select.h>
 #include <src/raze/vx/hw/ppc/merge/Select.h>
+#include <src/raze/vx/hw/riscv/merge/Select.h>
+#include <src/raze/vx/hw/wasm/merge/Select.h>
 #include <src/raze/vx/hw/x86/merge/Select.h>
 
 

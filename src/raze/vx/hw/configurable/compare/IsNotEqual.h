@@ -9,6 +9,8 @@
 #include <src/raze/vx/hw/arm/neon/compare/NotEqual.h>
 #include <src/raze/vx/hw/arm/sve/compare/NotEqual.h>
 #include <src/raze/vx/hw/ppc/compare/NotEqual.h>
+#include <src/raze/vx/hw/riscv/compare/NotEqual.h>
+#include <src/raze/vx/hw/wasm/compare/NotEqual.h>
 #include <src/raze/vx/hw/x86/compare/NotEqual.h>
 
 

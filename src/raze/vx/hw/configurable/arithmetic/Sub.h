@@ -8,6 +8,8 @@
 #include <src/raze/vx/hw/arm/neon/arithmetic/Sub.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Sub.h>
 #include <src/raze/vx/hw/ppc/arithmetic/Sub.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Sub.h>
+#include <src/raze/vx/hw/wasm/arithmetic/Sub.h>
 #include <src/raze/vx/hw/x86/arithmetic/Sub.h>
 
 

@@ -8,6 +8,8 @@
 #include <src/raze/vx/hw/arm/neon/arithmetic/Div.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Div.h>
 #include <src/raze/vx/hw/ppc/arithmetic/Div.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Div.h>
+#include <src/raze/vx/hw/wasm/arithmetic/Div.h>
 #include <src/raze/vx/hw/x86/arithmetic/Div.h>
 
 

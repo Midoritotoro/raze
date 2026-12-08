@@ -8,6 +8,8 @@
 #include <src/raze/vx/hw/arm/neon/arithmetic/Rem.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Rem.h>
 #include <src/raze/vx/hw/ppc/arithmetic/Rem.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Rem.h>
+#include <src/raze/vx/hw/wasm/arithmetic/Rem.h>
 #include <src/raze/vx/hw/x86/arithmetic/Rem.h>
 
 __RAZE_VX_NAMESPACE_BEGIN

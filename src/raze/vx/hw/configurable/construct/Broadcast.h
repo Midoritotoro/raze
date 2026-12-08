@@ -8,6 +8,8 @@
 #include <src/raze/vx/hw/arm/neon/construct/Broadcast.h>
 #include <src/raze/vx/hw/arm/sve/construct/Broadcast.h>
 #include <src/raze/vx/hw/ppc/construct/Broadcast.h>
+#include <src/raze/vx/hw/riscv/construct/Broadcast.h>
+#include <src/raze/vx/hw/wasm/construct/Broadcast.h>
 #include <src/raze/vx/hw/x86/construct/Broadcast.h>
 
 

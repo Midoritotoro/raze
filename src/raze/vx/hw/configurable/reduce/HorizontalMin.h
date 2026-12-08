@@ -8,6 +8,8 @@
 #include <src/raze/vx/hw/arm/neon/reduce/HorizontalMin.h>
 #include <src/raze/vx/hw/arm/sve/reduce/HorizontalMin.h>
 #include <src/raze/vx/hw/ppc/reduce/HorizontalMin.h>
+#include <src/raze/vx/hw/riscv/reduce/HorizontalMin.h>
+#include <src/raze/vx/hw/wasm/reduce/HorizontalMin.h>
 #include <src/raze/vx/hw/x86/reduce/HorizontalMin.h>
 
 

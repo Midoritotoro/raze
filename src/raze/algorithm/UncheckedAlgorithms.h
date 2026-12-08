@@ -97,7 +97,8 @@ consteval bool same_arch_family() noexcept {
     return (arch::is_x86_isa<A> && arch::is_x86_isa<B>) ||
            (arch::is_arm_isa<A> && arch::is_arm_isa<B>) ||
            (arch::is_ppc_isa<A> && arch::is_ppc_isa<B>) ||
-           (arch::is_riscv_isa<A> && arch::is_riscv_isa<B>);
+           (arch::is_riscv_isa<A> && arch::is_riscv_isa<B>) ||
+           (arch::is_wasm_isa<A> && arch::is_wasm_isa<B>);
 }
 
 template <arch::ISA Target, arch::ISA First, arch::ISA ... Rest>
@@ -131,7 +132,9 @@ template <class T>
 static consteval auto is_best_isa_default() {
     return (sizeof(T) >= 4 && vx::has_avx512f<vx::target_isa()>) ||
            vx::has_avx512bw<vx::target_isa()> ||
-           vx::has_vsx_p10<vx::target_isa()>;
+           vx::has_vsx_p10<vx::target_isa()> ||
+           vx::has_sve2<vx::target_isa()> ||
+           vx::has_rvv_b<vx::target_isa()>;
 }
 
 template <arch::ISA ... Features>
@@ -192,6 +195,10 @@ public:
             case arch::ISA::VSX_P8:          return resolve_tier_impl<arch::ISA::VSX_P8>();
             case arch::ISA::VSX_P9:          return resolve_tier_impl<arch::ISA::VSX_P9>();
             case arch::ISA::VSX_P10:         return resolve_tier_impl<arch::ISA::VSX_P10>();
+            case arch::ISA::RVV10:           return resolve_tier_impl<arch::ISA::RVV10>();
+            case arch::ISA::RVV10_B:         return resolve_tier_impl<arch::ISA::RVV10_B>();
+            case arch::ISA::WASM_SIMD128:    return resolve_tier_impl<arch::ISA::WASM_SIMD128>();
+            case arch::ISA::WASM_RELAXED_SIMD: return resolve_tier_impl<arch::ISA::WASM_RELAXED_SIMD>();
             default:                         return arch::ISA::None;
             }
         }
@@ -347,7 +354,7 @@ public:
                         (is_gcc_or_clang && has_supported_isa) ||
                         has_best || options::is_fstatic<Traits>();
 
-                    if constexpr (is_fstatic && has_supported_isa && (vx::has_sve<static_isa> || arch::is_riscv_isa<static_isa>)) {
+                    if constexpr (is_fstatic && has_supported_isa && (vx::has_sve<static_isa> || vx::has_rvv<static_isa>)) {
                         constexpr sizetype lanes = vx::default_width<static_isa> / (8 * sizeof(Value));
                         using PredTag = vx::simd<Value, vx::runtime_abi<static_isa, lanes>>;
                         using PredMask = typename PredTag::mask_type;
@@ -361,7 +368,7 @@ public:
                         else if constexpr (requires(Kernel& w, PredTag tag, sizetype off, const PredMask& pg) {
                             w(predicated_tag{}, tag, off, pg);
                         }) {
-                            return run_predicated<PredTag>(work);
+                            return __RAZE_ALGORITHM_NS::run_predicated<PredTag>(work);
                         }
                     }
 

@@ -8,6 +8,8 @@
 #include <src/raze/vx/hw/arm/neon/arithmetic/Mul.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Mul.h>
 #include <src/raze/vx/hw/ppc/arithmetic/Mul.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Mul.h>
+#include <src/raze/vx/hw/wasm/arithmetic/Mul.h>
 #include <src/raze/vx/hw/x86/arithmetic/Mul.h>
 
 

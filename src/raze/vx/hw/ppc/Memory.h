@@ -7,4 +7,3 @@
 #include <src/raze/vx/hw/ppc/memory/MaskStore.h>
 #include <src/raze/vx/hw/ppc/memory/Prefetch.h>
 #endif
-

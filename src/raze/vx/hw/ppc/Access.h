@@ -3,4 +3,3 @@
 #include <src/raze/vx/hw/ppc/access/Extract.h>
 #include <src/raze/vx/hw/ppc/access/Insert.h>
 #endif
-

@@ -1,0 +1,47 @@
+#ifndef RAZE_GUARD_SRC_RAZE_VX_HW_RISCV_MEMORY_MASKLOAD_H_
+#define RAZE_GUARD_SRC_RAZE_VX_HW_RISCV_MEMORY_MASKLOAD_H_
+#include <src/raze/vx/hw/riscv/RiscvCommon.h>
+#include <src/raze/vx/hw/riscv/memory/Load.h>
+#include <src/raze/vx/hw/riscv/memory/MaskzLoad.h>
+#include <src/raze/vx/hw/x86/memory/AlignmentPolicy.h>
+#include <memory>
+
+#if defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+
+__RAZE_VX_NAMESPACE_BEGIN
+
+template <arch::ISA ISA, rvv_intrin_type V, arithmetic_type T, bool Safe, rvv_mask_type M>
+raze_nodiscard raze_always_inline V mask_loadu_(riscv_tag, const void* mem, M mask, V src) noexcept {
+    constexpr std::size_t vl = rvv_vl<T>();
+    const auto pred = rvv_to_pred<T>(mask);
+    if constexpr (sizeof(T) == 1) {
+        return rvv_ret<V>(__riscv_vle8_v_u8m1_mu(pred, rvv_u8(src), static_cast<const u8*>(mem), vl));
+    }
+    else if constexpr (sizeof(T) == 2) {
+        return rvv_ret<V>(__riscv_vle16_v_u16m1_mu(pred, rvv_u16(src), static_cast<const u16*>(mem), vl));
+    }
+    else if constexpr (sizeof(T) == 4) {
+        return rvv_ret<V>(__riscv_vle32_v_u32m1_mu(pred, rvv_u32(src), static_cast<const u32*>(mem), vl));
+    }
+    else {
+        return rvv_ret<V>(__riscv_vle64_v_u64m1_mu(pred, rvv_u64(src), static_cast<const u64*>(mem), vl));
+    }
+}
+
+template <arch::ISA ISA, rvv_intrin_type V, arithmetic_type T, bool Safe, rvv_mask_type M>
+raze_nodiscard raze_always_inline V mask_loada_(riscv_tag, const void* mem, M mask, V src) noexcept {
+    return mask_loadu_<ISA, V, T, Safe>(riscv_tag{}, std::assume_aligned<16>(mem), mask, src);
+}
+
+template <arch::ISA ISA, arithmetic_type T, bool Safe, rvv_intrin_type V, rvv_mask_type M, class Policy = unaligned_policy>
+raze_nodiscard raze_always_inline V load_(riscv_tag, const void* mem, M mask, V src, Policy = Policy{}) noexcept {
+    if constexpr (!std::same_as<Policy, unaligned_policy>)
+        return mask_loada_<ISA, V, T, Safe>(riscv_tag{}, mem, mask, src);
+    else
+        return mask_loadu_<ISA, V, T, Safe>(riscv_tag{}, mem, mask, src);
+}
+
+__RAZE_VX_NAMESPACE_END
+
+#endif // defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#endif

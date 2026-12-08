@@ -4,4 +4,3 @@
 #include <src/raze/vx/hw/ppc/construct/Broadcast.h>
 #include <src/raze/vx/hw/ppc/construct/Zero.h>
 #endif
-

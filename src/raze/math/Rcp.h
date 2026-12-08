@@ -8,6 +8,8 @@
 #include <src/raze/vx/hw/arm/neon/arithmetic/Rcp.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Rcp.h>
 #include <src/raze/vx/hw/ppc/arithmetic/Rcp.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Rcp.h>
+#include <src/raze/vx/hw/wasm/arithmetic/Rcp.h>
 #include <src/raze/vx/hw/x86/arithmetic/Rcp.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN

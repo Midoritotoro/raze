@@ -39,4 +39,3 @@ __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
 #endif
-

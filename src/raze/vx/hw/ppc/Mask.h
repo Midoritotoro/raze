@@ -32,4 +32,3 @@
 #include <src/raze/vx/hw/ppc/mask/operations/SlideLeft.h>
 #include <src/raze/vx/hw/ppc/mask/operations/SlideRight.h>
 #endif
-

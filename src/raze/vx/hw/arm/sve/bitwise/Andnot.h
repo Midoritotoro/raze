@@ -4,13 +4,13 @@
 #include <src/raze/vx/hw/arm/neon/bitwise/Andnot.h>
 #include <src/raze/vx/hw/cpu/Bitwise.h>
 
-#if defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V>
 raze_nodiscard raze_always_inline V bit_andnot_(armsve_tag, V x, V y) noexcept {
-    return sve_ret<V>(svbic_u8_x(svptrue_b8(), sve_u8(y), sve_u8(x)));
+    return sve_ret<V>(svbic_u8_x(sve_ptrue<u8>(), sve_u8(y), sve_u8(x)));
 }
 
 template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, sve_mask_type M>
@@ -25,5 +25,5 @@ raze_nodiscard raze_always_inline V bit_andnot_(armsve_tag, V x, V y, M mask, V 
 
 __RAZE_VX_NAMESPACE_END
 
-#endif // defined(raze_processor_arm_64) && RAZE_HAS_SVE_SUPPORT
+#endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 #endif
