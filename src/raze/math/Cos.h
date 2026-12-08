@@ -2,6 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_MATH_COS_H_
 #include <src/raze/vx/Concepts.h>
 #include <src/raze/vx/hw/configurable/merge/Select.h>
+#include <src/raze/vx/hw/vla/VlaMathOps.h>
 #include <src/raze/math/MathConstants.h>
 #include <src/raze/math/SinTables.h>
 #include <cmath>
@@ -40,6 +41,16 @@ raze_always_inline V cos_impl(const V& x) noexcept {
 template <class Options>
 struct configurable_cos_t: options::conditional_callable<configurable_cos_t, Options> {
     RAZE_LAZY_UNARY_OP(cos_op)
+
+    template <vx::vla_fp_simd_type V>
+    raze_nodiscard raze_always_inline V operator()(const V& x) const noexcept {
+        return options::dispatch_call(*this, x);
+    }
+
+    template <vx::vla_fp_simd_type V>
+    static raze_always_inline V deferred_call(auto opts, const V& x) noexcept {
+        return vx::vla_trig_apply<vx::vla_trig_kind::cos, Options>(opts, x);
+    }
 
     template <vx::floating_point_simd_or_scalar_type T>
     raze_nodiscard raze_always_inline T operator()(const T& x) const noexcept {

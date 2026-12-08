@@ -2,6 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_CONSTRUCT_BROADCAST_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Construct.h>
@@ -15,16 +16,24 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <simd_type V>
+template <class V>
+    requires (simd_type<V> || vla_tag_type<V>)
 struct configurable_broadcast_t {
     template <class Options>
     struct broadcast : options::conditional_callable<broadcast, Options> {
         template <arithmetic_type T>
-        raze_nodiscard raze_always_inline V operator()(T x) const noexcept {
+        raze_nodiscard raze_always_inline auto operator()(T x) const noexcept {
             return options::dispatch_call(*this, x);
         }
 
         template <arithmetic_type T>
+            requires (vla_tag_type<V>)
+        static raze_always_inline auto deferred_call(auto opts, T x) noexcept {
+            return vla_broadcast_tag<Options, V>(opts, static_cast<tag_value_type_t<V>>(x));
+        }
+
+        template <arithmetic_type T>
+            requires (simd_type<V>)
         static raze_always_inline auto deferred_call(auto opts, T x) noexcept {
             using Mask = options::fetch_t<options::condition_key, Options>;
             using Abi = typename V::abi_type;
@@ -87,7 +96,8 @@ struct configurable_broadcast_t {
  * auto b3 = raze::vx::broadcast<V>[m, src](42);   // [42 or src[i]]
  * ```
 */
-template <simd_type V> 
+template <class V>
+    requires (simd_type<V> || vla_tag_type<V>)
 constexpr inline auto broadcast = options::functor<configurable_broadcast_t<V>::template broadcast>;
 
 __RAZE_VX_NAMESPACE_END

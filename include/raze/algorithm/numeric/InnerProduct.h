@@ -17,7 +17,7 @@ struct inner_product_t : Traits {
 					std::invoke_result_t<BinaryOp2&, std::iter_reference_t<It1>, std::iter_reference_t<It2>>>)
 	{
 		for (; first1 != last1; ++first1, ++first2)
-			init = std::invoke(op1, std::move(init), std::invoke(op2, *first1, *first2));
+			init = __RAZE_ALGORITHM_NS::invoke(op1, std::move(init), __RAZE_ALGORITHM_NS::invoke(op2, *first1, *first2));
 		return init;
 	}
 
@@ -32,7 +32,7 @@ struct inner_product_t : Traits {
 					std::invoke_result_t<BinaryOp2&, std::iter_reference_t<It1>, std::iter_reference_t<It2>>>)
 	{
 		for (; first1 != last1 && first2 != last2; ++first1, ++first2)
-			init = std::invoke(op1, std::move(init), std::invoke(op2, *first1, *first2));
+			init = __RAZE_ALGORITHM_NS::invoke(op1, std::move(init), __RAZE_ALGORITHM_NS::invoke(op2, *first1, *first2));
 		return init;
 	}
 

@@ -30,6 +30,12 @@ concept has_tuple_size = requires {
     { std::tuple_size<std::remove_cvref_t<T>>::value } -> std::convertible_to<sizetype>;
 };
 
+template <class T, sizetype I>
+concept has_tuple_element = requires(T&& t) {
+    typename std::tuple_element<I, std::remove_cvref_t<T>>::type;
+    adl_get<I>(std::forward<T>(t));
+};
+
 template <class T>
 consteval bool check_tuple_elements() noexcept {
     if constexpr (!has_tuple_size<T>) return false;
@@ -37,10 +43,7 @@ consteval bool check_tuple_elements() noexcept {
         using decayed_t = std::remove_cvref_t<T>;
 
         return [] <sizetype ... Is> (std::index_sequence<Is...>) {
-            return (requires (T&& t) {
-                typename std::tuple_element<Is, decayed_t>::type;
-                adl_get<Is>(std::forward<T>(t));
-            } && ...);
+            return (has_tuple_element<T, Is> && ...);
         }(std::make_index_sequence<std::tuple_size_v<decayed_t>>{});
     }
 }

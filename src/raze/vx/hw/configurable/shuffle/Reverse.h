@@ -2,6 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_SHUFFLE_REVERSE_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <raze/vx/Abi.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
@@ -19,6 +20,16 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <class Options>
 struct configurable_reverse_t: options::conditional_callable<configurable_reverse_t, Options> {
     RAZE_LAZY_UNARY_OP(reverse_op)
+
+    template <vla_simd_type V>
+    raze_nodiscard raze_always_inline V operator()(const V& x) const noexcept {
+        return options::dispatch_call(*this, x);
+    }
+
+    template <vla_simd_type V>
+    raze_nodiscard static raze_always_inline V deferred_call([[maybe_unused]] auto opts, const V& x) noexcept {
+        return vla_reverse_impl(x);
+    }
 
     template <simd_type V>
     raze_nodiscard raze_always_inline V operator()(const V& x) const noexcept {

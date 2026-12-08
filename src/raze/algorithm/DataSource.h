@@ -132,9 +132,9 @@ struct range_data_source {
                  std::sized_sentinel_for<unchecked_sentinel_type, unchecked_iterator_type>))
     {
         if constexpr (std::same_as<unchecked_iterator_type, unchecked_sentinel_type>)
-            return std::pair{ std::to_address(it), std::to_address(sent) };
+            return std::pair{ __RAZE_ALGORITHM_NS::to_address(it), __RAZE_ALGORITHM_NS::to_address(sent) };
         else
-            return std::pair{ std::to_address(it), std::to_address(it) + (sent - it) };
+            return std::pair{ __RAZE_ALGORITHM_NS::to_address(it), __RAZE_ALGORITHM_NS::to_address(it) + (sent - it) };
     }
 
     range_storage<Range> _storage;
@@ -265,9 +265,9 @@ struct iter_data_source {
                  std::sized_sentinel_for<unchecked_sentinel_type, unchecked_iterator_type>))
     {
         if constexpr (std::same_as<unchecked_iterator_type, unchecked_sentinel_type>)
-            return std::pair{ std::to_address(it), std::to_address(sent) };
+            return std::pair{ __RAZE_ALGORITHM_NS::to_address(it), __RAZE_ALGORITHM_NS::to_address(sent) };
         else
-            return std::pair{ std::to_address(it), std::to_address(it) + (sent - it) };
+            return std::pair{ __RAZE_ALGORITHM_NS::to_address(it), __RAZE_ALGORITHM_NS::to_address(it) + (sent - it) };
     }
 
     iterator_type _it;
@@ -444,7 +444,7 @@ struct iter_data_source<std::counted_iterator<It>, std::default_sentinel_t> {
         requires std::same_as<std::remove_const_t<Ptr>, std::iter_value_t<iterator_type>>
     {
         auto base = it.base();
-        const auto offset = ptr - std::to_address(base);
+        const auto offset = ptr - __RAZE_ALGORITHM_NS::to_address(base);
         std::ranges::advance(base, offset);
         it = iterator_type{ std::move(base), it.count() - offset };
     }
@@ -452,7 +452,7 @@ struct iter_data_source<std::counted_iterator<It>, std::default_sentinel_t> {
     static raze_always_inline auto to_raw_range(
         unchecked_iterator_type it, unchecked_sentinel_type sent)
     {
-        return std::pair{ std::to_address(it), std::to_address(sent) };
+        return std::pair{ __RAZE_ALGORITHM_NS::to_address(it), __RAZE_ALGORITHM_NS::to_address(sent) };
     }
 
     iterator_type _it;
@@ -484,7 +484,7 @@ struct iter_data_source<T*, T*> {
 
     template <class Iter>
     raze_nodiscard static raze_always_inline constexpr T* unwrap(Iter iter) noexcept {
-        return std::to_address(iter);
+        return __RAZE_ALGORITHM_NS::to_address(iter);
     }
     raze_nodiscard raze_always_inline constexpr T* wrap(T* uit) const noexcept { return uit; }
 

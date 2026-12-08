@@ -397,7 +397,8 @@ struct invoke_autovec_helper_t {
 #endif
 
     raze_always_inline static void call(Work& w) {
-#if RAZE_AUTO_MULTITARGET_ENABLED || (defined(raze_processor_arm_64) && !defined(RAZE_NO_AUTO_MULTITARGET))
+#if (RAZE_AUTO_MULTITARGET_ENABLED && (defined(raze_processor_x86) || defined(raze_processor_arm_64) || defined(raze_processor_power))) || \
+    (defined(raze_processor_arm_64) && !defined(RAZE_NO_AUTO_MULTITARGET))
         if constexpr (needs_dispatch) {
             ptr.load(std::memory_order_relaxed)(w);
         }

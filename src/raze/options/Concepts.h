@@ -29,7 +29,7 @@ concept stateless_option = option<Option> && std::default_initializable<Option> 
 );
 
 template <class Settings> 
-concept settings = requires(const Settings&) {
+concept settings = requires {
     typename Settings::settings_type;
 };
 
@@ -38,7 +38,7 @@ concept exactly = std::same_as<typename Option::keyword_type,
     std::remove_cvref_t<decltype(Keyword)>>;
 
 template <class Key, class T>
-concept checks_for = requires(Key) {
+concept checks_for = requires {
     { Key::template check<T>() };
 };
 

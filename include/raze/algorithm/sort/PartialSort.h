@@ -33,7 +33,7 @@ struct partial_sort_t : Traits, dispatchable<partial_sort_t<Traits>> {
 			  _first(_source.ubegin()),
 			  _middle(source_type::unwrap(std::move(middle))),
 			  _sent(_source.uend()),
-			  _last(std::ranges::next(_middle, _sent)),
+			  _last(__RAZE_ALGORITHM_NS::next_iter(_middle, _sent)),
 			  _comp(std::move(comp)),
 			  _proj(std::move(proj))
 		{}
@@ -50,7 +50,7 @@ struct partial_sort_t : Traits, dispatchable<partial_sort_t<Traits>> {
 			}
 
 			for (auto it = _middle; it != _last; ++it) {
-				if (std::invoke(_comp, std::invoke(_proj, *it), std::invoke(_proj, *_first))) {
+				if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj, *it), __RAZE_ALGORITHM_NS::invoke(_proj, *_first))) {
 					std::ranges::iter_swap(it, _first);
 					detail::heap_sift_down(_first, k, decltype(k)(0), _comp, _proj);
 				}

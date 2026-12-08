@@ -3,6 +3,7 @@
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 #include <src/raze/vx/Concepts.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <src/raze/vx/hw/configurable/mask/Options.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
@@ -26,6 +27,30 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_clear_last_t : options::conditional_callable<configurable_clear_last_t, Options, not_null_option> {
+    template <vla_mask_type M>
+    raze_nodiscard raze_always_inline M operator()(const M& x) const noexcept {
+        return options::dispatch_call(*this, x);
+    }
+
+    template <vla_mask_type M>
+    static raze_always_inline M deferred_call([[maybe_unused]] auto opts, const M& x) noexcept {
+        using Mask = options::fetch_t<options::condition_key, Options>;
+        if constexpr (options::complete_mask<Mask>) {
+            static_assert(!Mask::has_alternative, "Not supported. ");
+            const auto& condition = opts[options::condition_key];
+            using CondT = std::remove_cvref_t<decltype(condition.mask())>;
+            using Elem = std::conditional_t<
+                !std::is_void_v<vla_value_type_t<M>>, vla_value_type_t<M>, vla_value_type_t<CondT>>;
+            static_assert(!std::is_void_v<Elem>, "clear_last on VLA svbool_t requires a typed predicate mask");
+            return vla_clear_last_impl<Elem, Options::contains(not_null)>(x);
+        }
+        else {
+            using Elem = vla_value_type_t<M>;
+            static_assert(!std::is_void_v<Elem>, "unmasked clear_last on VLA svbool_t requires typed predicate");
+            return vla_clear_last_impl<Elem, Options::contains(not_null)>(x);
+        }
+    }
+
     template <simd_mask_type M>
     raze_nodiscard raze_always_inline M operator()(const M& x) const noexcept {
         return options::dispatch_call(*this, x);

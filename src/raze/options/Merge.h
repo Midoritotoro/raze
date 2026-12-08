@@ -20,14 +20,14 @@ constexpr raze_always_inline auto merge(const settings<Keys1...>& opts,
     }
     else {
         auto selector = [] <class Key, class Options> (
-            const Key&, const Options& os, const auto& d) raze_always_inline_lambda
+            const Key&, const Options& os, const auto& d) noexcept
         {
             constexpr Key key;
             if constexpr(Options::contains(key)) return (key = os[key]);
             else return (key = d[key]);
         };
 
-        auto select = [&] <class ... Keys> (const keys<Keys...>&, const auto& os, const auto& ds) raze_always_inline_lambda {
+        auto select = [&] <class ... Keys> (const keys<Keys...>&, const auto& os, const auto& ds) noexcept {
             return settings(selector(Keys{}, os, ds)...);
         };
 

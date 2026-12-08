@@ -44,7 +44,7 @@ struct shift_left_t : Traits, dispatchable<shift_left_t<Traits>> {
 		raze_always_inline constexpr void operator()() {
 			if (_n <= 0) {
 				_res_begin = _first;
-				_res_end = std::ranges::next(_first, _sent);
+				_res_end = __RAZE_ALGORITHM_NS::next_iter(_first, _sent);
 				return;
 			}
 
@@ -57,7 +57,7 @@ struct shift_left_t : Traits, dispatchable<shift_left_t<Traits>> {
 
 			auto out = _first;
 			for (; mid != _sent; ++mid, ++out)
-				*out = std::ranges::iter_move(mid);
+				*out = __RAZE_ALGORITHM_NS::iter_move(mid);
 
 			_res_begin = _first;
 			_res_end = out;

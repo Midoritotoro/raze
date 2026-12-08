@@ -52,11 +52,11 @@ struct lexicographical_compare_t : Traits, dispatchable<lexicographical_compare_
 
 		raze_always_inline constexpr void operator()() {
 			for (; _it1 != _sent1 && _it2 != _sent2; ++_it1, ++_it2) {
-				if (std::invoke(_comp, std::invoke(_proj1, *_it1), std::invoke(_proj2, *_it2))) {
+				if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj1, *_it1), __RAZE_ALGORITHM_NS::invoke(_proj2, *_it2))) {
 					_result = true;
 					return;
 				}
-				if (std::invoke(_comp, std::invoke(_proj2, *_it2), std::invoke(_proj1, *_it1))) {
+				if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj2, *_it2), __RAZE_ALGORITHM_NS::invoke(_proj1, *_it1))) {
 					_result = false;
 					return;
 				}

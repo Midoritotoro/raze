@@ -4,6 +4,7 @@
 #include <src/raze/options/Functor.h>
 #include <src/raze/utility/Assert.h>
 #include <src/raze/vx/Concepts.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
@@ -20,6 +21,37 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_is_contiguous_t: options::conditional_callable<configurable_is_contiguous_t, Options> {
+    template <vla_mask_type M>
+    raze_nodiscard raze_always_inline bool operator()(const M& x, i32 n, i32 k) const noexcept {
+        if constexpr (!std::is_void_v<vla_value_type_t<M>>) {
+            raze_debug_assert(n >= 0 && n <= k && k <= static_cast<i32>(vla_ptrue_cnt<vla_value_type_t<M>>()));
+        }
+        else {
+            raze_debug_assert(n >= 0 && n <= k);
+        }
+        return options::dispatch_call(*this, x, n, k);
+    }
+
+    template <vla_mask_type M>
+    static raze_always_inline bool deferred_call([[maybe_unused]] auto opts, const M& x, i32 n, i32 k) noexcept {
+        using Mask = options::fetch_t<options::condition_key, Options>;
+        if constexpr (options::complete_mask<Mask>) {
+            static_assert(!Mask::has_alternative, "Not supported. ");
+            const auto& condition = opts[options::condition_key];
+            using CondT = std::remove_cvref_t<decltype(condition.mask())>;
+            using Elem = std::conditional_t<
+                !std::is_void_v<vla_value_type_t<M>>, vla_value_type_t<M>, vla_value_type_t<CondT>>;
+            static_assert(!std::is_void_v<Elem>, "is_contiguous on VLA svbool_t requires a typed predicate mask");
+            raze_debug_assert(k <= static_cast<i32>(vla_ptrue_cnt<Elem>()));
+            return vla_is_contiguous_impl<Elem>(x, n, k);
+        }
+        else {
+            using Elem = vla_value_type_t<M>;
+            static_assert(!std::is_void_v<Elem>, "unmasked is_contiguous on VLA svbool_t requires typed predicate");
+            return vla_is_contiguous_impl<Elem>(x, n, k);
+        }
+    }
+
     template <simd_mask_type M>
     raze_nodiscard raze_always_inline bool operator()(const M& x, i32 n, i32 k) const noexcept {
         raze_debug_assert(n >= 0 && n <= k && k <= static_cast<i32>(M::size()));

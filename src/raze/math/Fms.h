@@ -3,6 +3,7 @@
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 #include <src/raze/vx/Storage.h>
+#include <src/raze/vx/hw/vla/VlaMathOps.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
@@ -19,6 +20,27 @@ __RAZE_MATH_NAMESPACE_BEGIN
 template <class Options>
 struct configurable_fms_t : options::conditional_callable<configurable_fms_t, Options> {
     RAZE_LAZY_TERNARY_OP(fms_op)
+
+    template <class A, class B, class C>
+        requires (vx::vla_simd_type<A> || vx::vla_simd_type<B> || vx::vla_simd_type<C>)
+    raze_nodiscard raze_always_inline auto operator()(const A& x, const B& y, const C& z) const noexcept {
+        using V = std::conditional_t<vx::vla_simd_type<A>, std::remove_cvref_t<A>,
+            std::conditional_t<vx::vla_simd_type<B>, std::remove_cvref_t<B>,
+            std::remove_cvref_t<C>>>;
+        using Elem = vx::vla_value_type_t<V>;
+
+        auto norm = []<class Arg>(const Arg& a) raze_always_inline_lambda {
+            if constexpr (vx::vla_simd_type<Arg>) return a;
+            else return vx::vla_broadcast<Elem>(static_cast<Elem>(a));
+        };
+
+        return options::dispatch_call(*this, norm(x), norm(y), norm(z));
+    }
+
+    template <vx::vla_simd_type V>
+    static raze_always_inline V deferred_call(auto opts, const V& x, const V& y, const V& z) noexcept {
+        return vx::vla_fma_impl<vx::vla_fma_kind::fms, Options>(opts, x, y, z);
+    }
 
     template <class A, class B, class C>
         requires (vx::simd_type<A> || vx::simd_type<B> || vx::simd_type<C>)

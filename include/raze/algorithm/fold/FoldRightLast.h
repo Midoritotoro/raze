@@ -42,12 +42,12 @@ struct fold_right_last_t : Traits, dispatchable<fold_right_last_t<Traits>> {
 		}
 
 		raze_always_inline constexpr void operator()() {
-			auto tail = std::ranges::next(_first, _sent);
+			auto tail = __RAZE_ALGORITHM_NS::next_iter(_first, _sent);
 			--tail;
 			result_value_type acc(*tail);
 			while (tail != _first) {
 				--tail;
-				acc = std::invoke(_f, *tail, std::move(acc));
+				acc = __RAZE_ALGORITHM_NS::invoke(_f, *tail, std::move(acc));
 			}
 			_accum.emplace(std::move(acc));
 		}

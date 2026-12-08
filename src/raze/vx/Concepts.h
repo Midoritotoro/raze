@@ -3,6 +3,7 @@
 #include <raze/meta/Meta.h>
 #include <src/raze/vx/hw/SimdIntegralTypesCheck.h>
 #include <src/raze/vx/hw/SimdMaskTypeCheck.h>
+#include <src/raze/vx/VlaTypes.h>
 #include <raze/vx/Abi.h>
 
 __RAZE_VX_NAMESPACE_BEGIN

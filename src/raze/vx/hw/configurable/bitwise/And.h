@@ -4,6 +4,7 @@
 #include <src/raze/options/Functor.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <src/raze/vx/hw/cpu/Bitwise.h>
 #include <src/raze/vx/hw/arm/neon/bitwise/BitAnd.h>
 #include <src/raze/vx/hw/arm/sve/bitwise/BitAnd.h>
@@ -25,6 +26,61 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <class Options>
 struct configurable_and_t: options::conditional_callable<configurable_and_t, Options> {
     RAZE_LAZY_BINARY_OP(bit_and_op)
+
+    template <vla_simd_or_mask_type T>
+    raze_nodiscard raze_always_inline T operator()(const T& x, const T& y) const noexcept {
+        return options::dispatch_call(*this, x, y);
+    }
+
+    template <vla_simd_type T>
+    raze_nodiscard raze_always_inline T operator()(const T& x, vla_value_type_t<T> y) const noexcept {
+        if constexpr (!options::complete_mask<options::fetch_t<options::condition_key, Options>>)
+            return vla_bin_vs<vla_bin_kind::bit_and>(x, y);
+        else
+            return options::dispatch_call(*this, x, vla_broadcast<vla_value_type_t<T>>(y));
+    }
+
+    template <vla_simd_type T>
+    raze_nodiscard raze_always_inline T operator()(vla_value_type_t<T> x, const T& y) const noexcept {
+        if constexpr (!options::complete_mask<options::fetch_t<options::condition_key, Options>>)
+            return vla_bin_sv<vla_bin_kind::bit_and>(x, y);
+        else
+            return options::dispatch_call(*this, vla_broadcast<vla_value_type_t<T>>(x), y);
+    }
+
+    template <vla_mask_type T>
+    raze_nodiscard raze_always_inline T operator()(const T& x, bool y) const noexcept {
+        return options::dispatch_call(*this, x, vla_mask_broadcast<T>(y));
+    }
+
+    template <vla_mask_type T>
+    raze_nodiscard raze_always_inline T operator()(bool x, const T& y) const noexcept {
+        return options::dispatch_call(*this, vla_mask_broadcast<T>(x), y);
+    }
+
+    template <vla_mask_or_pred_type A, vla_mask_or_pred_type B>
+        requires (vla_pred_type<A> || vla_pred_type<B>) && (!vla_mask_type<A> || !vla_mask_type<B>)
+    raze_nodiscard raze_always_inline auto operator()(const A& x, const B& y) const noexcept {
+        return options::dispatch_call(*this, vla_to_raw_mask(x), vla_to_raw_mask(y));
+    }
+
+    template <vla_pred_type P>
+    raze_nodiscard raze_always_inline auto operator()(const P& x, bool y) const noexcept {
+        const auto m = vla_to_raw_mask(x);
+        return options::dispatch_call(*this, m, vla_mask_broadcast<decltype(m)>(y));
+    }
+
+    template <vla_pred_type P>
+    raze_nodiscard raze_always_inline auto operator()(bool x, const P& y) const noexcept {
+        const auto m = vla_to_raw_mask(y);
+        return options::dispatch_call(*this, vla_mask_broadcast<decltype(m)>(x), m);
+    }
+
+    template <vla_simd_or_mask_type T>
+    static raze_always_inline T deferred_call(auto opts, const T& x, const T& y) noexcept {
+        if constexpr (vla_mask_type<T>) return vla_apply_mask_bin<vla_bin_kind::bit_and, Options>(opts, x, y);
+        else                            return vla_apply_bin<vla_bin_kind::bit_and, Options>(opts, x, y);
+    }
 
     template <simd_or_mask_type T>
     raze_nodiscard raze_always_inline T operator()(const T& x, const T& y) const noexcept {

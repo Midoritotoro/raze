@@ -52,7 +52,7 @@ struct reverse_t : Traits, dispatchable<reverse_t<Traits>> {
         constexpr explicit kernel(Source&& source)
             : _source(std::forward<Source>(source)),
               _front(_source.ubegin()),
-              _back(std::ranges::next(_front, _source.uend())),
+              _back(__RAZE_ALGORITHM_NS::next_iter(_front, _source.uend())),
               _end(_back)
         {}
 
@@ -71,8 +71,8 @@ struct reverse_t : Traits, dispatchable<reverse_t<Traits>> {
             const auto pairs = aligned_size / sizeof(Tag) / 2;
             if (pairs == 0) return;
 
-            auto* front = std::to_address(_front);
-            auto* back = std::to_address(_back);
+            auto* front = __RAZE_ALGORITHM_NS::to_address(_front);
+            auto* back = __RAZE_ALGORITHM_NS::to_address(_back);
 
             raze_disable_unrolling
             for (sizetype i = 0; i < pairs; ++i) {

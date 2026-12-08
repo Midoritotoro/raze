@@ -57,7 +57,7 @@ struct adjacent_find_t : Traits, dispatchable<adjacent_find_t<Traits>> {
 
             raze_disable_unrolling
             for (; ++next != _sentinel; _iterator = next) {
-                if (std::invoke(_predicate, std::invoke(_proj, *_iterator), std::invoke(_proj, *next)))
+                if (__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj, *_iterator), __RAZE_ALGORITHM_NS::invoke(_proj, *next)))
                     return;
             }
 
@@ -66,7 +66,7 @@ struct adjacent_find_t : Traits, dispatchable<adjacent_find_t<Traits>> {
 
         template <vectorizable_tag Tag>
         raze_always_inline bool operator()(Tag, sizetype aligned_size) {
-            auto* ptr = std::to_address(_iterator);
+            auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
             const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
             auto* next_ptr = ptr + 1;
 
@@ -88,22 +88,24 @@ struct adjacent_find_t : Traits, dispatchable<adjacent_find_t<Traits>> {
             return true;
         }
 
-        template <vectorizable_tag Tag>
-        raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
-            auto* ptr = std::to_address(_iterator) + offset;
-            const auto current = _proj(vx::load<Tag>[vx::safe][pg](ptr));
-            const auto next = _proj(vx::load<Tag>[vx::safe][pg](ptr + 1));
-            const auto hit = vx::convert<vector_value_type>(_predicate(current, next)) & pg;
+        template <predicated_vector_tag Tag>
+        raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
+            requires(vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
+        {
+            auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator) + offset;
+            const auto current = __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](ptr));
+            const auto next = __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](ptr + 1));
+            const auto hit = vx::convert<vector_value_type>(__RAZE_ALGORITHM_NS::invoke_pred(_predicate, current, next));
 
-            if (vx::any_of(hit)) {
-                source_type::from_ptr(_iterator, ptr + vx::find_first_set[vx::not_null](hit));
+            if (vx::any_of[pg](hit)) {
+                source_type::from_ptr(_iterator, ptr + vx::find_first_set[vx::not_null][pg](hit));
                 return false;
             }
             return true;
         }
 
         raze_always_inline void operator()(predicated_tag) {
-            source_type::from_ptr(_iterator, std::to_address(_sentinel));
+            source_type::from_ptr(_iterator, __RAZE_ALGORITHM_NS::to_address(_sentinel));
         }
 
         raze_nodiscard constexpr raze_always_inline auto size() const {

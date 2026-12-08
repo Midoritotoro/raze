@@ -86,7 +86,7 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 				!traits::is_iterator_volatile_v<destination_iterator_type>)
 		{
 			auto [first, last] = source_type::to_raw_range(_in_iterator, _in_sentinel);
-			auto dest = std::to_address(_out_iterator);
+			auto dest = __RAZE_ALGORITHM_NS::to_address(_out_iterator);
 			const auto len = last - first;
 
 			first = align::template assume<0>(first);
@@ -97,7 +97,7 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 
 			for_noalias(first, last, [&func, &proj,
 				dst = dest, in = first](auto i) raze_always_inline_lambda {
-					dst[i] = std::invoke(func, std::invoke(proj, in[i]));
+					dst[i] = __RAZE_ALGORITHM_NS::invoke(func, __RAZE_ALGORITHM_NS::invoke(proj, in[i]));
 				});
 
 			source_type::from_ptr(_in_iterator, first);
@@ -106,7 +106,7 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			raze_novec_loop((; _in_iterator != _in_sentinel; ++_in_iterator, ++_out_iterator), {
-				*_out_iterator = std::invoke(_function, std::invoke(_proj, *_in_iterator));
+				*_out_iterator = __RAZE_ALGORITHM_NS::invoke(_function, __RAZE_ALGORITHM_NS::invoke(_proj, *_in_iterator));
 			})
 		}
 
@@ -120,8 +120,8 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			constexpr auto in_policy  = align::template policy_for<0, Tag>;
 			constexpr auto out_policy = align::template policy_for<1, OutTag>;
 
-			auto* in_ptr = std::to_address(_in_iterator);
-			auto* out_ptr = std::to_address(_out_iterator);
+			auto* in_ptr = __RAZE_ALGORITHM_NS::to_address(_in_iterator);
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator);
 
 			const auto aligned_end = bytes_pointer_offset(in_ptr, aligned_size);
 
@@ -145,8 +145,8 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			constexpr auto in_policy  = align::template policy_for<0, Tag>;
 			constexpr auto out_policy = align::template policy_for<1, Tag>;
 
-			auto* in_ptr = std::to_address(_in_iterator);
-			auto* out_ptr = std::to_address(_out_iterator);
+			auto* in_ptr = __RAZE_ALGORITHM_NS::to_address(_in_iterator);
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator);
 
 			const auto data = vx::load<Tag>[ignore][in_policy](in_ptr);
 			vx::store[ignore][out_policy](out_ptr, vx::convert<vt_out>(_function(_proj(data))));
@@ -155,23 +155,45 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			destination_type::from_ptr(_out_iterator, out_ptr + ignore.tail_elements());
 		}
 
-		template <vectorizable_tag Tag>
+		template <class Tag>
+		static consteval bool predicated_unary_ok() noexcept {
+			if constexpr (vx::vla_tag_type<Tag>) {
+				if constexpr (!same_width_proj<Projection, iterator_type, vt_in>) return false;
+				else {
+					using V = vx::vla_raw_simd_t<typename Tag::value_type>;
+					if constexpr (!requires(Function& fn, Projection& p, V v) {
+						__RAZE_ALGORITHM_NS::invoke_pred(fn, __RAZE_ALGORITHM_NS::invoke_pred(p, v));
+					}) return false;
+					else {
+						using OutV = std::remove_cvref_t<decltype(__RAZE_ALGORITHM_NS::invoke_pred(
+							std::declval<Function&>(), __RAZE_ALGORITHM_NS::invoke_pred(std::declval<Projection&>(), std::declval<V>())))>;
+						if constexpr (!vx::vla_simd_type<OutV>) return false;
+						else return sizeof(vx::vla_value_type_t<OutV>) == sizeof(vt_out);
+					}
+				}
+			}
+			else {
+				return vx::supports_fast_conversion<std::remove_cvref_t<decltype(_function(_proj(std::declval<Tag>())))>, vt_out>;
+			}
+		}
+
+		template <predicated_vector_tag Tag>
 		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
-			requires(std::same_as<vt_out, vt_in> &&
-				vx::supports_fast_conversion<std::remove_cvref_t<decltype(_function(_proj(std::declval<Tag>())))>, vt_out>)
+			requires(std::same_as<vt_out, vt_in> && predicated_unary_ok<Tag>())
 		{
 			constexpr auto in_policy  = align::template policy_for<0, Tag>;
 			constexpr auto out_policy = align::template policy_for<1, Tag>;
-			auto* in_ptr  = std::to_address(_in_iterator) + offset;
-			auto* out_ptr = std::to_address(_out_iterator) + offset;
+			auto* in_ptr  = __RAZE_ALGORITHM_NS::to_address(_in_iterator) + offset;
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator) + offset;
 			const auto data = vx::load<Tag>[vx::safe][pg][in_policy](in_ptr);
-			vx::store[vx::safe][pg][out_policy](out_ptr, vx::convert<vt_out>(_function(_proj(data))));
+			vx::store[vx::safe][pg][out_policy](out_ptr, vx::convert<vt_out>(
+				__RAZE_ALGORITHM_NS::invoke_pred(_function, __RAZE_ALGORITHM_NS::invoke_pred(_proj, data))));
 		}
 
 		raze_always_inline void operator()(predicated_tag) {
 			const auto count = size() / sizeof(vt_in);
-			source_type::from_ptr(_in_iterator, std::to_address(_in_iterator) + count);
-			destination_type::from_ptr(_out_iterator, std::to_address(_out_iterator) + count);
+			source_type::from_ptr(_in_iterator, __RAZE_ALGORITHM_NS::to_address(_in_iterator) + count);
+			destination_type::from_ptr(_out_iterator, __RAZE_ALGORITHM_NS::to_address(_out_iterator) + count);
 		}
 
 		constexpr raze_always_inline std::ranges::unary_transform_result<iterator_type, destination_iterator_type> result() const {
@@ -278,7 +300,7 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 		{
 			auto [first1, last1] = source1_type::to_raw_range(_in1_iterator, _in1_sentinel);
 			auto [first2, last2] = source2_type::to_raw_range(_in2_iterator, _in2_sentinel);
-			auto dest = std::to_address(_out_iterator);
+			auto dest = __RAZE_ALGORITHM_NS::to_address(_out_iterator);
 			const auto len = math::min(last1 - first1, last2 - first2);
 
 			first1 = align::template assume<0>(first1);
@@ -291,7 +313,7 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 
 			for_noalias2(first1, last1, first2, last2, [&func, &proj1, &proj2,
 				dst = dest, in1 = first1, in2 = first2](auto i) raze_always_inline_lambda {
-					dst[i] = std::invoke(func, std::invoke(proj1, in1[i]), std::invoke(proj2, in2[i]));
+					dst[i] = __RAZE_ALGORITHM_NS::invoke(func, __RAZE_ALGORITHM_NS::invoke(proj1, in1[i]), __RAZE_ALGORITHM_NS::invoke(proj2, in2[i]));
 				});
 
 			source1_type::from_ptr(_in1_iterator, first1);
@@ -301,7 +323,7 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			raze_novec_loop((; _in1_iterator != _in1_sentinel && _in2_iterator != _in2_sentinel; ++_in1_iterator, ++_in2_iterator, ++_out_iterator), {
-				*_out_iterator = std::invoke(_function, std::invoke(_proj1, *_in1_iterator), std::invoke(_proj2, *_in2_iterator));
+				*_out_iterator = __RAZE_ALGORITHM_NS::invoke(_function, __RAZE_ALGORITHM_NS::invoke(_proj1, *_in1_iterator), __RAZE_ALGORITHM_NS::invoke(_proj2, *_in2_iterator));
 			})
 		}
 
@@ -325,9 +347,9 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			constexpr auto in2_policy = align::template policy_for<1, V2>;
 			constexpr auto out_policy = align::template policy_for<2, OutV>;
 
-			auto* in1_ptr = std::to_address(_in1_iterator);
-			auto* in2_ptr = std::to_address(_in2_iterator);
-			auto* out_ptr = std::to_address(_out_iterator);
+			auto* in1_ptr = __RAZE_ALGORITHM_NS::to_address(_in1_iterator);
+			auto* in2_ptr = __RAZE_ALGORITHM_NS::to_address(_in2_iterator);
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator);
 			const auto aligned_end = bytes_pointer_offset(in1_ptr, aligned_size);
 
 			raze_disable_unrolling do {
@@ -361,9 +383,9 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			constexpr auto in2_policy = align::template policy_for<1, Tag>;
 			constexpr auto out_policy = align::template policy_for<2, Tag>;
 
-			auto* in1_ptr = std::to_address(_in1_iterator);
-			auto* in2_ptr = std::to_address(_in2_iterator);
-			auto* out_ptr = std::to_address(_out_iterator);
+			auto* in1_ptr = __RAZE_ALGORITHM_NS::to_address(_in1_iterator);
+			auto* in2_ptr = __RAZE_ALGORITHM_NS::to_address(_in2_iterator);
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator);
 
 			const auto data1 = vx::load<Tag>[ignore][in1_policy](in1_ptr);
 			const auto data2 = vx::load<Tag>[ignore][in2_policy](in2_ptr);
@@ -376,34 +398,81 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			destination_type::from_ptr(_out_iterator, out_ptr + tail_len);
 		}
 
-		template <vectorizable_tag Tag>
+		template <class Tag>
+		static consteval bool predicated_binary_ok() noexcept {
+			if constexpr (vx::vla_tag_type<Tag>) {
+				if constexpr (!same_width_proj<Projection1, iterator1_type, vt_in1> ||
+							  !same_width_proj<Projection2, iterator2_type, vt_in2>)
+					return false;
+				else {
+					using V = vx::vla_raw_simd_t<typename Tag::value_type>;
+					using P1 = std::remove_cvref_t<decltype(__RAZE_ALGORITHM_NS::invoke_pred(std::declval<Projection1&>(), std::declval<V>()))>;
+					using P2 = std::remove_cvref_t<decltype(__RAZE_ALGORITHM_NS::invoke_pred(std::declval<Projection2&>(), std::declval<V>()))>;
+					if constexpr (!vx::vla_simd_type<P1> || !vx::vla_simd_type<P2>) return false;
+					else {
+						using CommonT = std::common_type_t<vx::vla_value_type_t<P1>, vx::vla_value_type_t<P2>>;
+						if constexpr (sizeof(CommonT) != sizeof(vt_out)) return false;
+						else {
+							using C1 = vx::vla_raw_simd_t<CommonT>;
+							if constexpr (std::is_void_v<C1>) return false;
+							else if constexpr (!requires(Function& fn, C1 a, C1 b) { __RAZE_ALGORITHM_NS::invoke_pred(fn, a, b); }) return false;
+							else {
+								using OutV = std::remove_cvref_t<decltype(__RAZE_ALGORITHM_NS::invoke_pred(
+									std::declval<Function&>(), std::declval<C1>(), std::declval<C1>()))>;
+								if constexpr (!vx::vla_simd_type<OutV>) return false;
+								else return sizeof(vx::vla_value_type_t<OutV>) == sizeof(vt_out);
+							}
+						}
+					}
+				}
+			}
+			else {
+				return vx::supports_fast_conversion<projected_v1_t<Tag>, common_proj_t<Tag>> &&
+					vx::supports_fast_conversion<projected_v2_t<Tag>, common_proj_t<Tag>> &&
+					vx::supports_fast_conversion<
+						std::remove_cvref_t<decltype(_function(std::declval<vx::rebind_simd_lanes_t<common_proj_t<Tag>, Tag>>(),
+							std::declval<vx::rebind_simd_lanes_t<common_proj_t<Tag>, Tag>>()))>,
+						vt_out>;
+			}
+		}
+
+		template <class Tag>
+		static consteval auto predicated_common_type() {
+			if constexpr (vx::vla_tag_type<Tag>) {
+				using V = vx::vla_raw_simd_t<typename Tag::value_type>;
+				using P1 = std::remove_cvref_t<decltype(__RAZE_ALGORITHM_NS::invoke_pred(std::declval<Projection1&>(), std::declval<V>()))>;
+				using P2 = std::remove_cvref_t<decltype(__RAZE_ALGORITHM_NS::invoke_pred(std::declval<Projection2&>(), std::declval<V>()))>;
+				return std::type_identity<std::common_type_t<vx::vla_value_type_t<P1>, vx::vla_value_type_t<P2>>>{};
+			}
+			else {
+				return std::type_identity<common_proj_t<Tag>>{};
+			}
+		}
+
+		template <predicated_vector_tag Tag>
 		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
-			requires(std::same_as<vt_out, vt_in1> && std::same_as<vt_out, vt_in2> &&
-				vx::supports_fast_conversion<projected_v1_t<Tag>, common_proj_t<Tag>> &&
-				vx::supports_fast_conversion<projected_v2_t<Tag>, common_proj_t<Tag>> &&
-				vx::supports_fast_conversion<
-					std::remove_cvref_t<decltype(_function(std::declval<vx::rebind_simd_lanes_t<common_proj_t<Tag>, Tag>>(),
-						std::declval<vx::rebind_simd_lanes_t<common_proj_t<Tag>, Tag>>()))>,
-					vt_out>)
+			requires(std::same_as<vt_out, vt_in1> && std::same_as<vt_out, vt_in2> && predicated_binary_ok<Tag>())
 		{
-			using CommonT = common_proj_t<Tag>;
+			using CommonT = typename decltype(predicated_common_type<Tag>())::type;
 			constexpr auto in1_policy = align::template policy_for<0, Tag>;
 			constexpr auto in2_policy = align::template policy_for<1, Tag>;
 			constexpr auto out_policy = align::template policy_for<2, Tag>;
-			auto* in1_ptr = std::to_address(_in1_iterator) + offset;
-			auto* in2_ptr = std::to_address(_in2_iterator) + offset;
-			auto* out_ptr = std::to_address(_out_iterator) + offset;
+			auto* in1_ptr = __RAZE_ALGORITHM_NS::to_address(_in1_iterator) + offset;
+			auto* in2_ptr = __RAZE_ALGORITHM_NS::to_address(_in2_iterator) + offset;
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator) + offset;
 			const auto data1 = vx::load<Tag>[vx::safe][pg][in1_policy](in1_ptr);
 			const auto data2 = vx::load<Tag>[vx::safe][pg][in2_policy](in2_ptr);
 			vx::store[vx::safe][pg][out_policy](out_ptr, vx::convert<vt_out>(
-				_function(vx::convert<CommonT>(_proj1(data1)), vx::convert<CommonT>(_proj2(data2)))));
+				__RAZE_ALGORITHM_NS::invoke_pred(_function,
+					vx::convert<CommonT>(__RAZE_ALGORITHM_NS::invoke_pred(_proj1, data1)),
+					vx::convert<CommonT>(__RAZE_ALGORITHM_NS::invoke_pred(_proj2, data2)))));
 		}
 
 		raze_always_inline void operator()(predicated_tag) {
 			const auto count = size() / sizeof(vt_in1);
-			source1_type::from_ptr(_in1_iterator, std::to_address(_in1_iterator) + count);
-			source2_type::from_ptr(_in2_iterator, std::to_address(_in2_iterator) + count);
-			destination_type::from_ptr(_out_iterator, std::to_address(_out_iterator) + count);
+			source1_type::from_ptr(_in1_iterator, __RAZE_ALGORITHM_NS::to_address(_in1_iterator) + count);
+			source2_type::from_ptr(_in2_iterator, __RAZE_ALGORITHM_NS::to_address(_in2_iterator) + count);
+			destination_type::from_ptr(_out_iterator, __RAZE_ALGORITHM_NS::to_address(_out_iterator) + count);
 		}
 
 		constexpr raze_always_inline std::ranges::binary_transform_result<iterator1_type, iterator2_type, destination_iterator_type> result() const {

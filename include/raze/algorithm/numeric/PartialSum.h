@@ -54,7 +54,7 @@ struct partial_sum_t : Traits, dispatchable<partial_sum_t<Traits>> {
 			*_out = acc;
 			++_out;
 			for (++_in; _in != _sent; ++_in, ++_out) {
-				acc = std::invoke(_op, std::move(acc), *_in);
+				acc = __RAZE_ALGORITHM_NS::invoke(_op, std::move(acc), *_in);
 				*_out = acc;
 			}
 		}

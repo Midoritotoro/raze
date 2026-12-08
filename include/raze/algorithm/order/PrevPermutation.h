@@ -38,7 +38,7 @@ struct prev_permutation_t : Traits, dispatchable<prev_permutation_t<Traits>> {
 			: _source(std::forward<Source>(src)),
 			  _first(_source.ubegin()),
 			  _sent(_source.uend()),
-			  _last(std::ranges::next(_first, _sent)),
+			  _last(__RAZE_ALGORITHM_NS::next_iter(_first, _sent)),
 			  _comp(std::move(comp)),
 			  _proj(std::move(proj))
 		{}
@@ -58,9 +58,9 @@ struct prev_permutation_t : Traits, dispatchable<prev_permutation_t<Traits>> {
 			for (;;) {
 				auto ii = i;
 				--i;
-				if (std::invoke(_comp, std::invoke(_proj, *ii), std::invoke(_proj, *i))) {
+				if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj, *ii), __RAZE_ALGORITHM_NS::invoke(_proj, *i))) {
 					auto j = _last;
-					while (!std::invoke(_comp, std::invoke(_proj, *--j), std::invoke(_proj, *i))) {}
+					while (!__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj, *--j), __RAZE_ALGORITHM_NS::invoke(_proj, *i))) {}
 					std::ranges::iter_swap(i, j);
 					reverse[options::drop_alignment<Traits>()](ii, _last);
 					_found = true;

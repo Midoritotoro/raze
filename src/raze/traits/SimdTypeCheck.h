@@ -5,6 +5,7 @@
 #include <src/raze/arch/CpuFeature.h>
 #include <src/raze/arch/ProcessorDetection.h>
 #include <src/raze/compatibility/SimdCompatibility.h>
+#include <src/raze/compatibility/Warnings.h>
 #include <src/raze/traits/IntegralProperties.h>
 #include <src/raze/traits/TypeCheck.h>
 #include <src/raze/vx/Config.h>
@@ -122,6 +123,9 @@ constexpr inline bool is_vector_type_supported_v = []() consteval {
 #if defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
     using wasm_v128_t = v128_t;
 #endif
+
+raze_warning_push
+raze_disable_warning_gcc("-Wignored-attributes")
 
 template <class T, u32 Width>
 struct deduce_simd_vector_type_impl {
@@ -270,5 +274,7 @@ public:
 
 template <class T, u32 Width>
 using deduce_simd_vector_type = typename deduce_simd_vector_type_impl<T, Width>::type;
+
+raze_warning_pop
 
 __RAZE_TRAITS_NAMESPACE_END

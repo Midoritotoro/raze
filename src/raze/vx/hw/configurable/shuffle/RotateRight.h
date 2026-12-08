@@ -2,6 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_SHUFFLE_ROTATERIGHT_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <raze/vx/Abi.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
@@ -28,6 +29,28 @@ struct configurable_rotate_right_t : options::conditional_callable<configurable_
     template <::raze::meta::expr_node E>
     raze_nodiscard raze_always_inline constexpr auto operator()(const E& x, i32 i) const noexcept {
         return ::raze::meta::make_expr<::raze::meta::expr_ops::rotate_right_op>(x, i);
+    }
+
+    template <vla_simd_type V, sizetype Elements>
+    raze_always_inline V operator()(const V& x, std::integral_constant<sizetype, Elements> i) const noexcept {
+        return options::dispatch_call(*this, x, i);
+    }
+
+    template <vla_simd_type V>
+    raze_always_inline V operator()(const V& x, i32 i) const noexcept {
+        return options::dispatch_call(*this, x, i);
+    }
+
+    template <vla_simd_type V, sizetype Elements>
+    static raze_always_inline V deferred_call(auto, const V& x,
+        std::integral_constant<sizetype, Elements>) noexcept
+    {
+        return vla_rotate_right_impl(x, static_cast<i32>(Elements));
+    }
+
+    template <vla_simd_type V>
+    static raze_always_inline V deferred_call(auto, const V& x, i32 i) noexcept {
+        return vla_rotate_right_impl(x, i);
     }
 
     template <simd_type V, sizetype Elements>

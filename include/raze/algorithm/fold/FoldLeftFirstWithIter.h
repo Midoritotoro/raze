@@ -39,7 +39,7 @@ struct fold_left_first_with_iter_t : Traits, dispatchable<fold_left_first_with_i
 
 			_accum.emplace(*_it);
 			for (++_it; _it != _sent; ++_it)
-				*_accum = std::invoke(_f, std::move(*_accum), *_it);
+				*_accum = __RAZE_ALGORITHM_NS::invoke(_f, std::move(*_accum), *_it);
 		}
 
 		raze_nodiscard constexpr raze_always_inline

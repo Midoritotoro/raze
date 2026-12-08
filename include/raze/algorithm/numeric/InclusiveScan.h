@@ -44,7 +44,7 @@ struct inclusive_scan_t : Traits, dispatchable<inclusive_scan_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			for (; _in != _sent; ++_in, ++_out) {
-				_init = std::invoke(_op, std::move(_init), *_in);
+				_init = __RAZE_ALGORITHM_NS::invoke(_op, std::move(_init), *_in);
 				*_out = _init;
 			}
 		}

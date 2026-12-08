@@ -43,12 +43,12 @@ struct is_heap_until_t : Traits, dispatchable<is_heap_until_t<Traits>> {
 		{}
 
 		raze_always_inline constexpr void operator()() {
-			auto last = std::ranges::next(_first, _sent);
+			auto last = __RAZE_ALGORITHM_NS::next_iter(_first, _sent);
 			const difference_type n = last - _first;
 
 			difference_type parent = 0;
 			for (difference_type child = 1; child < n; ++child) {
-				if (std::invoke(_comp, std::invoke(_proj, _first[parent]), std::invoke(_proj, _first[child]))) {
+				if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj, _first[parent]), __RAZE_ALGORITHM_NS::invoke(_proj, _first[child]))) {
 					_result = _first + child;
 					return;
 				}

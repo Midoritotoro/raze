@@ -46,7 +46,7 @@ struct move_t : Traits, dispatchable<move_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			for (; _in != _sent; ++_in, ++_out)
-				*_out = std::ranges::iter_move(_in);
+				*_out = __RAZE_ALGORITHM_NS::iter_move(_in);
 		}
 
 		raze_nodiscard constexpr raze_always_inline std::ranges::move_result<iterator_type, out_iterator_type> result() {

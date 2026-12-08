@@ -57,7 +57,7 @@ struct rotate_t : Traits, dispatchable<rotate_t<Traits>> {
 
         constexpr raze_always_inline std::ranges::subrange<iterator_type> default_result() const {
             if (_first == _middle) {
-                auto last = _source.wrap(std::ranges::next(_first, _sent));
+                auto last = _source.wrap(__RAZE_ALGORITHM_NS::next_iter(_first, _sent));
                 return { last, last };
             }
             return { _source.wrap(_first), _source.wrap(_middle) };
@@ -66,7 +66,7 @@ struct rotate_t : Traits, dispatchable<rotate_t<Traits>> {
         raze_always_inline constexpr void operator()() {
             if constexpr (std::bidirectional_iterator<unchecked_iterator_type>) {
                 reverse[options::fscalar](_first, _middle);
-                _last = std::ranges::next(_middle, _sent);
+                _last = __RAZE_ALGORITHM_NS::next_iter(_middle, _sent);
                 reverse[options::fscalar](_middle, _last);
 
                 if constexpr (std::random_access_iterator<unchecked_iterator_type>) {
@@ -115,7 +115,7 @@ struct rotate_t : Traits, dispatchable<rotate_t<Traits>> {
 
         raze_always_inline void operator()(native_tag) requires(native()) {
             const auto [orig_first, orig_last] = source_type::to_raw_range(_first, _sent);
-            auto* middle_ptr = std::to_address(_middle);
+            auto* middle_ptr = __RAZE_ALGORITHM_NS::to_address(_middle);
 
             auto* first_ptr = orig_first;
             auto* last_ptr = orig_last;

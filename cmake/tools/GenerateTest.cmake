@@ -1,10 +1,14 @@
 include(CheckCXXCompilerFlag)
 
-option(RAZE_USE_QEMU "Run unit tests through QEMU user-mode emulator" ${CMAKE_CROSSCOMPILING})
+set(_raze_default_qemu ${CMAKE_CROSSCOMPILING})
+if(EMSCRIPTEN)
+    set(_raze_default_qemu OFF)
+endif()
+option(RAZE_USE_QEMU "Run unit tests through QEMU user-mode emulator" ${_raze_default_qemu})
 option(RAZE_QEMU_STATIC "Link unit test executables statically when running under QEMU" OFF)
 
 set(_raze_default_launchers ON)
-if(CMAKE_CROSSCOMPILING)
+if(CMAKE_CROSSCOMPILING OR EMSCRIPTEN)
     set(_raze_default_launchers OFF)
 endif()
 option(RAZE_BUILD_TEST_LAUNCHERS "Build tiny native CTest launcher targets for IDE Startup Item (e.g. Visual Studio)" ${_raze_default_launchers})
@@ -14,7 +18,20 @@ set(RAZE_QEMU_SYSROOT "${CMAKE_SYSROOT}" CACHE PATH "Target sysroot passed to QE
 set(RAZE_QEMU_COMMON_ARGS "" CACHE STRING "Extra common arguments passed to QEMU before per-ISA -cpu flags")
 set(RAZE_TEST_ISAS "" CACHE STRING "Optional semicolon-separated allowlist of ISA config names to build and test")
 
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|i[3-6]86|x86)$")
+if(EMSCRIPTEN OR CMAKE_SYSTEM_PROCESSOR MATCHES "^(wasm32|wasm64)$")
+    set(_RAZE_TARGET_ARCH_FAMILY "wasm")
+    set(_RAZE_DEFAULT_QEMU_NAMES "")
+    set(_RAZE_DEFAULT_QEMU_CPU_ARGS "")
+    set(_RAZE_DEFAULT_SYSROOT "")
+
+    if(NOT DEFINED RAZE_TEST_ARCH_CONFIGS)
+        set(RAZE_TEST_ARCH_CONFIGS
+            "WASM_SIMD128|-msimd128| | | |default@ "
+            "WASM_RELAXED_SIMD|-msimd128 -mrelaxed-simd| | | |default@ "
+        )
+    endif()
+
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64|i[3-6]86|x86)$")
     set(_RAZE_TARGET_ARCH_FAMILY "x86")
     set(_RAZE_DEFAULT_QEMU_NAMES qemu-x86_64 qemu-x86_64-static)
     set(_RAZE_DEFAULT_QEMU_CPU_ARGS "-cpu max")
@@ -81,19 +98,6 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^riscv64$")
         )
     endif()
 
-elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(wasm32|wasm64)$")
-    set(_RAZE_TARGET_ARCH_FAMILY "wasm")
-    set(_RAZE_DEFAULT_QEMU_NAMES "")
-    set(_RAZE_DEFAULT_QEMU_CPU_ARGS "")
-    set(_RAZE_DEFAULT_SYSROOT "")
-
-    if(NOT DEFINED RAZE_TEST_ARCH_CONFIGS)
-        set(RAZE_TEST_ARCH_CONFIGS
-            "WASM_SIMD128|-msimd128| | | |default@ "
-            "WASM_RELAXED_SIMD|-msimd128 -mrelaxed-simd| | | |default@ "
-        )
-    endif()
-
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(ppc64le|powerpc64le)$")
     set(_RAZE_TARGET_ARCH_FAMILY "ppc64le")
     set(_RAZE_DEFAULT_QEMU_NAMES qemu-ppc64le qemu-ppc64le-static)
@@ -119,6 +123,18 @@ else()
 endif()
 
 set(_RAZE_QEMU_CMD_PREFIX "")
+set(_RAZE_WASM_RUNNER_CMD "")
+
+if(EMSCRIPTEN)
+    if(CMAKE_CROSSCOMPILING_EMULATOR)
+        set(_RAZE_WASM_RUNNER_CMD ${CMAKE_CROSSCOMPILING_EMULATOR})
+    else()
+        find_program(RAZE_NODE_EXECUTABLE NAMES node nodejs)
+        if(RAZE_NODE_EXECUTABLE)
+            set(_RAZE_WASM_RUNNER_CMD "${RAZE_NODE_EXECUTABLE}")
+        endif()
+    endif()
+endif()
 
 if(RAZE_USE_QEMU OR RAZE_QEMU_EXECUTABLE)
     if(NOT RAZE_QEMU_EXECUTABLE AND _RAZE_DEFAULT_QEMU_NAMES)
@@ -284,6 +300,14 @@ function(_raze_register_ctest_runs test_base arch_name isa_target qemu_runs_spec
             COMMAND ${_RAZE_QEMU_CMD_PREFIX}
                     ${_default_cpu_list}
                     "$<TARGET_FILE:${isa_target}>"
+            WORKING_DIRECTORY "$<TARGET_FILE_DIR:${isa_target}>"
+        )
+        set_tests_properties("${_ctest_name}" PROPERTIES LABELS "${test_base};${arch_name}")
+    elseif(EMSCRIPTEN AND _RAZE_WASM_RUNNER_CMD)
+        set(_ctest_name "${test_base}.${arch_name}")
+        add_test(
+            NAME "${_ctest_name}"
+            COMMAND ${_RAZE_WASM_RUNNER_CMD} "$<TARGET_FILE:${isa_target}>"
             WORKING_DIRECTORY "$<TARGET_FILE_DIR:${isa_target}>"
         )
         set_tests_properties("${_ctest_name}" PROPERTIES LABELS "${test_base};${arch_name}")
@@ -471,6 +495,14 @@ function(raze_generate_test root main_source rootpath file)
                 -Wno-psabi
             )
 
+            if(EMSCRIPTEN)
+                target_link_options(${isa_target} PRIVATE
+                    ${flags_list}
+                    -sALLOW_MEMORY_GROWTH=1
+                    -sSTACK_SIZE=1048576
+                )
+            endif()
+
             if(RAZE_QEMU_STATIC AND _RAZE_QEMU_CMD_PREFIX)
                 target_link_options(${isa_target} PRIVATE -static)
             endif()
@@ -591,6 +623,10 @@ function(raze_configure_test_target target)
         target_compile_options(${target} PRIVATE -noswitcherror)
     endif()
 
+    if(EMSCRIPTEN)
+        target_link_options(${target} PRIVATE -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=1048576)
+    endif()
+
     if(RAZE_QEMU_STATIC AND _RAZE_QEMU_CMD_PREFIX AND NOT CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
         target_link_options(${target} PRIVATE -static)
     endif()
@@ -598,6 +634,13 @@ endfunction()
 
 function(raze_configure_default_arch_test_target target)
     raze_configure_test_target(${target})
+
+    if(_RAZE_TARGET_ARCH_FAMILY STREQUAL "riscv64" AND NOT CMAKE_CXX_FLAGS MATCHES "-march=")
+        target_compile_options(${target} PRIVATE -march=rv64gcv)
+    elseif(EMSCRIPTEN AND NOT CMAKE_CXX_FLAGS MATCHES "-msimd128")
+        target_compile_options(${target} PRIVATE -msimd128)
+        target_link_options(${target} PRIVATE -msimd128)
+    endif()
 
     target_compile_definitions(
         ${target}
@@ -654,6 +697,12 @@ function(raze_generate_default_arch_test root main_source rootpath file)
             COMMAND ${_RAZE_QEMU_CMD_PREFIX}
                     ${_default_cpu_list}
                     "$<TARGET_FILE:${test}>"
+            WORKING_DIRECTORY "$<TARGET_FILE_DIR:${test}>"
+        )
+    elseif(EMSCRIPTEN AND _RAZE_WASM_RUNNER_CMD)
+        add_test(
+            NAME ${test}
+            COMMAND ${_RAZE_WASM_RUNNER_CMD} "$<TARGET_FILE:${test}>"
             WORKING_DIRECTORY "$<TARGET_FILE_DIR:${test}>"
         )
     else()

@@ -73,7 +73,7 @@ struct reverse_copy_t : Traits, dispatchable<reverse_copy_t<Traits>> {
         constexpr explicit kernel(Source&& source, Destination&& dest)
             : _source(std::forward<Source>(source)),
               _dest(std::forward<Destination>(dest)),
-              _front(_source.ubegin()), _back(std::ranges::next(_front, _source.uend())),
+              _front(_source.ubegin()), _back(__RAZE_ALGORITHM_NS::next_iter(_front, _source.uend())),
               _end(_back), _out(_dest.ubegin())
         {}
 
@@ -90,8 +90,8 @@ struct reverse_copy_t : Traits, dispatchable<reverse_copy_t<Traits>> {
         raze_always_inline void operator()(Tag, sizetype aligned_size)
             requires(vx::supports_fast_conversion<Tag, vtype_out>)
         {
-            auto* back = std::to_address(_back);
-            auto* out = std::to_address(_out);
+            auto* back = __RAZE_ALGORITHM_NS::to_address(_back);
+            auto* out = __RAZE_ALGORITHM_NS::to_address(_out);
 
             auto* aligned_begin = back;
             rewind_bytes(aligned_begin, aligned_size);

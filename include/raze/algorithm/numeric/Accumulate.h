@@ -39,7 +39,7 @@ struct accumulate_t : Traits, dispatchable<accumulate_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			for (; _it != _sent; ++_it)
-				_init = std::invoke(_op, std::move(_init), *_it);
+				_init = __RAZE_ALGORITHM_NS::invoke(_op, std::move(_init), *_it);
 		}
 
 		raze_nodiscard constexpr raze_always_inline T result() {

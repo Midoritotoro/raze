@@ -57,7 +57,7 @@ struct partition_copy_t : Traits, dispatchable<partition_copy_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			for (; _in != _sent; ++_in) {
-				if (std::invoke(_pred, std::invoke(_proj, *_in))) {
+				if (__RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj, *_in))) {
 					*_out_true = *_in;
 					++_out_true;
 				}

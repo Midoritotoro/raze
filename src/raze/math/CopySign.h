@@ -63,6 +63,11 @@ struct configurable_copysign_t : options::conditional_callable<configurable_copy
         }
     }
 
+    template <vx::vla_fp_simd_type V>
+    static raze_always_inline V deferred_call(auto opts, const V& x, const V& y) noexcept {
+        return vx::vla_copysign_impl<Options>(opts, x, y);
+    }
+
     template <vx::floating_point_simd V>
     static raze_always_inline V deferred_call(auto opts, const V& x, const V& y) noexcept {
         using Mask = options::fetch_t<options::condition_key, Options>;

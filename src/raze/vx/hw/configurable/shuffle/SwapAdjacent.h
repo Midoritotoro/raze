@@ -2,6 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_SHUFFLE_SWAPADJACENT_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <raze/vx/Abi.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
@@ -23,6 +24,18 @@ struct configurable_swap_adjacent_t : options::conditional_callable<configurable
         const E& x, std::integral_constant<sizetype, GroupSize> i) const noexcept
     {
         return ::raze::meta::make_expr<::raze::meta::expr_ops::swap_adjacent_op>(x, i);
+    }
+
+    template <vla_simd_type V, sizetype GroupSize>
+    raze_nodiscard raze_always_inline V operator()(const V& x, std::integral_constant<sizetype, GroupSize> i) const noexcept {
+        return options::dispatch_call(*this, x, i);
+    }
+
+    template <vla_simd_type V, sizetype GroupSize>
+    static raze_always_inline V deferred_call([[maybe_unused]] const auto& opts,
+        const V& x, std::integral_constant<sizetype, GroupSize>) noexcept
+    {
+        return vla_swap_adjacent_dyn(x, GroupSize);
     }
 
     template <simd_type V, sizetype GroupSize>

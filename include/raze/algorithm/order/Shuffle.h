@@ -70,7 +70,7 @@ struct shuffle_t : Traits, dispatchable<shuffle_t<Traits>> {
 			: _source(std::forward<Source>(src)),
 			  _first(_source.ubegin()),
 			  _sent(_source.uend()),
-			  _last(std::ranges::next(_first, _sent)),
+			  _last(__RAZE_ALGORITHM_NS::next_iter(_first, _sent)),
 			  _g(g)
 		{}
 

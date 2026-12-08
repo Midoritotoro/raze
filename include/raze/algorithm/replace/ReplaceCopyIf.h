@@ -68,7 +68,7 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
 				!traits::is_iterator_volatile_v<destination_iterator_type>)
 		{
 			auto [first, last] = source_type::to_raw_range(_in_iterator, _in_sentinel);
-			auto dest = std::to_address(_out_iterator);
+			auto dest = __RAZE_ALGORITHM_NS::to_address(_out_iterator);
 			const auto len = last - first;
 
 			first = align::template assume<0>(first);
@@ -83,7 +83,7 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
 
 			for_noalias(first, last, [&pred, &proj, &newv,
 				dst = dst_p, in = in_p](auto i) raze_always_inline_lambda {
-					if (std::invoke(pred, std::invoke(proj, in[i])))
+					if (__RAZE_ALGORITHM_NS::invoke(pred, __RAZE_ALGORITHM_NS::invoke(proj, in[i])))
 						dst[i] = newv;
 					else
 						dst[i] = in[i];
@@ -95,7 +95,7 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			raze_novec_loop((; _in_iterator != _in_sentinel; ++_in_iterator, ++_out_iterator), {
-				if (std::invoke(_predicate, std::invoke(_proj, *_in_iterator)))
+				if (__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj, *_in_iterator)))
 					*_out_iterator = _new_value;
 				else
 					*_out_iterator = *_in_iterator;
@@ -110,8 +110,8 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
 			constexpr auto in_policy  = align::template policy_for<0, Tag>;
 			constexpr auto out_policy = align::template policy_for<1, OutTag>;
 
-			auto* in_ptr = std::to_address(_in_iterator);
-			auto* out_ptr = std::to_address(_out_iterator);
+			auto* in_ptr = __RAZE_ALGORITHM_NS::to_address(_in_iterator);
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator);
 
 			const auto aligned_end = bytes_pointer_offset(in_ptr, aligned_size);
 			const auto broadcasted = OutTag(static_cast<OutT>(_new_value));
@@ -138,8 +138,8 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
 			constexpr auto in_policy  = align::template policy_for<0, Tag>;
 			constexpr auto out_policy = align::template policy_for<1, Tag>;
 
-			auto* in_ptr = std::to_address(_in_iterator);
-			auto* out_ptr = std::to_address(_out_iterator);
+			auto* in_ptr = __RAZE_ALGORITHM_NS::to_address(_in_iterator);
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator);
 
 			const auto data = vx::load<Tag>[ignore][in_policy](in_ptr);
 			vx::store[ignore][out_policy](out_ptr, vx::select[vx::convert<vector_value_type>(_predicate(_proj(data))), data](Tag(static_cast<vector_value_type>(_new_value))));
@@ -148,22 +148,26 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
 			destination_type::from_ptr(_out_iterator, out_ptr + ignore.tail_elements());
 		}
 
-		template <vectorizable_tag Tag>
+		template <predicated_vector_tag Tag>
 		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
-			requires(std::same_as<OutT, vector_value_type>)
+			requires(std::same_as<OutT, vector_value_type> &&
+				vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
 		{
 			constexpr auto in_policy  = align::template policy_for<0, Tag>;
 			constexpr auto out_policy = align::template policy_for<1, Tag>;
-			auto* in_ptr  = std::to_address(_in_iterator) + offset;
-			auto* out_ptr = std::to_address(_out_iterator) + offset;
+			auto* in_ptr  = __RAZE_ALGORITHM_NS::to_address(_in_iterator) + offset;
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator) + offset;
 			const auto data = vx::load<Tag>[vx::safe][pg][in_policy](in_ptr);
-			vx::store[vx::safe][pg][out_policy](out_ptr, vx::select[vx::convert<vector_value_type>(_predicate(_proj(data))), data](Tag(static_cast<vector_value_type>(_new_value))));
+			const auto mask = vx::convert<vector_value_type>(
+				__RAZE_ALGORITHM_NS::invoke_pred(_predicate, __RAZE_ALGORITHM_NS::invoke_pred(_proj, data)));
+			vx::store[vx::safe][pg][out_policy](out_ptr,
+				vx::select[mask, data](vx::broadcast<Tag>(static_cast<vector_value_type>(_new_value))));
 		}
 
 		raze_always_inline void operator()(predicated_tag) {
 			const auto count = size() / sizeof(vector_value_type);
-			source_type::from_ptr(_in_iterator, std::to_address(_in_iterator) + count);
-			destination_type::from_ptr(_out_iterator, std::to_address(_out_iterator) + count);
+			source_type::from_ptr(_in_iterator, __RAZE_ALGORITHM_NS::to_address(_in_iterator) + count);
+			destination_type::from_ptr(_out_iterator, __RAZE_ALGORITHM_NS::to_address(_out_iterator) + count);
 		}
 
 		constexpr raze_always_inline std::ranges::unary_transform_result<iterator_type, destination_iterator_type> result() const {

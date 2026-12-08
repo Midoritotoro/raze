@@ -1,5 +1,5 @@
 function(raze_link_clang_rt_builtins tgt)
-    if(NOT WIN32)
+    if(NOT WIN32 OR EMSCRIPTEN)
         return()
     endif()
 

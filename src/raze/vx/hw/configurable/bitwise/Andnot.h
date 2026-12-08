@@ -8,6 +8,54 @@ template <class Options>
 struct configurable_andnot_t : options::conditional_callable<configurable_andnot_t, Options> {
     RAZE_LAZY_BINARY_OP(bit_andnot_op)
 
+    template <vla_simd_or_mask_type T>
+    raze_nodiscard raze_always_inline T operator()(const T& x, const T& y) const noexcept {
+        return options::dispatch_call(*this, x, y);
+    }
+
+    template <vla_simd_type T>
+    raze_nodiscard raze_always_inline T operator()(const T& x, vla_value_type_t<T> y) const noexcept {
+        return options::dispatch_call(*this, x, vla_broadcast<vla_value_type_t<T>>(y));
+    }
+
+    template <vla_simd_type T>
+    raze_nodiscard raze_always_inline T operator()(vla_value_type_t<T> x, const T& y) const noexcept {
+        return options::dispatch_call(*this, vla_broadcast<vla_value_type_t<T>>(x), y);
+    }
+
+    template <vla_mask_type T>
+    raze_nodiscard raze_always_inline T operator()(const T& x, bool y) const noexcept {
+        return options::dispatch_call(*this, x, vla_mask_broadcast<T>(y));
+    }
+
+    template <vla_mask_type T>
+    raze_nodiscard raze_always_inline T operator()(bool x, const T& y) const noexcept {
+        return options::dispatch_call(*this, vla_mask_broadcast<T>(x), y);
+    }
+
+    template <vla_mask_or_pred_type A, vla_mask_or_pred_type B>
+        requires (vla_pred_type<A> || vla_pred_type<B>) && (!vla_mask_type<A> || !vla_mask_type<B>)
+    raze_nodiscard raze_always_inline auto operator()(const A& x, const B& y) const noexcept {
+        return options::dispatch_call(*this, vla_to_raw_mask(x), vla_to_raw_mask(y));
+    }
+
+    template <vla_pred_type P>
+    raze_nodiscard raze_always_inline auto operator()(const P& x, bool y) const noexcept {
+        const auto m = vla_to_raw_mask(x);
+        return options::dispatch_call(*this, m, vla_mask_broadcast<decltype(m)>(y));
+    }
+
+    template <vla_pred_type P>
+    raze_nodiscard raze_always_inline auto operator()(bool x, const P& y) const noexcept {
+        const auto m = vla_to_raw_mask(y);
+        return options::dispatch_call(*this, vla_mask_broadcast<decltype(m)>(x), m);
+    }
+
+    template <vla_simd_or_mask_type T>
+    static raze_always_inline T deferred_call(auto opts, const T& x, const T& y) noexcept {
+        return bit_notand[opts](y, x);
+    }
+
     template <simd_or_mask_type T>
     raze_nodiscard raze_always_inline T operator()(const T& x, const T& y) const noexcept {
         return options::dispatch_call(*this, x, y);

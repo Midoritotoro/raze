@@ -10,6 +10,7 @@
 #include <bit>
 
 #include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <src/raze/vx/hw/cpu/Convert.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
 #include <src/raze/vx/hw/arm/neon/arithmetic/Convert.h>
@@ -152,10 +153,28 @@ struct configurable_convert_t {
             else return options::dispatch_call(*this, x);
         }
 
-        template <simd_mask_type M>
+        template <class M>
+            requires (simd_mask_type<M> || vla_mask_or_pred_type<M>)
         raze_nodiscard raze_always_inline auto operator()(const M& x) const noexcept {
             if constexpr (Options::contains(ignore_unsupported) && !arithmetic_type<T>) return x;
+            else if constexpr (vla_mask_or_pred_type<M>) return options::dispatch_call(*this, x);
             else return options::dispatch_call(*this, x);
+        }
+
+        template <vla_simd_type V>
+        raze_nodiscard raze_always_inline auto operator()(const V& x) const noexcept {
+            if constexpr (Options::contains(ignore_unsupported) && !arithmetic_type<T>) return x;
+            else return options::dispatch_call(*this, x);
+        }
+
+        template <vla_simd_type V>
+        static raze_always_inline auto deferred_call(const auto&, const V& x) noexcept {
+            return vla_convert_vec<T, Options::contains(saturated)>(x);
+        }
+
+        template <vla_mask_or_pred_type M>
+        static raze_always_inline auto deferred_call(const auto&, const M& x) noexcept {
+            return x;
         }
 
         using expr_op = ::raze::meta::expr_ops::convert_op<

@@ -75,7 +75,7 @@ struct fill_t : Traits, dispatchable<fill_t<Traits>> {
 		}
 
 		raze_always_inline void operator()(native_tag) requires(native()) {
-			auto* ptr = std::to_address(_iterator);
+			auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
 			__raze_memset(ptr, static_cast<u8>(_value), size());
 			source_type::from_ptr(_iterator, bytes_pointer_offset(ptr, size()));
 		}
@@ -83,7 +83,7 @@ struct fill_t : Traits, dispatchable<fill_t<Traits>> {
 		template <vectorizable_tag Tag>
 		raze_always_inline void operator()(Tag, sizetype aligned_size) {
 			constexpr auto policy = align::template policy_for<0, Tag>;
-			auto* ptr = std::to_address(_iterator);
+			auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
 			const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
 
 			const Tag broadcasted = math::bit_cast<vector_value_type>(static_cast<value_type>(_value));
@@ -101,22 +101,23 @@ struct fill_t : Traits, dispatchable<fill_t<Traits>> {
 			if (ignore.tail_bytes() == 0) return;
 
 			constexpr auto policy = align::template policy_for<0, Tag>;
-			auto* ptr = std::to_address(_iterator);
+			auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
 			vx::store[ignore][policy](ptr, Tag(math::bit_cast<vector_value_type>(static_cast<value_type>(_value))));
 
 			advance_bytes(ptr, ignore.tail_bytes());
 			source_type::from_ptr(_iterator, ptr);
 		}
 
-		template <vectorizable_tag Tag>
-		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
+		template <predicated_vector_tag Tag>
+		raze_always_inline void operator()(predicated_tag, Tag) {
 			constexpr auto policy = align::template policy_for<0, Tag>;
-			auto* ptr = std::to_address(_iterator) + offset;
-			vx::store[vx::safe][pg][policy](ptr, Tag(math::bit_cast<vector_value_type>(static_cast<value_type>(_value))));
-		}
-
-		raze_always_inline void operator()(predicated_tag) {
-			source_type::from_ptr(_iterator, bytes_pointer_offset(std::to_address(_iterator), size()));
+			auto* const base = __RAZE_ALGORITHM_NS::to_address(_iterator);
+			const sizetype count = size() / sizeof(vector_value_type);
+			const auto vec = vx::broadcast<Tag>(math::bit_cast<vector_value_type>(static_cast<value_type>(_value)));
+			__RAZE_ALGORITHM_NS::for_each_predicated<Tag>(count, [&](sizetype offset, const typename Tag::mask_type& pg) raze_always_inline_lambda {
+				vx::store[vx::safe][pg][policy](base + offset, vec);
+			});
+			source_type::from_ptr(_iterator, bytes_pointer_offset(base, size()));
 		}
 
 		constexpr raze_always_inline iterator_type result() const {

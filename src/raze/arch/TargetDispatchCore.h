@@ -21,6 +21,8 @@
 #  undef bool
 #elif defined(raze_processor_riscv) && defined(__riscv_vector)
 #  include <riscv_vector.h>
+#elif defined(raze_processor_wasm) && defined(__wasm_simd128__)
+#  include <wasm_simd128.h>
 #endif
 #include <algorithm>
 #include <array>

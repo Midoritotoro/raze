@@ -63,7 +63,7 @@ struct copy_backward_t : Traits, dispatchable<copy_backward_t<Traits>> {
 			: _source(std::forward<Source>(source)),
 			  _dest(std::forward<Destination>(dest)),
 			  _in_iterator(_source.ubegin()),
-			  _in_end(std::ranges::next(_in_iterator, _source.uend())),
+			  _in_end(__RAZE_ALGORITHM_NS::next_iter(_in_iterator, _source.uend())),
 			  _in_start_ret(_in_end),
 			  _out_iterator(_dest.ubegin())
 		{}
@@ -75,8 +75,8 @@ struct copy_backward_t : Traits, dispatchable<copy_backward_t<Traits>> {
 		}
 
 		raze_always_inline void operator()(native_tag) requires(native()) {
-			auto* in_ptr = std::to_address(_in_iterator);
-			auto* out_ptr = std::to_address(_out_iterator);
+			auto* in_ptr = __RAZE_ALGORITHM_NS::to_address(_in_iterator);
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator);
 			rewind_bytes(out_ptr, size());
 			__raze_memmove(out_ptr, in_ptr, size());
 			destination_type::from_ptr(_out_iterator, out_ptr);
@@ -84,10 +84,10 @@ struct copy_backward_t : Traits, dispatchable<copy_backward_t<Traits>> {
 
 		template <vectorizable_tag Tag>
 		raze_always_inline void operator()(Tag, sizetype aligned_size) requires(vx::supports_fast_conversion<Tag, vt_out>) {
-			auto* in_end_ptr = std::to_address(_in_end);
-			auto* out_ptr = std::to_address(_out_iterator);
+			auto* in_end_ptr = __RAZE_ALGORITHM_NS::to_address(_in_end);
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator);
 
-			auto aligned_begin = std::to_address(in_end_ptr);
+			auto aligned_begin = __RAZE_ALGORITHM_NS::to_address(in_end_ptr);
 			rewind_bytes(aligned_begin, aligned_size);
 
 			raze_disable_unrolling do {
@@ -103,8 +103,8 @@ struct copy_backward_t : Traits, dispatchable<copy_backward_t<Traits>> {
 		template <vectorizable_tag Tag>
 		raze_always_inline void operator()(Tag, tail_mask_type auto const& ignore) requires(std::same_as<vt_in, vt_out>) {
 			if (ignore.tail_bytes() == 0) return;
-			auto* in_ptr = std::to_address(_in_end);
-			auto* out_ptr = std::to_address(_out_iterator);
+			auto* in_ptr = __RAZE_ALGORITHM_NS::to_address(_in_end);
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator);
 			const auto count = ignore.tail_elements();
 			in_ptr -= count;
 			out_ptr -= count;
@@ -113,30 +113,22 @@ struct copy_backward_t : Traits, dispatchable<copy_backward_t<Traits>> {
 			destination_type::from_ptr(_out_iterator, out_ptr);
 		}
 
-		template <vectorizable_tag Tag>
+		template <predicated_vector_tag Tag>
 		raze_always_inline void operator()(predicated_tag, Tag)
 			requires(std::same_as<vt_in, vt_out>)
 		{
-			constexpr sizetype lanes = Tag::size();
 			const sizetype count = size() / sizeof(vt_in);
-			auto* in_ptr = std::to_address(_in_end);
-			auto* out_ptr = std::to_address(_out_iterator);
+			auto* in_ptr = __RAZE_ALGORITHM_NS::to_address(_in_end);
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator);
 
-			if (count != 0) {
-				sizetype rem = count;
-				raze_disable_unrolling
-				do {
-					const sizetype active = rem > lanes ? lanes : rem;
-					rem -= active;
-					in_ptr -= active;
-					out_ptr -= active;
-					const auto pg = vx::first_n(active, options::as<typename Tag::mask_type>());
-					vx::store[vx::safe][pg](out_ptr, vx::load<Tag>[vx::safe][pg](in_ptr));
-				} while (rem != 0);
+			for_each_predicated_backward<Tag>(count, [&](sizetype, const typename Tag::mask_type& pg, sizetype active) raze_always_inline_lambda {
+				in_ptr -= active;
+				out_ptr -= active;
+				vx::store[vx::safe][pg](out_ptr, vx::load<Tag>[vx::safe][pg](in_ptr));
+			});
 
-				source_type::from_ptr(_in_end, in_ptr);
-				destination_type::from_ptr(_out_iterator, out_ptr);
-			}
+			source_type::from_ptr(_in_end, in_ptr);
+			destination_type::from_ptr(_out_iterator, out_ptr);
 		}
 
 		constexpr raze_always_inline std::ranges::in_out_result<iterator_type, out_iterator_type> result() const {

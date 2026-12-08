@@ -5,6 +5,7 @@
 #include <src/raze/vx/Concepts.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
 #include <src/raze/vx/hw/arm/neon/mask/operations/AnyOf.h>
 #include <src/raze/vx/hw/arm/sve/mask/operations/AnyOf.h>
@@ -19,13 +20,27 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_any_of_t: options::conditional_callable<configurable_any_of_t, Options> {
-    template <simd_mask_type V>
+    template <class V>
+        requires (simd_mask_type<V> || vla_mask_type<V>)
     raze_nodiscard raze_always_inline bool operator()(const V& x) const noexcept {
         return options::dispatch_call(*this, x);
     }
 
     raze_nodiscard raze_always_inline auto operator()(algorithm::tail_mask_type auto const& x) const noexcept {
         return (*this)(x());
+    }
+
+    template <vla_mask_type M>
+    static raze_always_inline bool deferred_call(auto opts, const M& x) noexcept {
+        using Mask = options::fetch_t<options::condition_key, Options>;
+        if constexpr (options::complete_mask<Mask>) {
+            static_assert(!Mask::has_alternative, "Not supported. ");
+            const auto& condition = opts[options::condition_key];
+            return vla_any_of_impl(x, condition.mask());
+        }
+        else {
+            return vla_any_of_impl(x);
+        }
     }
 
     template <simd_mask_type V>

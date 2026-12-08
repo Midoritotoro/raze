@@ -52,11 +52,11 @@ struct transform_inclusive_scan_t : Traits, dispatchable<transform_inclusive_sca
 		raze_always_inline constexpr void operator()() {
 			if (_in == _sent) return;
 
-			auto acc = std::invoke(_uop, *_in);
+			auto acc = __RAZE_ALGORITHM_NS::invoke(_uop, *_in);
 			*_out = acc;
 			++_out;
 			for (++_in; _in != _sent; ++_in, ++_out) {
-				acc = std::invoke(_bop, std::move(acc), std::invoke(_uop, *_in));
+				acc = __RAZE_ALGORITHM_NS::invoke(_bop, std::move(acc), __RAZE_ALGORITHM_NS::invoke(_uop, *_in));
 				*_out = acc;
 			}
 		}
@@ -107,7 +107,7 @@ struct transform_inclusive_scan_t : Traits, dispatchable<transform_inclusive_sca
 
 		raze_always_inline constexpr void operator()() {
 			for (; _in != _sent; ++_in, ++_out) {
-				_init = std::invoke(_bop, std::move(_init), std::invoke(_uop, *_in));
+				_init = __RAZE_ALGORITHM_NS::invoke(_bop, std::move(_init), __RAZE_ALGORITHM_NS::invoke(_uop, *_in));
 				*_out = _init;
 			}
 		}

@@ -4,6 +4,7 @@
 #include <src/raze/options/Functor.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <src/raze/vx/hw/cpu/Bitwise.h>
 #include <src/raze/vx/hw/arm/neon/bitwise/LeftShift.h>
 #include <src/raze/vx/hw/arm/sve/bitwise/LeftShift.h>
@@ -23,9 +24,24 @@ struct configurable_shl_t: options::conditional_callable<configurable_shl_t, Opt
         return ::raze::meta::make_expr<expr_op>(x, shift);
     }
 
-    template <simd_type V>
+    template <class V>
+        requires (simd_type<V> || vla_simd_type<V>)
     raze_nodiscard raze_always_inline V operator()(const V& x, u32 shift) const noexcept {
         return options::dispatch_call(*this, x, shift);
+    }
+
+    template <vla_simd_type V>
+    static raze_always_inline V deferred_call(auto opts, const V& x, u32 shift) noexcept {
+        using Mask = options::fetch_t<options::condition_key, Options>;
+        const V r = vla_shl_u(x, shift);
+        if constexpr (options::complete_mask<Mask>) {
+            const auto& condition = opts[options::condition_key];
+            if constexpr (Mask::has_alternative)
+                return vla_select_impl(condition.mask(), r, vla_reinterpret<vla_value_type_t<V>>(condition.alternative()));
+            else
+                return vla_selectz_impl(condition.mask(), r);
+        }
+        return r;
     }
 
     template <simd_type V>

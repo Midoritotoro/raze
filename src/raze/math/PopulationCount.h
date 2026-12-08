@@ -76,7 +76,8 @@ constexpr raze_always_inline i32 bit_hacks_population_count(T v) noexcept {
             (((v >> 12) & 0xfff) * static_cast<u64>(0x1001001001001)
                 & static_cast<u64>(0x84210842108421)) % 0x1f;
     }
-    else if constexpr (sizeof(T) == 1) {
+    else {
+        static_assert(sizeof(T) == 1);
         return (((v) & 0xfff) * static_cast<u64>(0x1001001001001)
             & static_cast<u64>(0x84210842108421)) % 0x1f;
     }

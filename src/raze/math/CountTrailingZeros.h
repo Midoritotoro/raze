@@ -49,7 +49,8 @@ constexpr raze_always_inline i32 bit_hacks_ctz(T v) noexcept {
 
         return static_cast<i32>(r);
     }
-    else if constexpr (sizeof(T) == 1) {
+    else {
+        static_assert(sizeof(T) == 1);
         auto r = u32(8);
         v &= static_cast<u8>(u8(0) - v);
 

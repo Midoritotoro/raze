@@ -18,9 +18,9 @@ template <class It, class Diff, class Val, class Comp, class Proj>
 constexpr It merge_lower_bound(It first, Diff len, const Val& val, Comp& comp, Proj& proj) {
 	while (len > 0) {
 		const Diff half = len >> 1;
-		auto mid = std::ranges::next(first, half);
-		if (std::invoke(comp, std::invoke(proj, *mid), val)) {
-			first = std::ranges::next(mid);
+		auto mid = __RAZE_ALGORITHM_NS::next_iter(first, half);
+		if (__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, *mid), val)) {
+			first = __RAZE_ALGORITHM_NS::next_iter(mid);
 			len -= half + 1;
 		}
 		else {
@@ -34,9 +34,9 @@ template <class It, class Diff, class Val, class Comp, class Proj>
 constexpr It merge_upper_bound(It first, Diff len, const Val& val, Comp& comp, Proj& proj) {
 	while (len > 0) {
 		const Diff half = len >> 1;
-		auto mid = std::ranges::next(first, half);
-		if (!std::invoke(comp, val, std::invoke(proj, *mid))) {
-			first = std::ranges::next(mid);
+		auto mid = __RAZE_ALGORITHM_NS::next_iter(first, half);
+		if (!__RAZE_ALGORITHM_NS::invoke(comp, val, __RAZE_ALGORITHM_NS::invoke(proj, *mid))) {
+			first = __RAZE_ALGORITHM_NS::next_iter(mid);
 			len -= half + 1;
 		}
 		else {
@@ -53,7 +53,7 @@ constexpr void inplace_merge_without_buffer(It first, It middle, It last,
 	if (len1 == 0 || len2 == 0) return;
 
 	if (len1 + len2 == 2) {
-		if (std::invoke(comp, std::invoke(proj, *middle), std::invoke(proj, *first)))
+		if (__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, *middle), __RAZE_ALGORITHM_NS::invoke(proj, *first)))
 			std::ranges::iter_swap(first, middle);
 		return;
 	}
@@ -66,13 +66,13 @@ constexpr void inplace_merge_without_buffer(It first, It middle, It last,
 	if (len1 > len2) {
 		len11 = len1 >> 1;
 		std::ranges::advance(first_cut, len11);
-		second_cut = merge_lower_bound(middle, len2, std::invoke(proj, *first_cut), comp, proj);
+		second_cut = merge_lower_bound(middle, len2, __RAZE_ALGORITHM_NS::invoke(proj, *first_cut), comp, proj);
 		len21 = std::ranges::distance(middle, second_cut);
 	}
 	else {
 		len21 = len2 >> 1;
 		std::ranges::advance(second_cut, len21);
-		first_cut = merge_upper_bound(first, len1, std::invoke(proj, *second_cut), comp, proj);
+		first_cut = merge_upper_bound(first, len1, __RAZE_ALGORITHM_NS::invoke(proj, *second_cut), comp, proj);
 		len11 = std::ranges::distance(first, first_cut);
 	}
 
@@ -100,7 +100,7 @@ constexpr void inplace_merge_impl(It first, It middle, It last, Comp& comp, Proj
 				if (buf.ptr != nullptr) {
 					if (len1 <= len2) {
 						for (auto it = first; it != middle; ++it)
-							buf.emplace_back(std::ranges::iter_move(it));
+							buf.emplace_back(__RAZE_ALGORITHM_NS::iter_move(it));
 
 						auto* b_it = buf.ptr;
 						auto* const b_end = buf.ptr + buf.constructed;
@@ -108,8 +108,8 @@ constexpr void inplace_merge_impl(It first, It middle, It last, Comp& comp, Proj
 						auto out = first;
 
 						while (b_it != b_end && r_it != last) {
-							if (std::invoke(comp, std::invoke(proj, *r_it), std::invoke(proj, *b_it))) {
-								*out = std::ranges::iter_move(r_it);
+							if (__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, *r_it), __RAZE_ALGORITHM_NS::invoke(proj, *b_it))) {
+								*out = __RAZE_ALGORITHM_NS::iter_move(r_it);
 								++r_it;
 							}
 							else {
@@ -127,7 +127,7 @@ constexpr void inplace_merge_impl(It first, It middle, It last, Comp& comp, Proj
 					}
 					else {
 						for (auto it = middle; it != last; ++it)
-							buf.emplace_back(std::ranges::iter_move(it));
+							buf.emplace_back(__RAZE_ALGORITHM_NS::iter_move(it));
 
 						auto* b_it = buf.ptr + buf.constructed;
 						auto* const b_begin = buf.ptr;
@@ -138,8 +138,8 @@ constexpr void inplace_merge_impl(It first, It middle, It last, Comp& comp, Proj
 							auto l_prev = std::ranges::prev(l_it);
 							auto* b_prev = b_it - 1;
 							--out;
-							if (std::invoke(comp, std::invoke(proj, *b_prev), std::invoke(proj, *l_prev))) {
-								*out = std::ranges::iter_move(l_prev);
+							if (__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, *b_prev), __RAZE_ALGORITHM_NS::invoke(proj, *l_prev))) {
+								*out = __RAZE_ALGORITHM_NS::iter_move(l_prev);
 								l_it = l_prev;
 							}
 							else {
@@ -193,7 +193,7 @@ struct inplace_merge_t : Traits, dispatchable<inplace_merge_t<Traits>> {
 			  _first(_source.ubegin()),
 			  _middle(source_type::unwrap(std::move(middle))),
 			  _sent(_source.uend()),
-			  _last(std::ranges::next(_middle, _sent)),
+			  _last(__RAZE_ALGORITHM_NS::next_iter(_middle, _sent)),
 			  _comp(std::move(comp)),
 			  _proj(std::move(proj))
 		{}

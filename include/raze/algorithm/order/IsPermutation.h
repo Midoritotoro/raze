@@ -62,7 +62,7 @@ struct is_permutation_t : Traits, dispatchable<is_permutation_t<Traits>> {
 			}
 
 			while (_first1 != _sent1 && _first2 != _sent2) {
-				if (!std::invoke(_pred, std::invoke(_proj1, *_first1), std::invoke(_proj2, *_first2)))
+				if (!__RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj1, *_first1), __RAZE_ALGORITHM_NS::invoke(_proj2, *_first2)))
 					break;
 				++_first1;
 				++_first2;
@@ -85,7 +85,7 @@ struct is_permutation_t : Traits, dispatchable<is_permutation_t<Traits>> {
 			for (auto scan = _first1; scan != _sent1; ++scan) {
 				bool seen_before = false;
 				for (auto prev = _first1; prev != scan; ++prev) {
-					if (std::invoke(_pred, std::invoke(_proj1, *prev), std::invoke(_proj1, *scan))) {
+					if (__RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj1, *prev), __RAZE_ALGORITHM_NS::invoke(_proj1, *scan))) {
 						seen_before = true;
 						break;
 					}
@@ -94,7 +94,7 @@ struct is_permutation_t : Traits, dispatchable<is_permutation_t<Traits>> {
 
 				std::iter_difference_t<unchecked_iterator2_type> count2 = 0;
 				for (auto it2 = _first2; it2 != _sent2; ++it2) {
-					if (std::invoke(_pred, std::invoke(_proj1, *scan), std::invoke(_proj2, *it2)))
+					if (__RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj1, *scan), __RAZE_ALGORITHM_NS::invoke(_proj2, *it2)))
 						++count2;
 				}
 				if (count2 == 0) {
@@ -103,8 +103,8 @@ struct is_permutation_t : Traits, dispatchable<is_permutation_t<Traits>> {
 				}
 
 				std::iter_difference_t<unchecked_iterator1_type> count1 = 1;
-				for (auto it1 = std::ranges::next(scan); it1 != _sent1; ++it1) {
-					if (std::invoke(_pred, std::invoke(_proj1, *scan), std::invoke(_proj1, *it1)))
+				for (auto it1 = __RAZE_ALGORITHM_NS::next_iter(scan); it1 != _sent1; ++it1) {
+					if (__RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj1, *scan), __RAZE_ALGORITHM_NS::invoke(_proj1, *it1)))
 						++count1;
 				}
 				if (count1 != count2) {

@@ -38,7 +38,7 @@ struct flipped_binary_fn {
 	template <class T, class U>
 		requires std::invocable<F&, U, T>
 	constexpr std::invoke_result_t<F&, U, T> operator()(T&& t, U&& u) {
-		return std::invoke(f, std::forward<U>(u), std::forward<T>(t));
+		return __RAZE_ALGORITHM_NS::invoke(f, std::forward<U>(u), std::forward<T>(t));
 	}
 };
 
@@ -85,9 +85,9 @@ struct fold_left_with_iter_t : Traits, dispatchable<fold_left_with_iter_t<Traits
 				return;
 			}
 
-			_accum.emplace(std::invoke(_f, std::move(_init), *_it));
+			_accum.emplace(__RAZE_ALGORITHM_NS::invoke(_f, std::move(_init), *_it));
 			for (++_it; _it != _sent; ++_it)
-				*_accum = std::invoke(_f, std::move(*_accum), *_it);
+				*_accum = __RAZE_ALGORITHM_NS::invoke(_f, std::move(*_accum), *_it);
 		}
 
 		raze_nodiscard constexpr raze_always_inline

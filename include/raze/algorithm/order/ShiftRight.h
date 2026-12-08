@@ -44,12 +44,12 @@ struct shift_right_t : Traits, dispatchable<shift_right_t<Traits>> {
 		raze_always_inline constexpr void operator()() {
 			if (_n <= 0) {
 				_res_begin = _first;
-				_res_end = std::ranges::next(_first, _sent);
+				_res_end = __RAZE_ALGORITHM_NS::next_iter(_first, _sent);
 				return;
 			}
 
 			if constexpr (std::bidirectional_iterator<unchecked_iterator_type>) {
-				auto end_it = std::ranges::next(_first, _sent);
+				auto end_it = __RAZE_ALGORITHM_NS::next_iter(_first, _sent);
 				auto mid = end_it;
 				if (std::ranges::advance(mid, -_n, _first) != 0) {
 					_res_begin = end_it;
@@ -61,7 +61,7 @@ struct shift_right_t : Traits, dispatchable<shift_right_t<Traits>> {
 				while (mid != _first) {
 					--mid;
 					--out;
-					*out = std::ranges::iter_move(mid);
+					*out = __RAZE_ALGORITHM_NS::iter_move(mid);
 				}
 
 				_res_begin = out;

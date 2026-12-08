@@ -50,9 +50,10 @@ struct configurable_clamp_t : options::conditional_callable<configurable_clamp_t
         }
     }
 
-    template <vx::simd_type V>
+    template <class V>
+        requires (vx::simd_type<V> || vx::vla_simd_type<V>)
     static raze_always_inline V deferred_call(auto opts, const V& v, const V& low, const V& high) noexcept {
-        return vx::vmin[opts](vx::vmax[opts](v, low), high);
+        return vx::vmin[opts](vx::vmax(v, low), high);
     }
 };
 

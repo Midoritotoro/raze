@@ -71,8 +71,18 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
             if (_count <= 0)
                 return { _source.wrap(_iterator), _source.wrap(_iterator) };
 
-            auto end = std::ranges::next(_iterator, _sentinel);
+            auto end = __RAZE_ALGORITHM_NS::next_iter(_iterator, _sentinel);
             return { _source.wrap(end), _source.wrap(end) };
+        }
+
+        constexpr ::raze::algorithm::mt_subrange<iterator_type> mt_default_result() const
+            requires(std::same_as<iterator_type, unchecked_iterator_type>)
+        {
+            if (_count <= 0)
+                return { _iterator, _iterator };
+
+            auto end = __RAZE_ALGORITHM_NS::next_iter(_iterator, _sentinel);
+            return { end, end };
         }
 
         raze_always_inline constexpr void operator()() {
@@ -82,12 +92,12 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
 
             raze_disable_unrolling
             for (; it != _sentinel; ++it) {
-                if (std::invoke(_predicate, std::invoke(_proj, *it), _value)) {
+                if (__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj, *it), _value)) {
                     if (cur == 0) cand = it;
 
                     if (++cur == _count) {
                         _candidate = cand;
-                        _result_end = std::ranges::next(it);
+                        _result_end = __RAZE_ALGORITHM_NS::next_iter(it);
                         return;
                     }
                 }
@@ -100,23 +110,35 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
             _result_end = it;
         }
 
-        template <vectorizable_tag Tag, class Ptr>
+        template <predicated_vector_tag Tag, class Ptr>
         raze_always_inline SizeType trailing_matches(Ptr low, Ptr high, SizeType carry) {
-            using ProjTag = std::remove_cvref_t<decltype(_proj(std::declval<Tag>()))>;
+            using ProjSample = std::decay_t<decltype(__RAZE_ALGORITHM_NS::invoke(_proj, *low))>;
+            using ProjTag = vx::rebind_tag_t<ProjSample, Tag>;
+            const sizetype lanes = vx::size<Tag>();
             auto* p = high;
             SizeType matched_cnt = 0;
-            const auto target = ProjTag(_value);
+            const auto target = vx::broadcast<ProjTag>(_value);
 
-            while (p - low >= static_cast<std::ptrdiff_t>(Tag::size())) {
-                p -= Tag::size();
-                const auto not_mask = vx::convert<vector_value_type>(!_predicate(_proj(vx::load<Tag>(p)), target));
+            while (p - low >= static_cast<std::ptrdiff_t>(lanes)) {
+                p -= lanes;
+                const auto not_mask = vx::convert<vector_value_type>(vx::bit_not(
+                    __RAZE_ALGORITHM_NS::invoke_pred(_predicate, __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>(p)), target)));
 
-                if (!vx::none_of(not_mask)) {
-                    // `find_last_set` gives distance from chunk end to the last 0 == trailing 1-run length.
-                    return matched_cnt + static_cast<SizeType>(vx::find_last_set[vx::not_null](not_mask));
+                if constexpr (vx::vla_tag_type<Tag>) {
+                    const typename Tag::mask_type pg{ vx::vla_first_n<Tag>(lanes) };
+                    if (!vx::none_of[pg](not_mask)) {
+                        // `find_last_set` gives distance from chunk end to the last 0 == trailing 1-run length.
+                        return matched_cnt + static_cast<SizeType>(vx::find_last_set[vx::not_null][pg](not_mask));
+                    }
+                }
+                else {
+                    if (!vx::none_of(not_mask)) {
+                        // `find_last_set` gives distance from chunk end to the last 0 == trailing 1-run length.
+                        return matched_cnt + static_cast<SizeType>(vx::find_last_set[vx::not_null](not_mask));
+                    }
                 }
 
-                matched_cnt += Tag::size();
+                matched_cnt += static_cast<SizeType>(lanes);
             }
 
             while (p != low) {
@@ -129,8 +151,11 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
             return matched_cnt + carry;
         }
 
-        template <vectorizable_tag Tag, class Ptr>
+        template <predicated_vector_tag Tag, class Ptr>
         raze_always_inline bool stride_search(Ptr ptr, Ptr aligned_end, SizeType cur) {
+            using ProjSample = std::decay_t<decltype(__RAZE_ALGORITHM_NS::invoke(_proj, *ptr))>;
+            using ProjTag = vx::rebind_tag_t<ProjSample, Tag>;
+            const sizetype lanes = vx::size<Tag>();
             // Invariant: [left_bound, ptr) are known matches when `left_bound < ptr`.
             // First window of length `_count` ends at `left_bound + (_count - 1)`.
             auto* left_bound = ptr - cur;
@@ -171,18 +196,35 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
 
                 // Extend rightward with SIMD chunks so dense/long runs don't degrade to scalar.
                 bool hit_zero = false;
-                using ProjTag = std::remove_cvref_t<decltype(_proj(std::declval<Tag>()))>;
-                const auto target = ProjTag(_value);
-                while (limit - right >= static_cast<std::ptrdiff_t>(Tag::size())) {
-                    const auto not_mask = vx::convert<vector_value_type>(!_predicate(_proj(vx::load<Tag>(right)), target));
+                const auto target = vx::broadcast<ProjTag>(_value);
+                if constexpr (vx::vla_tag_type<Tag>) {
+                    const typename Tag::mask_type pg{ vx::vla_first_n<Tag>(lanes) };
+                    while (limit - right >= static_cast<std::ptrdiff_t>(lanes)) {
+                        const auto not_mask = vx::convert<vector_value_type>(vx::bit_not(
+                            __RAZE_ALGORITHM_NS::invoke_pred(_predicate, __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>(right)), target)));
 
-                    if (!vx::none_of(not_mask)) {
-                        right += vx::find_first_set[vx::not_null](not_mask);
-                        hit_zero = true;
-                        break;
+                        if (!vx::none_of[pg](not_mask)) {
+                            right += vx::find_first_set[vx::not_null][pg](not_mask);
+                            hit_zero = true;
+                            break;
+                        }
+
+                        right += lanes;
                     }
+                }
+                else {
+                    while (limit - right >= static_cast<std::ptrdiff_t>(lanes)) {
+                        const auto not_mask = vx::convert<vector_value_type>(vx::bit_not(
+                            __RAZE_ALGORITHM_NS::invoke_pred(_predicate, __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>(right)), target)));
 
-                    right += Tag::size();
+                        if (!vx::none_of(not_mask)) {
+                            right += vx::find_first_set[vx::not_null](not_mask);
+                            hit_zero = true;
+                            break;
+                        }
+
+                        right += lanes;
+                    }
                 }
 
                 if (!hit_zero) {
@@ -229,7 +271,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
 
         template <vectorizable_tag Tag>
         raze_always_inline bool operator()(Tag, sizetype aligned_size) {
-            auto* ptr = std::to_address(_iterator);
+            auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
             const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
             auto cur = _current_count; // Invariant: [ptr - cur, ptr) all matched, 0 <= cur < _count.
 
@@ -366,36 +408,40 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
             return true;
         }
 
-        template <vectorizable_tag Tag>
-        raze_always_inline void operator()(predicated_tag, Tag) {
-            constexpr sizetype lanes = Tag::size();
-            auto* const base = std::to_address(_iterator);
+        template <predicated_vector_tag Tag>
+        raze_always_inline void operator()(predicated_tag, Tag)
+            requires(vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
+        {
+            const sizetype lanes = vx::size<Tag>();
+            auto* const base = __RAZE_ALGORITHM_NS::to_address(_iterator);
             const sizetype count = _source.size() / sizeof(vector_value_type);
             auto cur = _current_count;
 
-            using ProjTag = std::remove_cvref_t<decltype(_proj(std::declval<Tag>()))>;
-            const auto target = ProjTag(_value);
+            using ProjSample = std::decay_t<decltype(__RAZE_ALGORITHM_NS::invoke(_proj, *base))>;
+            using ProjTag = vx::rebind_tag_t<ProjSample, Tag>;
+            const auto target = vx::broadcast<ProjTag>(_value);
 
             if (_count == 1) {
-                sizetype offset = 0;
-                raze_disable_unrolling do {
-                    const auto pg = vx::first_n(count - offset, options::as<typename Tag::mask_type>());
+                const bool completed = __RAZE_ALGORITHM_NS::for_each_predicated<Tag>(count, [&](sizetype offset, const typename Tag::mask_type& pg) raze_always_inline_lambda -> bool {
                     const auto mask = vx::convert<vector_value_type>(
-                        _predicate(_proj(vx::load<Tag>[vx::safe][pg](base + offset)), target)) & pg;
+                        __RAZE_ALGORITHM_NS::invoke_pred(_predicate,
+                            __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](base + offset)),
+                            target));
 
-                    if (vx::any_of(mask)) {
-                        auto* const match = base + offset + vx::find_first_set[vx::not_null](mask);
+                    if (vx::any_of[pg](mask)) {
+                        auto* const match = base + offset + vx::find_first_set[vx::not_null][pg](mask);
                         source_type::from_ptr(_candidate, match);
                         source_type::from_ptr(_result_end, match + 1);
-                        return;
+                        return false;
                     }
+                    return true;
+                });
 
-                    offset += lanes;
-                } while (offset < count);
-
-                source_type::from_ptr(_candidate, std::to_address(_sentinel));
-                source_type::from_ptr(_result_end, std::to_address(_sentinel));
-                source_type::from_ptr(_iterator, std::to_address(_sentinel));
+                if (completed) {
+                    source_type::from_ptr(_candidate, __RAZE_ALGORITHM_NS::to_address(_sentinel));
+                    source_type::from_ptr(_result_end, __RAZE_ALGORITHM_NS::to_address(_sentinel));
+                    source_type::from_ptr(_iterator, __RAZE_ALGORITHM_NS::to_address(_sentinel));
+                }
                 return;
             }
 
@@ -405,49 +451,48 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
                 if (!stride_search<Tag>(base, base + count, cur))
                     return;
 
-                source_type::from_ptr(_candidate, std::to_address(_sentinel));
-                source_type::from_ptr(_result_end, std::to_address(_sentinel));
-                source_type::from_ptr(_iterator, std::to_address(_sentinel));
+                source_type::from_ptr(_candidate, __RAZE_ALGORITHM_NS::to_address(_sentinel));
+                source_type::from_ptr(_result_end, __RAZE_ALGORITHM_NS::to_address(_sentinel));
+                source_type::from_ptr(_iterator, __RAZE_ALGORITHM_NS::to_address(_sentinel));
                 return;
             }
 
-            sizetype offset = 0;
-            raze_disable_unrolling do {
+            const bool completed = __RAZE_ALGORITHM_NS::for_each_predicated<Tag>(count, [&](sizetype offset, const typename Tag::mask_type& pg) raze_always_inline_lambda -> bool {
                 const auto* const ptr = base + offset;
                 const sizetype rem = count - offset;
                 const sizetype active = rem > lanes ? lanes : rem;
-                const auto pg = vx::first_n(active, options::as<typename Tag::mask_type>());
-                const auto mask = vx::convert<vector_value_type>(
-                    _predicate(_proj(vx::load<Tag>[vx::safe][pg](ptr)), target)) & pg;
+                const auto mask = vx::bit_and(vx::convert<vector_value_type>(
+                    __RAZE_ALGORITHM_NS::invoke_pred(_predicate,
+                        __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](ptr)),
+                        target)),
+                    pg);
 
-                if (vx::none_of(mask)) {
+                if (vx::none_of[pg](mask)) {
                     cur = 0;
-                    offset += lanes;
-                    continue;
+                    return true;
                 }
 
                 if (vx::all_of[pg](mask)) {
                     if (static_cast<SizeType>(active) >= _count - cur) {
                         source_type::from_ptr(_candidate, ptr - cur);
                         source_type::from_ptr(_result_end, ptr - cur + _count);
-                        return;
+                        return false;
                     }
 
                     cur += static_cast<SizeType>(active);
-                    offset += lanes;
-                    continue;
+                    return true;
                 }
 
-                const auto not_mask = !mask;
+                const auto not_mask = vx::bit_not(mask);
                 i32 pos = -1;
 
                 if (cur > 0) {
-                    const auto first_zero = vx::find_first_set[vx::not_null](not_mask);
+                    const auto first_zero = vx::find_first_set[vx::not_null][pg](not_mask);
 
                     if (static_cast<SizeType>(first_zero) >= _count - cur) {
                         source_type::from_ptr(_candidate, ptr - cur);
                         source_type::from_ptr(_result_end, ptr - cur + _count);
-                        return;
+                        return false;
                     }
 
                     cur = 0;
@@ -456,14 +501,13 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
 
                 if (_count >= static_cast<SizeType>(lanes)) {
                     if (rem <= lanes)
-                        break;
-                    cur = static_cast<SizeType>(vx::find_last_set[vx::not_null](not_mask));
-                    offset += lanes;
-                    continue;
+                        return false;
+                    cur = static_cast<SizeType>(vx::find_last_set[vx::not_null][pg](not_mask));
+                    return true;
                 }
 
                 for (;;) {
-                    const auto begin = vx::find_next_set(mask, pos);
+                    const auto begin = vx::find_next_set[pg](mask, pos);
                     if (begin <= pos || begin >= static_cast<i32>(active))
                         break;
 
@@ -472,7 +516,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
                         break;
                     }
 
-                    auto end = vx::find_next_set(not_mask, begin);
+                    auto end = vx::find_next_set[pg](not_mask, begin);
                     if (end <= begin || end > static_cast<i32>(active))
                         end = static_cast<i32>(active);
 
@@ -481,7 +525,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
                     if (run >= _count) {
                         source_type::from_ptr(_candidate, ptr + begin);
                         source_type::from_ptr(_result_end, ptr + begin + _count);
-                        return;
+                        return false;
                     }
 
                     if (static_cast<sizetype>(end) == active) {
@@ -491,17 +535,24 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
 
                     pos = end;
                 }
+                return true;
+            });
 
-                offset += lanes;
-            } while (offset < count);
-
-            source_type::from_ptr(_candidate, std::to_address(_sentinel));
-            source_type::from_ptr(_result_end, std::to_address(_sentinel));
-            source_type::from_ptr(_iterator, std::to_address(_sentinel));
+            if (completed) {
+                source_type::from_ptr(_candidate, __RAZE_ALGORITHM_NS::to_address(_sentinel));
+                source_type::from_ptr(_result_end, __RAZE_ALGORITHM_NS::to_address(_sentinel));
+                source_type::from_ptr(_iterator, __RAZE_ALGORITHM_NS::to_address(_sentinel));
+            }
         }
 
         constexpr raze_always_inline std::ranges::subrange<iterator_type> result() const {
             return { _source.wrap(_candidate), _source.wrap(_result_end) };
+        }
+
+        constexpr raze_always_inline ::raze::algorithm::mt_subrange<iterator_type> mt_result() const
+            requires(std::same_as<iterator_type, unchecked_iterator_type>)
+        {
+            return { _candidate, _result_end };
         }
 
         raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size()

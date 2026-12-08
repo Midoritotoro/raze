@@ -64,7 +64,7 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 
 			for_noalias(first, last, [&pred, &proj, &newv,
 				in = first](auto i) raze_always_inline_lambda {
-					if (std::invoke(pred, std::invoke(proj, in[i])))
+					if (__RAZE_ALGORITHM_NS::invoke(pred, __RAZE_ALGORITHM_NS::invoke(proj, in[i])))
 						in[i] = newv;
 				});
 
@@ -73,7 +73,7 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			raze_novec_loop((; _iterator != _sentinel; ++_iterator), {
-				if (std::invoke(_predicate, std::invoke(_proj, *_iterator)))
+				if (__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj, *_iterator)))
 					*_iterator = _new_value;
 			})
 		}
@@ -81,7 +81,7 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 		template <vectorizable_tag Tag>
 		raze_always_inline void operator()(Tag, sizetype aligned_size) {
 			constexpr auto alignment = align::template policy_for<0, Tag>;
-			auto* ptr = std::to_address(_iterator);
+			auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
 
 			const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
 			const auto broadcasted = Tag(static_cast<vector_value_type>(_new_value));
@@ -100,7 +100,7 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 			if (ignore.tail_bytes() == 0) return;
 
 			constexpr auto alignment = align::template policy_for<0, Tag>;
-			auto* ptr = std::to_address(_iterator);
+			auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
 			const auto mask = vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[ignore][alignment](ptr)))) & ignore();
 			vx::store[mask][alignment](ptr, Tag(static_cast<vector_value_type>(_new_value)));
 
@@ -108,13 +108,18 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 			source_type::from_ptr(_iterator, ptr);
 		}
 
-		template <vectorizable_tag Tag>
-		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
+		template <predicated_vector_tag Tag>
+		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
+			requires(vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
+		{
 			constexpr auto alignment = align::template policy_for<0, Tag>;
-			auto* ptr = std::to_address(_iterator) + offset;
+			auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator) + offset;
 			const auto data = vx::load<Tag>[vx::safe][pg][alignment](ptr);
-			const auto mask = vx::convert<vector_value_type>(_predicate(_proj(data))) & pg;
-			vx::store[vx::safe][mask][alignment](ptr, Tag(static_cast<vector_value_type>(_new_value)));
+			const auto mask = vx::bit_and(
+				vx::convert<vector_value_type>(
+					__RAZE_ALGORITHM_NS::invoke_pred(_predicate, __RAZE_ALGORITHM_NS::invoke_pred(_proj, data))),
+				pg);
+			vx::store[vx::safe][mask][alignment](ptr, vx::broadcast<Tag>(static_cast<vector_value_type>(_new_value)));
 		}
 
 		raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size() requires(constexpr_sized_source<Source>) {

@@ -14,6 +14,8 @@
 __RAZE_MATH_NAMESPACE_BEGIN
 
 struct signbit_kernel {
+    static constexpr vx::vla_fp_pred_op vla_op = vx::vla_fp_pred_op::sign_bit;
+
     template <class Options>
     using expr_op_t = ::raze::meta::expr_ops::signbit_op;
 

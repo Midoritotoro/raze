@@ -42,6 +42,12 @@ struct configurable_is_unordered_t : options::conditional_callable<configurable_
             return unordered;
     }
 
+    template <vx::vla_fp_simd_type V>
+        requires (__no_mask_alternative<Options>)
+    static raze_always_inline auto deferred_call(auto opts, const V& x, const V& y) noexcept {
+        return vx::vla_is_unordered_impl<Options>(opts, x, y);
+    }
+
     template <vx::floating_point_simd V>
         requires (__no_mask_alternative<Options>)
     static raze_always_inline vx::simd_mask<typename V::value_type, vx::abi_t<V>>

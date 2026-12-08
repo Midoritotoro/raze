@@ -12,6 +12,15 @@ __RAZE_OPTIONS_NAMESPACE_BEGIN
 
 template <class Traits>
 struct unroller_t {
+	template <class Fn>
+	static raze_always_inline constexpr decltype(auto) get_result(Fn& f) {
+#if defined(RAZE_TARGET_NAMESPACE)
+		if constexpr (requires { f.mt_result(); }) return f.mt_result();
+		else
+#endif
+		return f.result();
+	}
+
 	template <class Tag>
 	struct impl {
 		constexpr impl() noexcept = default;
@@ -51,7 +60,7 @@ struct unroller_t {
 				// Ignore unrolling
 				if constexpr (has_early_exit) {
 					if (!f(Tag{ uninitialized }, aligned_size)) {
-						if constexpr (requires { f.result(); }) return f.result();
+						if constexpr (requires { f.result(); }) return get_result(f);
 						else return;
 					}
 				}
@@ -69,7 +78,7 @@ struct unroller_t {
 						if constexpr (has_early_exit) {
 							if (!f(UnrolledTag{ uninitialized }, unrolled_size))
 							{
-								if constexpr (requires { f.result(); }) return f.result();
+								if constexpr (requires { f.result(); }) return get_result(f);
 								else return;
 							}
 						}
@@ -83,7 +92,7 @@ struct unroller_t {
 					if (aligned_size >= sizeof(Tag)) {
 						if constexpr (has_early_exit) {
 							if (!f(Tag{ uninitialized }, aligned_size)) {
-								if constexpr (requires { f.result(); }) return f.result();
+								if constexpr (requires { f.result(); }) return get_result(f);
 								else return;
 							}
 						}
@@ -95,7 +104,7 @@ struct unroller_t {
 				else {
 					if constexpr (has_early_exit) {
 						if (!f(Tag{ uninitialized }, aligned_size)) {
-							if constexpr (requires { f.result(); }) return f.result();
+							if constexpr (requires { f.result(); }) return get_result(f);
 							else return;
 						}
 					}
@@ -118,7 +127,7 @@ struct unroller_t {
 				f();
 			}
 
-			if constexpr (requires { f.result(); }) return f.result();
+			if constexpr (requires { f.result(); }) return get_result(f);
 		}
 
 		template <class F>
@@ -134,7 +143,7 @@ struct unroller_t {
 				f();
 			}
 
-			if constexpr (requires { f.result(); }) return f.result();
+			if constexpr (requires { f.result(); }) return get_result(f);
 		}
 
 		template <class F>
@@ -142,7 +151,7 @@ struct unroller_t {
 			requires(std::same_as<Tag, vx::scalar_tag>)
 		{
 			f();
-			if constexpr (requires { f.result(); }) return f.result();
+			if constexpr (requires { f.result(); }) return get_result(f);
 		}
 	};
 };

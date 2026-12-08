@@ -4,6 +4,7 @@
 #include <src/raze/options/Functor.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
 #include <src/raze/vx/hw/arm/neon/arithmetic/Mul.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Mul.h>
@@ -18,6 +19,32 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <class Options>
 struct configurable_mul_t: options::conditional_callable<configurable_mul_t, Options> {
     RAZE_LAZY_BINARY_OP(mul_op)
+
+    template <vla_simd_type V>
+    raze_nodiscard raze_always_inline V operator()(const V& x, const V& y) const noexcept {
+        return options::dispatch_call(*this, x, y);
+    }
+
+    template <vla_simd_type V>
+    raze_nodiscard raze_always_inline V operator()(const V& x, vla_value_type_t<V> y) const noexcept {
+        if constexpr (!options::complete_mask<options::fetch_t<options::condition_key, Options>>)
+            return vla_bin_vs<vla_bin_kind::mul>(x, y);
+        else
+            return options::dispatch_call(*this, x, vla_broadcast<vla_value_type_t<V>>(y));
+    }
+
+    template <vla_simd_type V>
+    raze_nodiscard raze_always_inline V operator()(vla_value_type_t<V> x, const V& y) const noexcept {
+        if constexpr (!options::complete_mask<options::fetch_t<options::condition_key, Options>>)
+            return vla_bin_sv<vla_bin_kind::mul>(x, y);
+        else
+            return options::dispatch_call(*this, vla_broadcast<vla_value_type_t<V>>(x), y);
+    }
+
+    template <vla_simd_type V>
+    static raze_always_inline V deferred_call(auto opts, const V& x, const V& y) noexcept {
+        return vla_apply_bin<vla_bin_kind::mul, Options>(opts, x, y);
+    }
 
     template <simd_type V>
     raze_nodiscard raze_always_inline V operator()(const V& x, const V& y) const noexcept {

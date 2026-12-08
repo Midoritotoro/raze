@@ -4,6 +4,7 @@
 #include <src/raze/options/Functor.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
 #include <src/raze/vx/hw/arm/neon/arithmetic/Negate.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Negate.h>
@@ -18,6 +19,25 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <class Options>
 struct configurable_neg_t: options::conditional_callable<configurable_neg_t, Options> {
     RAZE_LAZY_UNARY_OP(neg_op)
+
+    template <vla_simd_type V>
+    raze_nodiscard raze_always_inline V operator()(const V& x) const noexcept {
+        return options::dispatch_call(*this, x);
+    }
+
+    template <vla_simd_type V>
+    static raze_always_inline V deferred_call(auto opts, const V& x) noexcept {
+        using Mask = options::fetch_t<options::condition_key, Options>;
+        const V r = vla_neg_v(x);
+        if constexpr (options::complete_mask<Mask>) {
+            const auto& condition = opts[options::condition_key];
+            if constexpr (Mask::has_alternative)
+                return vla_select_impl(condition.mask(), r, vla_reinterpret<vla_value_type_t<V>>(condition.alternative()));
+            else
+                return vla_selectz_impl(condition.mask(), r);
+        }
+        return r;
+    }
 
     template <simd_type V>
     raze_nodiscard raze_always_inline V operator()(const V& x) const noexcept {

@@ -3,6 +3,7 @@
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 #include <src/raze/vx/Concepts.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <src/raze/vx/hw/configurable/memory/AlignedOption.h>
 #include <src/raze/vx/hw/configurable/memory/Store.h>
 
@@ -35,6 +36,23 @@ struct unsafe_option : options::exact_option<unsafe> {};
 
 template <class Options>
 struct configurable_compress_store_t : options::conditional_callable<configurable_compress_store_t, Options, aligned_option, unsafe_option> {
+    template <any_iterator_or_pointer Mem, vla_simd_type T, vla_mask_type M>
+    raze_always_inline Mem operator()(Mem it, const T& x, const M& mask) const noexcept {
+        return options::dispatch_call(*this, it, x, mask);
+    }
+
+    template <any_iterator_or_pointer Mem, vla_simd_type T, vla_mask_type M>
+    static raze_always_inline Mem deferred_call([[maybe_unused]] auto opts, Mem it, const T& x, const M& mask) noexcept {
+        using Mask = options::fetch_t<options::condition_key, Options>;
+        static_assert(!options::complete_mask<Mask>,
+            "compress_store does not support masks passed via options. "
+            "The mask must be supplied as the last function argument.");
+        auto mem = __RAZE_ALGORITHM_NS::to_address(it);
+        mem = reinterpret_cast<decltype(mem)>(vla_compress_store_impl<Options::contains(unsafe)>(mem, x, mask));
+        traits::seek_iter(it, mem);
+        return it;
+    }
+
     template <any_iterator_or_pointer Mem, simd_type T, simd_mask_type M>
     raze_always_inline Mem operator()(Mem it, const T& x, const M& mask) const noexcept {
         return options::dispatch_call(*this, it, x, mask);
@@ -55,7 +73,7 @@ struct configurable_compress_store_t : options::conditional_callable<configurabl
         bool first_chunk = true;
 
         meta::for_each([&] (const auto& chunk, const auto& mask_chunk) raze_always_inline_lambda {
-            auto mem = std::to_address(it);
+            auto mem = __RAZE_ALGORITHM_NS::to_address(it);
 
             if constexpr (Options::contains(aligned)) {
                 if constexpr (meta::size_v<T> == 1) {

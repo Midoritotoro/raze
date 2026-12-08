@@ -14,9 +14,9 @@ struct clamp_t : Traits {
 	operator()(const T& v, const T& lo, const T& hi, Comp comp = {}, Proj proj = {}) const
 		requires(std::indirect_strict_weak_order<Comp, std::projected<const T*, Proj>>)
 	{
-		if (std::invoke(comp, std::invoke(proj, v), std::invoke(proj, lo)))
+		if (__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, v), __RAZE_ALGORITHM_NS::invoke(proj, lo)))
 			return lo;
-		if (std::invoke(comp, std::invoke(proj, hi), std::invoke(proj, v)))
+		if (__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, hi), __RAZE_ALGORITHM_NS::invoke(proj, v)))
 			return hi;
 		return v;
 	}

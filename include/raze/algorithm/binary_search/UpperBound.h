@@ -46,9 +46,9 @@ struct upper_bound_t : Traits, dispatchable<upper_bound_t<Traits>> {
 			auto len = iter_distance(_first, _sent);
 			while (len > 0) {
 				const auto half = len >> 1;
-				auto mid = std::ranges::next(_first, half);
-				if (!std::invoke(_comp, _value, std::invoke(_proj, *mid))) {
-					_first = std::ranges::next(mid);
+				auto mid = __RAZE_ALGORITHM_NS::next_iter(_first, half);
+				if (!__RAZE_ALGORITHM_NS::invoke(_comp, _value, __RAZE_ALGORITHM_NS::invoke(_proj, *mid))) {
+					_first = __RAZE_ALGORITHM_NS::next_iter(mid);
 					len -= half + 1;
 				}
 				else {

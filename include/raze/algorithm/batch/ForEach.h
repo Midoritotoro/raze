@@ -62,7 +62,7 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 
 			const auto sz = last - first;
 			raze_vectorize for (std::remove_const_t<decltype(sz)> i = 0; i < sz; ++i)
-				std::invoke(func, std::invoke(proj, first[i]));
+				__RAZE_ALGORITHM_NS::invoke(func, __RAZE_ALGORITHM_NS::invoke(proj, first[i]));
 			first += sz;
 
 			if constexpr (copy_f && !std::is_empty_v<F>) _f = func; 
@@ -71,7 +71,7 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			raze_novec_loop((; _iterator != _sentinel; ++_iterator), {
-				std::invoke(_f, std::invoke(_proj, *_iterator));
+				__RAZE_ALGORITHM_NS::invoke(_f, __RAZE_ALGORITHM_NS::invoke(_proj, *_iterator));
 			})
 		}
 
@@ -79,7 +79,7 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 		raze_always_inline void operator()(Tag, sizetype aligned_size) {
 			constexpr auto alignment = align::template policy_for<0, Tag>;
 
-			auto* ptr = std::to_address(_iterator);
+			auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
 			const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
 
 			raze_disable_unrolling do {
@@ -98,7 +98,7 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 		raze_always_inline void operator()(Tag, tail_mask_type auto const& ignore) {
 			if (ignore.tail_bytes() == 0) return;
 			constexpr auto alignment = align::template policy_for<0, Tag>;
-			auto* ptr = std::to_address(_iterator);
+			auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
 
 			auto loaded = vx::load<Tag>[ignore][alignment](ptr);
 			auto&& projected = _proj(loaded);
@@ -110,19 +110,22 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 			source_type::from_ptr(_iterator, ptr);
 		}
 
-		template <vectorizable_tag Tag>
-		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
+		template <predicated_vector_tag Tag>
+		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
+			requires(vla_same_width_tag<Tag, Proj, iterator_type, vector_value_type> &&
+				(!vx::vla_tag_type<Tag> || meta::is_lazy_callable<std::remove_cvref_t<F>>))
+		{
 			constexpr auto alignment = align::template policy_for<0, Tag>;
-			auto* ptr = std::to_address(_iterator) + offset;
+			auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator) + offset;
 			auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr);
-			auto&& projected = _proj(loaded);
-			_f(projected);
+			auto&& projected = invoke_pred(_proj, loaded);
+			invoke_pred(_f, projected);
 			if constexpr (std::is_lvalue_reference_v<decltype(projected)>)
 				vx::store[vx::safe][pg][alignment](ptr, loaded);
 		}
 
 		raze_always_inline void operator()(predicated_tag) {
-			source_type::from_ptr(_iterator, bytes_pointer_offset(std::to_address(_iterator), size()));
+			source_type::from_ptr(_iterator, bytes_pointer_offset(__RAZE_ALGORITHM_NS::to_address(_iterator), size()));
 		}
 
 		constexpr raze_always_inline auto result() {

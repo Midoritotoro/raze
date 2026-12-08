@@ -49,7 +49,7 @@ struct uninitialized_move_t : Traits, dispatchable<uninitialized_move_t<Traits>>
 		raze_always_inline constexpr void operator()() {
 			detail::uninit_destroy_guard<unchecked_iterator2_type> guard{ _out_first, _out };
 			for (; _in != _in_sent && _out != _out_sent; ++_in, ++_out)
-				std::construct_at(std::addressof(*_out), std::ranges::iter_move(_in));
+				std::construct_at(std::addressof(*_out), __RAZE_ALGORITHM_NS::iter_move(_in));
 			guard.active = false;
 		}
 

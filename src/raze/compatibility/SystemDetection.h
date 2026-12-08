@@ -39,20 +39,11 @@
 #elif defined(__DragonFly__)
 #  define raze_os_dragonfly
 
-#elif defined(__linux__)
-#  define raze_os_linux
-
 #elif defined(__native_client__)
 #  define raze_os_nacl
 
 #elif defined(__EMSCRIPTEN__)
 #  define raze_os_emscripten
-
-#elif defined(__wasi__)
-#  define raze_os_wasi
-
-#elif defined(__wasm__) || defined(__wasm32__) || defined(__wasm64__)
-#  define raze_os_wasm
 
 #elif defined(__wasi__)
 #  define raze_os_wasi
@@ -79,7 +70,7 @@
 #  define raze_os_qurt
 
 #else
-#  error ""
+#  error "Unsupported operating system"
 #endif
 
 #if defined(raze_os_win32) || defined(raze_os_win64)

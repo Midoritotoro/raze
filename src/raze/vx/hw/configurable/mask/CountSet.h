@@ -5,6 +5,7 @@
 #include <src/raze/vx/Concepts.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
 #include <src/raze/vx/hw/arm/neon/mask/operations/CountSet.h>
 #include <src/raze/vx/hw/arm/sve/mask/operations/CountSet.h>
@@ -19,13 +20,33 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_count_set_t: options::conditional_callable<configurable_count_set_t, Options> {
-    template <simd_mask_type M>
+    template <class M>
+        requires (simd_mask_type<M> || vla_mask_type<M>)
     raze_nodiscard raze_always_inline i32 operator()(const M& x) const noexcept {
         return options::dispatch_call(*this, x);
     }
 
     raze_nodiscard raze_always_inline auto operator()(algorithm::tail_mask_type auto const& x) const noexcept {
         return (*this)(x());
+    }
+
+    template <vla_mask_type M>
+    static raze_always_inline i32 deferred_call(auto opts, const M& x) noexcept {
+        using Mask = options::fetch_t<options::condition_key, Options>;
+        if constexpr (options::complete_mask<Mask>) {
+            static_assert(!Mask::has_alternative, "Not supported. ");
+            const auto& condition = opts[options::condition_key];
+            using CondT = std::remove_cvref_t<decltype(condition.mask())>;
+            using Elem = std::conditional_t<
+                !std::is_void_v<vla_value_type_t<M>>, vla_value_type_t<M>, vla_value_type_t<CondT>>;
+            static_assert(!std::is_void_v<Elem>, "count_set on VLA svbool_t requires a typed predicate mask");
+            return vla_count_set_impl<Elem>(x, condition.mask());
+        }
+        else {
+            using Elem = vla_value_type_t<M>;
+            static_assert(!std::is_void_v<Elem>, "unmasked count_set on VLA svbool_t requires typed predicate");
+            return vla_count_set_impl<Elem>(x);
+        }
     }
 
     template <simd_mask_type M>

@@ -46,7 +46,7 @@ struct any_of_t : Traits, dispatchable<any_of_t<Traits>> {
         raze_always_inline constexpr void operator()() {
             raze_disable_unrolling
             for (; _iterator != _sentinel; ++_iterator) {
-                if (std::invoke(_predicate, std::invoke(_proj, *_iterator))) {
+                if (__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj, *_iterator))) {
                     _result = true;
                     return;
                 }
@@ -55,7 +55,7 @@ struct any_of_t : Traits, dispatchable<any_of_t<Traits>> {
 
         template <vectorizable_tag Tag>
         raze_always_inline bool operator()(Tag, sizetype aligned_size) {
-            auto* ptr = std::to_address(_iterator);
+            auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
             const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
 
             raze_disable_unrolling do {
@@ -75,14 +75,18 @@ struct any_of_t : Traits, dispatchable<any_of_t<Traits>> {
         raze_always_inline void operator()(Tag, tail_mask_type auto const& ignore) {
             if (ignore.tail_bytes() == 0) return;
 
-            const auto mask = vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[ignore](std::to_address(_iterator)))));
+            const auto mask = vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[ignore](__RAZE_ALGORITHM_NS::to_address(_iterator)))));
             _result = vx::any_of[ignore](mask);
         }
 
-        template <vectorizable_tag Tag>
-        raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
-            auto* ptr = std::to_address(_iterator) + offset;
-            const auto mask = vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[vx::safe][pg](ptr))));
+        template <predicated_vector_tag Tag>
+        raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
+            requires(vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
+        {
+            auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator) + offset;
+            const auto mask = vx::convert<vector_value_type>(
+                __RAZE_ALGORITHM_NS::invoke_pred(_predicate,
+                    __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](ptr))));
 
             if (vx::any_of[pg](mask)) {
                 _result = true;

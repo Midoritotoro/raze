@@ -14,6 +14,8 @@
 __RAZE_MATH_NAMESPACE_BEGIN
 
 struct is_inf_kernel {
+    static constexpr vx::vla_fp_pred_op vla_op = vx::vla_fp_pred_op::is_inf;
+
     template <class Options>
     using expr_op_t = ::raze::meta::expr_ops::is_inf_op;
 

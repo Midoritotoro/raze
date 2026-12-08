@@ -2,6 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_REDUCE_FOLD_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <src/raze/traits/FunctionPass.h>
 #include <src/raze/algorithm/VectorizablePredicate.h>
 #include <src/raze/vx/hw/configurable/arithmetic/Add.h>
@@ -39,6 +40,37 @@ struct uniform_option : options::exact_option<uniform> {};
 
 template <class Options>
 struct configurable_fold_t : options::conditional_callable<configurable_fold_t, Options, uniform_option> {
+    template <vla_simd_type V, class F>
+    raze_nodiscard raze_always_inline V operator()(const V& x, F f) const noexcept
+        requires(Options::contains(uniform))
+    {
+        return options::dispatch_call(*this, x, traits::fwd_fn(f));
+    }
+
+    template <vla_simd_type V, class F>
+    raze_nodiscard raze_always_inline vla_value_type_t<V> operator()(const V& x, F f) const noexcept
+        requires(!Options::contains(uniform))
+    {
+        return options::dispatch_call(*this, x, traits::fwd_fn(f));
+    }
+
+    template <vla_simd_type V, class F>
+    static raze_always_inline auto deferred_call(const auto& opts, const V& x, F) noexcept
+        requires(std::is_same_v<traits::function_unwrapped<std::remove_cvref_t<F>>, std::remove_cvref_t<decltype(add)>>)
+    {
+        using Norm = vla_value_type_t<V>;
+        const auto s = static_cast<Norm>(vla_hsum_impl<Options>(opts, x));
+        if constexpr (Options::contains(uniform)) return vla_broadcast<Norm>(s);
+        else return s;
+    }
+
+    template <vla_simd_type V, class F>
+    static raze_always_inline auto deferred_call(const auto& opts, V x, F f) noexcept
+        requires(!std::is_same_v<traits::function_unwrapped<std::remove_cvref_t<F>>, std::remove_cvref_t<decltype(add)>>)
+    {
+        return vla_fold_impl<Options, Options::contains(uniform)>(opts, x, f);
+    }
+
     template <simd_type V, class F>
     raze_nodiscard raze_always_inline V operator()(const V& x, F f) const noexcept
         requires(Options::contains(uniform))

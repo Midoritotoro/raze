@@ -51,7 +51,7 @@ struct is_sorted_until_t : Traits, dispatchable<is_sorted_until_t<Traits>> {
 			auto prev = _in_it;
 			raze_disable_unrolling
 			for (++_in_it; _in_it != _in_sent; ++_in_it, ++prev) {
-				if (std::invoke(_comp, std::invoke(_proj, *_in_it), std::invoke(_proj, *prev))) {
+				if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj, *_in_it), __RAZE_ALGORITHM_NS::invoke(_proj, *prev))) {
 					return;
 				}
 			}
@@ -59,7 +59,7 @@ struct is_sorted_until_t : Traits, dispatchable<is_sorted_until_t<Traits>> {
 
 		template <vectorizable_tag Tag>
 		raze_always_inline bool operator()(Tag, sizetype aligned_size) {
-			auto* ptr = std::to_address(_in_it);
+			auto* ptr = __RAZE_ALGORITHM_NS::to_address(_in_it);
 			const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
 
 			raze_disable_unrolling do {
@@ -79,22 +79,24 @@ struct is_sorted_until_t : Traits, dispatchable<is_sorted_until_t<Traits>> {
 			return true;
 		}
 
-		template <vectorizable_tag Tag>
-		raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
-			auto* ptr = std::to_address(_in_it) + offset;
-			const auto current = _proj(vx::load<Tag>[vx::safe][pg](ptr));
-			const auto next = _proj(vx::load<Tag>[vx::safe][pg](ptr + 1));
-			const auto hit = vx::convert<vector_value_type>(_comp(next, current)) & pg;
+		template <predicated_vector_tag Tag>
+		raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
+			requires(vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
+		{
+			auto* ptr = __RAZE_ALGORITHM_NS::to_address(_in_it) + offset;
+			const auto current = __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](ptr));
+			const auto next = __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](ptr + 1));
+			const auto hit = vx::convert<vector_value_type>(__RAZE_ALGORITHM_NS::invoke_pred(_comp, next, current));
 
-			if (vx::any_of(hit)) {
-				source_type::from_ptr(_in_it, ptr + 1 + vx::find_first_set[vx::not_null](hit));
+			if (vx::any_of[pg](hit)) {
+				source_type::from_ptr(_in_it, ptr + 1 + vx::find_first_set[vx::not_null][pg](hit));
 				return false;
 			}
 			return true;
 		}
 
 		raze_always_inline void operator()(predicated_tag) {
-			source_type::from_ptr(_in_it, std::to_address(_in_sent));
+			source_type::from_ptr(_in_it, __RAZE_ALGORITHM_NS::to_address(_in_sent));
 		}
 
 		constexpr raze_always_inline iterator_type result() const {

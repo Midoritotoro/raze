@@ -42,7 +42,7 @@ struct move_backward_t : Traits, dispatchable<move_backward_t<Traits>> {
 			  _dest(std::forward<Destination>(dst)),
 			  _first(_source.ubegin()),
 			  _sent(_source.uend()),
-			  _last(std::ranges::next(_first, _sent)),
+			  _last(__RAZE_ALGORITHM_NS::next_iter(_first, _sent)),
 			  _out(_dest.ubegin())
 		{}
 
@@ -51,7 +51,7 @@ struct move_backward_t : Traits, dispatchable<move_backward_t<Traits>> {
 			while (cur != _first) {
 				--cur;
 				--_out;
-				*_out = std::ranges::iter_move(cur);
+				*_out = __RAZE_ALGORITHM_NS::iter_move(cur);
 			}
 		}
 

@@ -2,6 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_CONSTRUCT_ALLBITS_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Construct.h>
@@ -15,15 +16,24 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <simd_type V>
+template <class V>
+    requires (simd_type<V> || vla_tag_type<V>)
 struct configurable_all_bits_t {
     template <class Options>
     struct all_bits: options::conditional_callable<all_bits, Options> {
-        raze_nodiscard raze_always_inline V operator()() const noexcept {
+        raze_nodiscard raze_always_inline auto operator()() const noexcept {
             return options::dispatch_call(*this);
         }
 
-        static raze_always_inline auto deferred_call(auto opts) noexcept {
+        static raze_always_inline auto deferred_call(auto opts) noexcept
+            requires (vla_tag_type<V>)
+        {
+            return vla_all_bits_tag<Options, V>(opts);
+        }
+
+        static raze_always_inline auto deferred_call(auto opts) noexcept
+            requires (simd_type<V>)
+        {
             using Mask = options::fetch_t<options::condition_key, Options>;
             using Value = typename V::value_type;
             using Abi = typename V::abi_type;
@@ -83,7 +93,8 @@ struct configurable_all_bits_t {
  * auto r    = raze::vx::all_bits<V>[m, src]();   // [~0 or src[i]]
  * ```
 */
-template <simd_type V> 
+template <class V>
+    requires (simd_type<V> || vla_tag_type<V>)
 constexpr inline auto all_bits = options::functor<configurable_all_bits_t<V>::template all_bits>;
 
 __RAZE_VX_NAMESPACE_END

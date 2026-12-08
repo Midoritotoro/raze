@@ -3,6 +3,7 @@
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 #include <src/raze/vx/Storage.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <cmath>
 
 #include <src/raze/vx/hw/ArchTag.h>
@@ -24,6 +25,16 @@ struct configurable_abs_t: options::conditional_callable<configurable_abs_t, Opt
     template <vx::arithmetic_type T>
     raze_nodiscard raze_always_inline T operator()(const T& x) const noexcept {
         return options::dispatch_call(*this, x);
+    }
+
+    template <vx::vla_simd_type V>
+    raze_nodiscard raze_always_inline V operator()(const V& x) const noexcept {
+        return options::dispatch_call(*this, x);
+    }
+
+    template <vx::vla_simd_type V>
+    static raze_always_inline V deferred_call(auto opts, const V& x) noexcept {
+        return vx::vla_apply_abs<Options>(opts, x);
     }
 
     template <vx::simd_type V>

@@ -4,21 +4,109 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
-// operator() must NOT be marked raze_always_inline: these wrappers are instantiated inside
-// target-attributed namespaces (e.g. N_SSE42, N_AVX2FMA3) and invoked via baseline std::invoke,
-// which Clang and GCC reject when always_inline meets a target-feature mismatch.
+struct target_identity {
+    using is_transparent = void;
+
+    template <class T>
+    raze_nodiscard raze_always_inline constexpr T&& operator()(T&& x) const noexcept {
+        return std::forward<T>(x);
+    }
+};
+
+template <class T>
+concept target_identity_like =
+    std::same_as<std::remove_cvref_t<T>, std::identity> ||
+    std::same_as<std::remove_cvref_t<T>, target_identity>;
+
+struct target_equal_to {
+    using is_transparent = void;
+    template <class A, class B>
+    raze_nodiscard raze_always_inline constexpr auto operator()(A&& a, B&& b) const
+        noexcept(noexcept(std::forward<A>(a) == std::forward<B>(b)))
+    {
+        return std::forward<A>(a) == std::forward<B>(b);
+    }
+};
+
+struct target_not_equal_to {
+    using is_transparent = void;
+    template <class A, class B>
+    raze_nodiscard raze_always_inline constexpr auto operator()(A&& a, B&& b) const
+        noexcept(noexcept(std::forward<A>(a) != std::forward<B>(b)))
+    {
+        return std::forward<A>(a) != std::forward<B>(b);
+    }
+};
+
+struct target_less {
+    using is_transparent = void;
+    template <class A, class B>
+    raze_nodiscard raze_always_inline constexpr auto operator()(A&& a, B&& b) const
+        noexcept(noexcept(std::forward<A>(a) < std::forward<B>(b)))
+    {
+        return std::forward<A>(a) < std::forward<B>(b);
+    }
+};
+
+struct target_greater {
+    using is_transparent = void;
+    template <class A, class B>
+    raze_nodiscard raze_always_inline constexpr auto operator()(A&& a, B&& b) const
+        noexcept(noexcept(std::forward<A>(a) > std::forward<B>(b)))
+    {
+        return std::forward<A>(a) > std::forward<B>(b);
+    }
+};
+
+struct target_less_equal {
+    using is_transparent = void;
+    template <class A, class B>
+    raze_nodiscard raze_always_inline constexpr auto operator()(A&& a, B&& b) const
+        noexcept(noexcept(std::forward<A>(a) <= std::forward<B>(b)))
+    {
+        return std::forward<A>(a) <= std::forward<B>(b);
+    }
+};
+
+struct target_greater_equal {
+    using is_transparent = void;
+    template <class A, class B>
+    raze_nodiscard raze_always_inline constexpr auto operator()(A&& a, B&& b) const
+        noexcept(noexcept(std::forward<A>(a) >= std::forward<B>(b)))
+    {
+        return std::forward<A>(a) >= std::forward<B>(b);
+    }
+};
+
+template <class Orig>
+raze_always_inline constexpr decltype(auto) rebind_std_callable_for_target(Orig&& o) noexcept {
+    using Clean = std::remove_cvref_t<Orig>;
+    if constexpr (std::same_as<Clean, std::identity>)              return target_identity{};
+    else if constexpr (std::same_as<Clean, std::equal_to<void>>)   return target_equal_to{};
+    else if constexpr (std::same_as<Clean, std::not_equal_to<void>>) return target_not_equal_to{};
+    else if constexpr (std::same_as<Clean, std::less<void>>)       return target_less{};
+    else if constexpr (std::same_as<Clean, std::greater<void>>)    return target_greater{};
+    else if constexpr (std::same_as<Clean, std::less_equal<void>>) return target_less_equal{};
+    else if constexpr (std::same_as<Clean, std::greater_equal<void>>) return target_greater_equal{};
+    else                                                           return std::forward<Orig>(o);
+}
+
+// Scalar overloads omit raze_always_inline when they might still be invoked from non-target code,
+// while SIMD/VLA overloads use raze_always_inline inside target passes.
 template <class OrigFn, class Ast>
 struct lazy_unary_callable {
     raze_no_unique_address OrigFn _orig;
     raze_no_unique_address Ast    _ast;
 
-    template <vx::simd_or_mask_type V>
-    constexpr auto operator()(const V& v) const noexcept {
+    template <class V>
+        requires (vx::simd_or_mask_type<V> || vx::vla_simd_or_mask_type<V>)
+    raze_always_inline constexpr auto operator()(const V& v) const noexcept {
         return __RAZE_META_NS::eval_expr(_ast, v);
     }
 
     template <class X>
         requires (!vx::simd_or_mask_type<std::remove_cvref_t<X>> &&
+                  !vx::vla_simd_or_mask_type<std::remove_cvref_t<X>> &&
                   !expr_node<std::remove_cvref_t<X>>)
     constexpr decltype(auto) operator()(X&& x) const {
         return _orig(std::forward<X>(x));
@@ -32,14 +120,18 @@ struct lazy_binary_callable {
 
     template <class V1, class V2>
         requires (vx::simd_or_mask_type<std::remove_cvref_t<V1>> ||
-                  vx::simd_or_mask_type<std::remove_cvref_t<V2>>)
-    constexpr auto operator()(const V1& v1, const V2& v2) const noexcept {
+                  vx::simd_or_mask_type<std::remove_cvref_t<V2>> ||
+                  vx::vla_simd_or_mask_type<std::remove_cvref_t<V1>> ||
+                  vx::vla_simd_or_mask_type<std::remove_cvref_t<V2>>)
+    raze_always_inline constexpr auto operator()(const V1& v1, const V2& v2) const noexcept {
         return __RAZE_META_NS::eval_expr(_ast, v1, v2);
     }
 
     template <class X, class Y>
         requires (!vx::simd_or_mask_type<std::remove_cvref_t<X>> &&
                   !vx::simd_or_mask_type<std::remove_cvref_t<Y>> &&
+                  !vx::vla_simd_or_mask_type<std::remove_cvref_t<X>> &&
+                  !vx::vla_simd_or_mask_type<std::remove_cvref_t<Y>> &&
                   !expr_node<std::remove_cvref_t<X>> &&
                   !expr_node<std::remove_cvref_t<Y>>)
     constexpr decltype(auto) operator()(X&& x, Y&& y) const {
@@ -53,20 +145,24 @@ struct lazy_dual_callable {
     raze_no_unique_address Ast1   _ast1;
     raze_no_unique_address Ast2   _ast2;
 
-    template <vx::simd_or_mask_type V>
-    constexpr auto operator()(const V& v) const noexcept {
+    template <class V>
+        requires (vx::simd_or_mask_type<V> || vx::vla_simd_or_mask_type<V>)
+    raze_always_inline constexpr auto operator()(const V& v) const noexcept {
         return __RAZE_META_NS::eval_expr(_ast1, v);
     }
 
     template <class V1, class V2>
         requires (vx::simd_or_mask_type<std::remove_cvref_t<V1>> ||
-                  vx::simd_or_mask_type<std::remove_cvref_t<V2>>)
-    constexpr auto operator()(const V1& v1, const V2& v2) const noexcept {
+                  vx::simd_or_mask_type<std::remove_cvref_t<V2>> ||
+                  vx::vla_simd_or_mask_type<std::remove_cvref_t<V1>> ||
+                  vx::vla_simd_or_mask_type<std::remove_cvref_t<V2>>)
+    raze_always_inline constexpr auto operator()(const V1& v1, const V2& v2) const noexcept {
         return __RAZE_META_NS::eval_expr(_ast2, v1, v2);
     }
 
     template <class... Xs>
         requires (!(vx::simd_or_mask_type<std::remove_cvref_t<Xs>> || ...) &&
+                  !(vx::vla_simd_or_mask_type<std::remove_cvref_t<Xs>> || ...) &&
                   !(expr_node<std::remove_cvref_t<Xs>> || ...))
     constexpr decltype(auto) operator()(Xs&&... xs) const {
         return _orig(std::forward<Xs>(xs)...);
@@ -91,20 +187,30 @@ using unwrap_lazy_callable_t = typename unwrap_lazy_callable<std::remove_cvref_t
 
 template <class Arg>
 raze_always_inline constexpr decltype(auto) unpack_ast_arg(Arg&& arg) noexcept {
-#if !defined(raze_cpp_msvc_only)
+#if !defined(raze_cpp_msvc_only) && !defined(raze_cpp_nvhpc)
     using Clean = std::remove_cvref_t<Arg>;
 
     if constexpr (is_ast_pack<Clean>) {
-        using Orig = std::remove_cvref_t<decltype(std::declval<Clean>().orig())>;
+        using ReboundOrig = std::remove_cvref_t<decltype(__RAZE_META_NS::rebind_std_callable_for_target(arg.orig()))>;
         using Ast1 = std::remove_cvref_t<decltype(std::declval<Clean>().ast1())>;
         using Ast2 = std::remove_cvref_t<decltype(std::declval<Clean>().ast2())>;
 
         if constexpr (!std::same_as<Ast1, no_ast> && !std::same_as<Ast2, no_ast>)
-            return lazy_dual_callable<Orig, Ast1, Ast2>{ arg.orig(), arg.ast1(), arg.ast2() };
+            return lazy_dual_callable<ReboundOrig, Ast1, Ast2>{ __RAZE_META_NS::rebind_std_callable_for_target(arg.orig()), arg.ast1(), arg.ast2() };
         else if constexpr (!std::same_as<Ast1, no_ast>)
-            return lazy_unary_callable<Orig, Ast1>{ arg.orig(), arg.ast1() };
+            return lazy_unary_callable<ReboundOrig, Ast1>{ __RAZE_META_NS::rebind_std_callable_for_target(arg.orig()), arg.ast1() };
         else
-            return lazy_binary_callable<Orig, Ast2>{ arg.orig(), arg.ast2() };
+            return lazy_binary_callable<ReboundOrig, Ast2>{ __RAZE_META_NS::rebind_std_callable_for_target(arg.orig()), arg.ast2() };
+    }
+    else if constexpr (std::same_as<Clean, std::identity> ||
+                       std::same_as<Clean, std::equal_to<void>> ||
+                       std::same_as<Clean, std::not_equal_to<void>> ||
+                       std::same_as<Clean, std::less<void>> ||
+                       std::same_as<Clean, std::greater<void>> ||
+                       std::same_as<Clean, std::less_equal<void>> ||
+                       std::same_as<Clean, std::greater_equal<void>>)
+    {
+        return rebind_std_callable_for_target(std::forward<Arg>(arg));
     }
     else
 #endif

@@ -40,11 +40,11 @@ struct is_partitioned_t : Traits, dispatchable<is_partitioned_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			for (; _it != _sent; ++_it) {
-				if (!std::invoke(_pred, std::invoke(_proj, *_it)))
+				if (!__RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj, *_it)))
 					break;
 			}
 			for (; _it != _sent; ++_it) {
-				if (std::invoke(_pred, std::invoke(_proj, *_it))) {
+				if (__RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj, *_it))) {
 					_result = false;
 					return;
 				}

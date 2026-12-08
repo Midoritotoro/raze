@@ -658,7 +658,7 @@ struct supports_traits {
         return _traits;
     }
 
-    constexpr supports_traits() {}
+    constexpr supports_traits() = default;
     constexpr explicit supports_traits(Traits trs):
         _traits(trs)
     {}
@@ -702,8 +702,21 @@ struct alignments {
     template <sizetype Index> requires (Index < Arity)
     static constexpr sizetype get = pack_type::template at<Index>();
 
-    template <sizetype Index, vx::simd_type V> requires (Index < Arity)
-    static constexpr auto policy_for = aligned_for<V, get<Index>>;
+    template <sizetype Index, class V>
+        requires (Index < Arity && (vx::simd_type<V> || vx::vla_tag_type<V>))
+    static consteval auto compute_policy_for() noexcept {
+        if constexpr (vx::vla_tag_type<V>) {
+            if constexpr (get<Index> >= 16) return vx::aligned;
+            else return options<>{};
+        }
+        else {
+            return aligned_for<V, get<Index>>;
+        }
+    }
+
+    template <sizetype Index, class V>
+        requires (Index < Arity && (vx::simd_type<V> || vx::vla_tag_type<V>))
+    static constexpr auto policy_for = compute_policy_for<Index, V>();
 
     template <sizetype Index, class T>
     raze_nodiscard static raze_always_inline constexpr T* assume(T* ptr) noexcept

@@ -38,7 +38,7 @@ struct generate_t : Traits, dispatchable<generate_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			for (; _it != _sent; ++_it)
-				*_it = std::invoke(_gen);
+				*_it = __RAZE_ALGORITHM_NS::invoke(_gen);
 		}
 
 		raze_nodiscard constexpr raze_always_inline iterator_type result() {

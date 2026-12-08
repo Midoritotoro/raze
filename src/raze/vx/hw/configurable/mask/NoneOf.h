@@ -3,6 +3,7 @@
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 #include <src/raze/vx/Concepts.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
@@ -19,6 +20,23 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_none_of_t: options::conditional_callable<configurable_none_of_t, Options> {
+    template <vla_mask_type V>
+    raze_nodiscard raze_always_inline bool operator()(const V& x) const noexcept {
+        return options::dispatch_call(*this, x);
+    }
+
+    template <vla_mask_type V>
+    static raze_always_inline bool deferred_call(auto opts, const V& x) noexcept {
+        using Mask = options::fetch_t<options::condition_key, Options>;
+        if constexpr (options::complete_mask<Mask>) {
+            static_assert(!Mask::has_alternative, "Not supported. ");
+            return vla_none_of_impl(x, opts[options::condition_key].mask());
+        }
+        else {
+            return vla_none_of_impl(x);
+        }
+    }
+
     template <simd_mask_type V>
     raze_nodiscard raze_always_inline bool operator()(const V& x) const noexcept {
         return options::dispatch_call(*this, x);

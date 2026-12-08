@@ -11,10 +11,11 @@ template <class T>
 concept boolean_condition = std::is_same_v<std::remove_cvref_t<T>, bool>;
 
 template <class T>
-concept condition_type = vx::simd_mask_type<T> || boolean_condition<T>;
+concept condition_type = vx::simd_mask_type<T> || vx::vla_mask_or_pred_type<T> || boolean_condition<T>;
 
 template <class Condition, class Alternative>
-concept alternative_type = (vx::simd_mask_type<Condition> && vx::simd_type<Alternative>) ||
+concept alternative_type =
+    ((vx::simd_mask_type<Condition> || vx::vla_mask_or_pred_type<Condition>) && (vx::simd_type<Alternative> || vx::vla_simd_type<Alternative>)) ||
     (boolean_condition<Condition> && vx::arithmetic_type<Alternative>);
 
 struct condition_key_t : as_keyword<condition_key_t> {
@@ -53,9 +54,11 @@ struct conditional_callable_impl:  callable<F, OptionsValues, Options...> {
         requires(alternative_type<Condition, Alternative> && requires(const base_t& base) { base[or_(condition, source)]; })
     {
         if constexpr (OptionsValues::size() == 0) {
-            using opt_t = option<condition_key_t, or_<Condition, Alternative>>;
+            using C = std::remove_cvref_t<Condition>;
+            using A = std::remove_cvref_t<Alternative>;
+            using opt_t = option<condition_key_t, or_<C, A>>;
             using opts_t = options<settings<opt_t>>;
-            return F<opts_t>{ opts_t{ opt_t{ or_<Condition, Alternative>{ condition, source } } } };
+            return F<opts_t>{ opts_t{ opt_t{ or_<C, A>{ condition, source } } } };
         }
         else {
             return base_t::operator[](or_(condition, source));
@@ -67,9 +70,11 @@ struct conditional_callable_impl:  callable<F, OptionsValues, Options...> {
         requires(!condition_type<Alternative> && alternative_type<Condition, Alternative> && requires(const base_t& base) { base[or_(condition, source)]; })
     {
         if constexpr (OptionsValues::size() == 0) {
-            using opt_t = option<condition_key_t, or_<Condition, Alternative>>;
+            using C = std::remove_cvref_t<Condition>;
+            using A = std::remove_cvref_t<Alternative>;
+            using opt_t = option<condition_key_t, or_<C, A>>;
             using opts_t = options<settings<opt_t>>;
-            return F<opts_t>{ opts_t{ opt_t{ or_<Condition, Alternative>{ condition, source } } } };
+            return F<opts_t>{ opts_t{ opt_t{ or_<C, A>{ condition, source } } } };
         }
         else {
             return base_t::operator[](or_(condition, source));
@@ -96,7 +101,11 @@ struct conditional_option {
     }
 
     raze_always_inline constexpr auto process(const auto& base, vx::simd_mask_type auto const& o) const noexcept {
-        return process(base, condition_key = if_(o));
+        return process(base, condition_key = if_<std::remove_cvref_t<decltype(o)>>(o));
+    }
+
+    raze_always_inline constexpr auto process(const auto& base, vx::vla_mask_or_pred_type auto const& o) const noexcept {
+        return process(base, condition_key = if_<std::remove_cvref_t<decltype(o)>>(o));
     }
 
     raze_always_inline constexpr auto process(const auto& base, boolean_condition auto o) const noexcept {

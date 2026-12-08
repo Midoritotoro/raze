@@ -16,7 +16,7 @@ template <class G, class It, class Sent>
 concept urbg_has_generate_random_span =
 	std::contiguous_iterator<It> && std::sized_sentinel_for<Sent, It> &&
 	requires(G& g, It first, Sent last) {
-		g.generate_random(std::span{ std::to_address(first), static_cast<std::size_t>(last - first) });
+		g.generate_random(std::span{ __RAZE_ALGORITHM_NS::to_address(first), static_cast<std::size_t>(last - first) });
 	};
 
 template <class G, class It, class Sent>
@@ -29,7 +29,7 @@ template <class D, class G, class It, class Sent>
 concept dist_has_generate_random_span =
 	std::contiguous_iterator<It> && std::sized_sentinel_for<Sent, It> &&
 	requires(D& d, G& g, It first, Sent last) {
-		d.generate_random(std::span{ std::to_address(first), static_cast<std::size_t>(last - first) }, g);
+		d.generate_random(std::span{ __RAZE_ALGORITHM_NS::to_address(first), static_cast<std::size_t>(last - first) }, g);
 	};
 
 template <class D, class G, class It, class Sent>
@@ -69,7 +69,7 @@ struct generate_random_t : Traits, dispatchable<generate_random_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			if constexpr (detail::urbg_has_generate_random_span<G, unchecked_iterator_type, unchecked_sentinel_type>) {
-				auto sp = std::span{ std::to_address(_it), static_cast<std::size_t>(_sent - _it) };
+				auto sp = std::span{ __RAZE_ALGORITHM_NS::to_address(_it), static_cast<std::size_t>(_sent - _it) };
 				_g.generate_random(sp);
 				std::ranges::advance(_it, _sent);
 			}
@@ -79,7 +79,7 @@ struct generate_random_t : Traits, dispatchable<generate_random_t<Traits>> {
 			}
 			else {
 				for (; _it != _sent; ++_it)
-					*_it = std::invoke(_g);
+					*_it = __RAZE_ALGORITHM_NS::invoke(_g);
 			}
 		}
 
@@ -117,7 +117,7 @@ struct generate_random_t : Traits, dispatchable<generate_random_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			if constexpr (detail::dist_has_generate_random_span<D, G, unchecked_iterator_type, unchecked_sentinel_type>) {
-				auto sp = std::span{ std::to_address(_it), static_cast<std::size_t>(_sent - _it) };
+				auto sp = std::span{ __RAZE_ALGORITHM_NS::to_address(_it), static_cast<std::size_t>(_sent - _it) };
 				_d.generate_random(sp, _g);
 				std::ranges::advance(_it, _sent);
 			}
@@ -127,7 +127,7 @@ struct generate_random_t : Traits, dispatchable<generate_random_t<Traits>> {
 			}
 			else {
 				for (; _it != _sent; ++_it)
-					*_it = std::invoke(_d, _g);
+					*_it = __RAZE_ALGORITHM_NS::invoke(_d, _g);
 			}
 		}
 

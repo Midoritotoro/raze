@@ -33,7 +33,7 @@ struct nth_element_t : Traits, dispatchable<nth_element_t<Traits>> {
 			  _first(_source.ubegin()),
 			  _nth(source_type::unwrap(std::move(nth))),
 			  _sent(_source.uend()),
-			  _last(std::ranges::next(_nth, _sent)),
+			  _last(__RAZE_ALGORITHM_NS::next_iter(_nth, _sent)),
 			  _comp(std::move(comp)),
 			  _proj(std::move(proj))
 		{}

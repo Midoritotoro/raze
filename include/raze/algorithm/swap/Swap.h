@@ -83,8 +83,8 @@ struct swap_ranges_t : Traits, dispatchable<swap_ranges_t<Traits>> {
 			using FirstTag = Tag;
 			using SecondTag = vx::rebind_simd_lanes_t<vtype2, Tag>;
 
-			auto* in1_ptr = std::to_address(_in1_iterator);
-			auto* in2_ptr = std::to_address(_in2_iterator);
+			auto* in1_ptr = __RAZE_ALGORITHM_NS::to_address(_in1_iterator);
+			auto* in2_ptr = __RAZE_ALGORITHM_NS::to_address(_in2_iterator);
 
 			const auto aligned_end = bytes_pointer_offset(in1_ptr, aligned_size);
 
@@ -101,12 +101,12 @@ struct swap_ranges_t : Traits, dispatchable<swap_ranges_t<Traits>> {
 			source2_type::from_ptr(_in2_iterator, in2_ptr);
 		}
 
-		template <vectorizable_tag Tag>
+		template <predicated_vector_tag Tag>
 		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
 			requires(std::same_as<vtype1, vtype2>)
 		{
-			auto* in1_ptr = std::to_address(_in1_iterator) + offset;
-			auto* in2_ptr = std::to_address(_in2_iterator) + offset;
+			auto* in1_ptr = __RAZE_ALGORITHM_NS::to_address(_in1_iterator) + offset;
+			auto* in2_ptr = __RAZE_ALGORITHM_NS::to_address(_in2_iterator) + offset;
 			const auto v1 = vx::load<Tag>[vx::safe][pg](in1_ptr);
 			const auto v2 = vx::load<Tag>[vx::safe][pg](in2_ptr);
 			vx::store[vx::safe][pg](in1_ptr, v2);
@@ -115,8 +115,8 @@ struct swap_ranges_t : Traits, dispatchable<swap_ranges_t<Traits>> {
 
 		raze_always_inline void operator()(predicated_tag) {
 			const auto count = size() / sizeof(InT1);
-			source1_type::from_ptr(_in1_iterator, std::to_address(_in1_iterator) + count);
-			source2_type::from_ptr(_in2_iterator, std::to_address(_in2_iterator) + count);
+			source1_type::from_ptr(_in1_iterator, __RAZE_ALGORITHM_NS::to_address(_in1_iterator) + count);
+			source2_type::from_ptr(_in2_iterator, __RAZE_ALGORITHM_NS::to_address(_in2_iterator) + count);
 		}
 
 		constexpr raze_always_inline std::ranges::swap_ranges_result<iterator1_type, iterator2_type> result() const {

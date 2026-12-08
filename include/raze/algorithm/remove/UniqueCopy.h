@@ -66,7 +66,7 @@ struct unique_copy_t : Traits, dispatchable<unique_copy_t<Traits>> {
 				*_out = *_in;
 				++_out;
 				while (++_in != _sent) {
-					if (!std::invoke(_pred, std::invoke(_proj, *prev), std::invoke(_proj, *_in))) {
+					if (!__RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj, *prev), __RAZE_ALGORITHM_NS::invoke(_proj, *_in))) {
 						prev = _in;
 						*_out = *_in;
 						++_out;
@@ -77,7 +77,7 @@ struct unique_copy_t : Traits, dispatchable<unique_copy_t<Traits>> {
 			{
 				*_out = *_in;
 				while (++_in != _sent) {
-					if (!std::invoke(_pred, std::invoke(_proj, *_out), std::invoke(_proj, *_in))) {
+					if (!__RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj, *_out), __RAZE_ALGORITHM_NS::invoke(_proj, *_in))) {
 						++_out;
 						*_out = *_in;
 					}
@@ -89,7 +89,7 @@ struct unique_copy_t : Traits, dispatchable<unique_copy_t<Traits>> {
 				*_out = value;
 				++_out;
 				while (++_in != _sent) {
-					if (!std::invoke(_pred, std::invoke(_proj, value), std::invoke(_proj, *_in))) {
+					if (!__RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj, value), __RAZE_ALGORITHM_NS::invoke(_proj, *_in))) {
 						value = *_in;
 						*_out = value;
 						++_out;

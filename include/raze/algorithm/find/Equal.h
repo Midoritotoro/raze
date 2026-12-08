@@ -73,7 +73,7 @@ struct equal_t : Traits, dispatchable<equal_t<Traits>> {
             {
                 raze_disable_unrolling
                 for (; _iterator1 != _sentinel1; ++_iterator1, ++_iterator2) {
-                    if (!std::invoke(_predicate, std::invoke(_proj1, *_iterator1), std::invoke(_proj2, *_iterator2))) {
+                    if (!__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj1, *_iterator1), __RAZE_ALGORITHM_NS::invoke(_proj2, *_iterator2))) {
                         _result = false;
                         return;
                     }
@@ -82,7 +82,7 @@ struct equal_t : Traits, dispatchable<equal_t<Traits>> {
             else {
                 raze_disable_unrolling
                 for (; _iterator1 != _sentinel1 && _iterator2 != _sentinel2; ++_iterator1, ++_iterator2) {
-                    if (!std::invoke(_predicate, std::invoke(_proj1, *_iterator1), std::invoke(_proj2, *_iterator2))) {
+                    if (!__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj1, *_iterator1), __RAZE_ALGORITHM_NS::invoke(_proj2, *_iterator2))) {
                         _result = false;
                         return;
                     }
@@ -94,8 +94,8 @@ struct equal_t : Traits, dispatchable<equal_t<Traits>> {
 
         template <vectorizable_tag Tag>
         raze_always_inline bool operator()(Tag, sizetype aligned_size) {
-            auto* ptr1 = std::to_address(_iterator1);
-            auto* ptr2 = std::to_address(_iterator2);
+            auto* ptr1 = __RAZE_ALGORITHM_NS::to_address(_iterator1);
+            auto* ptr2 = __RAZE_ALGORITHM_NS::to_address(_iterator2);
 
             const auto aligned_end = bytes_pointer_offset(ptr1, aligned_size);
 
@@ -120,8 +120,8 @@ struct equal_t : Traits, dispatchable<equal_t<Traits>> {
         raze_always_inline void operator()(Tag, tail_mask_type auto const& ignore) {
             if (ignore.tail_bytes() == 0) return;
 
-            auto* ptr1 = std::to_address(_iterator1);
-            auto* ptr2 = std::to_address(_iterator2);
+            auto* ptr1 = __RAZE_ALGORITHM_NS::to_address(_iterator1);
+            auto* ptr2 = __RAZE_ALGORITHM_NS::to_address(_iterator2);
 
             _result = vx::all_of[ignore](vx::convert<vector_value_type>(_predicate(
                 _proj1(vx::load<Tag>[ignore](ptr1)), _proj2(vx::load<Tag>[ignore](ptr2)))));
@@ -131,12 +131,17 @@ struct equal_t : Traits, dispatchable<equal_t<Traits>> {
             source2_type::from_ptr(_iterator2, ptr2);
         }
 
-        template <vectorizable_tag Tag>
-        raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
-            auto* ptr1 = std::to_address(_iterator1) + offset;
-            auto* ptr2 = std::to_address(_iterator2) + offset;
-            const auto mask = vx::convert<vector_value_type>(_predicate(
-                _proj1(vx::load<Tag>[vx::safe][pg](ptr1)), _proj2(vx::load<Tag>[vx::safe][pg](ptr2))));
+        template <predicated_vector_tag Tag>
+        raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
+            requires(vla_same_width_tag<Tag, Projection1, iterator1_type, vector_value_type> &&
+                vla_same_width_tag<Tag, Projection2, iterator2_type, vector_value_type>)
+        {
+            auto* ptr1 = __RAZE_ALGORITHM_NS::to_address(_iterator1) + offset;
+            auto* ptr2 = __RAZE_ALGORITHM_NS::to_address(_iterator2) + offset;
+            const auto mask = vx::convert<vector_value_type>(
+                __RAZE_ALGORITHM_NS::invoke_pred(_predicate,
+                    __RAZE_ALGORITHM_NS::invoke_pred(_proj1, vx::load<Tag>[vx::safe][pg](ptr1)),
+                    __RAZE_ALGORITHM_NS::invoke_pred(_proj2, vx::load<Tag>[vx::safe][pg](ptr2))));
 
             if (!vx::all_of[pg](mask)) {
                 _result = false;

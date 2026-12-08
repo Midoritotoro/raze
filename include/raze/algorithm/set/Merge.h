@@ -64,7 +64,7 @@ struct merge_t : Traits, dispatchable<merge_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			while (_in1 != _sent1 && _in2 != _sent2) {
-				if (std::invoke(_comp, std::invoke(_proj2, *_in2), std::invoke(_proj1, *_in1))) {
+				if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj2, *_in2), __RAZE_ALGORITHM_NS::invoke(_proj1, *_in1))) {
 					*_out = *_in2;
 					++_in2;
 				}

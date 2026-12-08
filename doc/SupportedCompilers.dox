@@ -15,11 +15,20 @@
  * | **icpx** | 2025.0 (oneAPI) |
  * | **AOCC** | 6.0 |
  * | **nvc++** | 24.3 (NVIDIA HPC SDK) |
+ * | **em++** | 3.1.56 (Emscripten) |
  *
  * ### Compiler-Specific Behaviors
  *
- * - **Dynamic Dispatch & Auto-Vectorization**: MSVC dispatches explicit `raze::vx` SIMD kernels via
- *   CPUID detection at program startup. GCC, Clang, Clang-CL, AOCC, `nvc++`, and `icpx` additionally
- *   support ISA-targeted multiversioning for compiler auto-vectorized (`autovec`) kernels.
+ * - **Dynamic Dispatch & Auto-Vectorization**: MSVC and `nvc++` dispatch explicit `raze::vx`
+ *   SIMD kernels via CPUID detection at runtime. GCC, Clang, Clang-CL, AOCC, and `icpx`
+ *   additionally support ISA-targeted multiversioning (`RAZE_AUTO_MULTITARGET_ENABLED`) for
+ *   manual SIMD and compiler auto-vectorized (`autovec`) kernels.
  *   See @ref dynamic_dispatch and @ref vectorization_semantics for details.
+ *
+ * - **WebAssembly (`em++` / Emscripten)**: Configure C++23 Emscripten builds using
+ *   `emcmake cmake` and enable WebAssembly SIMD via `-msimd128` (and optionally
+ *   `-mrelaxed-simd`). WebAssembly validates SIMD instructions statically at module load
+ *   time rather than through runtime CPUID multiversioning, so SIMD targets are selected at
+ *   compile time (`WASM_SIMD128` / `WASM_RELAXED_SIMD`). Unit tests built with `em++` run
+ *   via Node.js when detected.
  */

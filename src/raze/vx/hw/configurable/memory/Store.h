@@ -7,6 +7,7 @@
 #include <src/raze/algorithm/AdvanceBytes.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <src/raze/vx/hw/cpu/Memory.h>
 #include <src/raze/vx/hw/arm/neon/memory/Store.h>
 #include <src/raze/vx/hw/arm/sve/memory/Store.h>
@@ -33,9 +34,27 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_store_t : options::conditional_callable<configurable_store_t, Options, aligned_option, safe_option> {
-    template <any_iterator_or_pointer Mem, simd_type V>
+    template <any_iterator_or_pointer Mem, class V>
+        requires (simd_type<V> || vla_simd_type<V>)
     raze_always_inline void operator()(Mem it, const V& x) const noexcept {
         return options::dispatch_call(*this, it, x);
+    }
+
+    template <any_iterator_or_pointer Mem, vla_simd_type V>
+    static raze_always_inline void deferred_call(auto const& opts, Mem it, const V& x) noexcept {
+        using Mask = options::fetch_t<options::condition_key, Options>;
+        constexpr bool is_aligned = Options::contains(aligned);
+        auto* mem = __RAZE_ALGORITHM_NS::to_address(it);
+        if constexpr (options::complete_mask<Mask>) {
+            const auto& condition = opts[options::condition_key];
+            if constexpr (Mask::has_alternative)
+                vla_store_unmasked<is_aligned>(mem, vla_select_impl(condition.mask(), x, vla_reinterpret<vla_value_type_t<V>>(condition.alternative())));
+            else
+                vla_store_mask<is_aligned>(mem, x, condition.mask());
+        }
+        else {
+            vla_store_unmasked<is_aligned>(mem, x);
+        }
     }
 
     template <any_iterator_or_pointer Mem, simd_type V>
@@ -45,7 +64,7 @@ struct configurable_store_t : options::conditional_callable<configurable_store_t
         using Abi = typename V::abi_type;
 
         constexpr auto is_safe = Options::contains(safe);
-		auto mem = std::to_address(it);
+		auto mem = __RAZE_ALGORITHM_NS::to_address(it);
 
         if constexpr (options::complete_mask<Mask>) {
             const auto& condition = opts[options::condition_key];

@@ -235,10 +235,6 @@
 #    define raze_processor_wordsize 4
 #    define raze_processor_wasm_32
 #  endif
-#  ifdef raze_compiler_supports_sse2
-#    define raze_processor_x86 6
-#    define raze_processor_x86_64
-#  endif
 
 #endif
 

@@ -2,6 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_ALGORITHM_NOTFN_H_
 #include <src/raze/compatibility/Compatibility.h>
 #include <src/raze/traits/FunctionPass.h>
+#include <src/raze/algorithm/AdvanceBytes.h>
 #include <concepts>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -23,18 +24,18 @@ struct not_fn {
 
     template <class ... Args>
     raze_always_inline constexpr decltype(auto) operator()(Args&& ... args)
-        noexcept(noexcept(!std::invoke(_fn, std::forward<Args>(args)...)))
+        noexcept(noexcept(!__RAZE_ALGORITHM_NS::invoke(_fn, std::forward<Args>(args)...)))
             requires (std::invocable<Fn&, Args...>)
     {
-        return !std::invoke(_fn, std::forward<Args>(args)...);
+        return !__RAZE_ALGORITHM_NS::invoke(_fn, std::forward<Args>(args)...);
     }
 
     template <class ... Args>
     raze_always_inline constexpr decltype(auto) operator()(Args&& ... args) const 
-        noexcept(noexcept(!std::invoke(_fn, std::forward<Args>(args)...)))
+        noexcept(noexcept(!__RAZE_ALGORITHM_NS::invoke(_fn, std::forward<Args>(args)...)))
             requires (std::invocable<const storage_type&, Args...>)
     {
-        return !std::invoke(_fn, std::forward<Args>(args)...); 
+        return !__RAZE_ALGORITHM_NS::invoke(_fn, std::forward<Args>(args)...); 
     }
 };
 

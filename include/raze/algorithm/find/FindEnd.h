@@ -89,7 +89,7 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
         {
             if constexpr (std::random_access_iterator<unchecked_iterator1_type> &&
                           std::sized_sentinel_for<unchecked_sentinel1_type, unchecked_iterator1_type>)
-                return std::ranges::next(it1, sent1);
+                return __RAZE_ALGORITHM_NS::next_iter(it1, sent1);
             else
                 return it1;
         }
@@ -159,39 +159,61 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
                 return { _source1.wrap(_end1), _source1.wrap(_end1) };
             }
             else {
-                auto end1 = std::ranges::next(_iterator1, _sentinel1);
+                auto end1 = __RAZE_ALGORITHM_NS::next_iter(_iterator1, _sentinel1);
                 return { _source1.wrap(end1), _source1.wrap(end1) };
             }
         }
 
-        template <vectorizable_tag Tag>
+        raze_nodiscard constexpr raze_always_inline ::raze::algorithm::mt_subrange<iterator1_type> mt_default_result() const
+            requires(std::same_as<iterator1_type, unchecked_iterator1_type>)
+        {
+            if constexpr (has_random_sized) {
+                return { _end1, _end1 };
+            }
+            else {
+                auto end1 = __RAZE_ALGORITHM_NS::next_iter(_iterator1, _sentinel1);
+                return { end1, end1 };
+            }
+        }
+
+        template <predicated_vector_tag Tag>
         raze_always_inline bool verify_middle(
             const value_type* cand_mid, const value_type* needle_mid, sizetype mid_len)
         {
             if (mid_len == 0) return true;
 
-            using SingleTag = vx::simd<value_type,
-                vx::resize_abi_t<vx::abi_t<Tag>, Tag::size() / meta::size_v<Tag>>>;
-            constexpr auto step = static_cast<sizetype>(SingleTag::size());
-
-            while (mid_len >= step) {
-                const auto mask = _predicate(
-                    _proj1(vx::load<SingleTag>(cand_mid)),
-                    _proj2(vx::load<SingleTag>(needle_mid)));
-
-                if (!vx::all_of(mask)) return false;
-
-                cand_mid += step;
-                needle_mid += step;
-                mid_len -= step;
+            if constexpr (vx::vla_tag_type<Tag>) {
+                return __RAZE_ALGORITHM_NS::for_each_predicated<Tag>(mid_len, [&](sizetype off, const typename Tag::mask_type& pg) raze_always_inline_lambda -> bool {
+                    const auto mask = __RAZE_ALGORITHM_NS::invoke_pred(_predicate,
+                        __RAZE_ALGORITHM_NS::invoke_pred(_proj1, vx::load<Tag>[vx::safe][pg](cand_mid + off)),
+                        __RAZE_ALGORITHM_NS::invoke_pred(_proj2, vx::load<Tag>[vx::safe][pg](needle_mid + off)));
+                    return vx::all_of[pg](mask);
+                });
             }
+            else {
+                using SingleTag = vx::simd<value_type,
+                    vx::resize_abi_t<vx::abi_t<Tag>, Tag::size() / meta::size_v<Tag>>>;
+                constexpr auto step = static_cast<sizetype>(SingleTag::size());
 
-            raze_novec_loop((sizetype i = 0; i < mid_len; ++i), {
-                if (!std::invoke(_predicate, std::invoke(_proj1, cand_mid[i]), std::invoke(_proj2, needle_mid[i])))
-                    return false;
-            })
+                while (mid_len >= step) {
+                    const auto mask = _predicate(
+                        _proj1(vx::load<SingleTag>(cand_mid)),
+                        _proj2(vx::load<SingleTag>(needle_mid)));
 
-            return true;
+                    if (!vx::all_of(mask)) return false;
+
+                    cand_mid += step;
+                    needle_mid += step;
+                    mid_len -= step;
+                }
+
+                raze_novec_loop((sizetype i = 0; i < mid_len; ++i), {
+                    if (!__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj1, cand_mid[i]), __RAZE_ALGORITHM_NS::invoke(_proj2, needle_mid[i])))
+                        return false;
+                })
+
+                return true;
+            }
         }
 
         raze_always_inline bool verify_tail_middle(
@@ -201,7 +223,7 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
 
             if (mid_len * sizeof(value_type) < 32) {
                 raze_novec_loop((sizetype i = 0; i < mid_len; ++i), {
-                    if (!std::invoke(_predicate, std::invoke(_proj1, cand_mid[i]), std::invoke(_proj2, needle_mid[i])))
+                    if (!__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj1, cand_mid[i]), __RAZE_ALGORITHM_NS::invoke(_proj2, needle_mid[i])))
                         return false;
                 })
                 return true;
@@ -226,9 +248,9 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
                 if !consteval {
                     if constexpr (!options::is_fscalar<traits_type>() && !options::is_fautovec<traits_type>()) {
                         if constexpr (vectorizable()) {
-                            const auto first_ptr = std::to_address(_iterator1);
-                            auto* cand = std::to_address(_search_end);
-                            const auto* needle = std::to_address(_iterator2);
+                            const auto first_ptr = __RAZE_ALGORITHM_NS::to_address(_iterator1);
+                            auto* cand = __RAZE_ALGORITHM_NS::to_address(_search_end);
+                            const auto* needle = __RAZE_ALGORITHM_NS::to_address(_iterator2);
                             const auto needle_len = static_cast<sizetype>(_sentinel2 - _iterator2);
                             const auto last_idx = needle_len - 1;
                             const auto needle_first = needle[0];
@@ -237,9 +259,9 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
 
                             raze_novec_loop((; cand != first_ptr; ), {
                                 --cand;
-                                if (std::invoke(_predicate, std::invoke(_proj1, cand[last_idx]), std::invoke(_proj2, needle_last)) &&
+                                if (__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj1, cand[last_idx]), __RAZE_ALGORITHM_NS::invoke(_proj2, needle_last)) &&
                                     (needle_len == 1 ||
-                                     (std::invoke(_predicate, std::invoke(_proj1, cand[0]), std::invoke(_proj2, needle_first)) &&
+                                     (__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj1, cand[0]), __RAZE_ALGORITHM_NS::invoke(_proj2, needle_first)) &&
                                       verify_tail_middle(cand + 1, needle + 1, mid_len))))
                                 {
                                     source1_type::from_ptr(_match_begin, cand);
@@ -267,7 +289,7 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
                     bool matched = true;
 
                     raze_novec_loop((; it2 != _sentinel2; ++it1, ++it2), {
-                        if (!std::invoke(_predicate, std::invoke(_proj1, *it1), std::invoke(_proj2, *it2))) {
+                        if (!__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj1, *it1), __RAZE_ALGORITHM_NS::invoke(_proj2, *it2))) {
                             matched = false;
                             break;
                         }
@@ -310,7 +332,7 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
                         --p1;
                         --p2;
 
-                        if (!std::invoke(_predicate, std::invoke(_proj1, *p1), std::invoke(_proj2, *p2)))
+                        if (!__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj1, *p1), __RAZE_ALGORITHM_NS::invoke(_proj2, *p2)))
                             break;
                     }
 
@@ -347,7 +369,7 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
                             return;
                         }
 
-                        if (!std::invoke(_predicate, std::invoke(_proj1, *it1), std::invoke(_proj2, *it2)))
+                        if (!__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj1, *it1), __RAZE_ALGORITHM_NS::invoke(_proj2, *it2)))
                             break;
                     }
                 }
@@ -358,9 +380,9 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
         raze_always_inline bool operator()(Tag, sizetype aligned_size) {
             constexpr auto isa = vx::abi_t<Tag>::isa;
 
-            auto* start_ptr = std::to_address(_search_end);
+            auto* start_ptr = __RAZE_ALGORITHM_NS::to_address(_search_end);
             const auto stop_at = bytes_pointer_offset(start_ptr, -static_cast<std::ptrdiff_t>(aligned_size));
-            const auto* needle = std::to_address(_iterator2);
+            const auto* needle = __RAZE_ALGORITHM_NS::to_address(_iterator2);
             const auto needle_len = static_cast<sizetype>(_sentinel2 - _iterator2);
 
             if (needle_len == 1) {
@@ -439,34 +461,36 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
             return true;
         }
 
-        template <vectorizable_tag Tag>
-        raze_always_inline void operator()(predicated_tag, Tag) {
-            constexpr sizetype lanes = Tag::size();
+        template <predicated_vector_tag Tag>
+        raze_always_inline void operator()(predicated_tag, Tag)
+            requires(vla_same_width_tag<Tag, Projection1, iterator1_type, value_type> &&
+                vla_same_width_tag<Tag, Projection2, iterator2_type, value_type>)
+        {
+            const sizetype lanes = vx::size<Tag>();
 
-            auto* const base = std::to_address(_iterator1);
+            auto* const base = __RAZE_ALGORITHM_NS::to_address(_iterator1);
             const sizetype count = size() / sizeof(value_type);
-            const auto* needle = std::to_address(_iterator2);
+            const auto* needle = __RAZE_ALGORITHM_NS::to_address(_iterator2);
             const auto needle_len = static_cast<sizetype>(_sentinel2 - _iterator2);
 
             if (needle_len == 1) {
-                const auto first_vec = _proj2(Tag(needle[0]));
-                sizetype rem = count;
+                const auto first_vec = __RAZE_ALGORITHM_NS::invoke_pred(_proj2, vx::broadcast<Tag>(needle[0]));
 
-                raze_disable_unrolling do {
-                    const sizetype active = rem > lanes ? lanes : rem;
-                    rem -= active;
-                    const auto pg = vx::first_n(active, options::as<typename Tag::mask_type>());
+                __RAZE_ALGORITHM_NS::for_each_predicated_backward<Tag>(count, [&](sizetype rem, const typename Tag::mask_type& pg, sizetype active) raze_always_inline_lambda -> bool {
                     auto* const start_ptr = base + rem;
                     const auto equal_first = vx::convert<value_type>(
-                        _predicate(_proj1(vx::load<Tag>[vx::safe][pg](start_ptr)), first_vec)) & pg;
+                        __RAZE_ALGORITHM_NS::invoke_pred(_predicate,
+                            __RAZE_ALGORITHM_NS::invoke_pred(_proj1, vx::load<Tag>[vx::safe][pg](start_ptr)),
+                            first_vec));
 
-                    if (vx::any_of(equal_first)) {
-                        auto* cand = start_ptr + (lanes - 1 - vx::find_last_set[vx::not_null](equal_first));
+                    if (vx::any_of[pg](equal_first)) {
+                        auto* cand = start_ptr + __RAZE_ALGORITHM_NS::last_set_in_pg<Tag>(equal_first, pg, active);
                         source1_type::from_ptr(_match_begin, cand);
                         source1_type::from_ptr(_match_end, cand + 1);
-                        return;
+                        return false;
                     }
-                } while (rem != 0);
+                    return true;
+                });
 
                 return;
             }
@@ -474,45 +498,59 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
             const auto last_offset = (needle_len - 1) * sizeof(value_type);
             const auto mid_len = needle_len - 2;
             const auto* needle_mid = needle + 1;
-            const auto first_vec = _proj2(Tag(needle[0]));
-            const auto last_vec = _proj2(Tag(needle[needle_len - 1]));
+            const auto first_vec = __RAZE_ALGORITHM_NS::invoke_pred(_proj2, vx::broadcast<Tag>(needle[0]));
+            const auto last_vec = __RAZE_ALGORITHM_NS::invoke_pred(_proj2, vx::broadcast<Tag>(needle[needle_len - 1]));
 
-            sizetype rem = count;
-            raze_disable_unrolling do {
-                const sizetype active = rem > lanes ? lanes : rem;
-                rem -= active;
-                const auto pg = vx::first_n(active, options::as<typename Tag::mask_type>());
+            __RAZE_ALGORITHM_NS::for_each_predicated_backward<Tag>(count, [&](sizetype rem, const typename Tag::mask_type& pg, sizetype active) raze_always_inline_lambda -> bool {
                 auto* const start_ptr = base + rem;
-                const auto equal_last = vx::convert<value_type>(
-                    _predicate(_proj1(vx::load<Tag>[vx::safe][pg](bytes_pointer_offset(start_ptr, last_offset))), last_vec)) & pg;
+                const auto equal_last = vx::bit_and(vx::convert<value_type>(
+                    __RAZE_ALGORITHM_NS::invoke_pred(_predicate,
+                        __RAZE_ALGORITHM_NS::invoke_pred(_proj1, vx::load<Tag>[vx::safe][pg](bytes_pointer_offset(start_ptr, last_offset))),
+                        last_vec)),
+                    pg);
 
-                if (vx::none_of(equal_last))
-                    continue;
+                if (vx::none_of[pg](equal_last))
+                    return true;
 
                 const auto equal_first = vx::convert<value_type>(
-                    _predicate(_proj1(vx::load<Tag>[vx::safe][pg](start_ptr)), first_vec));
-                auto combined = equal_first & equal_last;
+                    __RAZE_ALGORITHM_NS::invoke_pred(_predicate,
+                        __RAZE_ALGORITHM_NS::invoke_pred(_proj1, vx::load<Tag>[vx::safe][pg](start_ptr)),
+                        first_vec));
+                auto combined = vx::bit_and(equal_first, equal_last);
 
-                while (vx::any_of(combined)) {
-                    const auto cand_idx = lanes - 1 - static_cast<sizetype>(vx::find_last_set[vx::not_null](combined));
+                while (vx::any_of[pg](combined)) {
+                    const auto cand_idx = __RAZE_ALGORITHM_NS::last_set_in_pg<Tag>(combined, pg, active);
                     auto* cand = start_ptr + cand_idx;
 
                     if (verify_middle<Tag>(cand + 1, needle_mid, mid_len)) {
                         source1_type::from_ptr(_match_begin, cand);
                         source1_type::from_ptr(_match_end, cand + needle_len);
-                        return;
+                        return false;
                     }
 
                     if (cand_idx == 0)
                         break;
 
-                    combined = combined & vx::first_n(cand_idx, options::as<typename Tag::mask_type>());
+                    if constexpr (vx::vla_tag_type<Tag>) {
+                        const auto raw_prefix = vx::vla_first_n<Tag>(cand_idx);
+                        combined = vx::bit_and(combined, typename Tag::mask_type{ raw_prefix });
+                    }
+                    else {
+                        combined = vx::bit_and(combined, vx::first_n(cand_idx, options::as<typename Tag::mask_type>()));
+                    }
                 }
-            } while (rem != 0);
+                return true;
+            });
         }
 
         raze_nodiscard constexpr raze_always_inline std::ranges::subrange<iterator1_type> result() const {
             return { _source1.wrap(_match_begin), _source1.wrap(_match_end) };
+        }
+
+        raze_nodiscard constexpr raze_always_inline ::raze::algorithm::mt_subrange<iterator1_type> mt_result() const
+            requires(std::same_as<iterator1_type, unchecked_iterator1_type>)
+        {
+            return { _match_begin, _match_end };
         }
 
         constexpr void expects() const {

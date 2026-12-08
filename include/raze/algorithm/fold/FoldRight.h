@@ -40,12 +40,12 @@ struct fold_right_t : Traits, dispatchable<fold_right_t<Traits>> {
 				return;
 			}
 
-			auto tail = std::ranges::next(_first, _sent);
+			auto tail = __RAZE_ALGORITHM_NS::next_iter(_first, _sent);
 			--tail;
-			_accum.emplace(std::invoke(_f, *tail, std::move(_init)));
+			_accum.emplace(__RAZE_ALGORITHM_NS::invoke(_f, *tail, std::move(_init)));
 			while (tail != _first) {
 				--tail;
-				*_accum = std::invoke(_f, *tail, std::move(*_accum));
+				*_accum = __RAZE_ALGORITHM_NS::invoke(_f, *tail, std::move(*_accum));
 			}
 		}
 

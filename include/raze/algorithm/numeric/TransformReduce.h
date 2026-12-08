@@ -41,7 +41,7 @@ struct transform_reduce_t : Traits, dispatchable<transform_reduce_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			for (; _it != _sent; ++_it)
-				_init = std::invoke(_reduce, std::move(_init), std::invoke(_transform, *_it));
+				_init = __RAZE_ALGORITHM_NS::invoke(_reduce, std::move(_init), __RAZE_ALGORITHM_NS::invoke(_transform, *_it));
 		}
 
 		raze_nodiscard constexpr raze_always_inline T result() {
@@ -81,7 +81,7 @@ struct transform_reduce_t : Traits, dispatchable<transform_reduce_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			for (; _it1 != _sent1; ++_it1, ++_it2)
-				_init = std::invoke(_reduce, std::move(_init), std::invoke(_transform, *_it1, *_it2));
+				_init = __RAZE_ALGORITHM_NS::invoke(_reduce, std::move(_init), __RAZE_ALGORITHM_NS::invoke(_transform, *_it1, *_it2));
 		}
 
 		raze_nodiscard constexpr raze_always_inline T result() {
@@ -128,7 +128,7 @@ struct transform_reduce_t : Traits, dispatchable<transform_reduce_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			for (; _it1 != _sent1 && _it2 != _sent2; ++_it1, ++_it2)
-				_init = std::invoke(_reduce, std::move(_init), std::invoke(_transform, *_it1, *_it2));
+				_init = __RAZE_ALGORITHM_NS::invoke(_reduce, std::move(_init), __RAZE_ALGORITHM_NS::invoke(_transform, *_it1, *_it2));
 		}
 
 		raze_nodiscard constexpr raze_always_inline T result() {

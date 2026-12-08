@@ -2,6 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_REDUCE_HORIZONTALSUM_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Reduce.h>
@@ -17,6 +18,16 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_hsum_t: options::conditional_callable<configurable_hsum_t, Options> {
+    template <vla_simd_type V>
+    raze_nodiscard raze_always_inline reduce_type<vla_value_type_t<V>> operator()(const V& x) const noexcept {
+        return options::dispatch_call(*this, x);
+    }
+
+    template <vla_simd_type V>
+    static raze_always_inline reduce_type<vla_value_type_t<V>> deferred_call(auto opts, const V& x) noexcept {
+        return vla_hsum_impl<Options>(opts, x);
+    }
+
     template <simd_type V>
     raze_nodiscard raze_always_inline reduce_type<typename V::value_type> operator()(const V& x) const noexcept {
         return options::dispatch_call(*this, x);

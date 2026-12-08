@@ -63,14 +63,14 @@ struct mismatch_t : Traits, dispatchable<mismatch_t<Traits>> {
         constexpr raze_always_inline void operator()() {
             raze_disable_unrolling
             for (; _iterator1 != _sentinel1 && _iterator2 != _sentinel2; ++_iterator1, (void)++_iterator2)
-                if (!std::invoke(_predicate, std::invoke(_proj1, *_iterator1), std::invoke(_proj2, *_iterator2)))
+                if (!__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj1, *_iterator1), __RAZE_ALGORITHM_NS::invoke(_proj2, *_iterator2)))
                     break;
         }
 
         template <vectorizable_tag Tag>
         raze_always_inline bool operator()(Tag, sizetype aligned_size) {
-            auto* ptr1 = std::to_address(_iterator1);
-            auto* ptr2 = std::to_address(_iterator2);
+            auto* ptr1 = __RAZE_ALGORITHM_NS::to_address(_iterator1);
+            auto* ptr2 = __RAZE_ALGORITHM_NS::to_address(_iterator2);
 
             const auto aligned_end = bytes_pointer_offset(ptr1, aligned_size);
 
@@ -93,12 +93,17 @@ struct mismatch_t : Traits, dispatchable<mismatch_t<Traits>> {
             return true;
         }
 
-        template <vectorizable_tag Tag>
-        raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
-            auto* ptr1 = std::to_address(_iterator1) + offset;
-            auto* ptr2 = std::to_address(_iterator2) + offset;
-            const auto mask = vx::convert<vector_value_type>(_predicate(
-                _proj1(vx::load<Tag>[vx::safe][pg](ptr1)), _proj2(vx::load<Tag>[vx::safe][pg](ptr2))));
+        template <predicated_vector_tag Tag>
+        raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
+            requires(vla_same_width_tag<Tag, Projection1, iterator1_type, vector_value_type> &&
+                vla_same_width_tag<Tag, Projection2, iterator2_type, vector_value_type>)
+        {
+            auto* ptr1 = __RAZE_ALGORITHM_NS::to_address(_iterator1) + offset;
+            auto* ptr2 = __RAZE_ALGORITHM_NS::to_address(_iterator2) + offset;
+            const auto mask = vx::convert<vector_value_type>(
+                __RAZE_ALGORITHM_NS::invoke_pred(_predicate,
+                    __RAZE_ALGORITHM_NS::invoke_pred(_proj1, vx::load<Tag>[vx::safe][pg](ptr1)),
+                    __RAZE_ALGORITHM_NS::invoke_pred(_proj2, vx::load<Tag>[vx::safe][pg](ptr2))));
 
             if (!vx::all_of[pg](mask)) {
                 const auto idx = vx::find_first_not_set[pg](mask);
@@ -111,8 +116,8 @@ struct mismatch_t : Traits, dispatchable<mismatch_t<Traits>> {
 
         raze_always_inline void operator()(predicated_tag) {
             const auto count = size() / sizeof(vector_value_type);
-            source1_type::from_ptr(_iterator1, std::to_address(_iterator1) + count);
-            source2_type::from_ptr(_iterator2, std::to_address(_iterator2) + count);
+            source1_type::from_ptr(_iterator1, __RAZE_ALGORITHM_NS::to_address(_iterator1) + count);
+            source2_type::from_ptr(_iterator2, __RAZE_ALGORITHM_NS::to_address(_iterator2) + count);
         }
 
         raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size()

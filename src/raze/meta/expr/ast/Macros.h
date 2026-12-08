@@ -14,7 +14,8 @@
     using expr_op = ::raze::meta::expr_ops::TAG;                                          \
     template <class A, class B>                                                           \
         requires (::raze::meta::any_expr_node_v<A, B> &&                                  \
-                  !::raze::vx::simd_or_mask_type<A> && !::raze::vx::simd_or_mask_type<B>) \
+                  !::raze::vx::simd_or_mask_type<A> && !::raze::vx::simd_or_mask_type<B> && \
+                  !::raze::vx::vla_simd_or_mask_type<A> && !::raze::vx::vla_simd_or_mask_type<B>) \
     raze_nodiscard raze_always_inline constexpr auto operator()(                          \
         const A& x, const B& y) const noexcept                                            \
     {                                                                                     \
@@ -27,7 +28,10 @@
         requires (::raze::meta::any_expr_node_v<A, B, C> &&                               \
                   !::raze::vx::simd_or_mask_type<A> &&                                    \
                   !::raze::vx::simd_or_mask_type<B> &&                                    \
-                  !::raze::vx::simd_or_mask_type<C>)                                      \
+                  !::raze::vx::simd_or_mask_type<C> &&                                    \
+                  !::raze::vx::vla_simd_or_mask_type<A> &&                                \
+                  !::raze::vx::vla_simd_or_mask_type<B> &&                                \
+                  !::raze::vx::vla_simd_or_mask_type<C>)                                  \
     raze_nodiscard raze_always_inline constexpr auto operator()(                          \
         const A& x, const B& y, const C& z) const noexcept                                \
     {                                                                                     \

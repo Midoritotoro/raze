@@ -72,8 +72,8 @@ struct copy_t : Traits, dispatchable<copy_t<Traits>> {
 		}
 
 		raze_always_inline void operator()(native_tag) requires(native()) {
-			auto* in_ptr = std::to_address(_in_iterator);
-			auto* out_ptr = std::to_address(_out_iterator);
+			auto* in_ptr = __RAZE_ALGORITHM_NS::to_address(_in_iterator);
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator);
 
 			__raze_memmove(out_ptr, in_ptr, size());
 
@@ -83,8 +83,8 @@ struct copy_t : Traits, dispatchable<copy_t<Traits>> {
 
 		template <vectorizable_tag Tag>
 		raze_always_inline void operator()(Tag, sizetype aligned_size) requires(vx::supports_fast_conversion<Tag, vt_out>) {
-			auto* in_ptr = std::to_address(_in_iterator);
-			auto* out_ptr = std::to_address(_out_iterator);
+			auto* in_ptr = __RAZE_ALGORITHM_NS::to_address(_in_iterator);
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator);
 
 			const auto aligned_end = bytes_pointer_offset(in_ptr, aligned_size);
 
@@ -102,8 +102,8 @@ struct copy_t : Traits, dispatchable<copy_t<Traits>> {
 		raze_always_inline void operator()(Tag, tail_mask_type auto const& ignore) requires(std::same_as<vt_in, vt_out>) {
 			if (ignore.tail_bytes() == 0) return;
 
-			auto* in_ptr = std::to_address(_in_iterator);
-			auto* out_ptr = std::to_address(_out_iterator);
+			auto* in_ptr = __RAZE_ALGORITHM_NS::to_address(_in_iterator);
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator);
 
 			vx::store[ignore](out_ptr, vx::load<Tag>[ignore](in_ptr));
 
@@ -111,19 +111,19 @@ struct copy_t : Traits, dispatchable<copy_t<Traits>> {
 			destination_type::from_ptr(_out_iterator, out_ptr + ignore.tail_elements());
 		}
 
-		template <vectorizable_tag Tag>
+		template <predicated_vector_tag Tag>
 		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
 			requires(std::same_as<vt_in, vt_out>)
 		{
-			auto* in_ptr = std::to_address(_in_iterator) + offset;
-			auto* out_ptr = std::to_address(_out_iterator) + offset;
+			auto* in_ptr = __RAZE_ALGORITHM_NS::to_address(_in_iterator) + offset;
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator) + offset;
 			vx::store[vx::safe][pg](out_ptr, vx::load<Tag>[vx::safe][pg](in_ptr));
 		}
 
 		raze_always_inline void operator()(predicated_tag) {
 			const auto count = size() / sizeof(vt_in);
-			source_type::from_ptr(_in_iterator, std::to_address(_in_iterator) + count);
-			destination_type::from_ptr(_out_iterator, std::to_address(_out_iterator) + count);
+			source_type::from_ptr(_in_iterator, __RAZE_ALGORITHM_NS::to_address(_in_iterator) + count);
+			destination_type::from_ptr(_out_iterator, __RAZE_ALGORITHM_NS::to_address(_out_iterator) + count);
 		}
 
 		constexpr raze_always_inline std::ranges::in_out_result<iterator_type, out_iterator_type> result() const {

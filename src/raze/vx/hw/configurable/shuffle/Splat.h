@@ -2,6 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_SHUFFLE_SPLAT_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <raze/vx/Abi.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
@@ -24,6 +25,16 @@ struct configurable_splat_t {
         template <::raze::meta::expr_node E>
         raze_nodiscard raze_always_inline constexpr auto operator()(const E& x) const noexcept {
             return ::raze::meta::make_expr<expr_op>(x);
+        }
+
+        template <vla_simd_type V>
+        raze_nodiscard raze_always_inline V operator()(const V& x) const noexcept {
+            return options::dispatch_call(*this, x);
+        }
+
+        template <vla_simd_type V>
+        raze_nodiscard static raze_always_inline V deferred_call([[maybe_unused]] auto opts, const V& x) noexcept {
+            return vla_splat_impl<Index>(x);
         }
 
         template <simd_type V>

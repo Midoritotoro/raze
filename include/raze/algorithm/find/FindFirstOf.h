@@ -54,7 +54,7 @@ struct find_first_of_t : Traits, dispatchable<find_first_of_t<Traits>> {
 		raze_always_inline constexpr void operator()() {
 			for (; _it1 != _sent1; ++_it1) {
 				for (auto it2 = _first2; it2 != _sent2; ++it2) {
-					if (std::invoke(_pred, std::invoke(_proj1, *_it1), std::invoke(_proj2, *it2)))
+					if (__RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj1, *_it1), __RAZE_ALGORITHM_NS::invoke(_proj2, *it2)))
 						return;
 				}
 			}

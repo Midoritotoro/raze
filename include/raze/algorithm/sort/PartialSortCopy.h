@@ -52,7 +52,7 @@ struct partial_sort_copy_t : Traits, dispatchable<partial_sort_copy_t<Traits>> {
 		{}
 
 		raze_always_inline constexpr void operator()() {
-			auto out_last = std::ranges::next(_out_first, _sent2);
+			auto out_last = __RAZE_ALGORITHM_NS::next_iter(_out_first, _sent2);
 			if (_out_first == out_last) {
 				std::ranges::advance(_in, _sent1);
 				_out_end = _out_first;
@@ -75,7 +75,7 @@ struct partial_sort_copy_t : Traits, dispatchable<partial_sort_copy_t<Traits>> {
 			}
 
 			for (; _in != _sent1; ++_in) {
-				if (std::invoke(_comp, std::invoke(_proj1, *_in), std::invoke(_proj2, *_out_first))) {
+				if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj1, *_in), __RAZE_ALGORITHM_NS::invoke(_proj2, *_out_first))) {
 					*_out_first = *_in;
 					detail::heap_sift_down(_out_first, n, decltype(n)(0), _comp, _proj2);
 				}

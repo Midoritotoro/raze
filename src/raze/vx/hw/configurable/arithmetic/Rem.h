@@ -2,6 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_ARITHMETIC_REM_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
@@ -17,6 +18,26 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <class Options>
 struct configurable_rem_t : options::conditional_callable<configurable_rem_t, Options> {
     RAZE_LAZY_BINARY_OP(rem_op)
+
+    template <vla_integral_simd_type V>
+    raze_nodiscard raze_always_inline V operator()(const V& x, const V& y) const noexcept {
+        return options::dispatch_call(*this, x, y);
+    }
+
+    template <vla_integral_simd_type V>
+    raze_nodiscard raze_always_inline V operator()(const V& x, vla_value_type_t<V> y) const noexcept {
+        return options::dispatch_call(*this, x, vla_broadcast<vla_value_type_t<V>>(y));
+    }
+
+    template <vla_integral_simd_type V>
+    raze_nodiscard raze_always_inline V operator()(vla_value_type_t<V> x, const V& y) const noexcept {
+        return options::dispatch_call(*this, vla_broadcast<vla_value_type_t<V>>(x), y);
+    }
+
+    template <vla_integral_simd_type V>
+    static raze_always_inline V deferred_call(auto opts, const V& x, const V& y) noexcept {
+        return vla_apply_bin<vla_bin_kind::rem, Options>(opts, x, y);
+    }
 
     template <integral_simd V>
     raze_nodiscard raze_always_inline V operator()(const V& x, const V& y) const noexcept {

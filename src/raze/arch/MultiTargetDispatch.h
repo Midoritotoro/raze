@@ -9,6 +9,33 @@
 
 namespace raze::algorithm {
 
+template <class Ptr> struct mt_ptr_range { Ptr first; Ptr last; };
+template <class Ptr> struct mt_ptr_dest  { Ptr out; };
+template <class Ptr> struct mt_ptr_iter  { Ptr it; };
+template <class Ptr> struct mt_subrange  { Ptr first; Ptr last; };
+template <class T>   struct mt_optional  { T value{}; bool has_value = false; };
+
+enum class mt_cmp_kind : u8 { eq, ne, lt, gt, le, ge };
+template <mt_cmp_kind K, class T> struct mt_bound_cmp { T value; };
+
+template <class T> struct is_mt_ptr_range_trait : std::false_type {};
+template <class P> struct is_mt_ptr_range_trait<mt_ptr_range<P>> : std::true_type {};
+
+template <class T> struct is_mt_ptr_dest_trait : std::false_type {};
+template <class P> struct is_mt_ptr_dest_trait<mt_ptr_dest<P>> : std::true_type {};
+
+template <class T> struct is_mt_ptr_iter_trait : std::false_type {};
+template <class P> struct is_mt_ptr_iter_trait<mt_ptr_iter<P>> : std::true_type {};
+
+template <class T> struct is_mt_subrange_trait : std::false_type {};
+template <class P> struct is_mt_subrange_trait<mt_subrange<P>> : std::true_type {};
+
+template <class T> struct is_mt_optional_trait : std::false_type {};
+template <class V> struct is_mt_optional_trait<mt_optional<V>> : std::true_type {};
+
+template <class T> struct is_mt_bound_cmp_trait : std::false_type {};
+template <mt_cmp_kind K, class V> struct is_mt_bound_cmp_trait<mt_bound_cmp<K, V>> : std::true_type {};
+
 // Second template parameter defers lookup until instantiation in target-independent code.
 template <template <class> class AlgoTpl, class Dependent = void>
 struct multitarget_invoker {

@@ -15,6 +15,11 @@
 __RAZE_MATH_NAMESPACE_BEGIN
 
 struct rcp_kernel {
+    static constexpr vx::vla_fp_val_op vla_op = vx::vla_fp_val_op::rcp;
+
+    template <class Options>
+    static constexpr bool vla_raw_v = Options::contains(raw);
+
     template <class Options>
     using expr_op_t = ::raze::meta::expr_ops::rcp_op<Options::contains(raw)>;
 

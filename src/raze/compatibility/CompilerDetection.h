@@ -102,3 +102,12 @@
 #  endif
 
 #endif
+
+#if defined(__EMSCRIPTEN__)
+#  if defined(__EMSCRIPTEN_major__) && defined(__EMSCRIPTEN_minor__) && defined(__EMSCRIPTEN_tiny__)
+#    define raze_cpp_emscripten \
+        ((__EMSCRIPTEN_major__ * 10000) + (__EMSCRIPTEN_minor__ * 100) + __EMSCRIPTEN_tiny__)
+#  else
+#    define raze_cpp_emscripten 1
+#  endif
+#endif

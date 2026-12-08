@@ -88,8 +88,8 @@ struct rotate_copy_t : Traits, dispatchable<rotate_copy_t<Traits>> {
 
         raze_always_inline void operator()(native_tag) requires(native()) {
             const auto [first_ptr, last_ptr] = source_type::to_raw_range(_first, _sent);
-            auto* middle_ptr = std::to_address(_middle);
-            auto* out_ptr = std::to_address(_out);
+            auto* middle_ptr = __RAZE_ALGORITHM_NS::to_address(_middle);
+            auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out);
 
             const auto right_size = bytes_distance(middle_ptr, last_ptr);
             const auto left_size = bytes_distance(first_ptr, middle_ptr);

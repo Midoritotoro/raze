@@ -8,6 +8,8 @@
 #include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/options/As.h>
 #include <iterator>
+#include <memory>
+#include <functional>
 
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -82,8 +84,76 @@ raze_always_inline T* bytes_pointer_offset(T* target, Offset offset) noexcept {
         reinterpret_cast<const volatile unsigned char*>(target)) + offset);
 }
 
+template <class T>
+raze_nodiscard raze_always_inline constexpr T* to_address(T* p) noexcept {
+    static_assert(!std::is_function_v<T>);
+    return p;
+}
+
+template <class Ptr>
+raze_nodiscard raze_always_inline constexpr auto to_address(const Ptr& p) noexcept {
+    if constexpr (requires { std::pointer_traits<Ptr>::to_address(p); })
+        return std::pointer_traits<Ptr>::to_address(p);
+    else if constexpr (requires { p.operator->(); })
+        return __RAZE_ALGORITHM_NS::to_address(p.operator->());
+    else
+        return std::to_address(p);
+}
+
+template <class F, class... Args>
+raze_always_inline constexpr decltype(auto) invoke(F&& f, Args&&... args)
+    noexcept(std::is_nothrow_invocable_v<F, Args...>)
+{
+    if constexpr (!std::is_member_pointer_v<std::remove_cvref_t<F>> &&
+                  requires { std::forward<F>(f)(std::forward<Args>(args)...); })
+        return std::forward<F>(f)(std::forward<Args>(args)...);
+    else
+        return std::invoke(std::forward<F>(f), std::forward<Args>(args)...);
+}
+
+template <std::input_or_output_iterator It>
+raze_nodiscard raze_always_inline constexpr It next_iter(It it) {
+    ++it;
+    return it;
+}
+
+template <std::input_or_output_iterator It, class DiffOrSent>
+raze_nodiscard raze_always_inline constexpr It next_iter(It it, DiffOrSent n_or_sent) {
+    if constexpr (std::same_as<It, std::remove_cvref_t<DiffOrSent>>) {
+        return n_or_sent;
+    }
+    else if constexpr (std::integral<std::remove_cvref_t<DiffOrSent>>) {
+        const auto diff = static_cast<std::iter_difference_t<It>>(n_or_sent);
+        if constexpr (std::random_access_iterator<It>) {
+            it += diff;
+            return it;
+        }
+        else {
+            return std::ranges::next(std::move(it), diff);
+        }
+    }
+    else if constexpr (std::random_access_iterator<It> && std::sized_sentinel_for<std::remove_cvref_t<DiffOrSent>, It>) {
+        it += (n_or_sent - it);
+        return it;
+    }
+    else {
+        return std::ranges::next(std::move(it), n_or_sent);
+    }
+}
+
+template <class It>
+raze_nodiscard raze_always_inline constexpr decltype(auto) iter_move(It&& it)
+    noexcept(noexcept(std::ranges::iter_move(std::forward<It>(it))))
+{
+    using Clean = std::remove_cvref_t<It>;
+    if constexpr (std::is_pointer_v<Clean>)
+        return std::move(*it);
+    else
+        return std::ranges::iter_move(std::forward<It>(it));
+}
+
 template <constexpr_sized_range Range>
-constexpr std::integral_constant<sizetype, range_constexpr_size<Range>() * sizeof(std::ranges::range_value_t<Range>)>
+raze_always_inline constexpr std::integral_constant<sizetype, range_constexpr_size<Range>() * sizeof(std::ranges::range_value_t<Range>)>
 bytes_distance(const options::as<Range>&) noexcept {
     return std::integral_constant<sizetype, range_constexpr_size<Range>() * sizeof(std::ranges::range_value_t<Range>)>{};
 }
@@ -98,7 +168,7 @@ consteval bool is_bytes_distance_noexcept() noexcept {
 }
 
 template <std::input_iterator It, std::sentinel_for<It> Sent>
-constexpr auto bytes_distance(It it, Sent sent) noexcept(is_bytes_distance_noexcept<It, Sent>()) {
+raze_always_inline constexpr auto bytes_distance(It it, Sent sent) noexcept(is_bytes_distance_noexcept<It, Sent>()) {
     if constexpr (std::sized_sentinel_for<Sent, It>) {
         return (sent - it) * sizeof(std::iter_value_t<It>);
     }
@@ -119,7 +189,7 @@ consteval bool is_range_bytes_distance_noexcept() noexcept {
 }
 
 template <std::ranges::range Range>
-constexpr auto bytes_distance(Range&& r) noexcept(is_range_bytes_distance_noexcept<Range>()) {
+raze_always_inline constexpr auto bytes_distance(Range&& r) noexcept(is_range_bytes_distance_noexcept<Range>()) {
     if constexpr (std::ranges::sized_range<Range>) {
         return static_cast<std::ranges::range_difference_t<Range>>(std::ranges::size(r)) * sizeof(std::ranges::range_value_t<Range>);
     }
@@ -129,7 +199,7 @@ constexpr auto bytes_distance(Range&& r) noexcept(is_range_bytes_distance_noexce
 }
 
 template <std::input_iterator It>
-constexpr auto bytes_distance(It first, It last) noexcept(noexcept(algorithm::distance(first, last))) {
+raze_always_inline constexpr auto bytes_distance(It first, It last) noexcept(noexcept(algorithm::distance(first, last))) {
     return algorithm::distance(first, last) * sizeof(std::iter_value_t<It>);
 }
 

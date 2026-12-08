@@ -7,6 +7,7 @@
 #include <src/raze/algorithm/AdvanceBytes.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <src/raze/vx/hw/cpu/Memory.h>
 #include <src/raze/vx/hw/arm/neon/memory/Load.h>
 #include <src/raze/vx/hw/arm/sve/memory/Load.h>
@@ -30,25 +31,42 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <simd_type V>
+template <class V>
+    requires (simd_type<V> || vla_tag_type<V> || vla_simd_type<V>)
 struct configurable_load_t {
     template <class Options>
     struct load : options::conditional_callable<load, Options, aligned_option, safe_option> {
         template <any_iterator_or_pointer Mem>
-        raze_nodiscard raze_always_inline V operator()(Mem it) const noexcept {
+        raze_nodiscard raze_always_inline auto operator()(Mem it) const noexcept {
             return options::dispatch_call(*this, it);
         }
 
         template <any_iterator_or_pointer Mem>
         static raze_always_inline auto deferred_call(const auto& opts, Mem it) noexcept {
             using Mask = options::fetch_t<options::condition_key, Options>;
+            if constexpr (vla_tag_type<V> || vla_simd_type<V>) {
+                using Elem = std::conditional_t<vla_tag_type<V>, typename V::value_type, vla_value_type_t<V>>;
+                constexpr bool is_aligned = Options::contains(aligned);
+                auto mem = __RAZE_ALGORITHM_NS::to_address(it);
+                if constexpr (options::complete_mask<Mask>) {
+                    const auto& condition = opts[options::condition_key];
+                    if constexpr (Mask::has_alternative)
+                        return vla_load_merge<Elem, is_aligned>(mem, condition.mask(), condition.alternative());
+                    else
+                        return vla_load_maskz<Elem, is_aligned>(mem, condition.mask());
+                }
+                else {
+                    return vla_load_unmasked<Elem, is_aligned>(mem);
+                }
+            }
+            else {
             using Value = typename V::value_type;
             using Abi = typename V::abi_type;
 
             constexpr auto is_safe = Options::contains(safe);
 
             V x;
-            auto mem = std::to_address(it);
+            auto mem = __RAZE_ALGORITHM_NS::to_address(it);
 
             if constexpr (options::complete_mask<Mask>) {
                 const auto& condition = opts[options::condition_key];
@@ -86,6 +104,7 @@ struct configurable_load_t {
             }
 
             return x;
+            }
         }
     };
 };
@@ -123,7 +142,8 @@ struct configurable_load_t {
  * A vector of type `V` containing the loaded elements. In masked forms, unselected lanes are zero-filled
  * or copied from `src`.
 */
-template <simd_type V> 
+template <class V>
+    requires (simd_type<V> || vla_tag_type<V> || vla_simd_type<V>)
 constexpr inline auto load = options::functor<configurable_load_t<V>::template load>;
 
 __RAZE_VX_NAMESPACE_END

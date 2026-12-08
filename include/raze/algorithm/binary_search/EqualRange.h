@@ -44,13 +44,13 @@ struct equal_range_t : Traits, dispatchable<equal_range_t<Traits>> {
 			auto len = iter_distance(_first, _sent);
 			while (len > 0) {
 				const auto half = len >> 1;
-				auto mid = std::ranges::next(_first, half);
+				auto mid = __RAZE_ALGORITHM_NS::next_iter(_first, half);
 
-				if (std::invoke(_comp, std::invoke(_proj, *mid), _value)) {
-					_first = std::ranges::next(mid);
+				if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj, *mid), _value)) {
+					_first = __RAZE_ALGORITHM_NS::next_iter(mid);
 					len -= half + 1;
 				}
-				else if (std::invoke(_comp, _value, std::invoke(_proj, *mid))) {
+				else if (__RAZE_ALGORITHM_NS::invoke(_comp, _value, __RAZE_ALGORITHM_NS::invoke(_proj, *mid))) {
 					len = half;
 				}
 				else {
@@ -58,9 +58,9 @@ struct equal_range_t : Traits, dispatchable<equal_range_t<Traits>> {
 					auto left_len = half;
 					while (left_len > 0) {
 						const auto lh = left_len >> 1;
-						auto lm = std::ranges::next(left, lh);
-						if (std::invoke(_comp, std::invoke(_proj, *lm), _value)) {
-							left = std::ranges::next(lm);
+						auto lm = __RAZE_ALGORITHM_NS::next_iter(left, lh);
+						if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj, *lm), _value)) {
+							left = __RAZE_ALGORITHM_NS::next_iter(lm);
 							left_len -= lh + 1;
 						}
 						else {
@@ -68,13 +68,13 @@ struct equal_range_t : Traits, dispatchable<equal_range_t<Traits>> {
 						}
 					}
 
-					auto right = std::ranges::next(mid);
+					auto right = __RAZE_ALGORITHM_NS::next_iter(mid);
 					auto right_len = len - (half + 1);
 					while (right_len > 0) {
 						const auto rh = right_len >> 1;
-						auto rm = std::ranges::next(right, rh);
-						if (!std::invoke(_comp, _value, std::invoke(_proj, *rm))) {
-							right = std::ranges::next(rm);
+						auto rm = __RAZE_ALGORITHM_NS::next_iter(right, rh);
+						if (!__RAZE_ALGORITHM_NS::invoke(_comp, _value, __RAZE_ALGORITHM_NS::invoke(_proj, *rm))) {
+							right = __RAZE_ALGORITHM_NS::next_iter(rm);
 							right_len -= rh + 1;
 						}
 						else {

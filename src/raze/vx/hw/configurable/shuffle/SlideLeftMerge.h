@@ -2,6 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_SHUFFLE_SLIDELEFTMERGE_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
+#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <raze/vx/Abi.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
@@ -19,7 +20,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <class Options>
 struct configurable_slide_left_merge_t : options::conditional_callable<configurable_slide_left_merge_t, Options> {
     template <class A, class B, sizetype Elements>
-        requires (::raze::meta::any_expr_node_v<A, B> && !::raze::vx::simd_type<A> && !::raze::vx::simd_type<B>)
+        requires (::raze::meta::any_expr_node_v<A, B> && !::raze::vx::simd_type<A> && !::raze::vx::simd_type<B> &&
+            !::raze::vx::vla_simd_type<A> && !::raze::vx::vla_simd_type<B>)
     raze_nodiscard raze_always_inline constexpr auto operator()(
         const A& x, const B& y, std::integral_constant<sizetype, Elements> i) const noexcept
     {
@@ -27,9 +29,34 @@ struct configurable_slide_left_merge_t : options::conditional_callable<configura
     }
 
     template <class A, class B>
-        requires (::raze::meta::any_expr_node_v<A, B> && !::raze::vx::simd_type<A> && !::raze::vx::simd_type<B>)
+        requires (::raze::meta::any_expr_node_v<A, B> && !::raze::vx::simd_type<A> && !::raze::vx::simd_type<B> &&
+            !::raze::vx::vla_simd_type<A> && !::raze::vx::vla_simd_type<B>)
     raze_nodiscard raze_always_inline constexpr auto operator()(const A& x, const B& y, i32 i) const noexcept {
         return ::raze::meta::make_expr<::raze::meta::expr_ops::slide_left_merge_op>(x, y, i);
+    }
+
+    template <vla_simd_type V, sizetype Elements>
+    raze_nodiscard raze_always_inline V operator()(const V& x,
+        const V& y, std::integral_constant<sizetype, Elements> i) const noexcept
+    {
+        return options::dispatch_call(*this, x, y, i);
+    }
+
+    template <vla_simd_type V>
+    raze_nodiscard raze_always_inline V operator()(const V& x, const V& y, i32 i) const noexcept {
+        return options::dispatch_call(*this, x, y, i);
+    }
+
+    template <vla_simd_type V, sizetype Elements>
+    static raze_always_inline V deferred_call(auto, const V& x,
+        const V& y, std::integral_constant<sizetype, Elements>) noexcept
+    {
+        return vla_slide_left_merge_impl(x, y, static_cast<i32>(Elements));
+    }
+
+    template <vla_simd_type V>
+    static raze_always_inline V deferred_call(auto, const V& x, const V& y, i32 i) noexcept {
+        return vla_slide_left_merge_impl(x, y, i);
     }
 
     template <simd_type V, sizetype Elements>

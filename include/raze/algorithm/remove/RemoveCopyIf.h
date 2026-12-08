@@ -58,7 +58,7 @@ struct remove_copy_if_t : Traits, dispatchable<remove_copy_if_t<Traits>> {
 		raze_always_inline constexpr void operator()() {
 			raze_disable_unrolling
 			for (; _in_it != _in_sent; ++_in_it) {
-				if (!std::invoke(_predicate, std::invoke(_proj, *_in_it))) {
+				if (!__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj, *_in_it))) {
 					*_out_it = *_in_it;
 					++_out_it;
 				}
@@ -67,8 +67,8 @@ struct remove_copy_if_t : Traits, dispatchable<remove_copy_if_t<Traits>> {
 
 		template <vectorizable_tag Tag>
 		raze_always_inline void operator()(Tag, sizetype aligned_size) {
-			auto* in_ptr = std::to_address(_in_it);
-			auto* out_ptr = std::to_address(_out_it);
+			auto* in_ptr = __RAZE_ALGORITHM_NS::to_address(_in_it);
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_it);
 			const auto aligned_end = bytes_pointer_offset(in_ptr, aligned_size);
 			
 			raze_disable_unrolling
@@ -83,18 +83,21 @@ struct remove_copy_if_t : Traits, dispatchable<remove_copy_if_t<Traits>> {
 			destination_type::from_ptr(_out_it, out_ptr);
 		}
 
-		template <vectorizable_tag Tag>
-		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg) {
-			auto* in_ptr  = std::to_address(_in_it) + offset;
-			auto* out_ptr = std::to_address(_out_it);
+		template <predicated_vector_tag Tag>
+		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
+			requires(vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
+		{
+			auto* in_ptr  = __RAZE_ALGORITHM_NS::to_address(_in_it) + offset;
+			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_it);
 			const auto loaded = vx::load<Tag>[vx::safe][pg](in_ptr);
-			const auto remove_mask = vx::convert<vector_value_type>(_predicate(_proj(loaded))) | !pg;
-			out_ptr = vx::compress_store(out_ptr, loaded, remove_mask);
+			const auto mask = vx::convert<vector_value_type>(
+				__RAZE_ALGORITHM_NS::invoke_pred(_predicate, __RAZE_ALGORITHM_NS::invoke_pred(_proj, loaded)));
+			out_ptr = vx::compress_store(out_ptr, loaded, vx::bit_or(mask, vx::bit_not(pg)));
 			destination_type::from_ptr(_out_it, out_ptr);
 		}
 
 		raze_always_inline void operator()(predicated_tag) {
-			source_type::from_ptr(_in_it, std::to_address(_in_sent));
+			source_type::from_ptr(_in_it, __RAZE_ALGORITHM_NS::to_address(_in_sent));
 		}
 
 		constexpr raze_always_inline std::ranges::in_out_result<iterator_type, out_iterator_type> result() const {
@@ -126,7 +129,7 @@ struct remove_copy_if_t : Traits, dispatchable<remove_copy_if_t<Traits>> {
 			auto found = find_if[options::drop_alignment(Traits::traits())](first, last, pred, proj);
 			auto prefix = copy[Traits::traits()](std::move(first), found, std::move(out));
 			if (found == last) return { std::move(found), std::move(prefix.out) };
-			return this->dispatch(get_source(std::ranges::next(std::move(found)), std::move(last)),
+			return this->dispatch(get_source(__RAZE_ALGORITHM_NS::next_iter(std::move(found)), std::move(last)),
 				get_destination(std::move(prefix.out)), traits::fwd_fn(pred), traits::fwd_fn(proj));
 		}
 		else {

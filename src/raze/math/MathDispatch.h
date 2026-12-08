@@ -2,6 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_MATH_MATHDISPATCH_H_
 #include <raze/math/BitCast.h>
 #include <raze/vx/Simd.h>
+#include <src/raze/vx/hw/vla/VlaMathOps.h>
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 #include <src/raze/utility/UninitializedTag.h>
@@ -59,6 +60,14 @@ struct math_expr_op_base<Kernel, Options> {
     using expr_op = typename Kernel::template expr_op_t<Options>;
 };
 
+template <class Kernel, class Options>
+consteval bool kernel_vla_raw() noexcept {
+    if constexpr (requires { Kernel::template vla_raw_v<Options>; })
+        return Kernel::template vla_raw_v<Options>;
+    else
+        return false;
+}
+
 template <class Kernel, class ... AllowedOptions>
 struct unary_fp_value_factory {
     template <class Options>
@@ -70,6 +79,16 @@ struct unary_fp_value_factory {
             requires requires { typename math_expr_op_base<Kernel, Options>::expr_op; }
         raze_nodiscard raze_always_inline constexpr auto operator()(const E& x) const noexcept {
             return ::raze::meta::make_expr<typename math_expr_op_base<Kernel, Options>::expr_op>(x);
+        }
+
+        template <vx::vla_fp_simd_type V>
+        raze_nodiscard raze_always_inline V operator()(const V& x) const noexcept {
+            return options::dispatch_call(*this, x);
+        }
+
+        template <vx::vla_fp_simd_type V>
+        static raze_always_inline V deferred_call(auto opts, const V& x) noexcept {
+            return vx::vla_apply_fp_val<Kernel::vla_op, kernel_vla_raw<Kernel, Options>(), Options>(opts, x);
         }
 
         template <vx::floating_point_simd V>
@@ -144,6 +163,17 @@ struct unary_fp_predicate_factory {
             requires requires { typename math_expr_op_base<Kernel, Options>::expr_op; }
         raze_nodiscard raze_always_inline constexpr auto operator()(const E& x) const noexcept {
             return ::raze::meta::make_expr<typename math_expr_op_base<Kernel, Options>::expr_op>(x);
+        }
+
+        template <vx::vla_fp_simd_type V>
+        raze_nodiscard raze_always_inline auto operator()(const V& x) const noexcept {
+            return options::dispatch_call(*this, x);
+        }
+
+        template <vx::vla_fp_simd_type V>
+            requires (__no_mask_alternative<Options>)
+        static raze_always_inline auto deferred_call(auto opts, const V& x) noexcept {
+            return vx::vla_apply_fp_pred<Kernel::vla_op, Options>(opts, x);
         }
 
         template <vx::floating_point_simd V>

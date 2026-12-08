@@ -29,11 +29,11 @@
 #if !defined(raze_always_inline_lambda)
 #  if defined(raze_cpp_msvc_only)
 #    define raze_always_inline_lambda [[msvc::forceinline]]
-#  elif defined(raze_cpp_gnu) || defined(raze_cpp_clang) || defined(raze_cpp_nvhpc)
+#  elif defined(raze_cpp_gnu) || defined(raze_cpp_clang)
 #    define raze_always_inline_lambda __attribute__((__always_inline__))
 #  else 
 #    define raze_always_inline_lambda
-#  endif // defined(raze_cpp_msvc) || defined(raze_cpp_clang) || defined(raze_cpp_gnu)
+#  endif // defined(raze_cpp_msvc_only) || defined(raze_cpp_clang) || defined(raze_cpp_gnu)
 #endif // !defined(raze_always_inline_lambda)
 
 #if !defined(raze_no_unique_address)

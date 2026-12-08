@@ -8,6 +8,7 @@ template <class Condition>
 struct if_ {
     static constexpr bool has_alternative = false;
     using condition_type = Condition;
+    using stored_condition_type = std::conditional_t<vx::is_vla_type_v<Condition>, const Condition&, Condition>;
 
     constexpr explicit if_(const Condition& condition) noexcept:
         _condition(condition)
@@ -17,7 +18,7 @@ struct if_ {
         return _condition;
     }
 
-    Condition _condition;
+    stored_condition_type _condition;
 };
 
 __RAZE_OPTIONS_NAMESPACE_END

@@ -55,7 +55,7 @@ struct adjacent_difference_t : Traits, dispatchable<adjacent_difference_t<Traits
 			++_out;
 			for (++_in; _in != _sent; ++_in, ++_out) {
 				std::iter_value_t<unchecked_iterator_type> val = *_in;
-				*_out = std::invoke(_op, val, std::move(acc));
+				*_out = __RAZE_ALGORITHM_NS::invoke(_op, val, std::move(acc));
 				acc = std::move(val);
 			}
 		}

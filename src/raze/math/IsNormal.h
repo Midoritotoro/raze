@@ -14,6 +14,8 @@
 __RAZE_MATH_NAMESPACE_BEGIN
 
 struct is_normal_kernel {
+    static constexpr vx::vla_fp_pred_op vla_op = vx::vla_fp_pred_op::is_normal;
+
     template <class Options>
     using expr_op_t = ::raze::meta::expr_ops::is_normal_op;
 

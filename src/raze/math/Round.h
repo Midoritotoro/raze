@@ -14,6 +14,8 @@
 __RAZE_MATH_NAMESPACE_BEGIN
 
 struct round_kernel {
+    static constexpr vx::vla_fp_val_op vla_op = vx::vla_fp_val_op::round;
+
     template <class Options>
     using expr_op_t = ::raze::meta::expr_ops::round_op;
 
