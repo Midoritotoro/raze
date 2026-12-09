@@ -133,7 +133,7 @@ constexpr inline auto vertical_min = options::functor<configurable_vmin_t>;
  * @ingroup raze_vx_arith
  * @memberof raze::vx
  * @hideinitializer
- * @brief Alias for @ref vertical_min.
+ * @brief Alias for `raze::vx::vertical_min`.
 */
 constexpr inline auto vmin = vertical_min;
 

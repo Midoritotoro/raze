@@ -11,7 +11,7 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <simd_type V, sizetype Slide>
-raze_always_inline V slide_left_merge_(x86_tag, const V& x, const V& y, std::integral_constant<sizetype, Slide> slide) noexcept {
+raze_always_inline V slide_left_merge_(x86_tag, const V& x, const V& y, std::integral_constant<sizetype, Slide>) noexcept {
     return slide_right_merge_(x86_tag{}, y, x, std::integral_constant<sizetype, V::size() - Slide>{});
 }
 

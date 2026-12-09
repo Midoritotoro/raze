@@ -159,6 +159,7 @@ struct is_raze_tuple : std::false_type {};
 template <class ... Ts>
 struct is_raze_tuple<tuple<Ts...>> : std::true_type {};
 
+/// @cond
 template <sizetype I, class T0, class T1, class T2, class T3, class ... Ts>
 raze_always_inline constexpr decltype(auto) nth_arg_drop4(T0&&, T1&&, T2&&, T3&&, Ts&& ... ts) noexcept;
 
@@ -173,6 +174,7 @@ template <sizetype I, class T0, class T1, class T2, class T3, class ... Ts>
 raze_always_inline constexpr decltype(auto) nth_arg_drop4(T0&&, T1&&, T2&&, T3&&, Ts&& ... ts) noexcept {
     return nth_arg<I>(std::forward<Ts>(ts)...);
 }
+/// @endcond
 
 template <sizetype I, class T>
 raze_always_inline constexpr decltype(auto) adl_get(T&& t) noexcept {

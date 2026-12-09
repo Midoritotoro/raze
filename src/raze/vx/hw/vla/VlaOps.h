@@ -32,7 +32,7 @@ enum class vla_bin_kind : u8 { add, sub, mul, div, rem, vmin, vmax, bit_and, bit
 
 template <class Elem, class Vec>
 raze_nodiscard raze_always_inline auto vla_reinterpret(Vec v) noexcept {
-    using Norm = vla_norm_t<Elem>;
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
 #if __RAZE_SVE_VLA_ACTIVE
     if constexpr (std::is_same_v<Vec, vla_raw_simd_t<Norm>>) {
         return v;
@@ -98,7 +98,7 @@ raze_nodiscard raze_always_inline auto vla_reinterpret(Vec v) noexcept {
 
 template <class Elem>
 raze_nodiscard raze_always_inline auto vla_ptrue() noexcept {
-    using Norm = vla_norm_t<Elem>;
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
 #if __RAZE_SVE_VLA_ACTIVE
     if constexpr (sizeof(Norm) == 1)      return svptrue_b8();
     else if constexpr (sizeof(Norm) == 2) return svptrue_b16();
@@ -129,7 +129,7 @@ raze_nodiscard raze_always_inline auto vla_extract_cond(const MaskOrPred& mp) no
 
 template <class Elem>
 raze_nodiscard raze_always_inline auto vla_broadcast(Elem val) noexcept {
-    using Norm = vla_norm_t<Elem>;
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
     const Norm nv = static_cast<Norm>(val);
 #if __RAZE_SVE_VLA_ACTIVE
     if constexpr (std::is_same_v<Norm, i8>)       return svdup_n_s8(nv);
@@ -171,6 +171,7 @@ raze_nodiscard raze_always_inline M vla_mask_broadcast(bool val) noexcept {
     else if constexpr (sizeof(Elem) == 4) return val ? __riscv_vmset_m_b32(vl) : __riscv_vmclr_m_b32(vl);
     else                                  return val ? __riscv_vmset_m_b64(vl) : __riscv_vmclr_m_b64(vl);
 #else
+    (void)val;
     return M{};
 #endif
 }
@@ -198,7 +199,7 @@ raze_nodiscard raze_always_inline auto vla_to_raw_mask(const MP& mp) noexcept {
 
 template <vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_select_impl(const auto& m_in, Vec x, Vec src) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
 #if __RAZE_SVE_VLA_ACTIVE
     const svbool_t pg = vla_to_raw_mask(m_in);
     if constexpr (std::is_same_v<Norm, i8>)       return svsel_s8(pg, x, src);
@@ -246,13 +247,13 @@ raze_nodiscard raze_always_inline Vec vla_select_impl(const auto& m_in, Vec x, V
 
 template <vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_selectz_impl(const auto& m_in, Vec x) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     return vla_select_impl(m_in, x, vla_broadcast<Norm>(Norm(0)));
 }
 
 template <class Elem, bool Aligned>
 raze_nodiscard raze_always_inline auto vla_load_raw_with_pred(const void* mem, auto pg_or_vl) noexcept {
-    using Norm = vla_norm_t<Elem>;
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
     using CElem = vla_c_elem_t<Norm>;
     const CElem* ptr = Aligned
         ? std::assume_aligned<16>(static_cast<const CElem*>(mem))
@@ -298,7 +299,7 @@ raze_nodiscard raze_always_inline auto vla_load_maskz(const void* mem, const MP&
         return vla_load_raw_with_pred<Elem, Aligned>(mem, mp.vl);
     }
     else {
-        using Norm = vla_norm_t<Elem>;
+        using Norm [[maybe_unused]] = vla_norm_t<Elem>;
         using CElem = vla_c_elem_t<Norm>;
         const CElem* ptr = Aligned
             ? std::assume_aligned<16>(static_cast<const CElem*>(mem))
@@ -327,7 +328,7 @@ raze_nodiscard raze_always_inline auto vla_load_merge(const void* mem, const MP&
     const svbool_t pg = vla_extract_cond<Elem>(mp);
     return vla_select_impl(pg, vla_reinterpret<Elem>(vla_load_raw_with_pred<Elem, Aligned>(mem, pg)), vla_reinterpret<Elem>(src));
 #elif __RAZE_RVV_VLA_ACTIVE
-    using Norm = vla_norm_t<Elem>;
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
     using CElem = vla_c_elem_t<Norm>;
     const CElem* ptr = Aligned
         ? std::assume_aligned<16>(static_cast<const CElem*>(mem))
@@ -365,7 +366,7 @@ raze_nodiscard raze_always_inline auto vla_load_merge(const void* mem, const MP&
 
 template <bool Aligned, vla_simd_type Vec>
 raze_always_inline void vla_store_unmasked(void* mem, Vec x) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     using CElem = vla_c_elem_t<Norm>;
     CElem* ptr = Aligned
         ? std::assume_aligned<16>(static_cast<CElem*>(mem))
@@ -401,7 +402,7 @@ raze_always_inline void vla_store_unmasked(void* mem, Vec x) noexcept {
 
 template <bool Aligned, vla_simd_type Vec, vla_mask_or_pred_type MP>
 raze_always_inline void vla_store_mask(void* mem, Vec x, const MP& mp) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     using CElem = vla_c_elem_t<Norm>;
     CElem* ptr = Aligned
         ? std::assume_aligned<16>(static_cast<CElem*>(mem))
@@ -452,7 +453,7 @@ raze_always_inline void vla_store_mask(void* mem, Vec x, const MP& mp) noexcept 
 #if __RAZE_SVE_VLA_ACTIVE
 template <vla_cmp_kind K, vla_simd_type Vec>
 raze_nodiscard raze_always_inline svbool_t vla_cmp_vv_pg(svbool_t pg, Vec x, Vec y) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
 #  define __RAZE_VLA_SVE_CMP_CASE(type_t, suffix) \
     if constexpr (std::is_same_v<Norm, type_t>) { \
         if constexpr (K == vla_cmp_kind::eq)      return svcmpeq_##suffix(pg, x, y); \
@@ -478,7 +479,7 @@ raze_nodiscard raze_always_inline svbool_t vla_cmp_vv_pg(svbool_t pg, Vec x, Vec
 
 template <vla_cmp_kind K, vla_simd_type Vec>
 raze_nodiscard raze_always_inline auto vla_cmp_vv(Vec x, Vec y) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
 #if __RAZE_SVE_VLA_ACTIVE
     return vla_cmp_vv_pg<K>(vla_ptrue<Norm>(), x, y);
 #elif __RAZE_RVV_VLA_ACTIVE
@@ -510,7 +511,7 @@ raze_nodiscard raze_always_inline auto vla_cmp_vv(Vec x, Vec y) noexcept {
 
 template <vla_cmp_kind K, vla_simd_type Vec, class Scalar>
 raze_nodiscard raze_always_inline auto vla_cmp_vs(Vec x, Scalar y) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     const Norm nv = static_cast<Norm>(y);
 #if __RAZE_SVE_VLA_ACTIVE
     const svbool_t pg = vla_ptrue<Norm>();
@@ -663,7 +664,7 @@ raze_nodiscard raze_always_inline M vla_mask_not_impl(M a) noexcept {
 
 template <vla_bin_kind K, vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_bin_vv(Vec x, Vec y) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     if constexpr (K == vla_bin_kind::add) {
 #if __RAZE_SVE_VLA_ACTIVE
         const svbool_t pg = vla_ptrue<Norm>();
@@ -901,12 +902,13 @@ raze_nodiscard raze_always_inline Vec vla_bin_vv(Vec x, Vec y) noexcept {
         return vla_reinterpret<Norm>(r);
 #endif
     }
+    (void)y;
     return x;
 }
 
 template <vla_bin_kind K, vla_simd_type Vec, class Scalar>
 raze_nodiscard raze_always_inline Vec vla_bin_vs(Vec x, Scalar y) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     const Norm nv = static_cast<Norm>(y);
     if constexpr (K == vla_bin_kind::add || K == vla_bin_kind::sub || K == vla_bin_kind::mul) {
 #if __RAZE_SVE_VLA_ACTIVE
@@ -1046,7 +1048,7 @@ raze_nodiscard raze_always_inline Vec vla_bin_vs(Vec x, Scalar y) noexcept {
 
 template <vla_bin_kind K, class Scalar, vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_bin_sv(Scalar x, Vec y) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     const Norm nv = static_cast<Norm>(x);
     if constexpr (K == vla_bin_kind::sub) {
 #if __RAZE_SVE_VLA_ACTIVE
@@ -1085,7 +1087,7 @@ raze_nodiscard raze_always_inline Vec vla_bin_sv(Scalar x, Vec y) noexcept {
 
 template <vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_bit_not_v(Vec x) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
 #if __RAZE_SVE_VLA_ACTIVE
     return vla_reinterpret<Norm>(svnot_u8_x(svptrue_b8(), vla_reinterpret<u8>(x)));
 #elif __RAZE_RVV_VLA_ACTIVE
@@ -1097,7 +1099,7 @@ raze_nodiscard raze_always_inline Vec vla_bit_not_v(Vec x) noexcept {
 
 template <vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_neg_v(Vec x) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
 #if __RAZE_SVE_VLA_ACTIVE
     const svbool_t pg = vla_ptrue<Norm>();
     if constexpr (std::is_same_v<Norm, f32>)      return svneg_f32_x(pg, x);
@@ -1121,7 +1123,7 @@ raze_nodiscard raze_always_inline Vec vla_neg_v(Vec x) noexcept {
 
 template <vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_shl_u(Vec x, u32 shift) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     constexpr u32 elem_bits = static_cast<u32>(sizeof(Norm) * 8);
     if (shift >= elem_bits)
         return vla_broadcast<Norm>(Norm(0));
@@ -1144,7 +1146,7 @@ raze_nodiscard raze_always_inline Vec vla_shl_u(Vec x, u32 shift) noexcept {
 
 template <vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_shr_u(Vec x, u32 shift) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     constexpr u32 elem_bits = static_cast<u32>(sizeof(Norm) * 8);
     constexpr bool is_s = std::is_signed_v<Norm>;
     const u32 sh = (shift >= elem_bits) ? (is_s ? (elem_bits - 1u) : elem_bits) : shift;
@@ -1216,7 +1218,7 @@ raze_nodiscard raze_always_inline bool vla_any_of_impl(M x, const MP& mp) noexce
 
 template <class Elem, vla_mask_type M>
 raze_nodiscard raze_always_inline i32 vla_count_set_impl(M x) noexcept {
-    using Norm = vla_norm_t<Elem>;
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
 #if __RAZE_SVE_VLA_ACTIVE
     const svbool_t pg = vla_ptrue<Norm>();
     if constexpr (sizeof(Norm) == 1)      return static_cast<i32>(svcntp_b8(pg, x));
@@ -1236,7 +1238,7 @@ raze_nodiscard raze_always_inline i32 vla_count_set_impl(M x) noexcept {
 
 template <class Elem, vla_mask_type M, vla_mask_or_pred_type MP>
 raze_nodiscard raze_always_inline i32 vla_count_set_impl(M x, const MP& mp) noexcept {
-    using Norm = vla_norm_t<Elem>;
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
 #if __RAZE_SVE_VLA_ACTIVE
     const svbool_t pg = vla_extract_cond<Norm>(mp);
     if constexpr (sizeof(Norm) == 1)      return static_cast<i32>(svcntp_b8(pg, x));
@@ -1261,7 +1263,7 @@ raze_nodiscard raze_always_inline i32 vla_count_set_impl(M x, const MP& mp) noex
 
 template <class Elem, bool Unsafe, vla_mask_type M>
 raze_nodiscard raze_always_inline i32 vla_find_first_set_impl(M x) noexcept {
-    using Norm = vla_norm_t<Elem>;
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
 #if __RAZE_SVE_VLA_ACTIVE
     const svbool_t pg = vla_ptrue<Norm>();
     const svbool_t before = svbrkb_b_z(pg, x);
@@ -1285,7 +1287,7 @@ raze_nodiscard raze_always_inline i32 vla_find_first_set_impl(M x) noexcept {
 
 template <class Elem, bool Unsafe, vla_mask_type M, vla_mask_or_pred_type MP>
 raze_nodiscard raze_always_inline i32 vla_find_first_set_impl(M x, const MP& mp) noexcept {
-    using Norm = vla_norm_t<Elem>;
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
 #if __RAZE_SVE_VLA_ACTIVE
     const svbool_t pg = vla_extract_cond<Norm>(mp);
     const svbool_t before = svbrkb_b_z(pg, x);
@@ -1407,7 +1409,7 @@ raze_nodiscard raze_always_inline auto vla_convert_vec(Vec x) noexcept {
 #if __RAZE_SVE_VLA_ACTIVE
 template <vla_bin_kind K, vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_bin_vv_pg(svbool_t pg, Vec x, Vec y) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     if constexpr (K == vla_bin_kind::add) {
         if constexpr (std::is_same_v<Norm, i8>)       return svadd_s8_x(pg, x, y);
         else if constexpr (std::is_same_v<Norm, u8>)  return svadd_u8_x(pg, x, y);
@@ -1483,7 +1485,7 @@ raze_nodiscard raze_always_inline Vec vla_apply_bin(const auto& opts, Vec x, Vec
                       (K == vla_bin_kind::add || K == vla_bin_kind::sub || K == vla_bin_kind::mul ||
                        K == vla_bin_kind::vmin || K == vla_bin_kind::vmax ||
                        K == vla_bin_kind::bit_and || K == vla_bin_kind::bit_or || K == vla_bin_kind::bit_xor)) {
-            using Norm = vla_value_type_t<Vec>;
+            using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
             const Vec alt = vla_reinterpret<Norm>(condition.alternative());
             const size_t vl = static_cast<size_t>(condition.mask().vl);
             if constexpr (K == vla_bin_kind::add) {
@@ -1624,7 +1626,7 @@ raze_nodiscard raze_always_inline auto vla_apply_cmp(const auto& opts, Vec x, Ve
 
 template <class Elem>
 raze_nodiscard raze_always_inline sizetype vla_ptrue_cnt() noexcept {
-    using Norm = vla_norm_t<Elem>;
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
 #if __RAZE_SVE_VLA_ACTIVE
     return static_cast<sizetype>(svcntb() / sizeof(Norm));
 #elif __RAZE_RVV_VLA_ACTIVE
@@ -1636,7 +1638,7 @@ raze_nodiscard raze_always_inline sizetype vla_ptrue_cnt() noexcept {
 
 template <vla_simd_type Vec>
 raze_nodiscard raze_always_inline vla_value_type_t<Vec> vla_extract0(Vec x) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
 #if __RAZE_SVE_VLA_ACTIVE
     const svbool_t pf = svpfalse_b();
     if constexpr (std::is_same_v<Norm, i8>)       return static_cast<Norm>(svlasta_s8(pf, x));
@@ -1667,7 +1669,7 @@ raze_nodiscard raze_always_inline vla_value_type_t<Vec> vla_extract0(Vec x) noex
 
 template <vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_abs_v(Vec x) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     if constexpr (std::is_unsigned_v<Norm>) {
         return x;
     }
@@ -1836,7 +1838,7 @@ raze_nodiscard raze_always_inline i32 vla_find_first_not_set_impl(M x, const MP&
 template <class Elem, vla_mask_type M>
 raze_nodiscard raze_always_inline i32 vla_find_last_set_in_pg_sv(M px, M pg) noexcept {
 #if __RAZE_SVE_VLA_ACTIVE
-    using Norm = vla_norm_t<Elem>;
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
     const svbool_t ptrue = vla_ptrue<Norm>();
     if (!svptest_any(pg, px)) {
         if constexpr (sizeof(Norm) == 1)      return static_cast<i32>(svcntp_b8(pg, pg));
@@ -1877,7 +1879,7 @@ raze_nodiscard raze_always_inline i32 vla_find_last_set_in_pg_sv(M px, M pg) noe
 
 template <class Elem, bool Unsafe, vla_mask_type M>
 raze_nodiscard raze_always_inline i32 vla_find_last_set_impl(M x) noexcept {
-    using Norm = vla_norm_t<Elem>;
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
 #if __RAZE_SVE_VLA_ACTIVE
     return vla_find_last_set_in_pg_sv<Norm>(x, vla_ptrue<Norm>());
 #elif __RAZE_RVV_VLA_ACTIVE
@@ -1917,7 +1919,7 @@ raze_nodiscard raze_always_inline i32 vla_find_last_set_impl(M x) noexcept {
 
 template <class Elem, bool Unsafe, vla_mask_type M, vla_mask_or_pred_type MP>
 raze_nodiscard raze_always_inline i32 vla_find_last_set_impl(M x, const MP& mp) noexcept {
-    using Norm = vla_norm_t<Elem>;
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
 #if __RAZE_SVE_VLA_ACTIVE
     return vla_find_last_set_in_pg_sv<Norm>(x, vla_extract_cond<Norm>(mp));
 #elif __RAZE_RVV_VLA_ACTIVE
@@ -1974,7 +1976,7 @@ raze_nodiscard raze_always_inline i32 vla_find_last_not_set_impl(M x, const MP& 
 
 template <class Elem, bool Unsafe, vla_mask_type M>
 raze_nodiscard raze_always_inline i32 vla_find_next_set_impl(M x, i32 from) noexcept {
-    using Norm = vla_norm_t<Elem>;
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
     const sizetype vl = vla_ptrue_cnt<Norm>();
     const i32 shift = from < 0 ? 0 : (from + 1);
     if (static_cast<sizetype>(shift) >= vl)
@@ -2002,7 +2004,7 @@ raze_nodiscard raze_always_inline i32 vla_find_next_set_impl(M x, i32 from) noex
 
 template <class Elem, bool Unsafe, vla_mask_type M>
 raze_nodiscard raze_always_inline M vla_clear_first_impl(M x) noexcept {
-    using Norm = vla_norm_t<Elem>;
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
 #if __RAZE_SVE_VLA_ACTIVE
     const svbool_t pg = vla_ptrue<Norm>();
     return svbic_b_z(pg, x, svbrka_b_z(pg, x));
@@ -2019,7 +2021,7 @@ raze_nodiscard raze_always_inline M vla_clear_first_impl(M x) noexcept {
 
 template <class Elem, bool Unsafe, vla_mask_type M>
 raze_nodiscard raze_always_inline M vla_clear_last_impl(M x) noexcept {
-    using Norm = vla_norm_t<Elem>;
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
 #if __RAZE_SVE_VLA_ACTIVE
     const svbool_t pg = vla_ptrue<Norm>();
     auto rev = [](M m) raze_always_inline_lambda -> M {
@@ -2049,7 +2051,7 @@ raze_nodiscard raze_always_inline M vla_clear_last_impl(M x) noexcept {
 
 template <class Elem, vla_mask_type M>
 raze_nodiscard raze_always_inline bool vla_is_contiguous_impl(M x, i32 n, i32 k) noexcept {
-    using Norm = vla_norm_t<Elem>;
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
     if (k <= n) return true;
 #if __RAZE_SVE_VLA_ACTIVE
     svbool_t win{};
@@ -2087,7 +2089,7 @@ raze_nodiscard raze_always_inline bool vla_is_contiguous_impl(M x, i32 n, i32 k)
 
 template <bool Unsafe, vla_simd_type Vec, vla_mask_type M>
 raze_always_inline void* vla_compress_store_impl(void* dst, Vec x, M remove_mask) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
 #if __RAZE_SVE_VLA_ACTIVE
     if constexpr (sizeof(Norm) == 4) {
         const svbool_t pg = svptrue_b32();
@@ -2179,7 +2181,7 @@ raze_always_inline void* vla_compress_store_impl(void* dst, Vec x, M remove_mask
 
 template <class Options, vla_simd_type Vec>
 raze_nodiscard raze_always_inline reduce_type<vla_value_type_t<Vec>> vla_hsum_impl(const auto& opts, Vec x) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     using R = reduce_type<Norm>;
     using Mask = options::fetch_t<options::condition_key, Options>;
     if constexpr (options::complete_mask<Mask>) {
@@ -2226,7 +2228,7 @@ raze_nodiscard raze_always_inline reduce_type<vla_value_type_t<Vec>> vla_hsum_im
 
 template <class Options, vla_simd_type Vec>
 raze_nodiscard raze_always_inline vla_value_type_t<Vec> vla_hmin_impl(const auto& opts, Vec x) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     using Mask = options::fetch_t<options::condition_key, Options>;
     if constexpr (options::complete_mask<Mask>) {
         const auto& condition = opts[options::condition_key];
@@ -2266,7 +2268,7 @@ raze_nodiscard raze_always_inline vla_value_type_t<Vec> vla_hmin_impl(const auto
 
 template <class Options, vla_simd_type Vec>
 raze_nodiscard raze_always_inline vla_value_type_t<Vec> vla_hmax_impl(const auto& opts, Vec x) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     using Mask = options::fetch_t<options::condition_key, Options>;
     if constexpr (options::complete_mask<Mask>) {
         const auto& condition = opts[options::condition_key];
@@ -2306,7 +2308,7 @@ raze_nodiscard raze_always_inline vla_value_type_t<Vec> vla_hmax_impl(const auto
 
 template <vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_reverse_impl(Vec x) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
 #if __RAZE_SVE_VLA_ACTIVE
     if constexpr (std::is_same_v<Norm, i8>)       return svrev_s8(x);
     else if constexpr (std::is_same_v<Norm, u8>)  return svrev_u8(x);
@@ -2331,7 +2333,7 @@ raze_nodiscard raze_always_inline Vec vla_reverse_impl(Vec x) noexcept {
 
 template <sizetype Index, vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_splat_impl(Vec x) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     const sizetype vl = vla_ptrue_cnt<Norm>();
     if (Index >= vl)
         return vla_broadcast<Norm>(Norm(0));
@@ -2353,11 +2355,13 @@ raze_nodiscard raze_always_inline Vec vla_splat_impl(Vec x) noexcept {
 
 template <vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_slide_left_impl(Vec x, i32 shift) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     const sizetype vl = vla_ptrue_cnt<Norm>();
     if (shift <= 0) return x;
     if (static_cast<sizetype>(shift) >= vl) return vla_broadcast<Norm>(Norm(0));
+#if __RAZE_SVE_VLA_ACTIVE || __RAZE_RVV_VLA_ACTIVE
     const sizetype sh = static_cast<sizetype>(shift);
+#endif
 #if __RAZE_SVE_VLA_ACTIVE
     const svbool_t pg_keep = [=]() raze_always_inline_lambda {
         if constexpr (sizeof(Norm) == 1)      return svwhilelt_b8_u64(0ull, static_cast<u64>(vl - sh));
@@ -2382,11 +2386,13 @@ raze_nodiscard raze_always_inline Vec vla_slide_left_impl(Vec x, i32 shift) noex
 
 template <vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_slide_right_impl(Vec x, i32 shift) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     const sizetype vl = vla_ptrue_cnt<Norm>();
     if (shift <= 0) return x;
     if (static_cast<sizetype>(shift) >= vl) return vla_broadcast<Norm>(Norm(0));
+#if __RAZE_SVE_VLA_ACTIVE || __RAZE_RVV_VLA_ACTIVE
     const sizetype sh = static_cast<sizetype>(shift);
+#endif
 #if __RAZE_SVE_VLA_ACTIVE
     const svbool_t pg_lo = [=]() raze_always_inline_lambda {
         if constexpr (sizeof(Norm) == 1)      return svwhilelt_b8_u64(0ull, static_cast<u64>(sh));
@@ -2412,12 +2418,14 @@ raze_nodiscard raze_always_inline Vec vla_slide_right_impl(Vec x, i32 shift) noe
 
 template <vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_slide_right_merge_impl(Vec x, Vec y, i32 shift) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     const sizetype vl = vla_ptrue_cnt<Norm>();
     if (shift <= 0) return x;
     if (static_cast<sizetype>(shift) >= vl) return y;
+#if __RAZE_SVE_VLA_ACTIVE || __RAZE_RVV_VLA_ACTIVE
     const sizetype sh = static_cast<sizetype>(shift);
     const sizetype tail = vl - sh;
+#endif
 #if __RAZE_SVE_VLA_ACTIVE
     const svbool_t pg_lo = [=]() raze_always_inline_lambda {
         if constexpr (sizeof(Norm) == 1)      return svwhilelt_b8_u64(0ull, static_cast<u64>(sh));
@@ -2463,14 +2471,14 @@ raze_nodiscard raze_always_inline Vec vla_slide_right_merge_impl(Vec x, Vec y, i
 
 template <vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_slide_left_merge_impl(Vec x, Vec y, i32 shift) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     const sizetype vl = vla_ptrue_cnt<Norm>();
     return vla_slide_right_merge_impl(y, x, static_cast<i32>(vl) - shift);
 }
 
 template <vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_rotate_left_impl(Vec x, i32 shift) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     const sizetype vl = vla_ptrue_cnt<Norm>();
     const sizetype sh = static_cast<sizetype>(shift) % vl;
     if (sh == 0) return x;
@@ -2479,7 +2487,7 @@ raze_nodiscard raze_always_inline Vec vla_rotate_left_impl(Vec x, i32 shift) noe
 
 template <vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_rotate_right_impl(Vec x, i32 shift) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     const sizetype vl = vla_ptrue_cnt<Norm>();
     const sizetype sh = static_cast<sizetype>(shift) % vl;
     if (sh == 0) return x;
@@ -2488,7 +2496,7 @@ raze_nodiscard raze_always_inline Vec vla_rotate_right_impl(Vec x, i32 shift) no
 
 template <vla_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_swap_adjacent_dyn(Vec x, sizetype group_size) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     const sizetype vl = vla_ptrue_cnt<Norm>();
     if (group_size == 0 || (group_size * 2u) > vl)
         return x;
@@ -2511,7 +2519,7 @@ raze_nodiscard raze_always_inline Vec vla_swap_adjacent_dyn(Vec x, sizetype grou
 
 template <class Options, bool Uniform, vla_simd_type Vec, class F>
 raze_nodiscard raze_always_inline auto vla_fold_impl(const auto& opts, Vec x, F& f) noexcept {
-    using Norm = vla_value_type_t<Vec>;
+    using Norm [[maybe_unused]] = vla_value_type_t<Vec>;
     using Mask = options::fetch_t<options::condition_key, Options>;
     if constexpr (options::complete_mask<Mask>) {
         const auto& condition = opts[options::condition_key];

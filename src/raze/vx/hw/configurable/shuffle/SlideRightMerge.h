@@ -72,14 +72,14 @@ struct configurable_slide_right_merge_t : options::conditional_callable<configur
     }
 
     template <simd_type V, sizetype Elements>
-    static raze_always_inline auto deferred_call(auto opts, const V& x,
+    static raze_always_inline auto deferred_call(auto, const V& x,
         const V& y, std::integral_constant<sizetype, Elements> i) noexcept 
     {
         return slide_right_merge_(arch_tag<abi_t<V>::isa>, x, y, i);
     }
 
     template <simd_type V>
-    static raze_always_inline auto deferred_call(auto opts, const V& x, const V& y, i32 i) noexcept {
+    static raze_always_inline auto deferred_call(auto, const V& x, const V& y, i32 i) noexcept {
         return slide_right_merge_(arch_tag<abi_t<V>::isa>, x, y, i);
     }
 };

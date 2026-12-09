@@ -523,6 +523,7 @@ using rebind_simd_lanes_t = simd<T, abi_t<V>>;
 
 __RAZE_VX_NAMESPACE_END
 
+/// @cond
 template <class T, class Abi>
 struct std::tuple_size<__RAZE_VX_NS::simd<T, Abi>> :
     std::tuple_size<typename __RAZE_VX_NS::simd<T, Abi>::storage_type>
@@ -533,4 +534,5 @@ template <std::size_t I, class T, class Abi>
 struct std::tuple_element<I, __RAZE_VX_NS::simd<T, Abi>> :
     std::tuple_element<I, typename __RAZE_VX_NS::simd<T, Abi>::storage_type>
 {};
+/// @endcond
 #endif

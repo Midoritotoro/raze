@@ -190,8 +190,8 @@ using vla_norm_t = typename decltype(deduce_vla_norm_scalar<T>())::type;
 
 template <class T>
 consteval auto deduce_vla_raw_simd() noexcept {
-    using Norm = vla_norm_t<T>;
 #if __RAZE_SVE_VLA_ACTIVE
+    using Norm = vla_norm_t<T>;
     if constexpr (std::is_same_v<Norm, f32>)      return std::type_identity<svfloat32_t>{};
     else if constexpr (std::is_same_v<Norm, f64>) return std::type_identity<svfloat64_t>{};
     else if constexpr (std::is_same_v<Norm, i8>)  return std::type_identity<svint8_t>{};
@@ -204,6 +204,7 @@ consteval auto deduce_vla_raw_simd() noexcept {
     else if constexpr (std::is_same_v<Norm, u64>) return std::type_identity<svuint64_t>{};
     else                                          return std::type_identity<void>{};
 #elif __RAZE_RVV_VLA_ACTIVE
+    using Norm = vla_norm_t<T>;
     if constexpr (std::is_same_v<Norm, i8>)       return std::type_identity<vint8m1_t>{};
     else if constexpr (std::is_same_v<Norm, u8>)  return std::type_identity<vuint8m1_t>{};
     else if constexpr (std::is_same_v<Norm, i16>) return std::type_identity<vint16m1_t>{};
@@ -228,11 +229,12 @@ consteval auto deduce_vla_raw_simd() noexcept {
 
 template <class T>
 consteval auto deduce_vla_raw_mask() noexcept {
-    using Norm = vla_norm_t<T>;
 #if __RAZE_SVE_VLA_ACTIVE
+    using Norm = vla_norm_t<T>;
     if constexpr (!std::is_void_v<Norm>) return std::type_identity<svbool_t>{};
     else return std::type_identity<void>{};
 #elif __RAZE_RVV_VLA_ACTIVE
+    using Norm = vla_norm_t<T>;
     if constexpr (std::is_void_v<Norm>)     return std::type_identity<void>{};
     else if constexpr (sizeof(Norm) == 1)   return std::type_identity<vbool8_t>{};
     else if constexpr (sizeof(Norm) == 2)   return std::type_identity<vbool16_t>{};

@@ -131,7 +131,7 @@ constexpr inline auto vertical_max = options::functor<configurable_vmax_t>;
  * @ingroup raze_vx_arith
  * @memberof raze::vx
  * @hideinitializer
- * @brief Alias for @ref vertical_max.
+ * @brief Alias for `raze::vx::vertical_max`.
 */
 constexpr inline auto vmax = vertical_max;
 

@@ -7,7 +7,7 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Pattern>
-raze_nodiscard raze_always_inline pattern_vector_t<Pattern> generic_shuffle_(cpu_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
+raze_nodiscard raze_always_inline pattern_vector_t<Pattern> generic_shuffle_(cpu_tag, const pattern_vector_t<Pattern>& x, Pattern) noexcept {
     using V = pattern_vector_t<Pattern>;
     using T = typename V::value_type;
     constexpr sizetype N = V::size();

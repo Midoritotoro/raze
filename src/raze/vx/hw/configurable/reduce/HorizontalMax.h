@@ -118,7 +118,7 @@ constexpr inline auto horizontal_max = options::functor<configurable_hmax_t>;
  * @ingroup raze_vx_reduce
  * @memberof raze::vx
  * @hideinitializer
- * @brief Alias for @ref horizontal_max.
+ * @brief Alias for `raze::vx::horizontal_max`.
 */
 constexpr inline auto hmax = horizontal_max;
 

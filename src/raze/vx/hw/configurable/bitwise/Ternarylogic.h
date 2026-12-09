@@ -108,7 +108,7 @@ struct configurable_ternarylogic_t: options::conditional_callable<configurable_t
 
     template <simd_or_mask_type T, u8 Op>
     static raze_always_inline auto deferred_call(auto opts, const T& x, 
-        const T& y, const T& z, std::integral_constant<u8, Op> op) noexcept
+        const T& y, const T& z, std::integral_constant<u8, Op>) noexcept
     {
         using Mask = options::fetch_t<options::condition_key, Options>;
         using Value = typename T::value_type;
@@ -179,7 +179,7 @@ struct configurable_ternarylogic_t: options::conditional_callable<configurable_t
  * A value of type `T` resulting from the bitwise ternary logic evaluation for every selected lane.
  *
  * ### Notes
- * To avoid manually calculating the `Op` immediate, use @ref as_ternary_mask with a logical 
+ * To avoid manually calculating the `Op` immediate, use `raze::vx::as_ternary_mask` with a logical 
  * expression involving `raze::vx::A`, `raze::vx::B`, and `raze::vx::C`. 
 */
 constexpr inline auto ternarylogic = options::functor<configurable_ternarylogic_t>;

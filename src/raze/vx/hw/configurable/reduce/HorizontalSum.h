@@ -95,7 +95,7 @@ constexpr inline auto horizontal_sum = options::functor<configurable_hsum_t>;
  * @ingroup raze_vx_reduce
  * @memberof raze::vx
  * @hideinitializer
- * @brief Alias for @ref horizontal_sum.
+ * @brief Alias for `raze::vx::horizontal_sum`.
 */
 constexpr inline auto hsum = horizontal_sum;
 

@@ -282,6 +282,11 @@
  */
 
 /**
+ * @defgroup raze_math Math
+ * @brief Vector and scalar math functions, rounding, classification, and options in `raze::math`.
+ */
+
+/**
  * @namespace raze::meta
  * @brief Compile-time metaprogramming primitives and aggregate tuple utilities.
  */

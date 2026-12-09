@@ -64,14 +64,14 @@ struct configurable_rotate_right_t : options::conditional_callable<configurable_
     }
 
     template <simd_type V, sizetype Elements>
-    static raze_always_inline auto deferred_call(auto opts, const V& x,
+    static raze_always_inline auto deferred_call(auto, const V& x,
         std::integral_constant<sizetype, Elements> i) noexcept 
     {
         return rotate_right_(arch_tag<abi_t<V>::isa>, x, make_rotate_right_pattern<V, i>{});
     }
 
     template <simd_type V>
-    static raze_always_inline auto deferred_call(auto opts, const V& x, i32 i) noexcept {
+    static raze_always_inline auto deferred_call(auto, const V& x, i32 i) noexcept {
         return rotate_right_(arch_tag<abi_t<V>::isa>, x, i);
     }
 };

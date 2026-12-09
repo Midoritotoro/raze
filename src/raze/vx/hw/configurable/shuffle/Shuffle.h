@@ -38,14 +38,14 @@ struct configurable_shuffle_t: options::conditional_callable<configurable_shuffl
     }
 
     template <class Pattern>
-    static raze_always_inline auto deferred_call(auto opts,
+    static raze_always_inline auto deferred_call(auto,
         const pattern_vector_t<Pattern>& x, Pattern p) noexcept
     {
         return shuffle_(arch_tag<abi_t<pattern_vector_t<Pattern>>::isa>, x, p);
     }
 
     template <simd_type V, index_simd_type Index>
-    static raze_always_inline auto deferred_call(auto opts, const V& x, const Index& idx) noexcept {
+    static raze_always_inline auto deferred_call(auto, const V& x, const Index& idx) noexcept {
         return shuffle_(arch_tag<abi_t<V>::isa>, x, idx);
     }
 };

@@ -13,7 +13,7 @@ enum class vla_trig_kind : u8 { sin, cos, tan };
 template <vla_fp_val_op Op, bool Raw = false, vla_fp_simd_type Vec>
 raze_nodiscard raze_always_inline Vec vla_fp_val_impl(Vec x) noexcept {
     using Norm = vla_value_type_t<Vec>;
-    constexpr bool is_f32 = std::is_same_v<Norm, f32>;
+    [[maybe_unused]] constexpr bool is_f32 = std::is_same_v<Norm, f32>;
 #if __RAZE_SVE_VLA_ACTIVE
     const svbool_t pg = vla_ptrue<Norm>();
     if constexpr (Op == vla_fp_val_op::ceil) {
@@ -170,7 +170,7 @@ raze_nodiscard raze_always_inline Vec vla_apply_fp_val(const auto& opts, Vec x) 
 template <vla_fp_pred_op Op, vla_fp_simd_type Vec>
 raze_nodiscard raze_always_inline auto vla_fp_pred_impl(Vec x) noexcept {
     using Norm = vla_value_type_t<Vec>;
-    constexpr bool is_f32 = std::is_same_v<Norm, f32>;
+    [[maybe_unused]] constexpr bool is_f32 = std::is_same_v<Norm, f32>;
 #if __RAZE_SVE_VLA_ACTIVE
     const svbool_t pg = vla_ptrue<Norm>();
     if constexpr (Op == vla_fp_pred_op::is_nan) {
@@ -267,6 +267,7 @@ raze_nodiscard raze_always_inline Vec vla_fma_impl(const auto& opts, Vec x, Vec 
     Vec r{};
     if constexpr (std::is_floating_point_v<Norm>) {
         constexpr bool is_f32 = std::is_same_v<Norm, f32>;
+        (void)is_f32;
 #if __RAZE_SVE_VLA_ACTIVE
         const svbool_t pg = vla_ptrue<Norm>();
         if constexpr (K == vla_fma_kind::fma) {
@@ -343,6 +344,8 @@ raze_nodiscard raze_always_inline Vec vla_copysign_impl(const auto& opts, Vec x,
     const size_t vl = vla_ptrue<Norm>();
     if constexpr (std::is_same_v<Norm, f32>) r = __riscv_vfsgnj_vv_f32m1(x, y, vl);
     else                                     r = __riscv_vfsgnj_vv_f64m1(x, y, vl);
+#else
+    (void)x; (void)y;
 #endif
     if constexpr (options::complete_mask<Mask>) {
         const auto& condition = opts[options::condition_key];

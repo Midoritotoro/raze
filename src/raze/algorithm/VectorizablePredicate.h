@@ -257,7 +257,7 @@ using simd_common_mask_t = vx::simd_mask<
     vx::default_abi>;
 
 /**
- * @brief Variants of @ref vectorizable_binary_predicate and @ref vectorizable_binary_function
+ * @brief Variants of `vectorizable_binary_predicate` and `vectorizable_binary_function`
  *        operating on the `std::common_type_t` of two `simd_target_t` element types.
  */
 ///@{

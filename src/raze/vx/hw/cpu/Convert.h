@@ -82,7 +82,6 @@ raze_nodiscard raze_always_inline auto convert_(cpu_tag, V x) noexcept {
 
     if constexpr (meta::tuple_like<Ret>) {
         Ret out{};
-        constexpr sizetype K = meta::size_v<Ret>;
         using Reg = std::remove_cvref_t<meta::element_t<0, Ret>>;
         constexpr sizetype per_reg = sizeof(Reg) / sizeof(To);
 

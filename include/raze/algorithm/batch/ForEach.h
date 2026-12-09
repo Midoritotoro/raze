@@ -3,6 +3,7 @@
 #if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_BATCH_FOREACH_H_ 1
 #endif
+
 #include <algorithm>
 #include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/VectorizablePredicate.h>
@@ -63,6 +64,7 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 			const auto sz = last - first;
 			raze_vectorize for (std::remove_const_t<decltype(sz)> i = 0; i < sz; ++i)
 				__RAZE_ALGORITHM_NS::invoke(func, __RAZE_ALGORITHM_NS::invoke(proj, first[i]));
+
 			first += sz;
 
 			if constexpr (copy_f && !std::is_empty_v<F>) _f = func; 
@@ -86,6 +88,7 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 				auto loaded = vx::load<Tag>[alignment](ptr);
 				auto&& projected = _proj(loaded);
 				_f(projected);
+
 				if constexpr (std::is_lvalue_reference_v<decltype(projected)>)
 					vx::store[alignment](ptr, loaded);
 				ptr += Tag::size();
@@ -96,17 +99,17 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 
 		template <vectorizable_tag Tag>
 		raze_always_inline void operator()(Tag, tail_mask_type auto const& ignore) {
-			if (ignore.tail_bytes() == 0) return;
 			constexpr auto alignment = align::template policy_for<0, Tag>;
 			auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
 
 			auto loaded = vx::load<Tag>[ignore][alignment](ptr);
 			auto&& projected = _proj(loaded);
 			_f(projected);
+
 			if constexpr (std::is_lvalue_reference_v<decltype(projected)>)
 				vx::store[ignore][alignment](ptr, loaded);
 
-			advance_bytes(ptr, ignore.tail_bytes());
+			ptr += ignore.tail_elements();
 			source_type::from_ptr(_iterator, ptr);
 		}
 
@@ -129,10 +132,9 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 		}
 
 		constexpr raze_always_inline auto result() {
-			if constexpr (meta::is_lazy_callable<F>)
-				return std::ranges::for_each_result<iterator_type, decltype(_f._orig)>{ _source.wrap(std::move(_iterator)), std::move(_f._orig) };
-			else
-				return std::ranges::for_each_result<iterator_type, F>{ _source.wrap(std::move(_iterator)), std::move(_f) };
+			if constexpr (meta::is_lazy_callable<F>) return std::ranges::for_each_result<iterator_type,
+				decltype(_f._orig)>{ _source.wrap(std::move(_iterator)), std::move(_f._orig) };
+			else return std::ranges::for_each_result<iterator_type, F>{ _source.wrap(std::move(_iterator)), std::move(_f) };
 		}
 
 		raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size()
@@ -161,8 +163,7 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 
 	template <std::ranges::input_range R, class F, class Proj = std::identity>
 	constexpr raze_always_inline std::ranges::for_each_result<std::ranges::borrowed_iterator_t<R>, F> operator()(
-		R&& r, F f, Proj proj = {}) const
-			requires(std::indirectly_unary_invocable<F, std::projected<std::ranges::iterator_t<R>, Proj>>)
+		R&& r, F f, Proj proj = {}) const requires(std::indirectly_unary_invocable<F, std::projected<std::ranges::iterator_t<R>, Proj>>)
 	{
 		return this->dispatch(get_source(std::forward<R>(r)), std::move(f), traits::fwd_fn(proj));
 	}

@@ -118,7 +118,7 @@ constexpr inline auto horizontal_min = options::functor<configurable_hmin_t>;
  * @ingroup raze_vx_reduce
  * @memberof raze::vx
  * @hideinitializer
- * @brief Alias for @ref horizontal_min.
+ * @brief Alias for `raze::vx::horizontal_min`.
 */
 constexpr inline auto hmin = horizontal_min;
 
