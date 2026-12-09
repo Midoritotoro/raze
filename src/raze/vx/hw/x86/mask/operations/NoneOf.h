@@ -48,7 +48,7 @@ raze_always_inline bool none_of_(x86_tag, M x, ControlMask mask) noexcept
         else if constexpr (sizeof(M) == 32 && has_avx2<ISA>) return _mm256_testz_si256(as<__m256i>(x), as<__m256i>(mask));
         else return none_of_<ISA, T>(x86_tag{}, mask_and_<ISA, T>(x86_tag{}, x, mask));
     }
-    else if constexpr (std::is_integral_v<M> && !std::is_same_v<M, bool>) {
+    else {
 #if !defined(raze_cpp_nvhpc)
         if constexpr (sizeof(M) == 1 && has_avx512dq<ISA>) return _ktestz_mask8_u8(x, mask);
         else if constexpr (sizeof(M) == 2 && has_avx512dq<ISA>) return _ktestz_mask16_u8(x, mask);

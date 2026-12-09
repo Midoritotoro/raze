@@ -1,0 +1,230 @@
+/**
+ * @page dynamic_dispatch Dynamic Dispatch & Execution Paths in `raze::algorithm`
+ *
+ * Algorithms in `raze::algorithm` automatically select an execution path based on compile-time
+ * flags, callable properties, and runtime CPU features. Because RAZE supports compilers and
+ * architectures with fundamentally different compilation models (multi-pass target attributes on
+ * GCC/Clang, single-pass x86 intrinsics on MSVC, static codegen on `nvc++`, and statically
+ * validated WebAssembly), dynamic dispatch behavior depends on **both** the toolchain and the
+ * target architecture.
+ *
+ * @section dispatch_tiers Execution Tiers
+ *
+ * Every algorithm call evaluates eligible execution strategies in strict priority order:
+ *
+ * 1. **Constant evaluation (`if consteval`) or `raze::options::fscalar`:**
+ *    Bypasses native primitives, explicit SIMD, and compiler auto-vectorization, running a strict
+ *    sequential scalar loop.
+ * 2. **Native fast path:**
+ *    When operands are contiguous, non-`volatile`, and trivially copyable or swappable, bulk data
+ *    movement delegates to optimized memory primitives (such as `memcpy`, `memmove`, `memset`, or
+ *    block-swapping inside `rotate`).
+ * 3. **Explicit `raze::vx` SIMD path:**
+ *    Selected on contiguous, non-`volatile` ranges with vectorizable element types, callables, and
+ *    projections:
+ *    - **GCC, Clang, Clang-CL, ICPX, AOCC (when multi-target is active):** compiles specialized
+ *      target passes for each higher ISA and dispatches at runtime via cached function pointers.
+ *    - **MSVC (x86 / x86-64 only):** dispatches dynamically in a single pass using runtime CPU
+ *      feature checks and buffer size.
+ *    - **Static fallback** (`raze::options::fstatic`, `RAZE_NO_AUTO_MULTITARGET`, non-packable
+ *      callables on GCC/Clang, MSVC ARM64, **`nvc++`**, **`em++`**, GCC on RISC-V, or fixed-width
+ *      SVE builds): executes strictly for the ISA enabled by compile-time compiler flags.
+ * 4. **Compiler auto-vectorized (`autovec`) path (`GCC`, `Clang`, `Clang-CL`, `ICPX`, `AOCC`, and static `em++`):**
+ *    Selected on algorithms with an `autovec` kernel when `raze::options::fautovec` is attached,
+ *    when explicit `raze::vx` vectorization does not apply (such as scalar-typed lambdas `[](int& x)`
+ *    or custom projections), or when no manual SIMD kernel is defined. Adds runtime ISA
+ *    multiversioning on **x86-64**, **ARM64** (`NEON` vs `SVE`), and **PowerPC** (`VSX`–`POWER10`),
+ *    and runs statically at compile-time flags on **RISC-V** and **WebAssembly**. **MSVC and
+ *    `nvc++` do not use RAZE's `autovec` path** (`fautovec` degrades to scalar). See
+ *    @ref autovec_behavior.
+ * 5. **Scalar fallback:**
+ *    Used for non-contiguous iterators (such as `std::list`, `std::back_inserter`, or filtered
+ *    views), `volatile` buffers, unsupported types, or short unvectorizable tails.
+ *
+ * @section dispatch_architecture How Dynamic Dispatch Works
+ *
+ * Because RAZE is **strictly header-only** with no compiled runtime library, runtime dispatch relies
+ * on compiler-supported target code generation rather than separate object files.
+ *
+ * ### 1. Multi-Pass Target Compilation (GCC & Clang Toolchains)
+ *
+ * On `GCC`, `Clang`, `Clang-CL`, `ICPX`, and `AOCC`, RAZE compiles multi-target versions within
+ * the same translation unit using per-function target attributes whenever the platform allows:
+ * - **x86 / x86-64:** Dispatches from the compile-time baseline (minimum `SSE2`) up through
+ *   `SSE4.2`, `AVX2 + FMA`, `AVX-512`, and (where beneficial) `AVX-512 VBMI2`.
+ * - **ARM64:** Switches dynamically across `NEON`, `SVE`, and `SVE2` when SVE vector length is
+ *   variable (VLA) and the toolchain provides SVE/NEON bridge headers. Runtime SVE/SVE2 detection
+ *   is supported on **Linux/Android**, **FreeBSD**, and **Windows ARM64**; Apple Silicon (macOS)
+ *   has no SVE hardware, so `NEON` is already optimal there.
+ * - **RISC-V (Clang only):** When compiled with a base vector target (such as `-march=rv64gcv`),
+ *   switches dynamically between baseline `RVV 1.0` and `RVV 1.0 + Zba/Zbb`. Runtime base-RVV
+ *   detection works on Linux and FreeBSD, while runtime `Zba`/`Zbb` detection is Linux-only.
+ * - **PowerPC:** Switches dynamically across `VSX` (POWER7) through `POWER8`, `POWER9`, and
+ *   `POWER10` when built with `-mvsx` or higher (supported at runtime on Linux and FreeBSD).
+ *
+ * @warning Multi-target attribute dispatch is unavailable on **MSVC**, **`nvc++`**,
+ * **WebAssembly (`em++`)**, **GCC on RISC-V** (whose backend lacks multi-target pragmas), and
+ * **fixed-width SVE** builds (`-msve-vector-bits=...`). In addition, RISC-V and PowerPC
+ * multi-target dispatch requires the base vector extension (`V` / `VSX`) at compile time: RAZE
+ * cannot elevate a purely scalar RISC-V build (`-march=rv64gc`) to RVV or an AltiVec-only PowerPC
+ * build to VSX at runtime inside header-only code.
+ *
+ * ### 2. Tier Pruning & Lock-Free Caching
+ *
+ * Each algorithm only instantiates tiers that improve over the compile-time baseline and add
+ * distinct instructions for the element type in use:
+ * - Features already enabled by compiler flags (`-march`, `-mavx2`, `-msve2`, etc.) prune all
+ *   lower tiers at compile time; disabling all higher tiers eliminates indirect dispatch completely.
+ * - Individual tiers can be suppressed globally via `RAZE_DISABLE_<TIER>` macros.
+ * - On the first call to a given specialization, RAZE queries cached hardware feature flags once,
+ *   selects the best enabled tier, stores its function pointer in a lock-free `std::atomic`
+ *   cache, and jumps directly to it on all subsequent calls.
+ *
+ * ### 3. Argument & Callable Marshaling Across Target Boundaries
+ *
+ * Compilers enforcing per-function target attributes forbid calling a host function instantiated
+ * with one ISA's vector types from inside a function compiled for another ISA. Before crossing the
+ * dispatch boundary:
+ * - Contiguous non-`volatile` ranges and iterators are unpacked to raw pointers and re-wrapped on
+ *   return outside the target function.
+ * - By-value standard comparison wrappers (`find`, `count`, `contains`, `remove`, `replace`, etc.)
+ *   pass only their bound scalar value so the target version builds its own vector comparator.
+ * - Pure-expression generic callables (such as `[](auto x) { return x * 2 + 1; }`) are captured as
+ *   a symbolic expression tree and evaluated natively inside the chosen target ISA.
+ *
+ * ### 4. Compiler Auto-Vectorization Dispatch
+ *
+ * For algorithms with an `autovec` path, `GCC`, `Clang`, `Clang-CL`, `ICPX`, and `AOCC` generate
+ * small target-attributed forwarding wrappers cached via the same lock-free `std::atomic` pattern
+ * (on **x86-64**, **ARM64** `NEON` vs `SVE` without `SVE2`, and **PowerPC** `POWER8`–`POWER10`).
+ * On **RISC-V** and **WebAssembly (`em++`)**, `autovec` loops execute statically under the
+ * compile-time target flags. On **MSVC** and **`nvc++`**, `autovec` wrappers are disabled and
+ * `fautovec` falls back to scalar.
+ *
+ * ### 5. Single-Pass & Static Models (`MSVC` vs `nvc++` vs GCC/Clang)
+ *
+ * - **MSVC (x86 / x86-64):** Compiles in a single translation-unit pass and switches dynamically
+ *   across `SSE2`, `SSE4.2`, `AVX2`, and `AVX-512` intrinsics at runtime based on CPU features
+ *   and byte length. (`clang-cl` follows the Clang multi-pass model rather than MSVC's path;
+ *   MSVC on **ARM64** runs static `NEON`.)
+ * - **GCC / Clang / Clang-CL / ICPX / AOCC:** When multi-target dispatch is disabled or bypassed
+ *   (`fstatic`, `RAZE_NO_AUTO_MULTITARGET`, or non-packable callables), manual kernels compile and
+ *   execute strictly for the compile-time target ISA with zero runtime ISA switching.
+ * - **NVIDIA HPC `nvc++`:** Uses neither multi-pass target attributes nor MSVC's CPUID switcher,
+ *   and does not run RAZE's `autovec` path (`fautovec` falls back to scalar). Standard algorithms
+ *   execute strictly at the ISA selected by compiler flags.
+ *
+ * @warning **Toolchain-Specific Subtle Cases (`nvc++` and MSVC):**
+ * - On **`nvc++`**, always pass an explicit target flag such as `-tp=haswell`, `-tp=skylake`, or
+ *   `-tp=host`. Without it (`-tp=px`), most algorithms remain at baseline `SSE2`, whereas algorithms
+ *   defining explicit candidate ISAs (such as `remove_if`, `remove_copy_if`, or internal block
+ *   rotation helpers) can still attempt candidate dispatch against runtime hardware checks.
+ * - On **MSVC (x86 / x86-64)**, `constexpr`-sized arrays smaller than 64 bytes stay statically on
+ *   the compile-time ISA (`target` baseline) rather than entering the dynamic intrinsic switcher.
+ *
+ * @section dispatch_static_override Compile-Time Static Dispatch
+ *
+ * Runtime CPU detection and indirect function-pointer calls are completely elided when any of the
+ * following holds:
+ * - Compiler flags (`-march`, `/arch:`, `-tp=`, `-mcpu`, `-mvsx`, etc.) already enable the highest
+ *   ISA tier usable by the algorithm.
+ * - `raze::options::fstatic` is attached to the call, restricting code generation strictly to the
+ *   compile-time ISA.
+ * - `RAZE_NO_AUTO_MULTITARGET` is defined before including RAZE headers (disables multi-pass target
+ *   re-compilation and `autovec` multiversioning; on GCC/Clang/ICPX/AOCC all kernels then compile
+ *   statically at `-march`, while x86 MSVC keeps its single-pass intrinsic switcher).
+ *
+ * @section dispatch_compiler_model Compiler & Platform Dispatch Matrix
+ *
+ * | Compiler | Architecture | Explicit `raze::vx` Kernels | Compiler `autovec` Kernels | Notes / Requirements |
+ * | :--- | :--- | :--- | :--- | :--- |
+ * | **GCC, Clang, Clang-CL, ICPX, AOCC** | **x86 / x86-64** | Multi-pass runtime dispatch | Runtime dispatch (`SSE4.2`, `AVX2`, `AVX-512`) | Dispatches upward from compile-time baseline (min `SSE2`) |
+ * | **GCC, Clang** | **ARM64** | Multi-pass `NEON` / `SVE` / `SVE2` or static if fixed-VLEN | Runtime dispatch (`NEON` vs `SVE` only) | Multi-target requires VLA SVE and bridge header; runtime SVE probing on Linux/Android, FreeBSD, Windows ARM64 (Apple Silicon has no SVE) |
+ * | **Clang** | **RISC-V** | Multi-pass `RVV10` / `RVV10_B` | Static compile-time loop | Requires base vector target (e.g. `-march=rv64gcv`, no scalar->RVV elevation); `-mrvv-vector-bits` toggles VLA vs fixed width |
+ * | **GCC** | **RISC-V** | Static compile-time ISA | Static compile-time loop | GCC backend lacks multi-target pragmas on RISC-V |
+ * | **GCC, Clang** | **PowerPC** | Multi-pass `VSX`–`POWER10` | Runtime dispatch (`POWER8`–`POWER10`) | Requires base `-mvsx` (no VMX->VSX elevation); runtime probing on Linux and FreeBSD |
+ * | **MSVC** | **x86 / x86-64** | Single-pass runtime CPUID dispatch | Not used (`fautovec` -> scalar) | `clang-cl` uses the Clang multi-pass model instead |
+ * | **MSVC** | **ARM64** | Static compile-time `NEON` | Not used (`fautovec` -> scalar) | No SVE intrinsics or runtime switching |
+ * | **NVIDIA HPC `nvc++`** | **x86-64** | Static ISA via `-tp=<cpu>` | Not used (`fautovec` -> scalar) | No multi-pass target attributes and no MSVC CPUID path |
+ * | **Emscripten (`em++`)** | **WebAssembly** | Static (`WASM SIMD128` / `Relaxed SIMD`) | Static compile-time loop | WebAssembly validates SIMD statically at module load time |
+ *
+ * @section dispatch_options_matrix Interplay with Algorithm Options
+ *
+ * | Option / Macro | Effect on Dispatch & Execution |
+ * | :--- | :--- |
+ * | `raze::options::fscalar` | Forces tier 1 (strict sequential scalar); disables native, SIMD, `autovec`, and runtime dispatch. |
+ * | `raze::options::fstatic` | Disables runtime dispatch and multi-target invocation; compiles and executes strictly for the compile-time ISA. |
+ * | `raze::options::fautovec` | Skips `raze::vx::simd` probing and selects tier 4 (`autovec`) on `GCC`, `Clang`, `Clang-CL`, `ICPX`, `AOCC`, and static `em++`; falls back to scalar on `MSVC` and `nvc++`. |
+ * | `raze::options::unroll<N>` | Sets the unrolling factor for explicit SIMD loops (`raze::vx`); ignored by scalar, native, and `autovec` paths. |
+ * | `raze::options::aligned<Ns...>` | Enables aligned SIMD loads/stores and alignment hints per tier, falling back safely if runtime vector width exceeds `N`. |
+ * | `raze::options::strict_types` | Restricts mixed-type binary SIMD kernels (e.g., binary `transform`) to strictly identical input element types. |
+ * | `raze::options::par` | Splits eligible work across worker threads before dispatching each chunk through the selected tier. |
+ * | `RAZE_NO_AUTO_MULTITARGET` | Disables multi-pass target re-compilation and `autovec` multiversioning across the translation unit. |
+ * | `RAZE_DISABLE_<TIER>` | Excludes an individual target tier (for example `RAZE_DISABLE_AVX512`, `RAZE_DISABLE_SVE2`) from code generation and dispatch tables. |
+ *
+ * @section dispatch_limitations Inconveniences, Trade-offs, and Limitations
+ *
+ * Providing header-only dynamic dispatch avoids compiled binary dependencies, at the cost of
+ * concrete compile-time, code-size, and usability constraints:
+ *
+ * 1. **Compile-Time & Compiler-Memory Overhead:**
+ *    Enabling multi-target compilation parses core SIMD and algorithm headers once per active ISA
+ *    tier (up to 5 passes on baseline x86-64, 4 on PowerPC, 3 on ARM64, 2 on RISC-V) plus one
+ *    pass per manually vectorized algorithm header. *Mitigation:* raise the baseline `-march` flag,
+ *    define `RAZE_DISABLE_*` for unneeded tiers, attach `raze::options::fstatic`, or define
+ *    `RAZE_NO_AUTO_MULTITARGET`.
+ *
+ * 2. **Binary Code Bloat & Indirect-Call Cost on Tiny Ranges:**
+ *    Each distinct `(algorithm, options, value type, argument signature)` instantiates a dedicated
+ *    non-inlined target entry point per active tier. Calling through a function pointer prevents
+ *    inlining into the caller and blocks constant propagation of small array bounds. *Mitigation:*
+ *    attach `raze::options::fstatic` around known-tiny hot loops.
+ *
+ * 3. **Silent Static Fallback for Unpackable Callables:**
+ *    On GCC and Clang toolchains, callables that cannot be safely lowered across target-attribute
+ *    boundaries silently disable multi-target dispatch and run at compile-time baseline SIMD (or
+ *    via `autovec` when applicable):
+ *    - **Mutating generic lambdas (`[](auto& x)`):** Non-const `auto&` parameters cannot be
+ *      captured symbolically because they require an lvalue reference; `for_each` with `[](auto& x)`
+ *      therefore executes statically at compile-time `-march` rather than elevating ISAs at runtime.
+ *      (Using a concrete scalar type such as `[](int& x)` routes to compiler `autovec`, which
+ *      **does** dispatch dynamically across CPU tiers.)
+ *    - **Non-expression generic lambdas:** Symbolic expression capture only handles pure
+ *      expressions composed of arithmetic, bitwise, comparison, and supported `raze::vx` /
+ *      `raze::math` calls with copy-constructible captures — no scalar `if`/`switch`/loops (see
+ *      @ref generic_callable_caveat).
+ *    - **Custom `raze::vx` functors & move-only callables:** User structs accepting explicit SIMD
+ *      types directly (without symbolic expression support) or non-copyable functors remain on
+ *      compile-time static/scalar dispatch.
+ *
+ * 4. **Contiguous Dynamic Ranges & `constexpr` Exclusion:**
+ *    Runtime dispatch only activates for contiguous, non-`volatile`, dynamically sized ranges;
+ *    non-contiguous iterators fall back to scalar, and `if consteval` calls always run scalar.
+ *
+ * 5. **Header-Guard Discipline Inside the Library:**
+ *    Because internal headers participate in multi-pass target re-inclusion within a single
+ *    translation unit, RAZE headers cannot use `#pragma once`; target-sensitive headers use paired
+ *    include guards managed by CMake's guard-sync step, and standard library headers must stay
+ *    isolated from target attributes.
+ *
+ * 6. **Toolchain & Platform Asymmetries:**
+ *    - **`nvc++`** compiles statically according to `-tp=...` and lacks RAZE `autovec`.
+ *    - **MSVC** performs runtime switching only on x86/x86-64 (`NEON` is static on ARM64) and
+ *      does not support `autovec`.
+ *    - **GCC on RISC-V** and **Emscripten (`em++`)** compile strictly statically.
+ *    - **RISC-V and PowerPC** multi-target require base vector extensions at compile time (`rv64gcv`
+ *      / `-mvsx`), and OSes outside Linux/Android, FreeBSD, and Windows ARM64 rely solely on
+ *      compile-time macros rather than runtime feature probing.
+ *
+ * 7. **First-Call Atomic Initialization & Profiler Symbols:**
+ *    The first call to each specialization executes one-time atomic resolver initialization.
+ *    Profilers and stack traces display target-namespaced instantiations and pass through the
+ *    dispatcher thunk.
+ *
+ * ### See also
+ * - @ref raze_options
+ * - @ref vectorization_semantics
+ * - @ref supported_arch
+ * - @ref supported_compilers
+ * - @ref mask_semantics
+ */

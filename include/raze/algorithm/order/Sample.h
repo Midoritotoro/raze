@@ -35,13 +35,14 @@ struct sample_t : Traits, dispatchable<sample_t<Traits>> {
 		difference_type _n;
 		Gen& _g;
 
-		constexpr explicit kernel(Source&& src, Destination&& dst, difference_type n, Gen& g)
+		template <class Diff>
+		constexpr explicit kernel(Source&& src, Destination&& dst, Diff n, Gen& g)
 			: _source(std::forward<Source>(src)),
 			  _dest(std::forward<Destination>(dst)),
 			  _first(_source.ubegin()),
 			  _sent(_source.uend()),
 			  _out(_dest.ubegin()),
-			  _n(n),
+			  _n(static_cast<difference_type>(n)),
 			  _g(g)
 		{}
 

@@ -466,8 +466,6 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
             requires(vla_same_width_tag<Tag, Projection1, iterator1_type, value_type> &&
                 vla_same_width_tag<Tag, Projection2, iterator2_type, value_type>)
         {
-            const sizetype lanes = vx::size<Tag>();
-
             auto* const base = __RAZE_ALGORITHM_NS::to_address(_iterator1);
             const sizetype count = size() / sizeof(value_type);
             const auto* needle = __RAZE_ALGORITHM_NS::to_address(_iterator2);

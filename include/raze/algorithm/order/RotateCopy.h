@@ -58,7 +58,8 @@ struct rotate_copy_t : Traits, dispatchable<rotate_copy_t<Traits>> {
         unchecked_iterator_type _last;
         unchecked_out_iterator_type _out;
 
-        constexpr explicit kernel(Source&& source, iterator_type middle, Destination&& dest)
+        template <class MidIt>
+        constexpr explicit kernel(Source&& source, MidIt middle, Destination&& dest)
             : _source(std::forward<Source>(source)),
               _dest(std::forward<Destination>(dest)),
               _first(_source.ubegin()),

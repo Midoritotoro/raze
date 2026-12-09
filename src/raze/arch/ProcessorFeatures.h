@@ -11,9 +11,10 @@
 #include <src/raze/compatibility/Inline.h>
 #include <src/raze/compatibility/Nodiscard.h>
 
-#if (defined(raze_processor_arm_64) || defined(raze_processor_power) || defined(raze_processor_riscv)) && defined(__linux__)
+#if (defined(raze_processor_arm_64) || defined(raze_processor_power) || defined(raze_processor_riscv)) && \
+    (defined(__linux__) || defined(__FreeBSD__))
 #  include <sys/auxv.h>
-#  if defined(raze_processor_riscv) && __has_include(<sys/syscall.h>) && __has_include(<unistd.h>)
+#  if defined(raze_processor_riscv) && defined(__linux__) && __has_include(<sys/syscall.h>) && __has_include(<unistd.h>)
 #    include <sys/syscall.h>
 #    include <unistd.h>
 #  endif
@@ -41,6 +42,10 @@
 #    if !defined(PPC_FEATURE2_ARCH_3_1)
 #      define PPC_FEATURE2_ARCH_3_1   0x00040000UL
 #    endif
+#  endif
+#elif defined(raze_processor_arm_64) && defined(_WIN32)
+#  if !defined(_WINBASE_) && !defined(_PROCESSTHREADSAPI_H_)
+extern "C" __declspec(dllimport) int __stdcall IsProcessorFeaturePresent(unsigned long);
 #  endif
 #endif
 
@@ -552,6 +557,18 @@ ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexce
     const unsigned long hwcap2 = ::getauxval(AT_HWCAP2);
     _sve = (hwcap & HWCAP_SVE) != 0;
     _sve2 = _sve && ((hwcap2 & HWCAP2_SVE2) != 0);
+#  elif defined(__FreeBSD__)
+    unsigned long hwcap = 0;
+    unsigned long hwcap2 = 0;
+    if (::elf_aux_info(AT_HWCAP, &hwcap, sizeof(hwcap)) == 0)
+        _sve = (hwcap & HWCAP_SVE) != 0;
+    if (_sve && ::elf_aux_info(AT_HWCAP2, &hwcap2, sizeof(hwcap2)) == 0)
+        _sve2 = (hwcap2 & HWCAP2_SVE2) != 0;
+#  elif defined(_WIN32)
+    constexpr unsigned long pf_arm_sve = 46ul;
+    constexpr unsigned long pf_arm_sve2 = 47ul;
+    _sve = ::IsProcessorFeaturePresent(pf_arm_sve) != 0;
+    _sve2 = _sve && (::IsProcessorFeaturePresent(pf_arm_sve2) != 0);
 #  elif defined(__ARM_FEATURE_SVE)
     _sve = true;
 #    if defined(__ARM_FEATURE_SVE2)
@@ -577,9 +594,16 @@ ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexce
         (u32(_sve)  << static_cast<u32>(dispatch_tier::sve)) |
         (u32(_neon) << static_cast<u32>(dispatch_tier::neon));
 #elif defined(raze_processor_power)
-#  if defined(__linux__)
+#  if defined(__linux__) || defined(__FreeBSD__)
+#    if defined(__linux__)
     const unsigned long hwcap = ::getauxval(AT_HWCAP);
     const unsigned long hwcap2 = ::getauxval(AT_HWCAP2);
+#    else
+    unsigned long hwcap = 0;
+    unsigned long hwcap2 = 0;
+    (void)::elf_aux_info(AT_HWCAP, &hwcap, sizeof(hwcap));
+    (void)::elf_aux_info(AT_HWCAP2, &hwcap2, sizeof(hwcap2));
+#    endif
     _vmx     = (hwcap & PPC_FEATURE_HAS_ALTIVEC) != 0;
     _vsx     = _vmx && ((hwcap & PPC_FEATURE_HAS_VSX) != 0);
     _vsx_p8  = _vsx && ((hwcap2 & PPC_FEATURE2_ARCH_2_07) != 0);
@@ -632,6 +656,10 @@ ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexce
         _rvv10_b = _rvv10 && ((pair.value & ((1ull << 3) | (1ull << 4))) == ((1ull << 3) | (1ull << 4)));
     }
 #    endif
+#  elif defined(__FreeBSD__)
+    unsigned long hwcap = 0;
+    if (::elf_aux_info(AT_HWCAP, &hwcap, sizeof(hwcap)) == 0)
+        _rvv10 = (hwcap & (1UL << ('V' - 'A'))) != 0;
 #  elif defined(__riscv_vector)
     _rvv10 = true;
 #  endif

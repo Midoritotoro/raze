@@ -1,7 +1,7 @@
 #if defined(__RAZE_IN_FOREACH_PASS)
 #else
 
-#if !defined(RAZE_TARGET_INCLUDE) && !defined(RAZE_TARGET_BODY)
+#if !defined(RAZE_TARGET_INCLUDE) && !defined(RAZE_TARGET_BODY) && !defined(RAZE_ALGO_CORE_ALREADY_INCLUDED)
 #  error "Define RAZE_TARGET_INCLUDE or RAZE_TARGET_BODY() before including ForEachTarget.h"
 #endif
 
@@ -26,14 +26,31 @@
 #include <src/raze/arch/RunTargetPasses.h>
 #undef  __RAZE_CORE_PASS
 
+#undef  __RAZE_TARGET_ACTIVE
+#define __RAZE_TARGET_ACTIVE 0
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_MT_SWAP3RANGES_EXPORTED)
+#  define __RAZE_MT_SWAP3RANGES_EXPORTED 1
+#  pragma push_macro("RAZE_ALGO_TPL")
+#  pragma push_macro("RAZE_ALGO_HEADER")
+#  undef  RAZE_ALGO_TPL
+#  define RAZE_ALGO_TPL swap_3_ranges_t
+#  define RAZE_ALGO_EXPORT_ONLY 1
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  undef  RAZE_ALGO_EXPORT_ONLY
+#  pragma pop_macro("RAZE_ALGO_HEADER")
+#  pragma pop_macro("RAZE_ALGO_TPL")
+#endif
+
 #endif // !defined(__RAZE_CORE_TARGETS_BUILT__)
 
-#undef  RAZE_ONCE
-#define RAZE_ONCE 0
+#if !defined(RAZE_ALGO_CORE_ALREADY_INCLUDED)
+#  undef  RAZE_ONCE
+#  define RAZE_ONCE 0
 
-#undef  __RAZE_TARGET_ACTIVE
-#define __RAZE_TARGET_ACTIVE 1
-#include <src/raze/arch/RunTargetPasses.h>
+#  undef  __RAZE_TARGET_ACTIVE
+#  define __RAZE_TARGET_ACTIVE 1
+#  include <src/raze/arch/RunTargetPasses.h>
+#endif
 
 #undef  __RAZE_TARGET_ACTIVE
 #define __RAZE_TARGET_ACTIVE 0

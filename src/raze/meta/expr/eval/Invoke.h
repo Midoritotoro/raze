@@ -162,7 +162,7 @@ raze_always_inline auto dispatch_eval(Op, const Args&... args) noexcept {
             }(args...);
         } else {
             return [] <class A0, class A1, class... Rest> (const A0& a0, const A1& a1, const Rest&... rest) raze_always_inline_lambda {
-                if constexpr (vx::simd_mask_type<A0> || vx::vla_mask_or_pred_type<A0>)
+                if constexpr (vx::simd_mask_type<A0> || vx::vla_mask_or_pred_type<A0> || std::same_as<std::remove_cvref_t<A0>, bool>)
                     return invoke_masked_m<BaseOp>(a0, a1, rest...);
                 else
                     return invoke_masked_m<BaseOp>(a1, a0, rest...);

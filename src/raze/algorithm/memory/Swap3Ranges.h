@@ -78,6 +78,33 @@ struct swap_3_ranges_t : Traits, dispatchable<swap_3_ranges_t<Traits>> {
             _first3 = p3;
         }
 
+        template <predicated_vector_tag Tag>
+        raze_always_inline void operator()(predicated_tag, Tag) noexcept {
+            auto run = [this] <class ByteTag> () raze_always_inline_lambda {
+                auto* p1 = static_cast<u8*>(_first1);
+                auto* p2 = static_cast<u8*>(_first2);
+                auto* p3 = static_cast<u8*>(_first3);
+                const sizetype total = size();
+
+                __RAZE_ALGORITHM_NS::for_each_predicated<ByteTag>(total, [&](sizetype off, const auto& pg) raze_always_inline_lambda {
+                    const auto v1 = vx::load<ByteTag>[vx::safe][pg](p1 + off);
+                    const auto v2 = vx::load<ByteTag>[vx::safe][pg](p2 + off);
+                    const auto v3 = vx::load<ByteTag>[vx::safe][pg](p3 + off);
+                    vx::store[vx::safe][pg](p1 + off, v2);
+                    vx::store[vx::safe][pg](p2 + off, v3);
+                    vx::store[vx::safe][pg](p3 + off, v1);
+                });
+
+                _first1 = _last1;
+                advance_bytes(_first2, _first3, total);
+            };
+
+            if constexpr (vx::vla_tag_type<Tag>)
+                run.template operator()<vx::vla_tag<u8, Tag::isa>>();
+            else
+                run.template operator()<vx::simd<u8, vx::runtime_abi<Tag::abi_type::isa, sizeof(Tag)>>>();
+        }
+
         raze_always_inline void result() const noexcept {}
 
         raze_nodiscard raze_always_inline sizetype size() const noexcept {
@@ -93,4 +120,10 @@ struct swap_3_ranges_t : Traits, dispatchable<swap_3_ranges_t<Traits>> {
 constexpr inline auto __swap_3_ranges = options::function_with_traits<swap_3_ranges_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(__RAZE_MT_SWAP3RANGES_EXPORTED)
+#  define RAZE_ALGO_CORE_ALREADY_INCLUDED 1
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  undef  RAZE_ALGO_CORE_ALREADY_INCLUDED
+#endif
 #endif

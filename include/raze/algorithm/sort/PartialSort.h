@@ -28,7 +28,8 @@ struct partial_sort_t : Traits, dispatchable<partial_sort_t<Traits>> {
 		raze_no_unique_address Comp _comp;
 		raze_no_unique_address Projection _proj;
 
-		constexpr explicit kernel(Source&& src, iterator_type middle, Comp comp, Projection proj)
+		template <class MidIt>
+		constexpr explicit kernel(Source&& src, MidIt middle, Comp comp, Projection proj)
 			: _source(std::forward<Source>(src)),
 			  _first(_source.ubegin()),
 			  _middle(source_type::unwrap(std::move(middle))),

@@ -1,17 +1,21 @@
 #include <src/raze/arch/TargetDispatchCore.h>
 #include <src/raze/arch/MultiTargetDispatch.h>
 
-#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS)
-#  pragma push_macro("RAZE_TARGET_INCLUDE")
-#  pragma push_macro("RAZE_TARGET_BODY")
-#  undef  RAZE_TARGET_INCLUDE
-#  undef  RAZE_TARGET_BODY
-#  define RAZE_TARGET_INCLUDE RAZE_ALGO_HEADER
-#  include <src/raze/arch/ForEachTarget.h>
-#  pragma pop_macro("RAZE_TARGET_BODY")
-#  pragma pop_macro("RAZE_TARGET_INCLUDE")
+#if RAZE_AUTO_MULTITARGET_ENABLED
+#  if !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_ALGO_EXPORT_ONLY)
+#    pragma push_macro("RAZE_TARGET_INCLUDE")
+#    pragma push_macro("RAZE_TARGET_BODY")
+#    undef  RAZE_TARGET_INCLUDE
+#    undef  RAZE_TARGET_BODY
+#    if defined(RAZE_ALGO_HEADER)
+#      define RAZE_TARGET_INCLUDE RAZE_ALGO_HEADER
+#    endif
+#    include <src/raze/arch/ForEachTarget.h>
+#    pragma pop_macro("RAZE_TARGET_BODY")
+#    pragma pop_macro("RAZE_TARGET_INCLUDE")
+#  endif
 
-#  if defined(RAZE_ALGO_TPL)
+#  if (!defined(__RAZE_IN_FOREACH_PASS) || defined(RAZE_ALGO_EXPORT_ONLY)) && defined(RAZE_ALGO_TPL)
 
 namespace raze::algorithm {
 
@@ -128,6 +132,6 @@ struct multitarget_invoker<::raze::algorithm::RAZE_ALGO_TPL, Dependent> {
 #if defined(RAZE_ALGO_TPL)
 #  undef RAZE_ALGO_TPL
 #endif
-#if defined(RAZE_ALGO_HEADER)
+#if defined(RAZE_ALGO_HEADER) && !defined(RAZE_ALGO_EXPORT_ONLY)
 #  undef RAZE_ALGO_HEADER
 #endif

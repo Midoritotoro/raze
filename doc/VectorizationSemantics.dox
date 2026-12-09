@@ -23,21 +23,24 @@
  * @section autovec_behavior Compiler Auto-Vectorization (`autovec`) & `fautovec`
  *
  * Algorithms that implement an `autovec` kernel (documented in their **Options** section) use
- * compiler-friendly `for_noalias` loops paired with runtime ISA multiversioning
- * (`AVX-512`, `AVX2`, `SSE4.2`, baseline) on **GCC, Clang, Clang-CL, ICPX, AOCC, and nvc++**:
+ * compiler-friendly unaliased loops paired with runtime ISA multiversioning on supported
+ * architectures (**x86-64**, **ARM64** `NEON`/`SVE`, and **PowerPC** `VSX`–`POWER10`), and
+ * compile-time static loops on **RISC-V** and **WebAssembly**, when compiled with
+ * **GCC, Clang, Clang-CL, ICPX, or AOCC** (plus static-only `autovec` on **`em++`**):
  * - **Automatic selection:** When an algorithm's strategy selects `strategy_mode::autovec` on the
  *   active compiler (or when explicit `raze::vx` SIMD does not apply, e.g., for scalar-typed
  *   lambdas `[](int& x)`, `const` ranges, or custom projections), contiguous non-volatile ranges
  *   automatically run through the `autovec` path.
- * - **Explicit `raze::vx` SIMD priority:** On **MSVC**, on algorithms configured with
+ * - **Explicit `raze::vx` SIMD priority:** On **MSVC** and **`nvc++`**, on algorithms configured with
  *   `strategy_mode::manual`, or when the compile-time target ISA already satisfies the kernel's
- *   peak ISA, eligible vectorizable calls use the explicit `raze::vx` SIMD kernel instead.
+ *   peak ISA, eligible vectorizable calls bypass `autovec`.
  * - **Using `raze::options::fautovec`:** Designed as a zero-rewrite migration aid when moving
  *   existing generic (`auto`) lambdas with scalar-only bodies (such as `if` branches) from `std::ranges`:
  *   - Skips `raze::vx::simd` probing and instantiation completely.
- *   - Routes contiguous ranges to the compiler `autovec` kernel on GCC, Clang, ICPX, AOCC, and nvc++.
- *   - On **MSVC**, on non-contiguous ranges, or on algorithms without an `autovec` kernel,
- *     `fautovec` cleanly degrades to scalar execution (equivalent to `fscalar` without SIMD probing).
+ *   - Routes contiguous ranges to the compiler `autovec` kernel on **GCC, Clang, Clang-CL, ICPX, AOCC,
+ *     and static `em++`**.
+ *   - On **MSVC** and **`nvc++`**, on non-contiguous ranges, or on algorithms without an `autovec`
+ *     kernel, `fautovec` cleanly degrades to scalar execution (equivalent to `fscalar` without SIMD probing).
  *
  * @section scalar_fallback Strict In-Order (Scalar) Execution Guarantees
  *
@@ -78,7 +81,7 @@
  * // 1. Vectorizable generic lambda (works in explicit SIMD and autovec)
  * raze::algorithm::for_each(v, [](auto& x) { x *= 2; });
  *
- * // 2. Scalar-typed lambda: uses autovec on GCC/Clang/ICPX (scalar on MSVC)
+ * // 2. Scalar-typed lambda: uses autovec on GCC/Clang/Clang-CL/ICPX/AOCC (scalar on MSVC/nvc++)
  * raze::algorithm::for_each(v, [](int& x) { if (x > 0) x *= 2; });
  *
  * // 3. Generic lambda with scalar branching: skip vx::simd probing via fautovec

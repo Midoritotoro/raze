@@ -1,19 +1,28 @@
 /**
  * @page supported_arch Supported Architectures
  *
- * RAZE is optimized for the x86 (and x86-64) architecture. The library automatically 
- * detects and adapts to the host CPU's capabilities, utilizing the most advanced instruction 
- * sets available at compile time or runtime (see @ref dynamic_dispatch).
+ * RAZE targets five processor families with dedicated `raze::vx` SIMD backends and
+ * architecture-appropriate compile-time or runtime ISA dispatch (see @ref dynamic_dispatch).
  *
- * The minimum supported architecture is **SSE2** (the x86-64 baseline).
+ * ### Architecture & ISA Matrix
  *
- * ### Supported Instruction Sets
+ * | Architecture | Baseline ISA | Supported ISA Extensions | Dispatch & Runtime Probing |
+ * | :--- | :--- | :--- | :--- |
+ * | **x86 / x86-64** | `SSE2` | `SSE3`, `SSSE3`, `SSE4.1`, `SSE4.2`, `AVX`, `AVX2`, `FMA3`, `BMI1`/`BMI2`/`LZCNT`/`POPCNT`, `AVX512F`/`VL`/`BW`/`DQ`/`CD`/`VBMI`/`VBMI2` | Multi-pass target dispatch on `GCC`/`Clang`/`Clang-CL`/`ICPX`/`AOCC`; single-pass CPUID dispatch on `MSVC`; static `-tp=...` on `nvc++` |
+ * | **ARM64 (AArch64)** | `NEON` | `NEON`, `SVE`, `SVE2` (VLA or fixed-VLEN via `-msve-vector-bits`) | Multi-pass `NEON`/`SVE`/`SVE2` on `GCC`/`Clang` with unfixed VLEN and bridge header; runtime probing on Linux/Android, FreeBSD, and Windows ARM64 (Apple Silicon has no SVE); static `NEON` on `MSVC` |
+ * | **RISC-V (RV64)** | Scalar / `RVV 1.0` | `RVV 1.0` (VLA or fixed-VLEN via `-mrvv-vector-bits`), `Zba` + `Zbb` (`RVV10_B`) | Multi-pass `RVV10`/`RVV10_B` on `Clang` when base `-march=rv64gcv` is enabled (no scalar->RVV elevation); runtime base-RVV probing on Linux and FreeBSD (`Zba`/`Zbb` Linux-only); static on `GCC` |
+ * | **PowerPC (PPC64)** | `VMX` / `VSX` | `VSX` (POWER7), `VSX_P8` (POWER8), `VSX_P9` (POWER9), `VSX_P10` (POWER10) | Multi-pass `VSX`–`POWER10` and `autovec` multiversioning on `GCC`/`Clang` with base `-mvsx` (no VMX->VSX elevation); runtime probing on Linux and FreeBSD |
+ * | **WebAssembly** | `WASM_SIMD128` | `WASM SIMD128` (`-msimd128`), `WASM Relaxed SIMD` (`-mrelaxed-simd`) | Static compile-time validation (WebAssembly modules cannot execute runtime CPUID dispatch) |
  *
- * The following ISA extensions are fully supported and utilized by the backend:
+ * ### Vector-Length-Agnostic (VLA) vs Fixed-Width Backends
  *
- * | Family | Supported Extensions |
- * | :--- | :--- |
- * | **SSE** | SSE2, SSE3, SSSE3, SSE4.1, SSE4.2 |
- * | **AVX** | AVX, AVX2, FMA3 |
- * | **AVX-512** | AVX512F, AVX512VL, AVX512BW, AVX512DQ, AVX512VBMI, AVX512VBMI2 |
+ * - **Fixed-width SIMD** (`x86`, `NEON`, `VSX`, WebAssembly SIMD128, and fixed-VLEN `SVE`/`RVV`):
+ *   processes fixed-size register chunks paired with masked or scalar tail handling.
+ * - **Predicated VLA SIMD** (`SVE`/`SVE2` and `RVV 1.0` when vector length is runtime-agnostic):
+ *   executes single-pass predicated vector loops adapting natively to hardware vector length and
+ *   handling trailing elements uniformly without a separate scalar tail.
+ *
+ * @see @ref dynamic_dispatch
+ * @see @ref supported_compilers
+ * @see @ref vectorization_semantics
  */

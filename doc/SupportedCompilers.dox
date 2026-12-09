@@ -1,7 +1,7 @@
 /**
  * @page supported_compilers Supported Compilers
  *
- * RAZE supports **C++20** and **C++23**. Building with older standards (C++17 or earlier) is unsupported due to heavy reliance on concepts, `consteval`, and `<ranges>`.
+ * RAZE supports **C++20** and **C++23**.
  *
  * ### Compiler Support
  *
@@ -27,11 +27,18 @@
  *
  * ### Compiler-Specific Behaviors
  *
- * - **Dynamic Dispatch & Auto-Vectorization**: MSVC and `nvc++` dispatch explicit `raze::vx`
- *   SIMD kernels via CPUID detection at runtime. GCC, Clang, Clang-CL, AOCC, and `icpx`
- *   additionally support ISA-targeted multiversioning (`RAZE_AUTO_MULTITARGET_ENABLED`) for
- *   manual SIMD and compiler auto-vectorized (`autovec`) kernels.
- *   See @ref dynamic_dispatch and @ref vectorization_semantics for details.
+ * - **Dynamic Dispatch & Auto-Vectorization**:
+ *   - **GCC, Clang, Clang-CL, AOCC, and `icpx`** support multi-pass ISA-targeted multiversioning
+ *     for manual `raze::vx` kernels and compiler auto-vectorized (`autovec`) kernels on supported
+ *     architectures (`x86-64`, `ARM64`, `PowerPC`, and `Clang` on `RISC-V` when base vector
+ *     prerequisites are enabled).
+ *   - **MSVC** uses single-pass runtime CPUID dispatch on x86/x86-64 for explicit `raze::vx`
+ *     kernels (ARM64 MSVC runs static `NEON`); RAZE's `autovec` path is not used (`fautovec` falls
+ *     back to scalar).
+ *   - **`nvc++`** compiles statically for the target specified by `-tp=<cpu>` (no multi-pass
+ *     target attributes, no MSVC CPUID switcher, and no RAZE `autovec`; `fautovec` falls back to
+ *     scalar).
+ *   - See @ref dynamic_dispatch and @ref vectorization_semantics for details.
  *
  * - **WebAssembly (`em++` / Emscripten)**: Configure Emscripten builds using
  *   `emcmake cmake` and enable WebAssembly SIMD via `-msimd128` (and optionally

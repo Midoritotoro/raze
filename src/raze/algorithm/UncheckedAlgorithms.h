@@ -152,7 +152,7 @@ consteval bool is_arg_multitarget_safe() noexcept {
     }
     else {
         using Packed = std::remove_cvref_t<decltype(pack_arg_for_multitarget(std::declval<Arg>()))>;
-        if constexpr (meta::is_ast_pack<Packed>) {
+        if constexpr (meta::is_ast_pack<Packed> || ::raze::algorithm::is_mt_bound_cmp_trait<Packed>::value) {
             return std::is_copy_constructible_v<Packed>;
         }
         else {
@@ -723,7 +723,7 @@ public:
                          (vx::has_rvv<static_isa> && !RAZE_RVV_FIXED_VLEN)) &&
                         !std::is_void_v<vx::vla_norm_t<Value>>;
 
-                    constexpr bool use_vla_2arg = [is_vla_eligible]() consteval {
+                    constexpr bool use_vla_2arg = []() consteval {
                         if constexpr (is_vla_eligible) {
                             using VlaTag = vx::vla_tag<Value, static_isa>;
                             return requires(Kernel& w, VlaTag tag) { w(predicated_tag{}, tag); };
@@ -731,7 +731,7 @@ public:
                         return false;
                     }();
 
-                    constexpr bool use_vla_4arg = [is_vla_eligible]() consteval {
+                    constexpr bool use_vla_4arg = []() consteval {
                         if constexpr (is_vla_eligible) {
                             using VlaTag = vx::vla_tag<Value, static_isa>;
                             using VlaPred = typename VlaTag::mask_type;

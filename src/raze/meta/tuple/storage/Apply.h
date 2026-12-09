@@ -21,6 +21,19 @@ raze_nodiscard raze_always_inline constexpr Target make_from_tuple(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_access
+ * @brief Aggregate/brace-initializes `Target` using the unpacked elements of `t` (`Target{get<Is>(t)...}`).
+ * @tparam Target Type to construct.
+ * @tparam T A `tuple_like` type.
+ * @param t Tuple-like source of initializer arguments.
+ * @return Constructed `Target` object.
+ */
+template <class Target, tuple_like T>
+raze_nodiscard raze_always_inline constexpr Target from_tuple(T&& t) {
+    return from_tuple_impl<Target>(std::make_index_sequence<size_v<T>>{}, std::forward<T>(t));
+}
+
+/**
+ * @ingroup raze_meta_tuple_access
  * @brief Invokes callable `f` with the unpacked elements of `t` as arguments.
  *
  * Supports functors, lambdas, function pointers, and member pointers, propagating exact

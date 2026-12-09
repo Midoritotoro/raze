@@ -32,11 +32,12 @@ struct shift_right_t : Traits, dispatchable<shift_right_t<Traits>> {
 		unchecked_iterator_type _res_begin;
 		unchecked_iterator_type _res_end;
 
-		constexpr explicit kernel(Source&& src, difference_type n)
+		template <class Diff>
+		constexpr explicit kernel(Source&& src, Diff n)
 			: _source(std::forward<Source>(src)),
 			  _first(_source.ubegin()),
 			  _sent(_source.uend()),
-			  _n(n),
+			  _n(static_cast<difference_type>(n)),
 			  _res_begin(_first),
 			  _res_end(_first)
 		{}

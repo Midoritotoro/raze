@@ -343,9 +343,9 @@ struct fautovec_mode {};
  *
  * ### Notes
  * - For callables where manual `raze::vx` vectorization is already inapplicable (e.g., explicit scalar
- *   parameter types like `[](int& x)` on contiguous ranges), supported compilers (GCC, Clang, ICPX, AOCC)
+ *   parameter types like `[](int& x)` on contiguous ranges), supported compilers (`GCC`, `Clang`, `Clang-CL`, `ICPX`, `AOCC`, static `em++`)
  *   may automatically select the `autovec` path even without `fautovec`.
- * - On MSVC — and for algorithms without an `autovec` kernel or non-contiguous ranges — `fautovec`
+ * - On **MSVC** and **`nvc++`** — and for algorithms without an `autovec` kernel or non-contiguous ranges — `fautovec`
  *   effectively degrades to scalar execution (equivalent to `fscalar`, without `raze::vx::simd` probing).
  * - When combined with `par` (`[par][fautovec]`), runs the `autovec` (or scalar fallback) path inside
  *   each parallel chunk.
@@ -799,73 +799,4 @@ private:
 };
 
 __RAZE_OPTIONS_NAMESPACE_END
-
-/**
- * @page dynamic_dispatch Dynamic Dispatch & Execution Paths in `raze::algorithm`
- *
- * Algorithms in `raze::algorithm` automatically adapt to the host CPU's instruction set
- * (`AVX-512`, `AVX2`, `SSE4.2`, `SSSE3`, `SSE2`) and compiler capabilities at compile time
- * and runtime. This page describes the dispatch hierarchy and how options in @ref raze_options
- * affect every algorithm.
- *
- * @section dispatch_tiers Execution Tiers
- *
- * For each call, the dispatcher selects the highest applicable execution path in order:
- *
- * 1. **Constant evaluation (`if consteval`) or `raze::options::fscalar`:**
- *    Bypasses all native, SIMD, and auto-vectorized paths and executes the strict sequential
- *    scalar loop.
- * 2. **Native fast path** (when supported by the algorithm):
- *    Delegates contiguous, trivially copyable/byte-sized operations to optimized memory primitives
- *    (`memcpy`, `memmove`, `memset`)—for example, `copy`, `copy_backward`, `fill` (1-byte types),
- *    `rotate`, and `rotate_copy`.
- * 3. **Auto-vectorized (`autovec`) path** (GCC, Clang, Clang-CL, ICPX, AOCC, nvc++):
- *    Selected on algorithms with an `autovec` kernel when configured with `strategy_mode::autovec`,
- *    when `raze::options::fautovec` is requested, or when explicit `raze::vx` SIMD cannot be used
- *    (e.g., scalar-typed callables or custom projections on contiguous ranges). Emits `for_noalias`
- *    loops with ISA-targeted multiversioning (`AVX-512`, `AVX2`, `SSE4.2`, baseline). See
- *    @ref autovec_behavior.
- * 4. **Explicit `raze::vx` SIMD path:**
- *    Executes hand-tuned SIMD kernels (`AVX-512`, `AVX2`, `SSE`) with masked tail handling or
- *    scalar tail completion for contiguous, non-volatile ranges with vectorizable element types,
- *    callables, and projections.
- * 5. **Scalar fallback:**
- *    Used for non-contiguous iterators (e.g., `std::list`, `std::back_inserter`, filtered views),
- *    `volatile` iterators, unsupported types, or short remaining tails.
- *
- * @section dispatch_static_override Compile-Time Static Dispatch
- *
- * Regardless of compiler, runtime CPUID dispatch is completely elided when either:
- * - The compile-time target ISA (via `-march`, `/arch:`, or `-m*` flags) already satisfies the
- *   algorithm's maximum target ISA, or
- * - `raze::options::fstatic` is attached, restricting code generation strictly to the compile-time ISA.
- *
- * @section dispatch_compiler_model Compiler-Specific Dispatch Mechanisms
- *
- * - **MSVC:** Uses a hand-written runtime ISA dispatcher backed by CPUID detection at program
- *   startup for all explicit SIMD algorithms. Compiler-driven `autovec` multiversioning is not
- *   used; `fautovec` degrades to scalar execution without `raze::vx::simd` probing.
- * - **GCC / Clang / Clang-CL / ICPX / AOCC / nvc++:** Combines runtime CPUID dispatch for explicit
- *   `raze::vx` SIMD kernels with ISA-targeted multiversioning (`__attribute__((target_clones))` /
- *   `__attribute__((target(...)))`) for `autovec` kernels.
- *
- * @section dispatch_options_matrix Interplay with Algorithm Options
- *
- * | Option | Effect on Dispatch & Execution |
- * | :--- | :--- |
- * | `raze::options::fscalar` | Forces tier 1 (strict sequential scalar); disables native, SIMD, `autovec`, and runtime dispatch. |
- * | `raze::options::fstatic` | Disables runtime CPUID dispatch; executes tier 3/4 strictly for the compile-time target ISA. |
- * | `raze::options::fautovec` | Skips `raze::vx::simd` probing and selects tier 3 (`autovec`) on supported compilers; falls back to scalar on MSVC or algorithms without an `autovec` kernel. |
- * | `raze::options::unroll<N>` | Sets the unrolling factor for tier 4 (explicit SIMD) loops; ignored by tier 1–3. |
- * | `raze::options::aligned<Ns...>` | Enables aligned SIMD loads/stores (tier 4) and `std::assume_aligned` hints (tier 3) on algorithms that support alignment decorators, falling back safely per buffer if runtime ISA alignment exceeds `N`. |
- * | `raze::options::strict_types` | Restricts mixed-type binary SIMD kernels (e.g., binary `transform`) to strictly identical input element types. |
- * | `raze::options::par` | Executes the selected single-thread tier concurrently across chunks (configurable via `grain_size<N>` and `threads<N>`). |
- *
- * ### See also
- * - @ref raze_options
- * - @ref vectorization_semantics
- * - @ref supported_arch
- * - @ref supported_compilers
- * - @ref mask_semantics
-*/
 #endif

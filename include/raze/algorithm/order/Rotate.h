@@ -43,7 +43,8 @@ struct rotate_t : Traits, dispatchable<rotate_t<Traits>> {
         unchecked_sentinel_type _sent;
         unchecked_iterator_type _last;
 
-        constexpr explicit kernel(Source&& source, iterator_type middle)
+        template <class MidIt>
+        constexpr explicit kernel(Source&& source, MidIt middle)
             : _source(std::forward<Source>(source)),
               _first(_source.ubegin()),
               _middle(source_type::unwrap(std::move(middle))),

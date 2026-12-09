@@ -72,7 +72,7 @@ using first_simd_or_mask_t = typename first_simd_or_mask<Ts...>::type;
 
 template <class V, class X>
 raze_always_inline decltype(auto) broadcast_if_scalar(const X& x) noexcept {
-    if constexpr (vx::simd_or_mask_type<X> || vx::vla_simd_or_mask_type<X>) return x;
+    if constexpr (std::is_void_v<V> || vx::simd_or_mask_type<X> || vx::vla_simd_or_mask_type<X>) return x;
     else if constexpr (vx::vla_mask_type<V>) return vx::vla_mask_broadcast<V>(static_cast<bool>(x));
     else if constexpr (vx::vla_simd_type<V>) return vx::vla_broadcast<vx::vla_value_type_t<V>>(static_cast<vx::vla_value_type_t<V>>(x));
     else if constexpr (vx::simd_mask_type<V>) return V(static_cast<bool>(x));
@@ -80,8 +80,8 @@ raze_always_inline decltype(auto) broadcast_if_scalar(const X& x) noexcept {
 }
 
 template <class M, class X>
-raze_always_inline decltype(auto) mask_or_scalar_broadcast(const M& m, const X& x) noexcept {
-    if constexpr (vx::simd_type<X> || vx::vla_simd_type<X>) return x;
+raze_always_inline decltype(auto) mask_or_scalar_broadcast(const M&, const X& x) noexcept {
+    if constexpr (std::same_as<std::remove_cvref_t<M>, bool> || vx::simd_type<X> || vx::vla_simd_type<X>) return x;
     else if constexpr (vx::vla_mask_type<M>) {
         return vx::vla_broadcast<std::conditional_t<std::is_void_v<vx::vla_value_type_t<M>>, std::decay_t<X>, vx::vla_value_type_t<M>>>(x);
     }
