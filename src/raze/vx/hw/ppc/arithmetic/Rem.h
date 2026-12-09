@@ -17,6 +17,7 @@ raze_nodiscard raze_always_inline V rem_(ppc_tag, V x, V y) noexcept {
         const V q = div_<ISA, T>(ppc_tag{}, x, y);
         const V prod = mul_<ISA, T>(ppc_tag{}, q, y);
         const V r = sub_<ISA, T>(ppc_tag{}, x, prod);
+
         if constexpr (sizeof(T) == 4) {
             const auto eq0 = (traits::ppc_u32_t)vec_cmpeq(ppc_u32(y), vec_splats(u32(0)));
             return as<V>(vec_andc(ppc_u32(r), eq0));
@@ -31,19 +32,16 @@ raze_nodiscard raze_always_inline V rem_(ppc_tag, V x, V y) noexcept {
     {
         const auto sx = cpu_unpack<T>(x);
         const auto sy = cpu_unpack<T>(y);
+
         std::array<T, 16 / sizeof(T)> out{};
+
         for (sizetype i = 0; i < (16 / sizeof(T)); ++i) {
             const T a = sx[i];
             const T b = sy[i];
-            if (b == 0) {
-                out[i] = T(0);
-            }
-            else if constexpr (std::is_signed_v<T>) {
-                out[i] = (a == std::numeric_limits<T>::min() && b == T(-1)) ? T(0) : static_cast<T>(a % b);
-            }
-            else {
-                out[i] = static_cast<T>(a % b);
-            }
+
+            if (b == 0) out[i] = T(0);
+            else if constexpr (std::is_signed_v<T>) out[i] = (a == std::numeric_limits<T>::min() && b == T(-1)) ? T(0) : static_cast<T>(a % b);
+            else out[i] = static_cast<T>(a % b);
         }
         return cpu_pack<V>(out);
     }
@@ -51,7 +49,7 @@ raze_nodiscard raze_always_inline V rem_(ppc_tag, V x, V y) noexcept {
 
 template <arch::ISA ISA, std::integral T, ppc_intrin_type V>
 raze_nodiscard raze_always_inline V rem_(ppc_tag, V x, T y) noexcept {
-    if constexpr (sizeof(T) == 1)      return rem_<ISA, T>(ppc_tag{}, x, as<V>(vec_splats(static_cast<u8>(y))));
+    if constexpr (sizeof(T) == 1) return rem_<ISA, T>(ppc_tag{}, x, as<V>(vec_splats(static_cast<u8>(y))));
     else if constexpr (sizeof(T) == 2) return rem_<ISA, T>(ppc_tag{}, x, as<V>(vec_splats(static_cast<u16>(y))));
     else if constexpr (sizeof(T) == 4) return rem_<ISA, T>(ppc_tag{}, x, as<V>(vec_splats(static_cast<u32>(y))));
     else {

@@ -28,11 +28,15 @@ raze_nodiscard raze_always_inline V load_(cpu_tag, const void* mem, Policy = Pol
 template <arch::ISA ISA, intrin_or_arithmetic_type V, arithmetic_type T, bool Safe, raw_mask_type M>
 raze_nodiscard raze_always_inline V maskz_loadu_(cpu_tag, const void* mem, M mask) noexcept {
     constexpr sizetype N = cpu_lanes_v<T, V>;
+
     const u64 bits = cpu_unpack_mask<T, N>(mask);
     const auto* ptr = static_cast<const T*>(mem);
+
     std::array<T, N> arr{};
+
     for (sizetype i = 0; i < N; ++i)
         arr[i] = ((bits >> i) & 1ull) ? ptr[i] : T(0);
+
     return cpu_pack<V>(arr);
 }
 
@@ -50,11 +54,14 @@ template <arch::ISA ISA, intrin_or_arithmetic_type V, arithmetic_type T, bool Sa
 raze_nodiscard raze_always_inline V mask_loadu_(cpu_tag, const void* mem, M mask, V src) noexcept {
     constexpr sizetype N = cpu_lanes_v<T, V>;
     const u64 bits = cpu_unpack_mask<T, N>(mask);
+
     const auto* ptr = static_cast<const T*>(mem);
     auto arr = cpu_unpack<T>(src);
+
     for (sizetype i = 0; i < N; ++i)
         if ((bits >> i) & 1ull)
             arr[i] = ptr[i];
+
     return cpu_pack<V>(arr);
 }
 
@@ -87,8 +94,10 @@ template <arch::ISA ISA, arithmetic_type T, bool Safe, intrin_or_arithmetic_type
 raze_always_inline void mask_storeu_(cpu_tag, void* mem, M mask, V x) noexcept {
     constexpr sizetype N = cpu_lanes_v<T, V>;
     const u64 bits = cpu_unpack_mask<T, N>(mask);
+
     auto* ptr = static_cast<T*>(mem);
     const auto arr = cpu_unpack<T>(x);
+
     for (sizetype i = 0; i < N; ++i)
         if ((bits >> i) & 1ull)
             ptr[i] = arr[i];

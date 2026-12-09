@@ -14,10 +14,10 @@ raze_always_inline void* compress_store_(cpu_tag, void* ptr, V x, M mask, Policy
 
     T* dst = static_cast<T*>(ptr);
     T* start = dst;
-    for (sizetype i = 0; i < N; ++i) {
+
+    for (sizetype i = 0; i < N; ++i)
         if (!((bits >> i) & 1ull))
             *dst++ = arr[i];
-    }
 
     return algorithm::bytes_pointer_offset(ptr, static_cast<sizetype>(dst - start) * sizeof(T));
 }

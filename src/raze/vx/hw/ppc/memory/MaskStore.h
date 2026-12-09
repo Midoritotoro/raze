@@ -56,17 +56,13 @@ raze_always_inline void mask_storea_(ppc_tag, void* mem, M mask, V x) noexcept {
         const V cur = loada_<ISA, V>(ppc_tag{}, mem);
         storea_(ppc_tag{}, mem, ppc_select_raw(x, cur, mask));
     }
-    else {
-        mask_storeu_<ISA, T, Safe>(ppc_tag{}, std::assume_aligned<16>(mem), mask, x);
-    }
+    else mask_storeu_<ISA, T, Safe>(ppc_tag{}, std::assume_aligned<16>(mem), mask, x);
 }
 
 template <arch::ISA ISA, arithmetic_type T, bool Safe, ppc_intrin_type V, ppc_mask_type M, class Policy = unaligned_policy>
 raze_always_inline void store_(ppc_tag, void* mem, M mask, V x, Policy = Policy{}) noexcept {
-    if constexpr (!std::same_as<Policy, unaligned_policy>)
-        mask_storea_<ISA, T, Safe>(ppc_tag{}, mem, mask, x);
-    else
-        mask_storeu_<ISA, T, Safe>(ppc_tag{}, mem, mask, x);
+    if constexpr (!std::same_as<Policy, unaligned_policy>) mask_storea_<ISA, T, Safe>(ppc_tag{}, mem, mask, x);
+    else mask_storeu_<ISA, T, Safe>(ppc_tag{}, mem, mask, x);
 }
 
 __RAZE_VX_NAMESPACE_END

@@ -10,7 +10,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, wasm_intrin_type V, u8 Op>
 raze_nodiscard raze_always_inline V ternarylogic_(wasm_tag, V x, V y, V z, std::integral_constant<u8, Op> op) noexcept {
-    if constexpr (Op == 0xCA)      return wasm_v128_bitselect(y, z, x);
+    if constexpr (Op == 0xCA) return wasm_v128_bitselect(y, z, x);
     else if constexpr (Op == 0xAC) return wasm_v128_bitselect(z, y, x);
     else if constexpr (Op == 0xE4) return wasm_v128_bitselect(x, y, z);
     else if constexpr (Op == 0xD8) return wasm_v128_bitselect(y, x, z);

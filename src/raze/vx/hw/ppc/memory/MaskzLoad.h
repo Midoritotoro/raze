@@ -50,26 +50,20 @@ raze_nodiscard raze_always_inline V maskz_loadu_(ppc_tag, const void* mem, M mas
 
 template <arch::ISA ISA, ppc_intrin_type V, arithmetic_type T, bool Safe, ppc_mask_type M>
 raze_nodiscard raze_always_inline V maskz_loada_(ppc_tag, const void* mem, M mask) noexcept {
-    if constexpr (!Safe)
-        return ppc_selectz_raw(loada_<ISA, V>(ppc_tag{}, mem), mask);
-    else
-        return maskz_loadu_<ISA, V, T, Safe>(ppc_tag{}, std::assume_aligned<16>(mem), mask);
+    if constexpr (!Safe) return ppc_selectz_raw(loada_<ISA, V>(ppc_tag{}, mem), mask);
+    else return maskz_loadu_<ISA, V, T, Safe>(ppc_tag{}, std::assume_aligned<16>(mem), mask);
 }
 
 template <arch::ISA ISA, ppc_intrin_type V, arithmetic_type T, bool Safe, ppc_mask_type M, class Policy = unaligned_policy>
 raze_nodiscard raze_always_inline V load_(ppc_tag, const void* mem, M mask, Policy = Policy{}) noexcept {
-    if constexpr (!std::same_as<Policy, unaligned_policy>)
-        return maskz_loada_<ISA, V, T, Safe>(ppc_tag{}, mem, mask);
-    else
-        return maskz_loadu_<ISA, V, T, Safe>(ppc_tag{}, mem, mask);
+    if constexpr (!std::same_as<Policy, unaligned_policy>) return maskz_loada_<ISA, V, T, Safe>(ppc_tag{}, mem, mask);
+    else return maskz_loadu_<ISA, V, T, Safe>(ppc_tag{}, mem, mask);
 }
 
 template <arch::ISA ISA, arithmetic_type T, bool Safe, ppc_intrin_type V, ppc_mask_type M, class Policy = unaligned_policy>
 raze_nodiscard raze_always_inline V load_(ppc_tag, const void* mem, M mask, V src, Policy = Policy{}) noexcept {
-    if constexpr (!std::same_as<Policy, unaligned_policy>)
-        return mask_loada_<ISA, V, T, Safe>(ppc_tag{}, mem, mask, src);
-    else
-        return mask_loadu_<ISA, V, T, Safe>(ppc_tag{}, mem, mask, src);
+    if constexpr (!std::same_as<Policy, unaligned_policy>) return mask_loada_<ISA, V, T, Safe>(ppc_tag{}, mem, mask, src);
+    else return mask_loadu_<ISA, V, T, Safe>(ppc_tag{}, mem, mask, src);
 }
 
 __RAZE_VX_NAMESPACE_END

@@ -16,8 +16,7 @@ raze_nodiscard raze_always_inline i32 find_first_not_set_(ppc_tag, M x) noexcept
 
 template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, ppc_mask_type M, ppc_mask_type ControlMask>
 raze_nodiscard raze_always_inline i32 find_first_not_set_(ppc_tag, M x, ControlMask mask) noexcept {
-    const auto combined = ppc_to_bitmask_impl<ISA, T>(as<M>(ppc_orc<ISA>(x, mask)));
-    return math::ctz_not_n_bits<ISA, N, Unsafe>(combined);
+    return math::ctz_not_n_bits<ISA, N, Unsafe>(ppc_to_bitmask_impl<ISA, T>(as<M>(ppc_orc<ISA>(x, mask))));
 }
 
 __RAZE_VX_NAMESPACE_END

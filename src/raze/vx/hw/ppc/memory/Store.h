@@ -31,10 +31,8 @@ raze_always_inline void storeu_(ppc_tag, void* mem, V x) noexcept {
 
 template <ppc_intrin_type V, class Policy = unaligned_policy>
 raze_always_inline void store_(ppc_tag, void* mem, V x, Policy = Policy{}) noexcept {
-    if constexpr (!std::same_as<Policy, unaligned_policy>)
-        storea_(ppc_tag{}, mem, x);
-    else
-        storeu_(ppc_tag{}, mem, x);
+    if constexpr (!std::same_as<Policy, unaligned_policy>) storea_(ppc_tag{}, mem, x);
+    else storeu_(ppc_tag{}, mem, x);
 }
 
 __RAZE_VX_NAMESPACE_END

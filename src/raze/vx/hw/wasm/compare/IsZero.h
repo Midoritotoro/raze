@@ -10,7 +10,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, std::floating_point T, wasm_intrin_type V>
 raze_nodiscard raze_always_inline wasm_mask_vec_t<T> is_zero_(wasm_tag, V x) noexcept {
     if constexpr (std::is_same_v<T, f32>) return wasm_f32x4_eq(x, wasm_zero());
-    else                                  return wasm_f64x2_eq(x, wasm_zero());
+    else return wasm_f64x2_eq(x, wasm_zero());
 }
 
 template <arch::ISA ISA, std::floating_point T, wasm_intrin_type V, wasm_mask_type M>

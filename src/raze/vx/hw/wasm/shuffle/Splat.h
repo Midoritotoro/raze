@@ -9,8 +9,9 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Pattern>
+raze_nodiscard raze_always_inline pattern_vector_t<Pattern> splat_(wasm_tag, const pattern_vector_t<Pattern>& x, Pattern) noexcept 
     requires (native<pattern_vector_t<Pattern>> && sizeof(pattern_vector_t<Pattern>) == 16)
-raze_nodiscard raze_always_inline pattern_vector_t<Pattern> splat_(wasm_tag, const pattern_vector_t<Pattern>& x, Pattern) noexcept {
+{
     using V = pattern_vector_t<Pattern>;
     using T = typename V::value_type;
     constexpr sizetype idx = Pattern::template at<0>();
@@ -22,14 +23,14 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> splat_(wasm_tag, con
         return r;
     }
     else {
-        V r = x;
+        auto r = x;
         auto& s = ustorage(meta::get<0>(r));
         constexpr int L = static_cast<int>(idx);
 
-        if constexpr (sizeof(T) == 1)      s = wasm_i8x16_shuffle(s, s, L,L,L,L, L,L,L,L, L,L,L,L, L,L,L,L);
+        if constexpr (sizeof(T) == 1) s = wasm_i8x16_shuffle(s, s, L,L,L,L, L,L,L,L, L,L,L,L, L,L,L,L);
         else if constexpr (sizeof(T) == 2) s = wasm_i16x8_shuffle(s, s, L,L,L,L, L,L,L,L);
         else if constexpr (sizeof(T) == 4) s = wasm_i32x4_shuffle(s, s, L,L,L,L);
-        else                               s = wasm_i64x2_shuffle(s, s, L,L);
+        else s = wasm_i64x2_shuffle(s, s, L,L);
         return r;
     }
 }

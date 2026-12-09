@@ -20,10 +20,8 @@ raze_always_inline void storeu_(wasm_tag, void* mem, V x) noexcept {
 
 template <wasm_intrin_type V, class Policy = unaligned_policy>
 raze_always_inline void store_(wasm_tag, void* mem, V x, Policy = Policy{}) noexcept {
-    if constexpr (!std::same_as<Policy, unaligned_policy>)
-        storea_(wasm_tag{}, mem, x);
-    else
-        storeu_(wasm_tag{}, mem, x);
+    if constexpr (!std::same_as<Policy, unaligned_policy>) storea_(wasm_tag{}, mem, x);
+    else storeu_(wasm_tag{}, mem, x);
 }
 
 __RAZE_VX_NAMESPACE_END

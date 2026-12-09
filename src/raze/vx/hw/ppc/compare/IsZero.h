@@ -10,9 +10,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, std::floating_point T, ppc_intrin_type V>
 raze_nodiscard raze_always_inline ppc_mask_vec_t<T> is_zero_(ppc_tag, V x) noexcept {
     using R = ppc_mask_vec_t<T>;
-    if constexpr (std::is_same_v<T, f32>) {
-        return as<R>(vec_cmpeq(ppc_f32(x), vec_splats(0.0f)));
-    }
+    if constexpr (std::is_same_v<T, f32>) return as<R>(vec_cmpeq(ppc_f32(x), vec_splats(0.0f)));
     else {
 #if RAZE_HAS_VSX_SUPPORT
         return as<R>(vec_cmpeq(ppc_f64(x), vec_splats(0.0)));

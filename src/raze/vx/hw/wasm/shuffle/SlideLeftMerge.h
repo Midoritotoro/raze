@@ -10,14 +10,16 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <simd_type V, sizetype Slide>
+raze_nodiscard raze_always_inline V slide_left_merge_(wasm_tag, const V& x, const V& y, std::integral_constant<sizetype, Slide>) noexcept
     requires (native<V> && sizeof(V) == 16)
-raze_nodiscard raze_always_inline V slide_left_merge_(wasm_tag, const V& x, const V& y, std::integral_constant<sizetype, Slide>) noexcept {
+{
     return slide_right_merge_(wasm_tag{}, y, x, std::integral_constant<sizetype, V::size() - Slide>{});
 }
 
 template <simd_type V>
+raze_nodiscard raze_always_inline V slide_left_merge_(wasm_tag, const V& x, const V& y, i32 sh) noexcept
     requires (native<V> && sizeof(V) == 16)
-raze_nodiscard raze_always_inline V slide_left_merge_(wasm_tag, const V& x, const V& y, i32 sh) noexcept {
+{
     return slide_right_merge_(wasm_tag{}, y, x, static_cast<i32>(V::size()) - sh);
 }
 

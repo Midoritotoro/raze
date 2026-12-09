@@ -9,10 +9,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, std::floating_point T, ppc_intrin_type V>
 raze_nodiscard raze_always_inline V copysign_(ppc_tag, V mag, V sgn) noexcept {
     if constexpr (std::is_same_v<T, f32>) {
-        if constexpr (has_vsx<ISA>)
-            return as<V>(vec_cpsgn(ppc_f32(sgn), ppc_f32(mag)));
-        else
-            return as<V>(vec_sel(ppc_u32(mag), ppc_u32(sgn), vec_splats(0x80000000u)));
+        if constexpr (has_vsx<ISA>) return as<V>(vec_cpsgn(ppc_f32(sgn), ppc_f32(mag)));
+        else return as<V>(vec_sel(ppc_u32(mag), ppc_u32(sgn), vec_splats(0x80000000u)));
     }
     else {
 #if RAZE_HAS_VSX_SUPPORT

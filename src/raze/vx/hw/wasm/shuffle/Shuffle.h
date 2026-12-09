@@ -14,14 +14,15 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <class Pattern>
     requires (native<pattern_vector_t<Pattern>> && sizeof(pattern_vector_t<Pattern>) == 16)
 raze_nodiscard raze_always_inline pattern_vector_t<Pattern> shuffle_(wasm_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
-    if constexpr (is_reverse(p))    return reverse_(wasm_tag{}, x, p);
-    else if constexpr (is_splat(p))return splat_(wasm_tag{}, x, p);
-    else                           return generic_shuffle_(wasm_tag{}, x, p);
+    if constexpr (is_reverse(p)) return reverse_(wasm_tag{}, x, p);
+    else if constexpr (is_splat(p)) return splat_(wasm_tag{}, x, p);
+    else return generic_shuffle_(wasm_tag{}, x, p);
 }
 
 template <simd_type V, index_simd_type Index>
+raze_nodiscard raze_always_inline V shuffle_(wasm_tag, const V& x, const Index& idx) noexcept
     requires (native<V> && sizeof(V) == 16 && index_type_for<Index, V>)
-raze_nodiscard raze_always_inline V shuffle_(wasm_tag, const V& x, const Index& idx) noexcept {
+{
     return generic_shuffle_(wasm_tag{}, x, idx);
 }
 

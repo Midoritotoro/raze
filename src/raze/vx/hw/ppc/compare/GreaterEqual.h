@@ -11,13 +11,9 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, arithmetic_type T, ppc_intrin_type V>
 raze_nodiscard raze_always_inline ppc_mask_vec_t<T> greater_equal_(ppc_tag, V x, V y) noexcept {
     using R = ppc_mask_vec_t<T>;
-    if constexpr (std::is_same_v<T, f32>) {
-        return as<R>(vec_cmpge(ppc_f32(x), ppc_f32(y)));
-    }
+    if constexpr (std::is_same_v<T, f32>) return as<R>(vec_cmpge(ppc_f32(x), ppc_f32(y)));
 #if RAZE_HAS_VSX_SUPPORT
-    else if constexpr (std::is_same_v<T, f64>) {
-        return as<R>(vec_cmpge(ppc_f64(x), ppc_f64(y)));
-    }
+    else if constexpr (std::is_same_v<T, f64>) return as<R>(vec_cmpge(ppc_f64(x), ppc_f64(y)));
 #endif
     else {
         const auto lt = ppc_u8(greater_<ISA, T>(ppc_tag{}, y, x));

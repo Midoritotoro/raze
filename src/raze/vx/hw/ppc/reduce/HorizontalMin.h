@@ -34,10 +34,8 @@ raze_nodiscard raze_always_inline T horizontal_min_(ppc_tag, V x) noexcept {
         const auto z = ppc_zero_u8();
         V cur = vertical_min_<ISA, T>(ppc_tag{}, x, as<V>(vec_perm(ppc_u8(x), z, vec_add(ppc_iota_u8(), vec_splats(u8(8))))));
         cur = vertical_min_<ISA, T>(ppc_tag{}, cur, as<V>(vec_perm(ppc_u8(cur), z, vec_add(ppc_iota_u8(), vec_splats(u8(4))))));
-        if constexpr (sizeof(T) <= 2)
-            cur = vertical_min_<ISA, T>(ppc_tag{}, cur, as<V>(vec_perm(ppc_u8(cur), z, vec_add(ppc_iota_u8(), vec_splats(u8(2))))));
-        if constexpr (sizeof(T) == 1)
-            cur = vertical_min_<ISA, T>(ppc_tag{}, cur, as<V>(vec_perm(ppc_u8(cur), z, vec_add(ppc_iota_u8(), vec_splats(u8(1))))));
+        if constexpr (sizeof(T) <= 2) cur = vertical_min_<ISA, T>(ppc_tag{}, cur, as<V>(vec_perm(ppc_u8(cur), z, vec_add(ppc_iota_u8(), vec_splats(u8(2))))));
+        if constexpr (sizeof(T) == 1) cur = vertical_min_<ISA, T>(ppc_tag{}, cur, as<V>(vec_perm(ppc_u8(cur), z, vec_add(ppc_iota_u8(), vec_splats(u8(1))))));
         return extract_<ISA, T>(ppc_tag{}, cur, std::integral_constant<sizetype, 0>{});
     }
 }

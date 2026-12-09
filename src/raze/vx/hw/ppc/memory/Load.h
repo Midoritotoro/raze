@@ -12,17 +12,13 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, ppc_intrin_type V>
 raze_nodiscard raze_always_inline V loada_(ppc_tag, const void* mem) noexcept {
     const auto* ptr = std::assume_aligned<16>(static_cast<const unsigned char*>(mem));
-    if constexpr (has_vsx<ISA>)
-        return as<V>(vec_xl(0, ptr));
-    else
-        return as<V>(vec_ld(0, ptr));
+    if constexpr (has_vsx<ISA>) return as<V>(vec_xl(0, ptr));
+    else return as<V>(vec_ld(0, ptr));
 }
 
 template <arch::ISA ISA, ppc_intrin_type V>
 raze_nodiscard raze_always_inline V loadu_(ppc_tag, const void* mem) noexcept {
-    if constexpr (has_vsx<ISA>) {
-        return as<V>(vec_xl(0, static_cast<const unsigned char*>(mem)));
-    }
+    if constexpr (has_vsx<ISA>) return as<V>(vec_xl(0, static_cast<const unsigned char*>(mem)));
     else {
         traits::ppc_u8_t tmp;
         std::memcpy(&tmp, mem, 16);
@@ -32,10 +28,8 @@ raze_nodiscard raze_always_inline V loadu_(ppc_tag, const void* mem) noexcept {
 
 template <arch::ISA ISA, ppc_intrin_type V, class Policy = unaligned_policy>
 raze_nodiscard raze_always_inline V load_(ppc_tag, const void* mem, Policy = Policy{}) noexcept {
-    if constexpr (!std::same_as<Policy, unaligned_policy>)
-        return loada_<ISA, V>(ppc_tag{}, mem);
-    else
-        return loadu_<ISA, V>(ppc_tag{}, mem);
+    if constexpr (!std::same_as<Policy, unaligned_policy>) return loada_<ISA, V>(ppc_tag{}, mem);
+    else return loadu_<ISA, V>(ppc_tag{}, mem);
 }
 
 __RAZE_VX_NAMESPACE_END

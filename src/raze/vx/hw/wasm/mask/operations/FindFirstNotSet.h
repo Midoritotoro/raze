@@ -16,8 +16,7 @@ raze_nodiscard raze_always_inline i32 find_first_not_set_(wasm_tag, M x) noexcep
 
 template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, wasm_mask_type M, wasm_mask_type ControlMask>
 raze_nodiscard raze_always_inline i32 find_first_not_set_(wasm_tag, M x, ControlMask mask) noexcept {
-    const auto combined = wasm_to_bitmask_impl<ISA, T>(wasm_orc(x, mask));
-    return math::ctz_not_n_bits<ISA, N, Unsafe>(combined);
+    return math::ctz_not_n_bits<ISA, N, Unsafe>(wasm_to_bitmask_impl<ISA, T>(wasm_orc(x, mask)));
 }
 
 __RAZE_VX_NAMESPACE_END

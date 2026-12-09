@@ -15,7 +15,7 @@ raze_nodiscard raze_always_inline bool all_of_(ppc_tag, M x) noexcept {
         return true;
     }
     else if constexpr (N == 1) {
-        if constexpr (sizeof(T) == 1)      return vec_extract(ppc_u8(x), 0) != 0;
+        if constexpr (sizeof(T) == 1) return vec_extract(ppc_u8(x), 0) != 0;
         else if constexpr (sizeof(T) == 2) return vec_extract(ppc_u16(x), 0) != 0;
         else if constexpr (sizeof(T) == 4) return vec_extract(ppc_u32(x), 0) != 0;
         else {
@@ -27,13 +27,10 @@ raze_nodiscard raze_always_inline bool all_of_(ppc_tag, M x) noexcept {
         }
     }
     else if constexpr (N < total) {
-        const auto pad = (traits::ppc_u8_t)vec_cmpge(ppc_iota_u8(), vec_splats(static_cast<u8>(N * sizeof(T))));
-        const auto padded = vec_or(ppc_u8(x), pad);
+        const auto padded = vec_or(ppc_u8(x), (traits::ppc_u8_t)vec_cmpge(ppc_iota_u8(), vec_splats(static_cast<u8>(N * sizeof(T)))));
         return vec_all_ne(padded, ppc_zero_u8());
     }
-    else {
-        return vec_all_ne(ppc_u8(x), ppc_zero_u8());
-    }
+    else return vec_all_ne(ppc_u8(x), ppc_zero_u8());
 }
 
 template <arch::ISA ISA, sizetype N, arithmetic_type T, ppc_mask_type M, ppc_mask_type ControlMask>

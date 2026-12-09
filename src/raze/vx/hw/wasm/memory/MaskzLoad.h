@@ -15,25 +15,24 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, wasm_intrin_type V, arithmetic_type T, bool Safe, wasm_mask_type M>
 raze_nodiscard raze_always_inline V maskz_loadu_(wasm_tag, const void* mem, M mask) noexcept {
-    if constexpr (!Safe) {
-        return wasm_selectz_raw(loadu_<ISA, V>(wasm_tag{}, mem), mask);
-    }
+    if constexpr (!Safe) return wasm_selectz_raw(loadu_<ISA, V>(wasm_tag{}, mem), mask);
     else {
         constexpr u32 N = static_cast<u32>(16 / sizeof(T));
         if (all_of_<ISA, N, T>(wasm_tag{}, mask))
             return loadu_<ISA, V>(wasm_tag{}, mem);
 
         auto bits = wasm_to_bitmask_impl<ISA, T>(mask);
-        if (!bits)
-            return wasm_zero();
+        if (!bits) return wasm_zero();
 
         V r = wasm_zero();
         const auto* ptr = static_cast<const T*>(mem);
+
         while (bits) {
             const u8 idx = static_cast<u8>(math::ctz_n_bits<ISA, N, true>(bits));
             insert_<ISA>(wasm_tag{}, r, idx, ptr[idx]);
             bits &= static_cast<decltype(bits)>(bits - 1);
         }
+
         return r;
     }
 }

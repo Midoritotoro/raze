@@ -8,13 +8,11 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, ppc_intrin_type V>
 raze_nodiscard raze_always_inline V add_(ppc_tag, V x, V y) noexcept {
-    if constexpr (std::is_same_v<T, f32>)      return as<V>(vec_add(ppc_f32(x), ppc_f32(y)));
+    if constexpr (std::is_same_v<T, f32>) return as<V>(vec_add(ppc_f32(x), ppc_f32(y)));
 #if RAZE_HAS_VSX_SUPPORT
     else if constexpr (std::is_same_v<T, f64>) return as<V>(vec_add(ppc_f64(x), ppc_f64(y)));
     else if constexpr (sizeof(T) == 8) {
-        if constexpr (has_vsx_p8<ISA>) {
-            return as<V>(vec_add(ppc_u64(x), ppc_u64(y)));
-        }
+        if constexpr (has_vsx_p8<ISA>) return as<V>(vec_add(ppc_u64(x), ppc_u64(y)));
         else {
             const auto ux = ppc_u64(x);
             const auto uy = ppc_u64(y);
@@ -22,9 +20,9 @@ raze_nodiscard raze_always_inline V add_(ppc_tag, V x, V y) noexcept {
         }
     }
 #endif
-    else if constexpr (sizeof(T) == 1)         return as<V>(vec_add(ppc_u8(x), ppc_u8(y)));
-    else if constexpr (sizeof(T) == 2)         return as<V>(vec_add(ppc_u16(x), ppc_u16(y)));
-    else                                       return as<V>(vec_add(ppc_u32(x), ppc_u32(y)));
+    else if constexpr (sizeof(T) == 1) return as<V>(vec_add(ppc_u8(x), ppc_u8(y)));
+    else if constexpr (sizeof(T) == 2) return as<V>(vec_add(ppc_u16(x), ppc_u16(y)));
+    else return as<V>(vec_add(ppc_u32(x), ppc_u32(y)));
 }
 
 template <arch::ISA ISA, arithmetic_type T, ppc_intrin_type V, ppc_mask_type M>

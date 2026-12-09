@@ -9,10 +9,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, std::floating_point T, wasm_intrin_type V>
 raze_nodiscard raze_always_inline wasm_mask_vec_t<T> is_unordered_(wasm_tag, V x, V y) noexcept {
-    if constexpr (std::is_same_v<T, f32>)
-        return wasm_v128_or(wasm_f32x4_ne(x, x), wasm_f32x4_ne(y, y));
-    else
-        return wasm_v128_or(wasm_f64x2_ne(x, x), wasm_f64x2_ne(y, y));
+    if constexpr (std::is_same_v<T, f32>) return wasm_v128_or(wasm_f32x4_ne(x, x), wasm_f32x4_ne(y, y));
+    else return wasm_v128_or(wasm_f64x2_ne(x, x), wasm_f64x2_ne(y, y));
 }
 
 template <arch::ISA ISA, std::floating_point T, wasm_intrin_type V, wasm_mask_type M>

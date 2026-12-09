@@ -14,10 +14,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, u32 N, arithmetic_type T, wasm_mask_type M, class Policy = unaligned_policy>
 raze_always_inline void store_mask_(wasm_tag, bool* mem, M mask, Policy = Policy{}) noexcept {
     if constexpr (sizeof(T) == 1) {
-        const v128_t bits = wasm_v128_and(mask, wasm_u8x16_splat(1));
-        if constexpr (N == 16) {
-            store_(wasm_tag{}, mem, bits, Policy{});
-        }
+        const auto bits = wasm_v128_and(mask, wasm_u8x16_splat(1));
+        if constexpr (N == 16) store_(wasm_tag{}, mem, bits, Policy{});
         else {
             alignas(16) u8 buf[16];
             storea_(wasm_tag{}, buf, bits);
@@ -25,19 +23,15 @@ raze_always_inline void store_mask_(wasm_tag, bool* mem, M mask, Policy = Policy
         }
     }
     else if constexpr (sizeof(T) == 2) {
-        const v128_t nz = wasm_i16x8_ne(mask, wasm_zero());
-        const v128_t b16 = wasm_v128_and(nz, wasm_u16x8_splat(1));
-        const v128_t bits = wasm_i8x16_shuffle(b16, b16, 0,2,4,6,8,10,12,14, 0,2,4,6,8,10,12,14);
+        const auto b16 = wasm_v128_and(wasm_i16x8_ne(mask, wasm_zero()), wasm_u16x8_splat(1));
         alignas(16) u8 buf[16];
-        storea_(wasm_tag{}, buf, bits);
+        storea_(wasm_tag{}, buf, wasm_i8x16_shuffle(b16, b16, 0, 2, 4, 6, 8, 10, 12, 14, 0, 2, 4, 6, 8, 10, 12, 14);
         std::memcpy(mem, buf, N < 8 ? N : 8);
     }
     else if constexpr (sizeof(T) == 4) {
-        const v128_t nz = wasm_i32x4_ne(mask, wasm_zero());
-        const v128_t b32 = wasm_v128_and(nz, wasm_u32x4_splat(1));
-        const v128_t bits = wasm_i8x16_shuffle(b32, b32, 0,4,8,12, 0,4,8,12, 0,4,8,12, 0,4,8,12);
+        const auto b32 = wasm_v128_and(wasm_i32x4_ne(mask, wasm_zero()), wasm_u32x4_splat(1));
         alignas(16) u8 buf[16];
-        storea_(wasm_tag{}, buf, bits);
+        storea_(wasm_tag{}, buf, wasm_i8x16_shuffle(b32, b32, 0, 4, 8, 12, 0, 4, 8, 12, 0, 4, 8, 12, 0, 4, 8, 12));
         std::memcpy(mem, buf, N < 4 ? N : 4);
     }
     else {

@@ -10,9 +10,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, std::floating_point T, ppc_intrin_type V>
 raze_nodiscard raze_always_inline V div_(ppc_tag, V x, V y) noexcept {
     if constexpr (std::is_same_v<T, f32>) {
-        if constexpr (has_vsx<ISA>) {
-            return as<V>(vec_div(ppc_f32(x), ppc_f32(y)));
-        }
+        if constexpr (has_vsx<ISA>) return as<V>(vec_div(ppc_f32(x), ppc_f32(y)));
         else {
             const auto fx = ppc_f32(x);
             const auto fy = ppc_f32(y);
@@ -36,8 +34,7 @@ raze_nodiscard raze_always_inline V div_(ppc_tag, V x, T y) noexcept {
 template <arch::ISA ISA, std::integral T, ppc_intrin_type V>
 raze_nodiscard raze_always_inline V div_(ppc_tag, V x, V y) noexcept {
     auto safe_lane_div = [](T a, T b) raze_always_inline_lambda -> T {
-        if (b == 0)
-            return T(0);
+        if (b == 0) return T(0);
         if constexpr (std::is_signed_v<T>) {
             if (a == std::numeric_limits<T>::min() && b == T(-1))
                 return a;
@@ -51,9 +48,9 @@ raze_nodiscard raze_always_inline V div_(ppc_tag, V x, V y) noexcept {
             const auto sx = ppc_s32(x);
             const auto sy = ppc_s32(y);
             const auto nz = vec_nor((traits::ppc_u32_t)vec_cmpeq(sy, vec_splats(i32(0))),
-                                    (traits::ppc_u32_t)vec_cmpeq(sy, vec_splats(i32(0))));
+                (traits::ppc_u32_t)vec_cmpeq(sy, vec_splats(i32(0))));
             const auto ov = vec_and((traits::ppc_u32_t)vec_cmpeq(sx, vec_splats(std::numeric_limits<i32>::min())),
-                                    (traits::ppc_u32_t)vec_cmpeq(sy, vec_splats(i32(-1))));
+                (traits::ppc_u32_t)vec_cmpeq(sy, vec_splats(i32(-1))));
             const auto safe_y = vec_sel(sy, vec_splats(i32(1)), vec_or((traits::ppc_u32_t)vec_cmpeq(sy, vec_splats(i32(0))), ov));
             return as<V>(vec_and((traits::ppc_u32_t)(sx / safe_y), nz));
         }
@@ -71,7 +68,7 @@ raze_nodiscard raze_always_inline V div_(ppc_tag, V x, V y) noexcept {
             const auto sy = ppc_s64(y);
             const auto eq0 = (traits::ppc_u64_t)vec_cmpeq(sy, vec_splats(static_cast<long long>(0)));
             const auto ov = vec_and((traits::ppc_u64_t)vec_cmpeq(sx, vec_splats(static_cast<long long>(std::numeric_limits<i64>::min()))),
-                                    (traits::ppc_u64_t)vec_cmpeq(sy, vec_splats(static_cast<long long>(-1))));
+                (traits::ppc_u64_t)vec_cmpeq(sy, vec_splats(static_cast<long long>(-1))));
             const auto safe_y = vec_sel(sy, vec_splats(static_cast<long long>(1)), vec_or(eq0, ov));
             return as<V>(vec_andc((traits::ppc_u64_t)(sx / safe_y), eq0));
         }
@@ -88,16 +85,18 @@ raze_nodiscard raze_always_inline V div_(ppc_tag, V x, V y) noexcept {
     {
         const auto sx = cpu_unpack<T>(x);
         const auto sy = cpu_unpack<T>(y);
+
         std::array<T, 16 / sizeof(T)> out{};
         for (sizetype i = 0; i < (16 / sizeof(T)); ++i)
             out[i] = safe_lane_div(sx[i], sy[i]);
+
         return cpu_pack<V>(out);
     }
 }
 
 template <arch::ISA ISA, std::integral T, ppc_intrin_type V>
 raze_nodiscard raze_always_inline V div_(ppc_tag, V x, T y) noexcept {
-    if constexpr (sizeof(T) == 1)      return div_<ISA, T>(ppc_tag{}, x, as<V>(vec_splats(static_cast<u8>(y))));
+    if constexpr (sizeof(T) == 1) return div_<ISA, T>(ppc_tag{}, x, as<V>(vec_splats(static_cast<u8>(y))));
     else if constexpr (sizeof(T) == 2) return div_<ISA, T>(ppc_tag{}, x, as<V>(vec_splats(static_cast<u16>(y))));
     else if constexpr (sizeof(T) == 4) return div_<ISA, T>(ppc_tag{}, x, as<V>(vec_splats(static_cast<u32>(y))));
     else {

@@ -53,9 +53,9 @@ template <arch::ISA ISA, arithmetic_type T, bool Unsafe, intrin_type V, std::uns
 raze_always_inline void* compress_avx2_lut_(void* ptr, V x, CompressMask mask, Policy p) noexcept {
 	constexpr auto size = sizeof(V) / sizeof(T);
 
-	const auto shuf = _mm_loadl_epi64(reinterpret_cast<const __m128i*>(raze::vx::tables_avx<sizeof(T)>.shuffle[mask]));
+	const auto shuf = _mm_loadl_epi64(reinterpret_cast<const __m128i*>(raze::vx::tables_256<sizeof(T)>.shuffle[mask]));
 	const auto packed = _mm256_permutevar8x32_epi32(as<__m256i>(x), _mm256_cvtepu8_epi32(shuf));
-	const auto bytes =	raze::vx::tables_avx<sizeof(T)>.size[mask];
+	const auto bytes =	raze::vx::tables_256<sizeof(T)>.size[mask];
 
 	if constexpr (Unsafe) store_(x86_tag{}, ptr, packed, p);
 	else store_<ISA, T, true>(x86_tag{}, ptr, first_n_<ISA, size, V, T>(x86_tag{}, bytes / sizeof(T)), packed, p);
@@ -123,11 +123,11 @@ raze_always_inline void* compress_store_(x86_tag, void* ptr, V x, CompressMask c
 
 				T temp[size];
 
-				const auto count_lo = raze::vx::tables_sse<sizeof(T)>.size[mask_low];
-				const auto count_hi = raze::vx::tables_sse<sizeof(T)>.size[mask_high];
+				const auto count_lo = raze::vx::tables_128<sizeof(T)>.size[mask_low];
+				const auto count_hi = raze::vx::tables_128<sizeof(T)>.size[mask_high];
 
-				const auto shuffle_mask_lo = _mm_loadl_epi64(reinterpret_cast<const __m128i*>(raze::vx::tables_sse<sizeof(T)>.shuffle[mask_low]));
-				const auto shuffle_mask_hi = _mm_loadl_epi64(reinterpret_cast<const __m128i*>(raze::vx::tables_sse<sizeof(T)>.shuffle[mask_high]));
+				const auto shuffle_mask_lo = _mm_loadl_epi64(reinterpret_cast<const __m128i*>(raze::vx::tables_128<sizeof(T)>.shuffle[mask_low]));
+				const auto shuffle_mask_hi = _mm_loadl_epi64(reinterpret_cast<const __m128i*>(raze::vx::tables_128<sizeof(T)>.shuffle[mask_high]));
 
 				const auto x_in_low = _mm_srli_si128(as<__m128i>(x), 8);
 				const auto packed_lo = _mm_shuffle_epi8(as<__m128i>(x), shuffle_mask_lo);
@@ -152,9 +152,9 @@ raze_always_inline void* compress_store_(x86_tag, void* ptr, V x, CompressMask c
 				return algorithm::bytes_pointer_offset(ptr, count_lo + count_hi);
 			}
 			else {
-				const auto shuffle_mask = load_<ISA, __m128i>(x86_tag{}, raze::vx::tables_sse<sizeof(T)>.shuffle[int_mask], aligned_policy{});
+				const auto shuffle_mask = load_<ISA, __m128i>(x86_tag{}, raze::vx::tables_128<sizeof(T)>.shuffle[int_mask], aligned_policy{});
 				const auto packed = _mm_shuffle_epi8(as<__m128i>(x), shuffle_mask);
-				const auto bytes = raze::vx::tables_sse<sizeof(T)>.size[int_mask];
+				const auto bytes = raze::vx::tables_128<sizeof(T)>.size[int_mask];
 
 				if constexpr (Unsafe) store_(x86_tag{}, ptr, packed, p);
 				else store_<ISA, T, true>(x86_tag{}, ptr, first_n_<ISA, size, V, T>(x86_tag{}, bytes / sizeof(T)), packed, p);

@@ -11,32 +11,28 @@ template <arch::ISA ISA, arithmetic_type T, wasm_intrin_type V>
 raze_nodiscard raze_always_inline V vertical_min_(wasm_tag, V x, V y) noexcept {
     if constexpr (std::is_same_v<T, f32>) {
 #if RAZE_HAS_WASM_RELAXED_SIMD_SUPPORT
-        if constexpr (has_wasm_relaxed_simd<ISA>)
-            return wasm_f32x4_relaxed_min(x, y);
+        if constexpr (has_wasm_relaxed_simd<ISA>) return wasm_f32x4_relaxed_min(x, y);
         else
 #endif
         return wasm_f32x4_pmin(y, x);
     }
     else if constexpr (std::is_same_v<T, f64>) {
 #if RAZE_HAS_WASM_RELAXED_SIMD_SUPPORT
-        if constexpr (has_wasm_relaxed_simd<ISA>)
-            return wasm_f64x2_relaxed_min(x, y);
+        if constexpr (has_wasm_relaxed_simd<ISA>) return wasm_f64x2_relaxed_min(x, y);
         else
 #endif
         return wasm_f64x2_pmin(y, x);
     }
-    else if constexpr (sizeof(T) == 8) {
-        return wasm_v128_bitselect(y, x, greater_<ISA, T>(wasm_tag{}, x, y));
-    }
+    else if constexpr (sizeof(T) == 8) return wasm_v128_bitselect(y, x, greater_<ISA, T>(wasm_tag{}, x, y));
     else if constexpr (std::is_signed_v<T>) {
-        if constexpr (sizeof(T) == 1)      return wasm_i8x16_min(x, y);
+        if constexpr (sizeof(T) == 1) return wasm_i8x16_min(x, y);
         else if constexpr (sizeof(T) == 2) return wasm_i16x8_min(x, y);
-        else                               return wasm_i32x4_min(x, y);
+        else return wasm_i32x4_min(x, y);
     }
     else {
-        if constexpr (sizeof(T) == 1)      return wasm_u8x16_min(x, y);
+        if constexpr (sizeof(T) == 1) return wasm_u8x16_min(x, y);
         else if constexpr (sizeof(T) == 2) return wasm_u16x8_min(x, y);
-        else                               return wasm_u32x4_min(x, y);
+        else return wasm_u32x4_min(x, y);
     }
 }
 

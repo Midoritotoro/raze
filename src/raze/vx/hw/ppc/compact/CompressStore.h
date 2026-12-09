@@ -15,9 +15,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, bool Unsafe, class Policy>
 raze_always_inline void ppc_store_compressed_bytes(void* dst, traits::ppc_u8_t packed, u32 bytes) noexcept {
-    if constexpr (Unsafe) {
-        store_(ppc_tag{}, dst, packed, Policy{});
-    }
+    if constexpr (Unsafe) store_(ppc_tag{}, dst, packed, Policy{});
     else {
         if (bytes == 16) {
             store_(ppc_tag{}, dst, packed, Policy{});
@@ -33,6 +31,7 @@ raze_always_inline void ppc_store_compressed_bytes(void* dst, traits::ppc_u8_t p
         alignas(16) u8 buf[16];
         storea_(ppc_tag{}, buf, packed);
         u32 off = 0;
+
         if (bytes >= 8) { std::memcpy(p + off, buf + off, 8); off += 8; }
         if ((bytes - off) >= 4) { std::memcpy(p + off, buf + off, 4); off += 4; }
         if ((bytes - off) >= 2) { std::memcpy(p + off, buf + off, 2); off += 2; }
@@ -45,25 +44,25 @@ raze_always_inline void* compress_store_(ppc_tag, void* dst, V x, M mask, Policy
     const auto ux = ppc_u8(x);
     if constexpr (sizeof(T) == 8) {
         const u32 bits = static_cast<u32>(ppc_to_bitmask_impl<ISA, T>(mask)) & 3u;
-        const auto tbl = loada_<ISA, traits::ppc_u8_t>(ppc_tag{}, ::raze::vx::tables_sse<8>.shuffle[bits]);
+        const auto tbl = loada_<ISA, traits::ppc_u8_t>(ppc_tag{}, ::raze::vx::tables_128<8>.shuffle[bits]);
         const auto packed = vec_perm(ux, ux, tbl);
-        const u32 bytes = ::raze::vx::tables_sse<8>.size[bits];
+        const u32 bytes = ::raze::vx::tables_128<8>.size[bits];
         ppc_store_compressed_bytes<ISA, Unsafe, Policy>(dst, packed, bytes);
         return algorithm::bytes_pointer_offset(dst, bytes);
     }
     else if constexpr (sizeof(T) == 4) {
         const u32 bits = static_cast<u32>(ppc_to_bitmask_impl<ISA, T>(mask)) & 0xFu;
-        const auto tbl = loada_<ISA, traits::ppc_u8_t>(ppc_tag{}, ::raze::vx::tables_sse<4>.shuffle[bits]);
+        const auto tbl = loada_<ISA, traits::ppc_u8_t>(ppc_tag{}, ::raze::vx::tables_128<4>.shuffle[bits]);
         const auto packed = vec_perm(ux, ux, tbl);
-        const u32 bytes = ::raze::vx::tables_sse<4>.size[bits];
+        const u32 bytes = ::raze::vx::tables_128<4>.size[bits];
         ppc_store_compressed_bytes<ISA, Unsafe, Policy>(dst, packed, bytes);
         return algorithm::bytes_pointer_offset(dst, bytes);
     }
     else if constexpr (sizeof(T) == 2) {
         const u32 bits = static_cast<u32>(ppc_to_bitmask_impl<ISA, T>(mask)) & 0xFFu;
-        const auto tbl = loada_<ISA, traits::ppc_u8_t>(ppc_tag{}, ::raze::vx::tables_sse<2>.shuffle[bits]);
+        const auto tbl = loada_<ISA, traits::ppc_u8_t>(ppc_tag{}, ::raze::vx::tables_128<2>.shuffle[bits]);
         const auto packed = vec_perm(ux, ux, tbl);
-        const u32 bytes = ::raze::vx::tables_sse<2>.size[bits];
+        const u32 bytes = ::raze::vx::tables_128<2>.size[bits];
         ppc_store_compressed_bytes<ISA, Unsafe, Policy>(dst, packed, bytes);
         return algorithm::bytes_pointer_offset(dst, bytes);
     }
@@ -74,8 +73,8 @@ raze_always_inline void* compress_store_(ppc_tag, void* dst, V x, M mask, Policy
 
         alignas(16) u8 lo_buf[16]{};
         alignas(16) u8 hi_buf[16]{};
-        std::memcpy(lo_buf, ::raze::vx::tables_sse<1>.shuffle[lo_bits], 8);
-        std::memcpy(hi_buf, ::raze::vx::tables_sse<1>.shuffle[hi_bits], 8);
+        std::memcpy(lo_buf, ::raze::vx::tables_128<1>.shuffle[lo_bits], 8);
+        std::memcpy(hi_buf, ::raze::vx::tables_128<1>.shuffle[hi_bits], 8);
 
         const auto lo_tbl = loada_<ISA, traits::ppc_u8_t>(ppc_tag{}, lo_buf);
         const auto hi_tbl = vec_add(loada_<ISA, traits::ppc_u8_t>(ppc_tag{}, hi_buf), vec_splats(u8(8)));
@@ -83,8 +82,8 @@ raze_always_inline void* compress_store_(ppc_tag, void* dst, V x, M mask, Policy
         const auto c_lo = vec_perm(ux, ux, lo_tbl);
         const auto c_hi = vec_perm(ux, ux, hi_tbl);
 
-        const u32 lo_sz = ::raze::vx::tables_sse<1>.size[lo_bits];
-        const u32 hi_sz = ::raze::vx::tables_sse<1>.size[hi_bits];
+        const u32 lo_sz = ::raze::vx::tables_128<1>.size[lo_bits];
+        const u32 hi_sz = ::raze::vx::tables_128<1>.size[hi_bits];
 
         const auto iota = ppc_iota_u8();
         const auto mask_hi = (traits::ppc_u8_t)vec_cmpge(iota, vec_splats(static_cast<u8>(lo_sz)));

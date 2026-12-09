@@ -14,10 +14,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, u32 N, wasm_mask_type M, arithmetic_type T, class Policy = unaligned_policy>
 raze_nodiscard raze_always_inline M load_mask_(wasm_tag, const bool* mem, Policy = Policy{}) noexcept {
     if constexpr (sizeof(T) == 1) {
-        v128_t raw = wasm_zero();
-        if constexpr (N == 16) {
-            raw = load_<ISA, v128_t>(wasm_tag{}, mem, Policy{});
-        }
+        auto raw = wasm_zero();
+        if constexpr (N == 16) raw = load_<ISA, v128_t>(wasm_tag{}, mem, Policy{});
         else {
             alignas(16) u8 buf[16]{};
             for (u32 i = 0; i < N; ++i)
@@ -29,21 +27,15 @@ raze_nodiscard raze_always_inline M load_mask_(wasm_tag, const bool* mem, Policy
     else if constexpr (sizeof(T) == 2) {
         alignas(16) u8 buf[16]{};
         std::memcpy(buf, mem, N < 8 ? N : 8);
-        const v128_t w16 = wasm_u16x8_extend_low_u8x16(loada_<ISA, v128_t>(wasm_tag{}, buf));
-        return wasm_i16x8_ne(w16, wasm_zero());
+        return wasm_i16x8_ne(wasm_u16x8_extend_low_u8x16(loada_<ISA, v128_t>(wasm_tag{}, buf)), wasm_zero());
     }
     else if constexpr (sizeof(T) == 4) {
         alignas(16) u8 buf[16]{};
         std::memcpy(buf, mem, N < 4 ? N : 4);
-        const v128_t w16 = wasm_u16x8_extend_low_u8x16(loada_<ISA, v128_t>(wasm_tag{}, buf));
-        const v128_t w32 = wasm_u32x4_extend_low_u16x8(w16);
-        return wasm_i32x4_ne(w32, wasm_zero());
+        return wasm_i32x4_ne(wasm_u32x4_extend_low_u16x8(wasm_u16x8_extend_low_u8x16(
+            loada_<ISA, v128_t>(wasm_tag{}, buf))), wasm_zero());
     }
-    else {
-        const u64 b0 = (N >= 1 && mem[0]) ? ~u64(0) : 0ull;
-        const u64 b1 = (N >= 2 && mem[1]) ? ~u64(0) : 0ull;
-        return wasm_u64x2_make(b0, b1);
-    }
+    else return wasm_u64x2_make((N >= 1 && mem[0]) ? ~u64(0) : 0ull, (N >= 2 && mem[1]) ? ~u64(0) : 0ull);
 }
 
 __RAZE_VX_NAMESPACE_END

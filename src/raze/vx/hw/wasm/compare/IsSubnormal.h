@@ -11,16 +11,14 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, std::floating_point T, wasm_intrin_type V>
 raze_nodiscard raze_always_inline wasm_mask_vec_t<T> is_subnormal_(wasm_tag, V x) noexcept {
     if constexpr (std::is_same_v<T, f32>) {
-        const v128_t shifted = wasm_i32x4_shl(x, 1);
-        const v128_t lt = wasm_u32x4_lt(shifted, wasm_u32x4_splat(0x01000000u));
-        const v128_t eq0 = wasm_i32x4_eq(shifted, wasm_zero());
-        return wasm_v128_andnot(lt, eq0);
+        const auto shifted = wasm_i32x4_shl(x, 1);
+        return wasm_v128_andnot(wasm_u32x4_lt(shifted, wasm_u32x4_splat(0x01000000u)),
+            wasm_i32x4_eq(shifted, wasm_zero()));
     }
     else {
-        const v128_t shifted = wasm_i64x2_shl(x, 1);
-        const v128_t lt = less_<ISA, u64>(wasm_tag{}, shifted, wasm_u64x2_splat(0x0020000000000000ull));
-        const v128_t eq0 = wasm_i64x2_eq(shifted, wasm_zero());
-        return wasm_v128_andnot(lt, eq0);
+        const auto shifted = wasm_i64x2_shl(x, 1);
+        return wasm_v128_andnot(less_<ISA, u64>(wasm_tag{}, shifted,
+            wasm_u64x2_splat(0x0020000000000000ull)), wasm_i64x2_eq(shifted, wasm_zero()));
     }
 }
 

@@ -16,9 +16,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, ppc_intrin_type V, arithmetic_type T, bool Safe, ppc_mask_type M>
 raze_nodiscard raze_always_inline V mask_loadu_(ppc_tag, const void* mem, M mask, V src) noexcept {
-    if constexpr (!Safe) {
-        return ppc_select_raw(loadu_<ISA, V>(ppc_tag{}, mem), src, mask);
-    }
+    if constexpr (!Safe) return ppc_select_raw(loadu_<ISA, V>(ppc_tag{}, mem), src, mask);
     else {
         constexpr u32 N = static_cast<u32>(16 / sizeof(T));
         if (all_of_<ISA, N, T>(ppc_tag{}, mask))
@@ -51,10 +49,8 @@ raze_nodiscard raze_always_inline V mask_loadu_(ppc_tag, const void* mem, M mask
 
 template <arch::ISA ISA, ppc_intrin_type V, arithmetic_type T, bool Safe, ppc_mask_type M>
 raze_nodiscard raze_always_inline V mask_loada_(ppc_tag, const void* mem, M mask, V src) noexcept {
-    if constexpr (!Safe)
-        return ppc_select_raw(loada_<ISA, V>(ppc_tag{}, mem), src, mask);
-    else
-        return mask_loadu_<ISA, V, T, Safe>(ppc_tag{}, std::assume_aligned<16>(mem), mask, src);
+    if constexpr (!Safe) return ppc_select_raw(loada_<ISA, V>(ppc_tag{}, mem), src, mask);
+    else return mask_loadu_<ISA, V, T, Safe>(ppc_tag{}, std::assume_aligned<16>(mem), mask, src);
 }
 
 __RAZE_VX_NAMESPACE_END

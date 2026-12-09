@@ -12,10 +12,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class R>
 consteval bool ppc_convert_ret_is_ppc_() noexcept {
-    if constexpr (meta::tuple_like<R>)
-        return is_ppc_intrin_type_v<meta::element_t<0, R>>;
-    else
-        return is_ppc_intrin_type_v<R>;
+    if constexpr (meta::tuple_like<R>) return is_ppc_intrin_type_v<meta::element_t<0, R>>;
+    else return is_ppc_intrin_type_v<R>;
 }
 
 template <class V>
@@ -51,10 +49,8 @@ raze_nodiscard raze_always_inline auto ppc_widen_u32_u64(traits::ppc_u32_t x) no
 template <bool Saturated, arithmetic_type From, arithmetic_type To, class DstReg>
 raze_nodiscard raze_always_inline DstReg ppc_narrow_32_to_small(traits::ppc_s32_t v) noexcept {
     if constexpr (sizeof(To) == 2) {
-        if constexpr (std::is_signed_v<To>)
-            return as<DstReg>(Saturated ? (traits::ppc_u8_t)vec_packs(v, v) : (traits::ppc_u8_t)vec_pack(v, v));
-        else
-            return as<DstReg>(Saturated ? (traits::ppc_u8_t)vec_packsu(v, v) : (traits::ppc_u8_t)vec_pack((traits::ppc_u32_t)v, (traits::ppc_u32_t)v));
+        if constexpr (std::is_signed_v<To>) return as<DstReg>(Saturated ? (traits::ppc_u8_t)vec_packs(v, v) : (traits::ppc_u8_t)vec_pack(v, v));
+        else return as<DstReg>(Saturated ? (traits::ppc_u8_t)vec_packsu(v, v) : (traits::ppc_u8_t)vec_pack((traits::ppc_u32_t)v, (traits::ppc_u32_t)v));
     }
     else {
         if constexpr (std::is_signed_v<To>) {
@@ -304,18 +300,18 @@ raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> c
             else if constexpr (frm_sgn && !to_sgn) {
                 const auto lo = as<traits::ppc_s64_t>(ppc_zero_u8());
                 const auto hi = vec_splats(static_cast<long long>(std::numeric_limits<u32>::max()));
-                const auto c  = vec_sel(vec_sel(sx, lo, less_<ISA, i64>(ppc_tag{}, sx, lo)), hi, greater_<ISA, i64>(ppc_tag{}, sx, hi));
+                const auto c = vec_sel(vec_sel(sx, lo, less_<ISA, i64>(ppc_tag{}, sx, lo)), hi, greater_<ISA, i64>(ppc_tag{}, sx, hi));
                 return ppc_narrow_u32_to_small<true, u32, To, R>((traits::ppc_u32_t)vec_pack(ppc_u64(c), ppc_u64(c)));
             }
             else if constexpr (frm_sgn) {
                 const auto lo = vec_splats(static_cast<long long>(std::numeric_limits<i32>::min()));
                 const auto hi = vec_splats(static_cast<long long>(std::numeric_limits<i32>::max()));
-                const auto c  = vec_sel(vec_sel(sx, lo, less_<ISA, i64>(ppc_tag{}, sx, lo)), hi, greater_<ISA, i64>(ppc_tag{}, sx, hi));
+                const auto c = vec_sel(vec_sel(sx, lo, less_<ISA, i64>(ppc_tag{}, sx, lo)), hi, greater_<ISA, i64>(ppc_tag{}, sx, hi));
                 return ppc_narrow_32_to_small<true, i32, To, R>((traits::ppc_s32_t)vec_pack(ppc_u64(c), ppc_u64(c)));
             }
             else {
                 const auto hi = vec_splats(static_cast<unsigned long long>(std::numeric_limits<u32>::max()));
-                const auto c  = vec_sel(ux, hi, greater_<ISA, u64>(ppc_tag{}, ux, hi));
+                const auto c = vec_sel(ux, hi, greater_<ISA, u64>(ppc_tag{}, ux, hi));
                 return ppc_narrow_u32_to_small<true, u32, To, R>((traits::ppc_u32_t)vec_pack(c, c));
             }
 #else
@@ -327,7 +323,7 @@ raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> c
         if constexpr (sizeof(To) == 4) {
             if constexpr (sizeof(From) == 4) {
                 if constexpr (std::is_signed_v<From>) return as<R>(vec_ctf(ppc_s32(x), 0));
-                else                                  return as<R>(vec_ctf(ppc_u32(x), 0));
+                else return as<R>(vec_ctf(ppc_u32(x), 0));
             }
             else if constexpr (sizeof(From) == 8) {
 #if RAZE_HAS_VSX_SUPPORT
@@ -355,7 +351,7 @@ raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> c
 #if RAZE_HAS_VSX_SUPPORT
             if constexpr (sizeof(From) == 8) {
                 if constexpr (std::is_signed_v<From>) return as<R>(vec_double(ppc_s64(x)));
-                else                                  return as<R>(vec_double(ppc_u64(x)));
+                else return as<R>(vec_double(ppc_u64(x)));
             }
             else {
                 using Wide = std::conditional_t<std::is_signed_v<From>, i64, u64>;
@@ -374,26 +370,23 @@ raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> c
             const auto fx = ppc_f32(x);
             if constexpr (sizeof(To) == 4) {
                 if constexpr (std::is_signed_v<To>) return as<R>(vec_cts(fx, 0));
-                else                                return as<R>(vec_ctu(fx, 0));
+                else return as<R>(vec_ctu(fx, 0));
             }
             else if constexpr (sizeof(To) == 8) {
 #if RAZE_HAS_VSX_SUPPORT
                 using Reg = meta::element_t<0, R>;
                 const traits::ppc_f64_t d0 = vec_doubleh(fx);
                 const traits::ppc_f64_t d1 = vec_doublel(fx);
-                if constexpr (std::is_signed_v<To>)
-                    return meta::make_tuple(as<Reg>(vec_signed(d0)), as<Reg>(vec_signed(d1)));
-                else
-                    return meta::make_tuple(as<Reg>(vec_unsigned(d0)), as<Reg>(vec_unsigned(d1)));
+
+                if constexpr (std::is_signed_v<To>) return meta::make_tuple(as<Reg>(vec_signed(d0)), as<Reg>(vec_signed(d1)));
+                else return meta::make_tuple(as<Reg>(vec_unsigned(d0)), as<Reg>(vec_unsigned(d1)));
 #else
                 return R{};
 #endif
             }
             else {
-                if constexpr (std::is_signed_v<To>)
-                    return ppc_narrow_32_to_small<Saturated, i32, To, R>(vec_cts(fx, 0));
-                else
-                    return ppc_narrow_u32_to_small<Saturated, u32, To, R>(vec_ctu(fx, 0));
+                if constexpr (std::is_signed_v<To>) return ppc_narrow_32_to_small<Saturated, i32, To, R>(vec_cts(fx, 0));
+                else return ppc_narrow_u32_to_small<Saturated, u32, To, R>(vec_ctu(fx, 0));
             }
         }
         else {
@@ -401,19 +394,15 @@ raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> c
             const auto dx = ppc_f64(x);
             if constexpr (sizeof(To) == 8) {
                 if constexpr (std::is_signed_v<To>) return as<R>(vec_signed(dx));
-                else                                return as<R>(vec_unsigned(dx));
+                else return as<R>(vec_unsigned(dx));
             }
             else if constexpr (sizeof(To) == 4) {
-                if constexpr (std::is_signed_v<To>)
-                    return convert_<ISA, Saturated, i64, i32>(ppc_tag{}, vec_signed(dx));
-                else
-                    return convert_<ISA, Saturated, u64, u32>(ppc_tag{}, vec_unsigned(dx));
+                if constexpr (std::is_signed_v<To>) return convert_<ISA, Saturated, i64, i32>(ppc_tag{}, vec_signed(dx));
+                else return convert_<ISA, Saturated, u64, u32>(ppc_tag{}, vec_unsigned(dx));
             }
             else {
-                if constexpr (std::is_signed_v<To>)
-                    return convert_<ISA, Saturated, i64, To>(ppc_tag{}, vec_signed(dx));
-                else
-                    return convert_<ISA, Saturated, u64, To>(ppc_tag{}, vec_unsigned(dx));
+                if constexpr (std::is_signed_v<To>) return convert_<ISA, Saturated, i64, To>(ppc_tag{}, vec_signed(dx));
+                else return convert_<ISA, Saturated, u64, To>(ppc_tag{}, vec_unsigned(dx));
             }
 #else
             return R{};

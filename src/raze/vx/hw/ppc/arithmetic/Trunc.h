@@ -10,9 +10,9 @@ template <arch::ISA ISA, std::floating_point T, ppc_intrin_type V>
 raze_nodiscard raze_always_inline V trunc_(ppc_tag, V x) noexcept {
     if constexpr (std::is_same_v<T, f32>) return as<V>(vec_trunc(ppc_f32(x)));
 #if RAZE_HAS_VSX_SUPPORT
-    else                                  return as<V>(vec_trunc(ppc_f64(x)));
+    else return as<V>(vec_trunc(ppc_f64(x)));
 #else
-    else                                  return x;
+    else return x;
 #endif
 }
 

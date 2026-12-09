@@ -13,8 +13,10 @@ template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, class F
 raze_nodiscard raze_always_inline V cpu_unary_arith(V x, Fn fn) noexcept {
     constexpr sizetype N = cpu_lanes_v<T, V>;
     auto arr = cpu_unpack<T>(x);
+
     for (sizetype i = 0; i < N; ++i)
         arr[i] = fn(arr[i]);
+
     return cpu_pack<V>(arr);
 }
 
@@ -23,8 +25,10 @@ raze_nodiscard raze_always_inline V cpu_unary_arith(V x, M mask, Fn fn) noexcept
     constexpr sizetype N = cpu_lanes_v<T, V>;
     const u64 bits = cpu_unpack_mask<T, N>(mask);
     auto arr = cpu_unpack<T>(x);
+
     for (sizetype i = 0; i < N; ++i)
         arr[i] = ((bits >> i) & 1ull) ? fn(arr[i]) : T(0);
+
     return cpu_pack<V>(arr);
 }
 
@@ -32,11 +36,14 @@ template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mas
 raze_nodiscard raze_always_inline V cpu_unary_arith(V x, M mask, V src, Fn fn) noexcept {
     constexpr sizetype N = cpu_lanes_v<T, V>;
     const u64 bits = cpu_unpack_mask<T, N>(mask);
+
     const auto ax = cpu_unpack<T>(x);
     auto asrc = cpu_unpack<T>(src);
+
     for (sizetype i = 0; i < N; ++i)
         if ((bits >> i) & 1ull)
             asrc[i] = fn(ax[i]);
+
     return cpu_pack<V>(asrc);
 }
 
@@ -45,8 +52,10 @@ raze_nodiscard raze_always_inline V cpu_binary_arith(V x, V y, Fn fn) noexcept {
     constexpr sizetype N = cpu_lanes_v<T, V>;
     auto ax = cpu_unpack<T>(x);
     const auto ay = cpu_unpack<T>(y);
+
     for (sizetype i = 0; i < N; ++i)
         ax[i] = fn(ax[i], ay[i]);
+
     return cpu_pack<V>(ax);
 }
 
@@ -54,34 +63,43 @@ template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mas
 raze_nodiscard raze_always_inline V cpu_binary_arith(V x, V y, M mask, Fn fn) noexcept {
     constexpr sizetype N = cpu_lanes_v<T, V>;
     const u64 bits = cpu_unpack_mask<T, N>(mask);
+
     auto ax = cpu_unpack<T>(x);
     const auto ay = cpu_unpack<T>(y);
+
     for (sizetype i = 0; i < N; ++i)
         ax[i] = ((bits >> i) & 1ull) ? fn(ax[i], ay[i]) : T(0);
+
     return cpu_pack<V>(ax);
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M, class Fn>
 raze_nodiscard raze_always_inline V cpu_binary_arith(V x, V y, M mask, V src, Fn fn) noexcept {
     constexpr sizetype N = cpu_lanes_v<T, V>;
+
     const u64 bits = cpu_unpack_mask<T, N>(mask);
     const auto ax = cpu_unpack<T>(x);
     const auto ay = cpu_unpack<T>(y);
     auto asrc = cpu_unpack<T>(src);
+
     for (sizetype i = 0; i < N; ++i)
         if ((bits >> i) & 1ull)
             asrc[i] = fn(ax[i], ay[i]);
+
     return cpu_pack<V>(asrc);
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, class Fn>
 raze_nodiscard raze_always_inline V cpu_ternary_arith(V x, V y, V z, Fn fn) noexcept {
     constexpr sizetype N = cpu_lanes_v<T, V>;
+
     auto ax = cpu_unpack<T>(x);
     const auto ay = cpu_unpack<T>(y);
     const auto az = cpu_unpack<T>(z);
+
     for (sizetype i = 0; i < N; ++i)
         ax[i] = fn(ax[i], ay[i], az[i]);
+
     return cpu_pack<V>(ax);
 }
 
@@ -89,25 +107,31 @@ template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mas
 raze_nodiscard raze_always_inline V cpu_ternary_arith(V x, V y, V z, M mask, Fn fn) noexcept {
     constexpr sizetype N = cpu_lanes_v<T, V>;
     const u64 bits = cpu_unpack_mask<T, N>(mask);
+
     auto ax = cpu_unpack<T>(x);
     const auto ay = cpu_unpack<T>(y);
     const auto az = cpu_unpack<T>(z);
+
     for (sizetype i = 0; i < N; ++i)
         ax[i] = ((bits >> i) & 1ull) ? fn(ax[i], ay[i], az[i]) : T(0);
+
     return cpu_pack<V>(ax);
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M, class Fn>
 raze_nodiscard raze_always_inline V cpu_ternary_arith(V x, V y, V z, M mask, V src, Fn fn) noexcept {
     constexpr sizetype N = cpu_lanes_v<T, V>;
+
     const u64 bits = cpu_unpack_mask<T, N>(mask);
     const auto ax = cpu_unpack<T>(x);
     const auto ay = cpu_unpack<T>(y);
     const auto az = cpu_unpack<T>(z);
     auto asrc = cpu_unpack<T>(src);
+
     for (sizetype i = 0; i < N; ++i)
         if ((bits >> i) & 1ull)
             asrc[i] = fn(ax[i], ay[i], az[i]);
+
     return cpu_pack<V>(asrc);
 }
 
@@ -254,7 +278,6 @@ RAZE_CPU_BINARY_ARITH(rem_, cpu_scalar_ops<T>::rem(a, b))
 RAZE_CPU_BINARY_ARITH(vertical_min_, cpu_scalar_ops<T>::vmin(a, b))
 RAZE_CPU_BINARY_ARITH(vertical_max_, cpu_scalar_ops<T>::vmax(a, b))
 
-// Div/Rem vector-by-scalar overloads
 template <arch::ISA ISA, arithmetic_type T, intrin_type V>
 raze_nodiscard raze_always_inline V div_(cpu_tag, V x, T y) noexcept {
     return cpu_unary_arith<ISA, T>(x, [y] (T a) raze_always_inline_lambda { return cpu_scalar_ops<T>::div(a, y); });

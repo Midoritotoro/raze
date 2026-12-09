@@ -20,10 +20,8 @@ raze_nodiscard raze_always_inline V loadu_(wasm_tag, const void* mem) noexcept {
 
 template <arch::ISA ISA, wasm_intrin_type V, class Policy = unaligned_policy>
 raze_nodiscard raze_always_inline V load_(wasm_tag, const void* mem, Policy = Policy{}) noexcept {
-    if constexpr (!std::same_as<Policy, unaligned_policy>)
-        return loada_<ISA, V>(wasm_tag{}, mem);
-    else
-        return loadu_<ISA, V>(wasm_tag{}, mem);
+    if constexpr (!std::same_as<Policy, unaligned_policy>) return loada_<ISA, V>(wasm_tag{}, mem);
+    else return loadu_<ISA, V>(wasm_tag{}, mem);
 }
 
 __RAZE_VX_NAMESPACE_END

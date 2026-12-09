@@ -25,9 +25,9 @@ raze_always_inline void mask_storeu_(wasm_tag, void* mem, M mask, V x) noexcept 
             storeu_(wasm_tag{}, mem, x);
             return;
         }
+
         auto bits = wasm_to_bitmask_impl<ISA, T>(mask);
-        if (!bits)
-            return;
+        if (!bits) return;
 
         auto* ptr = static_cast<T*>(mem);
         while (bits) {
@@ -44,17 +44,13 @@ raze_always_inline void mask_storea_(wasm_tag, void* mem, M mask, V x) noexcept 
         const V cur = loada_<ISA, V>(wasm_tag{}, mem);
         storea_(wasm_tag{}, mem, wasm_select_raw(x, cur, mask));
     }
-    else {
-        mask_storeu_<ISA, T, Safe>(wasm_tag{}, std::assume_aligned<16>(mem), mask, x);
-    }
+    else mask_storeu_<ISA, T, Safe>(wasm_tag{}, std::assume_aligned<16>(mem), mask, x);
 }
 
 template <arch::ISA ISA, arithmetic_type T, bool Safe, wasm_intrin_type V, wasm_mask_type M, class Policy = unaligned_policy>
 raze_always_inline void store_(wasm_tag, void* mem, M mask, V x, Policy = Policy{}) noexcept {
-    if constexpr (!std::same_as<Policy, unaligned_policy>)
-        mask_storea_<ISA, T, Safe>(wasm_tag{}, mem, mask, x);
-    else
-        mask_storeu_<ISA, T, Safe>(wasm_tag{}, mem, mask, x);
+    if constexpr (!std::same_as<Policy, unaligned_policy>) mask_storea_<ISA, T, Safe>(wasm_tag{}, mem, mask, x);
+    else mask_storeu_<ISA, T, Safe>(wasm_tag{}, mem, mask, x);
 }
 
 __RAZE_VX_NAMESPACE_END

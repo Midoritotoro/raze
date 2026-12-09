@@ -9,17 +9,11 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, ppc_intrin_type V>
 raze_nodiscard raze_always_inline V negate_(ppc_tag, V x) noexcept {
-    if constexpr (std::is_same_v<T, f32>) {
-        return as<V>(vec_xor(ppc_u32(x), vec_splats(0x80000000u)));
-    }
+    if constexpr (std::is_same_v<T, f32>) return as<V>(vec_xor(ppc_u32(x), vec_splats(0x80000000u)));
 #if RAZE_HAS_VSX_SUPPORT
-    else if constexpr (std::is_same_v<T, f64>) {
-        return as<V>(vec_xor(ppc_u64(x), vec_splats(0x8000000000000000ull)));
-    }
+    else if constexpr (std::is_same_v<T, f64>) return as<V>(vec_xor(ppc_u64(x), vec_splats(0x8000000000000000ull)));
 #endif
-    else {
-        return sub_<ISA, T>(ppc_tag{}, as<V>(ppc_zero_u8()), x);
-    }
+    else return sub_<ISA, T>(ppc_tag{}, as<V>(ppc_zero_u8()), x);
 }
 
 template <arch::ISA ISA, arithmetic_type T, ppc_intrin_type V, ppc_mask_type M>

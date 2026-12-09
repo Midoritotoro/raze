@@ -13,13 +13,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, sizetype N, arithmetic_type T, wasm_mask_type M>
 raze_nodiscard raze_always_inline sizetype count_set_(wasm_tag, M x) noexcept {
-    if constexpr (N == 0) {
-        return 0;
-    }
-    else {
-        const u64 bits = static_cast<u64>(wasm_to_bitmask_impl<ISA, T>(x)) & cpu_n_bit_mask<N>();
-        return static_cast<sizetype>(std::popcount(bits));
-    }
+    if constexpr (N == 0) return 0;
+    else return static_cast<sizetype>(std::popcount(static_cast<u64>(wasm_to_bitmask_impl<ISA, T>(x)) & cpu_n_bit_mask<N>()));
 }
 
 template <arch::ISA ISA, sizetype N, arithmetic_type T, wasm_mask_type M, wasm_mask_type ControlMask>

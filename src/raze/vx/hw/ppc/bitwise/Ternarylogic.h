@@ -11,9 +11,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, arithmetic_type T, ppc_intrin_type V, u8 Op>
 raze_nodiscard raze_always_inline V ternarylogic_(ppc_tag, V x, V y, V z, std::integral_constant<u8, Op> op) noexcept {
 #if RAZE_HAS_VSX_SUPPORT
-    if constexpr (has_vsx_p10<ISA>) {
-        return ppc_xxeval<Op>(x, y, z);
-    }
+    if constexpr (has_vsx_p10<ISA>) return ppc_xxeval<Op>(x, y, z);
     else
 #endif
     {
@@ -21,7 +19,7 @@ raze_nodiscard raze_always_inline V ternarylogic_(ppc_tag, V x, V y, V z, std::i
         const auto uy = ppc_u8(y);
         const auto uz = ppc_u8(z);
 
-        if constexpr (Op == 0xCA)      return as<V>(vec_sel(uz, uy, ux));
+        if constexpr (Op == 0xCA) return as<V>(vec_sel(uz, uy, ux));
         else if constexpr (Op == 0xAC) return as<V>(vec_sel(uy, uz, ux));
         else if constexpr (Op == 0xE4) return as<V>(vec_sel(uy, ux, uz));
         else if constexpr (Op == 0xD8) return as<V>(vec_sel(ux, uy, uz));
@@ -39,8 +37,8 @@ raze_nodiscard raze_always_inline V ternarylogic_(ppc_tag, V x, V y, V z, std::i
                 [] (traits::ppc_u8_t a, traits::ppc_u8_t b) raze_always_inline_lambda { return vec_xor(a, b); },
                 [] (traits::ppc_u8_t a, traits::ppc_u8_t b) raze_always_inline_lambda { return vec_and(a, b); },
                 [] (traits::ppc_u8_t a, traits::ppc_u8_t b) raze_always_inline_lambda { return vec_andc(b, a); },
-                [] (traits::ppc_u8_t a)                   raze_always_inline_lambda { return vec_nor(a, a); },
-                [] ()                                     raze_always_inline_lambda { return ppc_zero_u8(); }));
+                [] (traits::ppc_u8_t a)  raze_always_inline_lambda { return vec_nor(a, a); },
+                [] () raze_always_inline_lambda { return ppc_zero_u8(); }));
         }
     }
 }

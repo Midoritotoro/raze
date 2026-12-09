@@ -15,9 +15,7 @@ template <arch::ISA ISA, u32 N, ppc_mask_type M, arithmetic_type T, class Policy
 raze_nodiscard raze_always_inline M load_mask_(ppc_tag, const bool* mem, Policy = Policy{}) noexcept {
     if constexpr (sizeof(T) == 1) {
         traits::ppc_u8_t raw{};
-        if constexpr (N == 16) {
-            raw = load_<ISA, traits::ppc_u8_t>(ppc_tag{}, mem, Policy{});
-        }
+        if constexpr (N == 16) raw = load_<ISA, traits::ppc_u8_t>(ppc_tag{}, mem, Policy{});
         else {
             alignas(16) u8 buf[16]{};
             for (u32 i = 0; i < N; ++i)

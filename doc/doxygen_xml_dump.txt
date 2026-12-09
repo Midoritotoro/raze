@@ -25433,14 +25433,14 @@ concept wrapped_type =  requires(const T&amp; x) { x.data(); }</initializer>
     <member refid="group__raze__vx__memory_1gaa30795ef44ff160d3e8ea47bb91da355" kind="variable"><name>store</name></member>
     <member refid="group__raze__vx__arith_1gab08351fc298cc538e62785f2c1236db3" kind="variable"><name>sub</name></member>
     <member refid="group__raze__vx__shuffle_1ga5ef9d6d1a850a594141b93c9a78336c8" kind="variable"><name>swap_adjacent</name></member>
-    <member refid="_compress_tables_8h_1a627ad03e79cf250276173fed59fbee69" kind="variable"><name>tables_avx</name></member>
-    <member refid="_compress_tables_8h_1a7011687e3898d1addf8b2ccb8b842b86" kind="variable"><name>tables_avx&lt; 4 &gt;</name></member>
-    <member refid="_compress_tables_8h_1aad6f0c6668cf99be5daed6964b7a13c4" kind="variable"><name>tables_avx&lt; 8 &gt;</name></member>
-    <member refid="_compress_tables_8h_1a810fa9818f11636ae2249d2324dad2c3" kind="variable"><name>tables_sse</name></member>
-    <member refid="_compress_tables_8h_1a6a79fa689976a4d43d55a13b9fd1962f" kind="variable"><name>tables_sse&lt; 1 &gt;</name></member>
-    <member refid="_compress_tables_8h_1ab1d8b2ca2615c0ee0097c4dfe7493508" kind="variable"><name>tables_sse&lt; 2 &gt;</name></member>
-    <member refid="_compress_tables_8h_1afc1025e86645e548436931d5b998f1cc" kind="variable"><name>tables_sse&lt; 4 &gt;</name></member>
-    <member refid="_compress_tables_8h_1aed6d8dc54173c4d274226384c9bb11e8" kind="variable"><name>tables_sse&lt; 8 &gt;</name></member>
+    <member refid="_compress_tables_8h_1a627ad03e79cf250276173fed59fbee69" kind="variable"><name>tables_256</name></member>
+    <member refid="_compress_tables_8h_1a7011687e3898d1addf8b2ccb8b842b86" kind="variable"><name>tables_256&lt; 4 &gt;</name></member>
+    <member refid="_compress_tables_8h_1aad6f0c6668cf99be5daed6964b7a13c4" kind="variable"><name>tables_256&lt; 8 &gt;</name></member>
+    <member refid="_compress_tables_8h_1a810fa9818f11636ae2249d2324dad2c3" kind="variable"><name>tables_128</name></member>
+    <member refid="_compress_tables_8h_1a6a79fa689976a4d43d55a13b9fd1962f" kind="variable"><name>tables_128&lt; 1 &gt;</name></member>
+    <member refid="_compress_tables_8h_1ab1d8b2ca2615c0ee0097c4dfe7493508" kind="variable"><name>tables_128&lt; 2 &gt;</name></member>
+    <member refid="_compress_tables_8h_1afc1025e86645e548436931d5b998f1cc" kind="variable"><name>tables_128&lt; 4 &gt;</name></member>
+    <member refid="_compress_tables_8h_1aed6d8dc54173c4d274226384c9bb11e8" kind="variable"><name>tables_128&lt; 8 &gt;</name></member>
     <member refid="group__raze__vx__bitwise_1ga4ce0c005439d7e10a31afc26f9cf1df4" kind="variable"><name>ternarylogic</name></member>
     <member refid="configurable_2reduce_2_fold_8h_1a6afb9707808cc673f493f11a27d17e0c" kind="variable"><name>uniform</name></member>
     <member refid="configurable_2compact_2_compress_store_8h_1a927d96992b16063e4d07d1bab7473112" kind="variable"><name>unsafe</name></member>
@@ -34927,12 +34927,12 @@ __m128, __m128i, __m128d, __m256, __m256i, __m256d, __m512, __m512i, __m512d&gt;
           </param>
         </templateparamlist>
         <type>auto</type>
-        <definition>auto raze::vx::tables_avx</definition>
+        <definition>auto raze::vx::tables_256</definition>
         <argsstring></argsstring>
-        <name>tables_avx</name>
-        <qualifiedname>raze::vx::tables_avx</qualifiedname>
+        <name>tables_256</name>
+        <qualifiedname>raze::vx::tables_256</qualifiedname>
         <initializer>                                 = [] {
-    static_assert(N == 1 || N == 2 || N == 4 || N == 8, &quot;Unsupported element size for tables_avx&quot;);
+    static_assert(N == 1 || N == 2 || N == 4 || N == 8, &quot;Unsupported element size for tables_256&quot;);
     return compress_tables&lt;1, 1, 16&gt;();
 }()</initializer>
         <briefdescription>
@@ -34947,10 +34947,10 @@ __m128, __m128i, __m128d, __m256, __m256i, __m256d, __m512, __m512i, __m512d&gt;
         <templateparamlist>
         </templateparamlist>
         <type>auto</type>
-        <definition>auto raze::vx::tables_avx&lt; 4 &gt;</definition>
+        <definition>auto raze::vx::tables_256&lt; 4 &gt;</definition>
         <argsstring></argsstring>
-        <name>tables_avx&lt; 4 &gt;</name>
-        <qualifiedname>raze::vx::tables_avx&lt; 4 &gt;</qualifiedname>
+        <name>tables_256&lt; 4 &gt;</name>
+        <qualifiedname>raze::vx::tables_256&lt; 4 &gt;</qualifiedname>
         <initializer>= make_compress_tables&lt;256, 8, 16&gt;(4, 1)</initializer>
         <briefdescription>
         </briefdescription>
@@ -34964,10 +34964,10 @@ __m128, __m128i, __m128d, __m256, __m256i, __m256d, __m512, __m512i, __m512d&gt;
         <templateparamlist>
         </templateparamlist>
         <type>auto</type>
-        <definition>auto raze::vx::tables_avx&lt; 8 &gt;</definition>
+        <definition>auto raze::vx::tables_256&lt; 8 &gt;</definition>
         <argsstring></argsstring>
-        <name>tables_avx&lt; 8 &gt;</name>
-        <qualifiedname>raze::vx::tables_avx&lt; 8 &gt;</qualifiedname>
+        <name>tables_256&lt; 8 &gt;</name>
+        <qualifiedname>raze::vx::tables_256&lt; 8 &gt;</qualifiedname>
         <initializer>= make_compress_tables&lt;16, 8, 16&gt;(8, 2)</initializer>
         <briefdescription>
         </briefdescription>
@@ -34986,12 +34986,12 @@ __m128, __m128i, __m128d, __m256, __m256i, __m256d, __m512, __m512i, __m512d&gt;
           </param>
         </templateparamlist>
         <type>auto</type>
-        <definition>auto raze::vx::tables_sse</definition>
+        <definition>auto raze::vx::tables_128</definition>
         <argsstring></argsstring>
-        <name>tables_sse</name>
-        <qualifiedname>raze::vx::tables_sse</qualifiedname>
+        <name>tables_128</name>
+        <qualifiedname>raze::vx::tables_128</qualifiedname>
         <initializer>                                 = [] {
-    static_assert(N == 1 || N == 2 || N == 4 || N == 8, &quot;Unsupported element size for tables_sse&quot;);
+    static_assert(N == 1 || N == 2 || N == 4 || N == 8, &quot;Unsupported element size for tables_128&quot;);
     return compress_tables&lt;1, 1, 16&gt;();
 }()</initializer>
         <briefdescription>
@@ -35006,10 +35006,10 @@ __m128, __m128i, __m128d, __m256, __m256i, __m256d, __m512, __m512i, __m512d&gt;
         <templateparamlist>
         </templateparamlist>
         <type>auto</type>
-        <definition>auto raze::vx::tables_sse&lt; 1 &gt;</definition>
+        <definition>auto raze::vx::tables_128&lt; 1 &gt;</definition>
         <argsstring></argsstring>
-        <name>tables_sse&lt; 1 &gt;</name>
-        <qualifiedname>raze::vx::tables_sse&lt; 1 &gt;</qualifiedname>
+        <name>tables_128&lt; 1 &gt;</name>
+        <qualifiedname>raze::vx::tables_128&lt; 1 &gt;</qualifiedname>
         <initializer>= make_compress_tables&lt;256, 8, 16&gt;(1, 1)</initializer>
         <briefdescription>
         </briefdescription>
@@ -35023,10 +35023,10 @@ __m128, __m128i, __m128d, __m256, __m256i, __m256d, __m512, __m512i, __m512d&gt;
         <templateparamlist>
         </templateparamlist>
         <type>auto</type>
-        <definition>auto raze::vx::tables_sse&lt; 2 &gt;</definition>
+        <definition>auto raze::vx::tables_128&lt; 2 &gt;</definition>
         <argsstring></argsstring>
-        <name>tables_sse&lt; 2 &gt;</name>
-        <qualifiedname>raze::vx::tables_sse&lt; 2 &gt;</qualifiedname>
+        <name>tables_128&lt; 2 &gt;</name>
+        <qualifiedname>raze::vx::tables_128&lt; 2 &gt;</qualifiedname>
         <initializer>= make_compress_tables&lt;256, 16, 16&gt;(2, 2)</initializer>
         <briefdescription>
         </briefdescription>
@@ -35040,10 +35040,10 @@ __m128, __m128i, __m128d, __m256, __m256i, __m256d, __m512, __m512i, __m512d&gt;
         <templateparamlist>
         </templateparamlist>
         <type>auto</type>
-        <definition>auto raze::vx::tables_sse&lt; 4 &gt;</definition>
+        <definition>auto raze::vx::tables_128&lt; 4 &gt;</definition>
         <argsstring></argsstring>
-        <name>tables_sse&lt; 4 &gt;</name>
-        <qualifiedname>raze::vx::tables_sse&lt; 4 &gt;</qualifiedname>
+        <name>tables_128&lt; 4 &gt;</name>
+        <qualifiedname>raze::vx::tables_128&lt; 4 &gt;</qualifiedname>
         <initializer>= make_compress_tables&lt;16, 16, 16&gt;(4, 4)</initializer>
         <briefdescription>
         </briefdescription>
@@ -35057,10 +35057,10 @@ __m128, __m128i, __m128d, __m256, __m256i, __m256d, __m512, __m512i, __m512d&gt;
         <templateparamlist>
         </templateparamlist>
         <type>auto</type>
-        <definition>auto raze::vx::tables_sse&lt; 8 &gt;</definition>
+        <definition>auto raze::vx::tables_128&lt; 8 &gt;</definition>
         <argsstring></argsstring>
-        <name>tables_sse&lt; 8 &gt;</name>
-        <qualifiedname>raze::vx::tables_sse&lt; 8 &gt;</qualifiedname>
+        <name>tables_128&lt; 8 &gt;</name>
+        <qualifiedname>raze::vx::tables_128&lt; 8 &gt;</qualifiedname>
         <initializer>= make_compress_tables&lt;4, 16, 16&gt;(8, 8)</initializer>
         <briefdescription>
         </briefdescription>
@@ -95208,9 +95208,9 @@ This ABI model is intended **exclusively for MSVC compiler. It does not perform 
 <codeline lineno="50"><highlight class="normal">raze_always_inline<sp/></highlight><highlight class="keywordtype">void</highlight><highlight class="normal">*<sp/>compress_avx2_lut_(</highlight><highlight class="keywordtype">void</highlight><highlight class="normal">*<sp/>ptr,<sp/>V<sp/>x,<sp/>CompressMask<sp/>mask,<sp/>Policy<sp/>p)<sp/></highlight><highlight class="keyword">noexcept</highlight><highlight class="normal"><sp/>{</highlight></codeline>
 <codeline lineno="51"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>size<sp/>=<sp/></highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(V)<sp/>/<sp/></highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T);</highlight></codeline>
 <codeline lineno="52"><highlight class="normal"></highlight></codeline>
-<codeline lineno="53"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/><ref refid="group__raze__vx__shuffle_1gaec90c7acc83a1f67613f093ceda8d626" kindref="member">shuffle</ref><sp/>=<sp/>_mm_loadl_epi64(</highlight><highlight class="keyword">reinterpret_cast&lt;</highlight><highlight class="keyword">const<sp/></highlight><highlight class="normal">__m128i*</highlight><highlight class="keyword">&gt;</highlight><highlight class="normal">(tables_avx&lt;</highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T)&gt;.shuffle[mask]));</highlight></codeline>
+<codeline lineno="53"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/><ref refid="group__raze__vx__shuffle_1gaec90c7acc83a1f67613f093ceda8d626" kindref="member">shuffle</ref><sp/>=<sp/>_mm_loadl_epi64(</highlight><highlight class="keyword">reinterpret_cast&lt;</highlight><highlight class="keyword">const<sp/></highlight><highlight class="normal">__m128i*</highlight><highlight class="keyword">&gt;</highlight><highlight class="normal">(tables_256&lt;</highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T)&gt;.shuffle[mask]));</highlight></codeline>
 <codeline lineno="54"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>packed<sp/>=<sp/>_mm256_permutevar8x32_epi32(as&lt;__m256i&gt;(x),<sp/>_mm256_cvtepu8_epi32(shuffle));</highlight></codeline>
-<codeline lineno="55"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>bytes<sp/>=<sp/>tables_avx&lt;</highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T)&gt;.size[mask];</highlight></codeline>
+<codeline lineno="55"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>bytes<sp/>=<sp/>tables_256&lt;</highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T)&gt;.size[mask];</highlight></codeline>
 <codeline lineno="56"><highlight class="normal"></highlight></codeline>
 <codeline lineno="57"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">if</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/>(Unsafe)<sp/>store_(ptr,<sp/>packed,<sp/>p);</highlight></codeline>
 <codeline lineno="58"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">else</highlight><highlight class="normal"><sp/>store_&lt;ISA,<sp/>T,<sp/>true&gt;(ptr,<sp/>first_n_&lt;ISA,<sp/>size,<sp/>V,<sp/>T&gt;(bytes<sp/>/<sp/></highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T)),<sp/>packed,<sp/>p);</highlight></codeline>
@@ -95278,11 +95278,11 @@ This ABI model is intended **exclusively for MSVC compiler. It does not perform 
 <codeline lineno="120"><highlight class="normal"></highlight></codeline>
 <codeline lineno="121"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>T<sp/>temp[size];</highlight></codeline>
 <codeline lineno="122"><highlight class="normal"></highlight></codeline>
-<codeline lineno="123"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>count_lo<sp/>=<sp/>tables_sse&lt;</highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T)&gt;.size[mask_low];</highlight></codeline>
-<codeline lineno="124"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>count_hi<sp/>=<sp/>tables_sse&lt;</highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T)&gt;.size[mask_high];</highlight></codeline>
+<codeline lineno="123"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>count_lo<sp/>=<sp/>tables_128&lt;</highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T)&gt;.size[mask_low];</highlight></codeline>
+<codeline lineno="124"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>count_hi<sp/>=<sp/>tables_128&lt;</highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T)&gt;.size[mask_high];</highlight></codeline>
 <codeline lineno="125"><highlight class="normal"></highlight></codeline>
-<codeline lineno="126"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>shuffle_mask_lo<sp/>=<sp/>_mm_loadl_epi64(</highlight><highlight class="keyword">reinterpret_cast&lt;</highlight><highlight class="keyword">const<sp/></highlight><highlight class="normal">__m128i*</highlight><highlight class="keyword">&gt;</highlight><highlight class="normal">(tables_sse&lt;</highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T)&gt;.shuffle[mask_low]));</highlight></codeline>
-<codeline lineno="127"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>shuffle_mask_hi<sp/>=<sp/>_mm_loadl_epi64(</highlight><highlight class="keyword">reinterpret_cast&lt;</highlight><highlight class="keyword">const<sp/></highlight><highlight class="normal">__m128i*</highlight><highlight class="keyword">&gt;</highlight><highlight class="normal">(tables_sse&lt;</highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T)&gt;.shuffle[mask_high]));</highlight></codeline>
+<codeline lineno="126"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>shuffle_mask_lo<sp/>=<sp/>_mm_loadl_epi64(</highlight><highlight class="keyword">reinterpret_cast&lt;</highlight><highlight class="keyword">const<sp/></highlight><highlight class="normal">__m128i*</highlight><highlight class="keyword">&gt;</highlight><highlight class="normal">(tables_128&lt;</highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T)&gt;.shuffle[mask_low]));</highlight></codeline>
+<codeline lineno="127"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>shuffle_mask_hi<sp/>=<sp/>_mm_loadl_epi64(</highlight><highlight class="keyword">reinterpret_cast&lt;</highlight><highlight class="keyword">const<sp/></highlight><highlight class="normal">__m128i*</highlight><highlight class="keyword">&gt;</highlight><highlight class="normal">(tables_128&lt;</highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T)&gt;.shuffle[mask_high]));</highlight></codeline>
 <codeline lineno="128"><highlight class="normal"></highlight></codeline>
 <codeline lineno="129"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>x_in_low<sp/>=<sp/>_mm_srli_si128(as&lt;__m128i&gt;(x),<sp/>8);</highlight></codeline>
 <codeline lineno="130"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>packed_lo<sp/>=<sp/>_mm_shuffle_epi8(as&lt;__m128i&gt;(x),<sp/>shuffle_mask_lo);</highlight></codeline>
@@ -95307,9 +95307,9 @@ This ABI model is intended **exclusively for MSVC compiler. It does not perform 
 <codeline lineno="149"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>algorithm::bytes_pointer_offset(ptr,<sp/>count_lo<sp/>+<sp/>count_hi);</highlight></codeline>
 <codeline lineno="150"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/>}</highlight></codeline>
 <codeline lineno="151"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">else</highlight><highlight class="normal"><sp/>{</highlight></codeline>
-<codeline lineno="152"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>shuffle_mask<sp/>=<sp/>load_&lt;ISA,<sp/>__m128i&gt;(tables_sse&lt;</highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T)&gt;.shuffle[int_mask],<sp/>aligned_policy{});</highlight></codeline>
+<codeline lineno="152"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>shuffle_mask<sp/>=<sp/>load_&lt;ISA,<sp/>__m128i&gt;(tables_128&lt;</highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T)&gt;.shuffle[int_mask],<sp/>aligned_policy{});</highlight></codeline>
 <codeline lineno="153"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>packed<sp/>=<sp/>_mm_shuffle_epi8(as&lt;__m128i&gt;(x),<sp/>shuffle_mask);</highlight></codeline>
-<codeline lineno="154"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>bytes<sp/>=<sp/>tables_sse&lt;</highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T)&gt;.size[int_mask];</highlight></codeline>
+<codeline lineno="154"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">const</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>bytes<sp/>=<sp/>tables_128&lt;</highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T)&gt;.size[int_mask];</highlight></codeline>
 <codeline lineno="155"><highlight class="normal"></highlight></codeline>
 <codeline lineno="156"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">if</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/>(Unsafe)<sp/>store_(ptr,<sp/>packed,<sp/>p);</highlight></codeline>
 <codeline lineno="157"><highlight class="normal"><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">else</highlight><highlight class="normal"><sp/>store_&lt;ISA,<sp/>T,<sp/>true&gt;(ptr,<sp/>first_n_&lt;ISA,<sp/>size,<sp/>V,<sp/>T&gt;(bytes<sp/>/<sp/></highlight><highlight class="keyword">sizeof</highlight><highlight class="normal">(T)),<sp/>packed,<sp/>p);</highlight></codeline>
@@ -105538,24 +105538,24 @@ sizeof(__FILE__)))</initializer>
 <codeline lineno="39"><highlight class="normal">}</highlight></codeline>
 <codeline lineno="40"><highlight class="normal"></highlight></codeline>
 <codeline lineno="41"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;sizetype<sp/>N&gt;<sp/></highlight></codeline>
-<codeline lineno="42"><highlight class="normal"></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>tables_sse<sp/>=<sp/>[]<sp/>{</highlight></codeline>
-<codeline lineno="43"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static_assert</highlight><highlight class="normal">(N<sp/>==<sp/>1<sp/>||<sp/>N<sp/>==<sp/>2<sp/>||<sp/>N<sp/>==<sp/>4<sp/>||<sp/>N<sp/>==<sp/>8,<sp/></highlight><highlight class="stringliteral">&quot;Unsupported<sp/>element<sp/>size<sp/>for<sp/>tables_sse&quot;</highlight><highlight class="normal">);</highlight></codeline>
+<codeline lineno="42"><highlight class="normal"></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>tables_128<sp/>=<sp/>[]<sp/>{</highlight></codeline>
+<codeline lineno="43"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static_assert</highlight><highlight class="normal">(N<sp/>==<sp/>1<sp/>||<sp/>N<sp/>==<sp/>2<sp/>||<sp/>N<sp/>==<sp/>4<sp/>||<sp/>N<sp/>==<sp/>8,<sp/></highlight><highlight class="stringliteral">&quot;Unsupported<sp/>element<sp/>size<sp/>for<sp/>tables_128&quot;</highlight><highlight class="normal">);</highlight></codeline>
 <codeline lineno="44"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>compress_tables&lt;1,<sp/>1,<sp/>16&gt;();</highlight></codeline>
 <codeline lineno="45"><highlight class="normal">}();</highlight></codeline>
 <codeline lineno="46"><highlight class="normal"></highlight></codeline>
-<codeline lineno="47"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;&gt;<sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>tables_sse&lt;1&gt;<sp/><sp/>=<sp/>make_compress_tables&lt;256,<sp/>8,<sp/>16&gt;(1,<sp/>1);</highlight></codeline>
-<codeline lineno="48"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;&gt;<sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>tables_sse&lt;2&gt;<sp/><sp/>=<sp/>make_compress_tables&lt;256,<sp/>16,<sp/>16&gt;(2,<sp/>2);</highlight></codeline>
-<codeline lineno="49"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;&gt;<sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>tables_sse&lt;4&gt;<sp/><sp/>=<sp/>make_compress_tables&lt;16,<sp/>16,<sp/>16&gt;(4,<sp/>4);</highlight></codeline>
-<codeline lineno="50"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;&gt;<sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>tables_sse&lt;8&gt;<sp/><sp/>=<sp/>make_compress_tables&lt;4,<sp/>16,<sp/>16&gt;(8,<sp/>8);</highlight></codeline>
+<codeline lineno="47"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;&gt;<sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>tables_128&lt;1&gt;<sp/><sp/>=<sp/>make_compress_tables&lt;256,<sp/>8,<sp/>16&gt;(1,<sp/>1);</highlight></codeline>
+<codeline lineno="48"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;&gt;<sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>tables_128&lt;2&gt;<sp/><sp/>=<sp/>make_compress_tables&lt;256,<sp/>16,<sp/>16&gt;(2,<sp/>2);</highlight></codeline>
+<codeline lineno="49"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;&gt;<sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>tables_128&lt;4&gt;<sp/><sp/>=<sp/>make_compress_tables&lt;16,<sp/>16,<sp/>16&gt;(4,<sp/>4);</highlight></codeline>
+<codeline lineno="50"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;&gt;<sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>tables_128&lt;8&gt;<sp/><sp/>=<sp/>make_compress_tables&lt;4,<sp/>16,<sp/>16&gt;(8,<sp/>8);</highlight></codeline>
 <codeline lineno="51"><highlight class="normal"></highlight></codeline>
 <codeline lineno="52"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;sizetype<sp/>N&gt;</highlight></codeline>
-<codeline lineno="53"><highlight class="normal"></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>tables_avx<sp/>=<sp/>[]<sp/>{</highlight></codeline>
-<codeline lineno="54"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static_assert</highlight><highlight class="normal">(N<sp/>==<sp/>1<sp/>||<sp/>N<sp/>==<sp/>2<sp/>||<sp/>N<sp/>==<sp/>4<sp/>||<sp/>N<sp/>==<sp/>8,<sp/></highlight><highlight class="stringliteral">&quot;Unsupported<sp/>element<sp/>size<sp/>for<sp/>tables_avx&quot;</highlight><highlight class="normal">);</highlight></codeline>
+<codeline lineno="53"><highlight class="normal"></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>tables_256<sp/>=<sp/>[]<sp/>{</highlight></codeline>
+<codeline lineno="54"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keyword">static_assert</highlight><highlight class="normal">(N<sp/>==<sp/>1<sp/>||<sp/>N<sp/>==<sp/>2<sp/>||<sp/>N<sp/>==<sp/>4<sp/>||<sp/>N<sp/>==<sp/>8,<sp/></highlight><highlight class="stringliteral">&quot;Unsupported<sp/>element<sp/>size<sp/>for<sp/>tables_256&quot;</highlight><highlight class="normal">);</highlight></codeline>
 <codeline lineno="55"><highlight class="normal"><sp/><sp/><sp/><sp/></highlight><highlight class="keywordflow">return</highlight><highlight class="normal"><sp/>compress_tables&lt;1,<sp/>1,<sp/>16&gt;();</highlight></codeline>
 <codeline lineno="56"><highlight class="normal">}();</highlight></codeline>
 <codeline lineno="57"><highlight class="normal"></highlight></codeline>
-<codeline lineno="58"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;&gt;<sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>tables_avx&lt;4&gt;<sp/>=<sp/>make_compress_tables&lt;256,<sp/>8,<sp/>16&gt;(4,<sp/>1);</highlight></codeline>
-<codeline lineno="59"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;&gt;<sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>tables_avx&lt;8&gt;<sp/>=<sp/>make_compress_tables&lt;16,<sp/>8,<sp/>16&gt;(8,<sp/>2);</highlight></codeline>
+<codeline lineno="58"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;&gt;<sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>tables_256&lt;4&gt;<sp/>=<sp/>make_compress_tables&lt;256,<sp/>8,<sp/>16&gt;(4,<sp/>1);</highlight></codeline>
+<codeline lineno="59"><highlight class="normal"></highlight><highlight class="keyword">template</highlight><highlight class="normal"><sp/>&lt;&gt;<sp/></highlight><highlight class="keyword">constexpr</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">inline</highlight><highlight class="normal"><sp/></highlight><highlight class="keyword">auto</highlight><highlight class="normal"><sp/>tables_256&lt;8&gt;<sp/>=<sp/>make_compress_tables&lt;16,<sp/>8,<sp/>16&gt;(8,<sp/>2);</highlight></codeline>
 <codeline lineno="60"><highlight class="normal"></highlight></codeline>
 <codeline lineno="61"><highlight class="normal">__RAZE_VX_NAMESPACE_END</highlight></codeline>
     </programlisting>

@@ -13,10 +13,13 @@ template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, class F
 raze_nodiscard raze_always_inline V cpu_bitwise_bin(V x, V y, Fn fn) noexcept {
     using U = typename IntegerForSizeof<T>::Unsigned;
     constexpr sizetype N = cpu_lanes_v<U, V>;
+
     auto ax = cpu_unpack<U>(x);
     const auto ay = cpu_unpack<U>(y);
+
     for (sizetype i = 0; i < N; ++i)
         ax[i] = fn(ax[i], ay[i]);
+
     return cpu_pack<V>(ax);
 }
 
@@ -24,11 +27,14 @@ template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mas
 raze_nodiscard raze_always_inline V cpu_bitwise_bin(V x, V y, M mask, Fn fn) noexcept {
     using U = typename IntegerForSizeof<T>::Unsigned;
     constexpr sizetype N = cpu_lanes_v<U, V>;
+
     const u64 bits = cpu_unpack_mask<T, N>(mask);
     auto ax = cpu_unpack<U>(x);
     const auto ay = cpu_unpack<U>(y);
+
     for (sizetype i = 0; i < N; ++i)
         ax[i] = ((bits >> i) & 1ull) ? fn(ax[i], ay[i]) : U(0);
+
     return cpu_pack<V>(ax);
 }
 
@@ -36,13 +42,16 @@ template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mas
 raze_nodiscard raze_always_inline V cpu_bitwise_bin(V x, V y, M mask, V src, Fn fn) noexcept {
     using U = typename IntegerForSizeof<T>::Unsigned;
     constexpr sizetype N = cpu_lanes_v<U, V>;
+
     const u64 bits = cpu_unpack_mask<T, N>(mask);
     const auto ax = cpu_unpack<U>(x);
     const auto ay = cpu_unpack<U>(y);
     auto asrc = cpu_unpack<U>(src);
+
     for (sizetype i = 0; i < N; ++i)
         if ((bits >> i) & 1ull)
             asrc[i] = fn(ax[i], ay[i]);
+
     return cpu_pack<V>(asrc);
 }
 
@@ -75,8 +84,10 @@ raze_nodiscard raze_always_inline V bit_not_(cpu_tag, V x) noexcept {
     using U = typename IntegerForSizeof<T>::Unsigned;
     constexpr sizetype N = cpu_lanes_v<U, V>;
     auto ax = cpu_unpack<U>(x);
+
     for (sizetype i = 0; i < N; ++i)
         ax[i] = static_cast<U>(~ax[i]);
+
     return cpu_pack<V>(ax);
 }
 
@@ -115,9 +126,11 @@ raze_nodiscard raze_always_inline T cpu_shr_elem(T a, u32 shift) noexcept {
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V>
 raze_nodiscard raze_always_inline V left_shift_(cpu_tag, V x, u32 shift) noexcept {
     constexpr sizetype N = cpu_lanes_v<T, V>;
+
     auto ax = cpu_unpack<T>(x);
     for (sizetype i = 0; i < N; ++i)
         ax[i] = cpu_shl_elem(ax[i], shift);
+
     return cpu_pack<V>(ax);
 }
 
@@ -134,9 +147,11 @@ raze_nodiscard raze_always_inline V left_shift_(cpu_tag, V x, u32 shift, M mask,
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V>
 raze_nodiscard raze_always_inline V right_shift_(cpu_tag, V x, u32 shift) noexcept {
     constexpr sizetype N = cpu_lanes_v<T, V>;
+
     auto ax = cpu_unpack<T>(x);
     for (sizetype i = 0; i < N; ++i)
         ax[i] = cpu_shr_elem(ax[i], shift);
+
     return cpu_pack<V>(ax);
 }
 

@@ -10,9 +10,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, std::floating_point T, ppc_intrin_type V>
 raze_nodiscard raze_always_inline V sqrt_(ppc_tag, V x) noexcept {
     if constexpr (std::is_same_v<T, f32>) {
-        if constexpr (has_vsx<ISA>) {
-            return as<V>(vec_sqrt(ppc_f32(x)));
-        }
+        if constexpr (has_vsx<ISA>) return as<V>(vec_sqrt(ppc_f32(x)));
         else {
             const auto fx = ppc_f32(x);
             return as<V>(traits::ppc_f32_t{ std::sqrt(fx[0]), std::sqrt(fx[1]), std::sqrt(fx[2]), std::sqrt(fx[3]) });

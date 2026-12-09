@@ -94,10 +94,10 @@ RTTS_CASE("compress tables sanity") {
             RTTS_EQUAL(int(tbl.size[mask]), kept * mult);
         }
     };
-    check(raze::vx::tables_sse<1>, 8, 1, 1);
-    check(raze::vx::tables_sse<2>, 8, 2, 2);
-    check(raze::vx::tables_avx<4>, 8, 1, 4);
-    check(raze::vx::tables_avx<8>, 4, 2, 8);
+    check(raze::vx::tables_128<1>, 8, 1, 1);
+    check(raze::vx::tables_128<2>, 8, 2, 2);
+    check(raze::vx::tables_256<4>, 8, 1, 4);
+    check(raze::vx::tables_256<8>, 4, 2, 8);
 };
 
 RTTS_CASE_TPL("raze::algorithm::copy_if", rtts::algorithm::all_types)

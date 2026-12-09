@@ -11,10 +11,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, arithmetic_type T, wasm_intrin_type V>
 raze_nodiscard raze_always_inline T horizontal_max_(wasm_tag, V x) noexcept {
     if constexpr (sizeof(T) == 8) {
-        if constexpr (std::is_same_v<T, f64>) {
-            const v128_t swapped = wasm_i64x2_shuffle(x, x, 1, 0);
-            return wasm_f64x2_extract_lane(vertical_max_<ISA, f64>(wasm_tag{}, x, swapped), 0);
-        }
+        if constexpr (std::is_same_v<T, f64>) return wasm_f64x2_extract_lane(vertical_max_<ISA, f64>(wasm_tag{}, x, wasm_i64x2_shuffle(x, x, 1, 0)), 0);
         else {
             const T a = extract_<ISA, T>(wasm_tag{}, x, std::integral_constant<sizetype, 0>{});
             const T b = extract_<ISA, T>(wasm_tag{}, x, std::integral_constant<sizetype, 1>{});
@@ -22,12 +19,10 @@ raze_nodiscard raze_always_inline T horizontal_max_(wasm_tag, V x) noexcept {
         }
     }
     else {
-        v128_t cur = vertical_max_<ISA, T>(wasm_tag{}, x, wasm_i8x16_shuffle(x, x, 8,9,10,11,12,13,14,15, 0,1,2,3,4,5,6,7));
+        auto cur = vertical_max_<ISA, T>(wasm_tag{}, x, wasm_i8x16_shuffle(x, x, 8,9,10,11,12,13,14,15, 0,1,2,3,4,5,6,7));
         cur = vertical_max_<ISA, T>(wasm_tag{}, cur, wasm_i8x16_shuffle(cur, cur, 4,5,6,7, 0,1,2,3, 12,13,14,15, 8,9,10,11));
-        if constexpr (sizeof(T) <= 2)
-            cur = vertical_max_<ISA, T>(wasm_tag{}, cur, wasm_i8x16_shuffle(cur, cur, 2,3, 0,1, 6,7, 4,5, 10,11, 8,9, 14,15, 12,13));
-        if constexpr (sizeof(T) == 1)
-            cur = vertical_max_<ISA, T>(wasm_tag{}, cur, wasm_i8x16_shuffle(cur, cur, 1,0, 3,2, 5,4, 7,6, 9,8, 11,10, 13,12, 15,14));
+        if constexpr (sizeof(T) <= 2) cur = vertical_max_<ISA, T>(wasm_tag{}, cur, wasm_i8x16_shuffle(cur, cur, 2,3, 0,1, 6,7, 4,5, 10,11, 8,9, 14,15, 12,13));
+        if constexpr (sizeof(T) == 1) cur = vertical_max_<ISA, T>(wasm_tag{}, cur, wasm_i8x16_shuffle(cur, cur, 1,0, 3,2, 5,4, 7,6, 9,8, 11,10, 13,12, 15,14));
         return extract_<ISA, T>(wasm_tag{}, cur, std::integral_constant<sizetype, 0>{});
     }
 }

@@ -8,12 +8,12 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, wasm_intrin_type V>
 raze_nodiscard raze_always_inline V sub_(wasm_tag, V x, V y) noexcept {
-    if constexpr (std::is_same_v<T, f32>)      return wasm_f32x4_sub(x, y);
+    if constexpr (std::is_same_v<T, f32>) return wasm_f32x4_sub(x, y);
     else if constexpr (std::is_same_v<T, f64>) return wasm_f64x2_sub(x, y);
-    else if constexpr (sizeof(T) == 1)         return wasm_i8x16_sub(x, y);
-    else if constexpr (sizeof(T) == 2)         return wasm_i16x8_sub(x, y);
-    else if constexpr (sizeof(T) == 4)         return wasm_i32x4_sub(x, y);
-    else                                       return wasm_i64x2_sub(x, y);
+    else if constexpr (sizeof(T) == 1) return wasm_i8x16_sub(x, y);
+    else if constexpr (sizeof(T) == 2) return wasm_i16x8_sub(x, y);
+    else if constexpr (sizeof(T) == 4) return wasm_i32x4_sub(x, y);
+    else return wasm_i64x2_sub(x, y);
 }
 
 template <arch::ISA ISA, arithmetic_type T, wasm_intrin_type V, wasm_mask_type M>

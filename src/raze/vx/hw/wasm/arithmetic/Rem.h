@@ -12,20 +12,18 @@ template <arch::ISA ISA, std::integral T, wasm_intrin_type V>
 raze_nodiscard raze_always_inline V rem_(wasm_tag, V x, V y) noexcept {
     const auto sx = cpu_unpack<T>(x);
     const auto sy = cpu_unpack<T>(y);
+
     std::array<T, 16 / sizeof(T)> out{};
+
     for (sizetype i = 0; i < (16 / sizeof(T)); ++i) {
         const T a = sx[i];
         const T b = sy[i];
-        if (b == 0) {
-            out[i] = T(0);
-        }
-        else if constexpr (std::is_signed_v<T>) {
-            out[i] = (a == std::numeric_limits<T>::min() && b == T(-1)) ? T(0) : static_cast<T>(a % b);
-        }
-        else {
-            out[i] = static_cast<T>(a % b);
-        }
+
+        if (b == 0) out[i] = T(0);
+        else if constexpr (std::is_signed_v<T>) out[i] = (a == std::numeric_limits<T>::min() && b == T(-1)) ? T(0) : static_cast<T>(a % b);
+        else out[i] = static_cast<T>(a % b);
     }
+
     return cpu_pack<V>(out);
 }
 

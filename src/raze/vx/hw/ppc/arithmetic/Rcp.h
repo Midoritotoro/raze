@@ -14,12 +14,8 @@ raze_nodiscard raze_always_inline V rcp_(ppc_tag, V x) noexcept {
             const auto e = vec_re(a);
             return as<V>(vec_mul(e, vec_nmsub(a, e, vec_splats(2.0f))));
         }
-        else if constexpr (has_vsx<ISA>) {
-            return as<V>(vec_div(vec_splats(1.0f), a));
-        }
-        else {
-            return as<V>(traits::ppc_f32_t{ 1.0f / a[0], 1.0f / a[1], 1.0f / a[2], 1.0f / a[3] });
-        }
+        else if constexpr (has_vsx<ISA>) return as<V>(vec_div(vec_splats(1.0f), a));
+        else return as<V>(traits::ppc_f32_t{ 1.0f / a[0], 1.0f / a[1], 1.0f / a[2], 1.0f / a[3] });
     }
     else {
 #if RAZE_HAS_VSX_SUPPORT
@@ -28,9 +24,7 @@ raze_nodiscard raze_always_inline V rcp_(ppc_tag, V x) noexcept {
             const auto e = vec_re(a);
             return as<V>(vec_mul(e, vec_nmsub(a, e, vec_splats(2.0))));
         }
-        else {
-            return as<V>(vec_div(vec_splats(1.0), a));
-        }
+        else return as<V>(vec_div(vec_splats(1.0), a));
 #else
         return x;
 #endif

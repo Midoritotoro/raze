@@ -31,9 +31,11 @@ raze_nodiscard raze_always_inline M mask_broadcast_(cpu_tag, bool v) noexcept {
 template <arch::ISA ISA, u32 N, raw_mask_type M, arithmetic_type T, class Policy = unaligned_policy>
 raze_nodiscard raze_always_inline M load_mask_(cpu_tag, const bool* mem, Policy = Policy{}) noexcept {
     u64 bits = 0;
+
     for (u32 i = 0; i < N; ++i)
         if (mem[i])
             bits |= (u64(1) << i);
+
     return cpu_pack_mask<M, T, N>(bits);
 }
 
@@ -47,9 +49,7 @@ raze_always_inline void store_mask_(cpu_tag, bool* mem, M mask, Policy = Policy{
 template <arch::ISA ISA, arithmetic_type T, raw_mask_type M>
 raze_nodiscard raze_always_inline auto to_mask_(cpu_tag, M x) noexcept {
     using CleanM = std::remove_cvref_t<M>;
-    if constexpr (std::is_integral_v<CleanM>) {
-        return x;
-    }
+    if constexpr (std::is_integral_v<CleanM>) return x;
     else {
         constexpr sizetype N = sizeof(CleanM) / sizeof(T);
         using MaskType = mmask_for_elements_t<N>;
@@ -69,13 +69,8 @@ raze_nodiscard raze_always_inline auto to_bitmask_(cpu_tag, M x) noexcept {
 
 template <arch::ISA ISA, intrin_type V, arithmetic_type T, raw_mask_type M>
 raze_nodiscard raze_always_inline auto to_vector_(cpu_tag, M mask) noexcept {
-    if constexpr (intrin_type<M>) {
-        return as<V>(mask);
-    }
-    else {
-        constexpr sizetype N = sizeof(V) / sizeof(T);
-        return cpu_pack_mask<V, T, N>(static_cast<u64>(mask));
-    }
+    if constexpr (intrin_type<M>) return as<V>(mask);
+    else return cpu_pack_mask<V, T, sizeof(V) / sizeof(T)>(static_cast<u64>(mask));
 }
 
 template <arch::ISA ISA, arithmetic_type T, raw_mask_type M>

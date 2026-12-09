@@ -17,9 +17,7 @@ raze_nodiscard raze_always_inline V rsqrt_(ppc_tag, V x) noexcept {
             const auto one = vec_splats(1.0f);
             return as<V>(vec_madd(e, vec_madd(vec_nmsub(a, vec_mul(e, e), one), half, one), vec_splats(0.0f)));
         }
-        else if constexpr (has_vsx<ISA>) {
-            return as<V>(vec_div(vec_splats(1.0f), vec_sqrt(a)));
-        }
+        else if constexpr (has_vsx<ISA>) return as<V>(vec_div(vec_splats(1.0f), vec_sqrt(a)));
         else {
             const auto sq = ppc_f32(sqrt_<ISA, f32>(ppc_tag{}, x));
             return as<V>(traits::ppc_f32_t{ 1.0f / sq[0], 1.0f / sq[1], 1.0f / sq[2], 1.0f / sq[3] });
@@ -34,9 +32,7 @@ raze_nodiscard raze_always_inline V rsqrt_(ppc_tag, V x) noexcept {
             const auto one = vec_splats(1.0);
             return as<V>(vec_mul(e, vec_madd(vec_nmsub(a, vec_mul(e, e), one), half, one)));
         }
-        else {
-            return as<V>(vec_div(vec_splats(1.0), vec_sqrt(a)));
-        }
+        else return as<V>(vec_div(vec_splats(1.0), vec_sqrt(a)));
 #else
         return x;
 #endif

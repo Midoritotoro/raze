@@ -8,10 +8,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, std::floating_point T, wasm_intrin_type V>
 raze_nodiscard raze_always_inline V copysign_(wasm_tag, V mag, V sgn) noexcept {
-    if constexpr (std::is_same_v<T, f32>)
-        return wasm_v128_bitselect(sgn, mag, wasm_u32x4_splat(0x80000000u));
-    else
-        return wasm_v128_bitselect(sgn, mag, wasm_u64x2_splat(0x8000000000000000ull));
+    if constexpr (std::is_same_v<T, f32>) return wasm_v128_bitselect(sgn, mag, wasm_u32x4_splat(0x80000000u));
+    else return wasm_v128_bitselect(sgn, mag, wasm_u64x2_splat(0x8000000000000000ull));
 }
 
 template <arch::ISA ISA, std::floating_point T, wasm_intrin_type V, wasm_mask_type M>

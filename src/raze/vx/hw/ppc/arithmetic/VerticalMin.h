@@ -9,13 +9,13 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, ppc_intrin_type V>
 raze_nodiscard raze_always_inline V vertical_min_(ppc_tag, V x, V y) noexcept {
-    if constexpr (std::is_same_v<T, f32>)      return as<V>(vec_min(ppc_f32(x), ppc_f32(y)));
+    if constexpr (std::is_same_v<T, f32>) return as<V>(vec_min(ppc_f32(x), ppc_f32(y)));
 #if RAZE_HAS_VSX_SUPPORT
     else if constexpr (std::is_same_v<T, f64>) return as<V>(vec_min(ppc_f64(x), ppc_f64(y)));
     else if constexpr (sizeof(T) == 8) {
         if constexpr (has_vsx_p8<ISA>) {
             if constexpr (std::is_signed_v<T>) return as<V>(vec_min(ppc_s64(x), ppc_s64(y)));
-            else                               return as<V>(vec_min(ppc_u64(x), ppc_u64(y)));
+            else return as<V>(vec_min(ppc_u64(x), ppc_u64(y)));
         }
         else {
             const auto gt = greater_<ISA, T>(ppc_tag{}, x, y);
@@ -24,14 +24,14 @@ raze_nodiscard raze_always_inline V vertical_min_(ppc_tag, V x, V y) noexcept {
     }
 #endif
     else if constexpr (std::is_signed_v<T>) {
-        if constexpr (sizeof(T) == 1)      return as<V>(vec_min(ppc_s8(x), ppc_s8(y)));
+        if constexpr (sizeof(T) == 1) return as<V>(vec_min(ppc_s8(x), ppc_s8(y)));
         else if constexpr (sizeof(T) == 2) return as<V>(vec_min(ppc_s16(x), ppc_s16(y)));
-        else                               return as<V>(vec_min(ppc_s32(x), ppc_s32(y)));
+        else return as<V>(vec_min(ppc_s32(x), ppc_s32(y)));
     }
     else {
-        if constexpr (sizeof(T) == 1)      return as<V>(vec_min(ppc_u8(x), ppc_u8(y)));
+        if constexpr (sizeof(T) == 1) return as<V>(vec_min(ppc_u8(x), ppc_u8(y)));
         else if constexpr (sizeof(T) == 2) return as<V>(vec_min(ppc_u16(x), ppc_u16(y)));
-        else                               return as<V>(vec_min(ppc_u32(x), ppc_u32(y)));
+        else return as<V>(vec_min(ppc_u32(x), ppc_u32(y)));
     }
 }
 

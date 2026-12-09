@@ -13,22 +13,14 @@ template <class Pattern>
 raze_nodiscard raze_always_inline pattern_vector_t<Pattern> reverse_(wasm_tag, const pattern_vector_t<Pattern>& x, Pattern) noexcept {
     using V = pattern_vector_t<Pattern>;
     using T = typename V::value_type;
-
-    V r = x;
+    
+    auto r = x;
     auto& s = ustorage(meta::get<0>(r));
 
-    if constexpr (sizeof(T) == 1) {
-        s = wasm_i8x16_shuffle(s, s, 15,14,13,12, 11,10,9,8, 7,6,5,4, 3,2,1,0);
-    }
-    else if constexpr (sizeof(T) == 2) {
-        s = wasm_i16x8_shuffle(s, s, 7,6,5,4,3,2,1,0);
-    }
-    else if constexpr (sizeof(T) == 4) {
-        s = wasm_i32x4_shuffle(s, s, 3,2,1,0);
-    }
-    else {
-        s = wasm_i64x2_shuffle(s, s, 1,0);
-    }
+    if constexpr (sizeof(T) == 1) s = wasm_i8x16_shuffle(s, s, 15,14,13,12, 11,10,9,8, 7,6,5,4, 3,2,1,0);
+    else if constexpr (sizeof(T) == 2) s = wasm_i16x8_shuffle(s, s, 7,6,5,4,3,2,1,0);
+    else if constexpr (sizeof(T) == 4) s = wasm_i32x4_shuffle(s, s, 3,2,1,0);
+    else s = wasm_i64x2_shuffle(s, s, 1,0);
     return r;
 }
 

@@ -7,9 +7,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, intrin_or_arithmetic_type V, arithmetic_type T>
 raze_always_inline void insert_(cpu_tag, V& v, u8 i, T x) noexcept {
-    if constexpr (arithmetic_type<V>) {
-        v = static_cast<V>(x);
-    }
+    if constexpr (arithmetic_type<V>) v = static_cast<V>(x);
     else {
         auto arr = cpu_unpack<T>(v);
         arr[i] = x;
@@ -19,9 +17,7 @@ raze_always_inline void insert_(cpu_tag, V& v, u8 i, T x) noexcept {
 
 template <arch::ISA ISA, intrin_type V, sizetype I, intrin_type Insert>
 raze_always_inline void insert_vector_(cpu_tag, V& v, std::integral_constant<sizetype, I>, Insert ins) noexcept {
-    if constexpr (sizeof(V) == sizeof(Insert)) {
-        v = as<V>(ins);
-    }
+    if constexpr (sizeof(V) == sizeof(Insert)) v = as<V>(ins);
     else {
         std::array<u8, sizeof(V)> dst{};
         std::memcpy(dst.data(), &v, sizeof(V));
@@ -32,10 +28,8 @@ raze_always_inline void insert_vector_(cpu_tag, V& v, std::integral_constant<siz
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V>
 raze_nodiscard raze_always_inline T extract_(cpu_tag, V v, u8 i) noexcept {
-    if constexpr (arithmetic_type<V>)
-        return static_cast<T>(v);
-    else
-        return cpu_unpack<T>(v)[i];
+    if constexpr (arithmetic_type<V>) return static_cast<T>(v);
+    else return cpu_unpack<T>(v)[i];
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, sizetype I>

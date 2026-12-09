@@ -12,7 +12,7 @@ template <arch::ISA ISA, arithmetic_type T, wasm_intrin_type V>
 raze_nodiscard raze_always_inline V fma_(wasm_tag, V x, V y, V z) noexcept {
 #if RAZE_HAS_WASM_RELAXED_SIMD_SUPPORT
     if constexpr (has_wasm_relaxed_simd<ISA>) {
-        if constexpr (std::is_same_v<T, f32>)      return wasm_f32x4_relaxed_madd(x, y, z);
+        if constexpr (std::is_same_v<T, f32>) return wasm_f32x4_relaxed_madd(x, y, z);
         else if constexpr (std::is_same_v<T, f64>) return wasm_f64x2_relaxed_madd(x, y, z);
     }
 #endif

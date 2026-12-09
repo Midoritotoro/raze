@@ -14,11 +14,11 @@ raze_nodiscard raze_always_inline auto ppc_to_bitmask_impl(M m) noexcept {
     using MaskType = mmask_for_elements_t<N>;
 
 #if RAZE_HAS_VSX_SUPPORT
-    if constexpr (has_vsx_p10<ISA>) {
-        if constexpr (sizeof(T) == 1)      return static_cast<MaskType>(ppc_extractm_u8(m));
+    if constexpr (has_vsx_p10<ISA>) {   
+        if constexpr (sizeof(T) == 1) return static_cast<MaskType>(ppc_extractm_u8(m));
         else if constexpr (sizeof(T) == 2) return static_cast<MaskType>(ppc_extractm_u16(m));
         else if constexpr (sizeof(T) == 4) return static_cast<MaskType>(ppc_extractm_u32(m));
-        else                               return static_cast<MaskType>(ppc_extractm_u64(m));
+        else return static_cast<MaskType>(ppc_extractm_u64(m));
     }
     else if constexpr (has_vsx_p8<ISA>) {
         return static_cast<MaskType>(ppc_vbpermq_mask<T>(m));

@@ -15,24 +15,23 @@ raze_nodiscard raze_always_inline bool all_of_(wasm_tag, M x) noexcept {
         return true;
     }
     else if constexpr (N == 1) {
-        if constexpr (sizeof(T) == 1)      return wasm_u8x16_extract_lane(x, 0) != 0;
+        if constexpr (sizeof(T) == 1) return wasm_u8x16_extract_lane(x, 0) != 0;
         else if constexpr (sizeof(T) == 2) return wasm_u16x8_extract_lane(x, 0) != 0;
         else if constexpr (sizeof(T) == 4) return wasm_u32x4_extract_lane(x, 0) != 0;
-        else                               return wasm_u64x2_extract_lane(x, 0) != 0;
+        else return wasm_u64x2_extract_lane(x, 0) != 0;
     }
     else if constexpr (N < total) {
-        const v128_t pad = wasm_u8x16_ge(wasm_iota_u8(), wasm_u8x16_splat(static_cast<u8>(N * sizeof(T))));
-        const v128_t padded = wasm_v128_or(x, pad);
-        if constexpr (sizeof(T) == 1)      return wasm_i8x16_all_true(padded);
+        const auto padded = wasm_v128_or(x, wasm_u8x16_ge(wasm_iota_u8(), wasm_u8x16_splat(static_cast<u8>(N * sizeof(T)))));
+        if constexpr (sizeof(T) == 1) return wasm_i8x16_all_true(padded);
         else if constexpr (sizeof(T) == 2) return wasm_i16x8_all_true(padded);
         else if constexpr (sizeof(T) == 4) return wasm_i32x4_all_true(padded);
-        else                               return wasm_i64x2_all_true(padded);
+        else return wasm_i64x2_all_true(padded);
     }
     else {
-        if constexpr (sizeof(T) == 1)      return wasm_i8x16_all_true(x);
+        if constexpr (sizeof(T) == 1) return wasm_i8x16_all_true(x);
         else if constexpr (sizeof(T) == 2) return wasm_i16x8_all_true(x);
         else if constexpr (sizeof(T) == 4) return wasm_i32x4_all_true(x);
-        else                               return wasm_i64x2_all_true(x);
+        else return wasm_i64x2_all_true(x);
     }
 }
 
