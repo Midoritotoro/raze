@@ -14,12 +14,13 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, sve_intrin_type V, arithmetic_type T, bool Safe, sve_mask_type M>
 raze_nodiscard raze_always_inline V mask_loadu_(armsve_tag, const void* mem, M mask, V src) noexcept {
     const svbool_t pg = sve_to_pred<T>(mask);
-    if constexpr (std::is_same_v<T, f32>)      return sve_ret<V>(svsel_f32(pg, svld1_f32(pg, static_cast<const float*>(mem)), sve_f32(src)));
+
+    if constexpr (std::is_same_v<T, f32>) return sve_ret<V>(svsel_f32(pg, svld1_f32(pg, static_cast<const float*>(mem)), sve_f32(src)));
     else if constexpr (std::is_same_v<T, f64>) return sve_ret<V>(svsel_f64(pg, svld1_f64(pg, static_cast<const double*>(mem)), sve_f64(src)));
-    else if constexpr (sizeof(T) == 1)         return sve_ret<V>(svsel_u8(pg, svld1_u8(pg, static_cast<const uint8_t*>(mem)), sve_u8(src)));
-    else if constexpr (sizeof(T) == 2)         return sve_ret<V>(svsel_u16(pg, svld1_u16(pg, static_cast<const uint16_t*>(mem)), sve_u16(src)));
-    else if constexpr (sizeof(T) == 4)         return sve_ret<V>(svsel_u32(pg, svld1_u32(pg, static_cast<const uint32_t*>(mem)), sve_u32(src)));
-    else                                       return sve_ret<V>(svsel_u64(pg, svld1_u64(pg, static_cast<const uint64_t*>(mem)), sve_u64(src)));
+    else if constexpr (sizeof(T) == 1) return sve_ret<V>(svsel_u8(pg, svld1_u8(pg, static_cast<const uint8_t*>(mem)), sve_u8(src)));
+    else if constexpr (sizeof(T) == 2) return sve_ret<V>(svsel_u16(pg, svld1_u16(pg, static_cast<const uint16_t*>(mem)), sve_u16(src)));
+    else if constexpr (sizeof(T) == 4) return sve_ret<V>(svsel_u32(pg, svld1_u32(pg, static_cast<const uint32_t*>(mem)), sve_u32(src)));
+    else return sve_ret<V>(svsel_u64(pg, svld1_u64(pg, static_cast<const uint64_t*>(mem)), sve_u64(src)));
 }
 
 template <arch::ISA ISA, sve_intrin_type V, arithmetic_type T, bool Safe, sve_mask_type M>

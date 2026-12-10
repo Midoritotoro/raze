@@ -9,12 +9,13 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, arithmetic_type T, rvv_intrin_type V>
 raze_nodiscard raze_always_inline V add_(riscv_tag, V x, V y) noexcept {
     constexpr std::size_t vl = rvv_vl<T>();
-    if constexpr (std::is_same_v<T, f32>)      return rvv_ret<V>(__riscv_vfadd_vv_f32m1(rvv_f32(x), rvv_f32(y), vl));
+
+    if constexpr (std::is_same_v<T, f32>) return rvv_ret<V>(__riscv_vfadd_vv_f32m1(rvv_f32(x), rvv_f32(y), vl));
     else if constexpr (std::is_same_v<T, f64>) return rvv_ret<V>(__riscv_vfadd_vv_f64m1(rvv_f64(x), rvv_f64(y), vl));
-    else if constexpr (sizeof(T) == 1)         return rvv_ret<V>(__riscv_vadd_vv_u8m1(rvv_u8(x), rvv_u8(y), vl));
-    else if constexpr (sizeof(T) == 2)         return rvv_ret<V>(__riscv_vadd_vv_u16m1(rvv_u16(x), rvv_u16(y), vl));
-    else if constexpr (sizeof(T) == 4)         return rvv_ret<V>(__riscv_vadd_vv_u32m1(rvv_u32(x), rvv_u32(y), vl));
-    else                                       return rvv_ret<V>(__riscv_vadd_vv_u64m1(rvv_u64(x), rvv_u64(y), vl));
+    else if constexpr (sizeof(T) == 1) return rvv_ret<V>(__riscv_vadd_vv_u8m1(rvv_u8(x), rvv_u8(y), vl));
+    else if constexpr (sizeof(T) == 2) return rvv_ret<V>(__riscv_vadd_vv_u16m1(rvv_u16(x), rvv_u16(y), vl));
+    else if constexpr (sizeof(T) == 4) return rvv_ret<V>(__riscv_vadd_vv_u32m1(rvv_u32(x), rvv_u32(y), vl));
+    else return rvv_ret<V>(__riscv_vadd_vv_u64m1(rvv_u64(x), rvv_u64(y), vl));
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_intrin_type V, rvv_mask_type M>

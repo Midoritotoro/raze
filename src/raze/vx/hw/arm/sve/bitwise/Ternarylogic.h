@@ -16,7 +16,7 @@ raze_nodiscard raze_always_inline V ternarylogic_(armsve_tag, V x, V y, V z, std
         const auto ux = sve_u64(x);
         const auto uy = sve_u64(y);
         const auto uz = sve_u64(z);
-        if constexpr (Op == 0xCA)      return sve_ret<V>(svbsl_u64(uy, uz, ux));
+        if constexpr (Op == 0xCA) return sve_ret<V>(svbsl_u64(uy, uz, ux));
         else if constexpr (Op == 0xAC) return sve_ret<V>(svbsl_u64(uz, uy, ux));
         else if constexpr (Op == 0xE4) return sve_ret<V>(svbsl_u64(ux, uy, uz));
         else if constexpr (Op == 0xD8) return sve_ret<V>(svbsl_u64(uy, ux, uz));
@@ -36,8 +36,8 @@ raze_nodiscard raze_always_inline V ternarylogic_(armsve_tag, V x, V y, V z, std
         [] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return sveor_u8_x(sve_ptrue<u8>(), a, b); },
         [] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return svand_u8_x(sve_ptrue<u8>(), a, b); },
         [] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return svbic_u8_x(sve_ptrue<u8>(), b, a); },
-        [] (svuint8_t a)              raze_always_inline_lambda -> svuint8_t { return svnot_u8_x(sve_ptrue<u8>(), a); },
-        [] ()                         raze_always_inline_lambda -> svuint8_t { return svdup_n_u8(0); }));
+        [] (svuint8_t a) raze_always_inline_lambda -> svuint8_t { return svnot_u8_x(sve_ptrue<u8>(), a); },
+        [] () raze_always_inline_lambda -> svuint8_t { return svdup_n_u8(0); }));
 }
 
 template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, u8 Op, sve_mask_type M>

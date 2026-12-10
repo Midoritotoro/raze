@@ -21,10 +21,8 @@ raze_always_inline void storea_(armsve_tag, void* mem, V x) noexcept {
 
 template <sve_intrin_type V, class Policy = unaligned_policy>
 raze_always_inline void store_(armsve_tag, void* mem, V x, Policy = Policy{}) noexcept {
-    if constexpr (!std::same_as<Policy, unaligned_policy>)
-        storea_(armsve_tag{}, mem, x);
-    else
-        storeu_(armsve_tag{}, mem, x);
+    if constexpr (!std::same_as<Policy, unaligned_policy>) storea_(armsve_tag{}, mem, x);
+    else storeu_(armsve_tag{}, mem, x);
 }
 
 __RAZE_VX_NAMESPACE_END

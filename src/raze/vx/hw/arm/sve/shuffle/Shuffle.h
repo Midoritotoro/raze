@@ -14,16 +14,18 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Pattern>
+raze_nodiscard raze_always_inline pattern_vector_t<Pattern> shuffle_(armsve_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept 
     requires (sve_native_simd<pattern_vector_t<Pattern>>)
-raze_nodiscard raze_always_inline pattern_vector_t<Pattern> shuffle_(armsve_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
+{
     if constexpr (is_reverse(p)) return reverse_(armsve_tag{}, x, p);
     else if constexpr (is_splat(p)) return splat_(armsve_tag{}, x, p);
     else return generic_shuffle_(armsve_tag{}, x, p);
 }
 
 template <simd_type V, index_simd_type Index>
-    requires (sve_native_simd<V> && index_type_for<Index, V>)
-raze_nodiscard raze_always_inline V shuffle_(armsve_tag, const V& x, const Index& idx) noexcept {
+raze_nodiscard raze_always_inline V shuffle_(armsve_tag, const V& x, const Index& idx) noexcept
+    requires (sve_native_simd<V>&& index_type_for<Index, V>)
+{
     return generic_shuffle_(armsve_tag{}, x, idx);
 }
 

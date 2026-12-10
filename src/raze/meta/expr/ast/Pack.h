@@ -34,10 +34,11 @@ struct ast_pack : expr_slot<0, OrigFn>, expr_slot<1, UnaryAst>, expr_slot<2, Bin
     }
 
     template <class... Args>
+    raze_always_inline constexpr decltype(auto) operator()(Args&&... args) const
         requires ((!(expr_node<std::remove_cvref_t<Args>> || ...)) &&
-                  (!(requires { typename std::remove_cvref_t<Args>::abi_type; } || ...)) &&
-                  std::invocable<const OrigFn&, Args...>)
-    raze_always_inline constexpr decltype(auto) operator()(Args&&... args) const {
+            (!(requires { typename std::remove_cvref_t<Args>::abi_type; } || ...)) &&
+            std::invocable<const OrigFn&, Args...>)
+    {
         return std::invoke(orig(), std::forward<Args>(args)...);
     }
 };

@@ -10,6 +10,7 @@ template <arch::ISA ISA, std::floating_point T, rvv_intrin_type V>
 raze_nodiscard raze_always_inline rvv_mask_vec_t<T> is_nan_(riscv_tag, V x) noexcept {
     using R = rvv_mask_vec_t<T>;
     constexpr std::size_t vl = rvv_vl<T>();
+
     if constexpr (std::is_same_v<T, f32>) {
         const vfloat32m1_t fx = rvv_f32(x);
         return rvv_from_pred<R, T>(__riscv_vmfne_vv_f32m1_b32(fx, fx, vl));

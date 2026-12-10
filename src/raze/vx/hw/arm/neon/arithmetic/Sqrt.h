@@ -9,7 +9,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, std::floating_point T, neon_intrin_type V>
 raze_nodiscard raze_always_inline V sqrt_(armneon_tag, V x) noexcept {
     if constexpr (std::is_same_v<T, f32>) return as<V>(vsqrtq_f32(neon_f32(x)));
-    else                                  return as<V>(vsqrtq_f64(neon_f64(x)));
+    else return as<V>(vsqrtq_f64(neon_f64(x)));
 }
 
 template <arch::ISA ISA, std::floating_point T, neon_intrin_type V, neon_mask_type M>

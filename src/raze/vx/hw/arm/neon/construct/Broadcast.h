@@ -8,12 +8,12 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, neon_intrin_type V, arithmetic_type T>
 raze_nodiscard raze_always_inline V broadcast_(armneon_tag, T value) noexcept {
-    if constexpr (std::is_same_v<T, f32>)      return as<V>(vdupq_n_f32(value));
+    if constexpr (std::is_same_v<T, f32>) return as<V>(vdupq_n_f32(value));
     else if constexpr (std::is_same_v<T, f64>) return as<V>(vdupq_n_f64(value));
-    else if constexpr (sizeof(T) == 1)         return as<V>(vdupq_n_u8(static_cast<u8>(value)));
-    else if constexpr (sizeof(T) == 2)         return as<V>(vdupq_n_u16(static_cast<u16>(value)));
-    else if constexpr (sizeof(T) == 4)         return as<V>(vdupq_n_u32(static_cast<u32>(value)));
-    else                                       return as<V>(vdupq_n_u64(static_cast<u64>(value)));
+    else if constexpr (sizeof(T) == 1) return as<V>(vdupq_n_u8(static_cast<u8>(value)));
+    else if constexpr (sizeof(T) == 2) return as<V>(vdupq_n_u16(static_cast<u16>(value)));
+    else if constexpr (sizeof(T) == 4) return as<V>(vdupq_n_u32(static_cast<u32>(value)));
+    else return as<V>(vdupq_n_u64(static_cast<u64>(value)));
 }
 
 template <arch::ISA ISA, neon_intrin_type V, arithmetic_type T, neon_mask_type M>

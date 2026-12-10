@@ -16,7 +16,7 @@ raze_nodiscard raze_always_inline i32 find_first_set_(armsve_tag, M x) noexcept 
 
 template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, sve_mask_type M, sve_mask_type ControlMask>
 raze_nodiscard raze_always_inline i32 find_first_set_(armsve_tag, M x, ControlMask mask) noexcept {
-    const svbool_t pg = sve_whilelt<T>(0u, N);
+    const auto pg = sve_whilelt<T>(0u, N);
     return sve_pred_first_true<T>(pg, svand_b_z(pg, sve_to_pred<T>(x), sve_to_pred<T>(mask)));
 }
 

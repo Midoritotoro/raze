@@ -12,15 +12,17 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, sve_mask_type M>
 raze_nodiscard raze_always_inline i32 find_last_set_(armsve_tag, M x) noexcept {
-    if constexpr (!RAZE_SVE_FIXED_VLEN) {
-        return find_last_set_<ISA, N, T, Unsafe>(armneon_tag{}, x);
-    }
+    if constexpr (!RAZE_SVE_FIXED_VLEN) return find_last_set_<ISA, N, T, Unsafe>(armneon_tag{}, x);
+
     constexpr u32 total = static_cast<u32>(sizeof(M) / sizeof(T));
-    const svbool_t pg = sve_whilelt<T>(0u, N);
-    const svbool_t px = svand_b_z(pg, pg, sve_to_pred<T>(x));
-    const i32 rev_pos = sve_pred_first_true<T>(sve_ptrue<T>(), sve_rev_pred<T>(px));
-    const i32 skipped_tail = static_cast<i32>(total - N);
-    const i32 res = rev_pos - skipped_tail;
+    
+    const auto pg = sve_whilelt<T>(0u, N);
+    const auto px = svand_b_z(pg, pg, sve_to_pred<T>(x));
+    
+    const auto rev_pos = sve_pred_first_true<T>(sve_ptrue<T>(), sve_rev_pred<T>(px));
+    const auto skipped_tail = static_cast<i32>(total - N);
+    const auto res = rev_pos - skipped_tail;
+    
     return (res > static_cast<i32>(N)) ? static_cast<i32>(N) : res;
 }
 

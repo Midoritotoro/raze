@@ -10,12 +10,12 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V>
 raze_nodiscard raze_always_inline sve_mask_vec_t<T> not_equal_(armsve_tag, V x, V y) noexcept {
     svbool_t p{};
-    if constexpr (std::is_same_v<T, f32>)      p = svcmpne_f32(sve_ptrue<u32>(), sve_f32(x), sve_f32(y));
+    if constexpr (std::is_same_v<T, f32>) p = svcmpne_f32(sve_ptrue<u32>(), sve_f32(x), sve_f32(y));
     else if constexpr (std::is_same_v<T, f64>) p = svcmpne_f64(sve_ptrue<u64>(), sve_f64(x), sve_f64(y));
-    else if constexpr (sizeof(T) == 1)         p = svcmpne_u8(sve_ptrue<u8>(), sve_u8(x), sve_u8(y));
-    else if constexpr (sizeof(T) == 2)         p = svcmpne_u16(sve_ptrue<u16>(), sve_u16(x), sve_u16(y));
-    else if constexpr (sizeof(T) == 4)         p = svcmpne_u32(sve_ptrue<u32>(), sve_u32(x), sve_u32(y));
-    else                                       p = svcmpne_u64(sve_ptrue<u64>(), sve_u64(x), sve_u64(y));
+    else if constexpr (sizeof(T) == 1) p = svcmpne_u8(sve_ptrue<u8>(), sve_u8(x), sve_u8(y));
+    else if constexpr (sizeof(T) == 2) p = svcmpne_u16(sve_ptrue<u16>(), sve_u16(x), sve_u16(y));
+    else if constexpr (sizeof(T) == 4) p = svcmpne_u32(sve_ptrue<u32>(), sve_u32(x), sve_u32(y));
+    else p = svcmpne_u64(sve_ptrue<u64>(), sve_u64(x), sve_u64(y));
     return sve_from_pred<sve_mask_vec_t<T>, T>(p);
 }
 

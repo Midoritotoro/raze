@@ -9,8 +9,9 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Pattern>
+raze_nodiscard raze_always_inline pattern_vector_t<Pattern> reverse_(armneon_tag, const pattern_vector_t<Pattern>& x, Pattern) noexcept
     requires (native<pattern_vector_t<Pattern>> && sizeof(pattern_vector_t<Pattern>) == 16)
-raze_nodiscard raze_always_inline pattern_vector_t<Pattern> reverse_(armneon_tag, const pattern_vector_t<Pattern>& x, Pattern) noexcept {
+{
     using V = pattern_vector_t<Pattern>;
     using T = typename V::value_type;
 
@@ -30,10 +31,8 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> reverse_(armneon_tag
         const auto rev64 = vrev64q_u32(neon_u32(s));
         s = as<Intrin>(vextq_u32(rev64, rev64, 2));
     }
-    else {
-        const auto u = neon_u64(s);
-        s = as<Intrin>(vextq_u64(u, u, 1));
-    }
+    else s = as<Intrin>(vextq_u64(neon_u64(s), neon_u64(s), 1));
+
     return r;
 }
 

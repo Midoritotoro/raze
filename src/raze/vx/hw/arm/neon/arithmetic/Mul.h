@@ -8,11 +8,11 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, neon_intrin_type V>
 raze_nodiscard raze_always_inline V mul_(armneon_tag, V x, V y) noexcept {
-    if constexpr (std::is_same_v<T, f32>)      return as<V>(vmulq_f32(neon_f32(x), neon_f32(y)));
+    if constexpr (std::is_same_v<T, f32>) return as<V>(vmulq_f32(neon_f32(x), neon_f32(y)));
     else if constexpr (std::is_same_v<T, f64>) return as<V>(vmulq_f64(neon_f64(x), neon_f64(y)));
-    else if constexpr (sizeof(T) == 1)         return as<V>(vmulq_u8(neon_u8(x), neon_u8(y)));
-    else if constexpr (sizeof(T) == 2)         return as<V>(vmulq_u16(neon_u16(x), neon_u16(y)));
-    else if constexpr (sizeof(T) == 4)         return as<V>(vmulq_u32(neon_u32(x), neon_u32(y)));
+    else if constexpr (sizeof(T) == 1) return as<V>(vmulq_u8(neon_u8(x), neon_u8(y)));
+    else if constexpr (sizeof(T) == 2) return as<V>(vmulq_u16(neon_u16(x), neon_u16(y)));
+    else if constexpr (sizeof(T) == 4) return as<V>(vmulq_u32(neon_u32(x), neon_u32(y)));
     else {
         const auto ax = neon_u64(x);
         const auto ay = neon_u64(y);

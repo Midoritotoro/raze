@@ -9,30 +9,24 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, neon_intrin_type V, arithmetic_type T>
 raze_always_inline void insert_(armneon_tag, V& v, u8 i, T x) noexcept {
-    if constexpr (sizeof(T) == 1) {
-        const auto m = vceqq_u8(neon_iota_u8(), vdupq_n_u8(i));
-        v = as<V>(vbslq_u8(m, vdupq_n_u8(static_cast<u8>(x)), neon_u8(v)));
-    }
-    else if constexpr (sizeof(T) == 2) {
-        const auto val = math::bit_cast<u16>(x);
-        const auto m = vceqq_u16(neon_iota_u16(), vdupq_n_u16(static_cast<u16>(i)));
-        v = as<V>(vbslq_u16(m, vdupq_n_u16(val), neon_u16(v)));
-    }
+    if constexpr (sizeof(T) == 1) v = as<V>(vbslq_u8(vceqq_u8(neon_iota_u8(), vdupq_n_u8(i)), vdupq_n_u8(static_cast<u8>(x)), neon_u8(v)));
+    else if constexpr (sizeof(T) == 2) v = as<V>(vbslq_u16(vceqq_u16(neon_iota_u16(), 
+        vdupq_n_u16(static_cast<u16>(i))), vdupq_n_u16(math::bit_cast<u16>(x)), neon_u16(v)));
     else if constexpr (sizeof(T) == 4) {
-        const auto val = math::bit_cast<u32>(x);
         auto u = neon_u32(v);
+
         switch (i & 3u) {
-            case 0: u = vsetq_lane_u32(val, u, 0); break;
-            case 1: u = vsetq_lane_u32(val, u, 1); break;
-            case 2: u = vsetq_lane_u32(val, u, 2); break;
-            default: u = vsetq_lane_u32(val, u, 3); break;
+            case 0: u = vsetq_lane_u32(math::bit_cast<u32>(x), u, 0); break;
+            case 1: u = vsetq_lane_u32(math::bit_cast<u32>(x), u, 1); break;
+            case 2: u = vsetq_lane_u32(math::bit_cast<u32>(x), u, 2); break;
+            default: u = vsetq_lane_u32(math::bit_cast<u32>(x), u, 3); break;
         }
+
         v = as<V>(u);
     }
     else {
-        const auto val = math::bit_cast<u64>(x);
         auto u = neon_u64(v);
-        u = ((i & 1u) == 0) ? vsetq_lane_u64(val, u, 0) : vsetq_lane_u64(val, u, 1);
+        u = ((i & 1u) == 0) ? vsetq_lane_u64(math::bit_cast<u64>(x), u, 0) : vsetq_lane_u64(math::bit_cast<u64>(x), u, 1);
         v = as<V>(u);
     }
 }

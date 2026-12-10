@@ -9,8 +9,9 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Pattern>
+raze_nodiscard raze_always_inline pattern_vector_t<Pattern> splat_(armneon_tag, const pattern_vector_t<Pattern>& x, Pattern) noexcept
     requires (native<pattern_vector_t<Pattern>> && sizeof(pattern_vector_t<Pattern>) == 16)
-raze_nodiscard raze_always_inline pattern_vector_t<Pattern> splat_(armneon_tag, const pattern_vector_t<Pattern>& x, Pattern) noexcept {
+{
     using V = pattern_vector_t<Pattern>;
     using T = typename V::value_type;
     constexpr sizetype idx = Pattern::template at<0>();
@@ -27,12 +28,13 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> splat_(armneon_tag, 
         using Intrin = std::remove_cvref_t<decltype(s)>;
         constexpr int lane = static_cast<int>(idx);
 
-        if constexpr (std::is_same_v<T, f32>)      s = as<Intrin>(vdupq_laneq_f32(neon_f32(s), lane));
+        if constexpr (std::is_same_v<T, f32>) s = as<Intrin>(vdupq_laneq_f32(neon_f32(s), lane));
         else if constexpr (std::is_same_v<T, f64>) s = as<Intrin>(vdupq_laneq_f64(neon_f64(s), lane));
-        else if constexpr (sizeof(T) == 1)         s = as<Intrin>(vdupq_laneq_u8(neon_u8(s), lane));
-        else if constexpr (sizeof(T) == 2)         s = as<Intrin>(vdupq_laneq_u16(neon_u16(s), lane));
-        else if constexpr (sizeof(T) == 4)         s = as<Intrin>(vdupq_laneq_u32(neon_u32(s), lane));
-        else                                       s = as<Intrin>(vdupq_laneq_u64(neon_u64(s), lane));
+        else if constexpr (sizeof(T) == 1) s = as<Intrin>(vdupq_laneq_u8(neon_u8(s), lane));
+        else if constexpr (sizeof(T) == 2) s = as<Intrin>(vdupq_laneq_u16(neon_u16(s), lane));
+        else if constexpr (sizeof(T) == 4) s = as<Intrin>(vdupq_laneq_u32(neon_u32(s), lane));
+        else s = as<Intrin>(vdupq_laneq_u64(neon_u64(s), lane));
+
         return r;
     }
 }

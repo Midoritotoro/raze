@@ -10,23 +10,13 @@ template <arch::ISA ISA, std::floating_point T, bool Raw, neon_intrin_type V>
 raze_nodiscard raze_always_inline V rcp_(armneon_tag, V x) noexcept {
     if constexpr (std::is_same_v<T, f32>) {
         const auto a = neon_f32(x);
-        if constexpr (Raw) {
-            const auto e = vrecpeq_f32(a);
-            return as<V>(vmulq_f32(e, vrecpsq_f32(a, e)));
-        }
-        else {
-            return as<V>(vdivq_f32(vdupq_n_f32(1.0f), a));
-        }
+        if constexpr (Raw) return as<V>(vmulq_f32(vrecpeq_f32(a), vrecpsq_f32(a, vrecpeq_f32(a))));
+        else return as<V>(vdivq_f32(vdupq_n_f32(1.0f), a));
     }
     else {
         const auto a = neon_f64(x);
-        if constexpr (Raw) {
-            const auto e = vrecpeq_f64(a);
-            return as<V>(vmulq_f64(e, vrecpsq_f64(a, e)));
-        }
-        else {
-            return as<V>(vdivq_f64(vdupq_n_f64(1.0), a));
-        }
+        if constexpr (Raw) return as<V>(vmulq_f64(vrecpeq_f64(a), vrecpsq_f64(a, vrecpeq_f64(a))));
+        else return as<V>(vdivq_f64(vdupq_n_f64(1.0), a));
     }
 }
 

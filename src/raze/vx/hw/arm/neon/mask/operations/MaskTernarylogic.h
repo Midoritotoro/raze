@@ -22,7 +22,7 @@ raze_nodiscard raze_always_inline M mask_ternarylogic_(armneon_tag, M x, M y, M 
     const auto uy = neon_u8(y);
     const auto uz = neon_u8(z);
 
-    if constexpr (Op == 0xCA)      return as<M>(vbslq_u8(ux, uy, uz));
+    if constexpr (Op == 0xCA) return as<M>(vbslq_u8(ux, uy, uz));
     else if constexpr (Op == 0xAC) return as<M>(vbslq_u8(ux, uz, uy));
     else if constexpr (Op == 0xE4) return as<M>(vbslq_u8(uz, ux, uy));
     else if constexpr (Op == 0xD8) return as<M>(vbslq_u8(uz, uy, ux));

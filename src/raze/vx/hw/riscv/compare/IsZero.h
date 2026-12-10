@@ -10,14 +10,11 @@ template <arch::ISA ISA, std::floating_point T, rvv_intrin_type V>
 raze_nodiscard raze_always_inline rvv_mask_vec_t<T> is_zero_(riscv_tag, V x) noexcept {
     using R = rvv_mask_vec_t<T>;
     constexpr std::size_t vl = rvv_vl<T>();
-    if constexpr (std::is_same_v<T, f32>) {
-        const vuint32m1_t cls = __riscv_vfclass_v_u32m1(rvv_f32(x), vl);
-        return rvv_from_pred<R, T>(__riscv_vmsne_vx_u32m1_b32(__riscv_vand_vx_u32m1(cls, 0x018u, vl), 0u, vl));
-    }
-    else {
-        const vuint64m1_t cls = __riscv_vfclass_v_u64m1(rvv_f64(x), vl);
-        return rvv_from_pred<R, T>(__riscv_vmsne_vx_u64m1_b64(__riscv_vand_vx_u64m1(cls, 0x018ull, vl), 0ull, vl));
-    }
+
+    if constexpr (std::is_same_v<T, f32>) return rvv_from_pred<R, T>(__riscv_vmsne_vx_u32m1_b32(
+        __riscv_vand_vx_u32m1(__riscv_vfclass_v_u32m1(rvv_f32(x), vl), 0x018u, vl), 0u, vl));
+    else return rvv_from_pred<R, T>(__riscv_vmsne_vx_u64m1_b64(__riscv_vand_vx_u64m1(
+        __riscv_vfclass_v_u64m1(rvv_f64(x), vl), 0x018ull, vl), 0ull, vl));
 }
 
 template <arch::ISA ISA, std::floating_point T, rvv_intrin_type V, rvv_mask_type M>

@@ -16,11 +16,14 @@ template <class Pattern, class IdxType>
 consteval auto sve_make_shuffle_indices_() noexcept {
     using V = pattern_vector_t<Pattern>;
     constexpr sizetype N = V::size();
+
     std::array<IdxType, N> indices{};
+
     for (sizetype i = 0; i < N; ++i) {
         const sizetype src = Pattern::idxs[i];
         indices[i] = (src >= N) ? static_cast<IdxType>(~IdxType(0)) : static_cast<IdxType>(src);
     }
+
     return indices;
 }
 

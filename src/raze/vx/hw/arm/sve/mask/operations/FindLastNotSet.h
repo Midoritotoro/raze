@@ -18,8 +18,8 @@ raze_nodiscard raze_always_inline i32 find_last_not_set_(armsve_tag, M x) noexce
 
 template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, sve_mask_type M, sve_mask_type ControlMask>
 raze_nodiscard raze_always_inline i32 find_last_not_set_(armsve_tag, M x, ControlMask mask) noexcept {
-    const svbool_t pg = sve_whilelt<T>(0u, N);
-    const svbool_t unset = svbic_b_z(pg, sve_to_pred<T>(mask), sve_to_pred<T>(x));
+    const auto pg = sve_whilelt<T>(0u, N);
+    const auto unset = svbic_b_z(pg, sve_to_pred<T>(mask), sve_to_pred<T>(x));
     return find_last_set_<ISA, N, T, Unsafe>(armsve_tag{}, sve_from_pred<M, T>(unset));
 }
 

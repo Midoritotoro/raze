@@ -8,10 +8,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, std::floating_point T, neon_intrin_type V>
 raze_nodiscard raze_always_inline V copysign_(armneon_tag, V mag, V sgn) noexcept {
-    if constexpr (std::is_same_v<T, f32>)
-        return as<V>(vbslq_u32(vdupq_n_u32(0x80000000u), neon_u32(sgn), neon_u32(mag)));
-    else
-        return as<V>(vbslq_u64(vdupq_n_u64(0x8000000000000000ull), neon_u64(sgn), neon_u64(mag)));
+    if constexpr (std::is_same_v<T, f32>) return as<V>(vbslq_u32(vdupq_n_u32(0x80000000u), neon_u32(sgn), neon_u32(mag)));
+    else return as<V>(vbslq_u64(vdupq_n_u64(0x8000000000000000ull), neon_u64(sgn), neon_u64(mag)));
 }
 
 template <arch::ISA ISA, std::floating_point T, neon_intrin_type V, neon_mask_type M>

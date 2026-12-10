@@ -13,14 +13,16 @@ struct lazy_masked_callable_z {
     M _mask;
 
     template <class Alt>
+    raze_nodiscard raze_always_inline constexpr auto operator[](const Alt& alt) const noexcept
         requires (!std::is_empty_v<Alt> || expr_node<Alt>)
-    raze_nodiscard raze_always_inline constexpr auto operator[](const Alt& alt) const noexcept {
+    {
         return lazy_masked_callable_m<OpTag, M, Alt>{ _mask, alt };
     }
 
     template <class... Args>
+    raze_nodiscard raze_always_inline constexpr auto operator()(const Args&... args) const noexcept 
         requires (sizeof...(Args) >= 1 && sizeof...(Args) <= 3)
-    raze_nodiscard raze_always_inline constexpr auto operator()(const Args&... args) const noexcept {
+    {
         return make_expr<expr_ops::masked_op<OpTag, false>>(_mask, args...);
     }
 };
@@ -31,8 +33,9 @@ struct lazy_masked_callable_m {
     A1 _1;
 
     template <class... Args>
+    raze_nodiscard raze_always_inline constexpr auto operator()(const Args&... args) const noexcept
         requires (sizeof...(Args) >= 1 && sizeof...(Args) <= 3)
-    raze_nodiscard raze_always_inline constexpr auto operator()(const Args&... args) const noexcept {
+    {
         return make_expr<expr_ops::masked_op<OpTag, true>>(_0, _1, args...);
     }
 };

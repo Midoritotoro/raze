@@ -11,7 +11,7 @@ template <arch::ISA ISA, std::floating_point T, neon_intrin_type V>
 raze_nodiscard raze_always_inline neon_mask_vec_t<T> signbit_(armneon_tag, V x) noexcept {
     using R = neon_mask_vec_t<T>;
     if constexpr (std::is_same_v<T, f32>) return as<R>(vcltzq_s32(neon_s32(x)));
-    else                                  return as<R>(vcltzq_s64(neon_s64(x)));
+    else return as<R>(vcltzq_s64(neon_s64(x)));
 }
 
 template <arch::ISA ISA, std::floating_point T, neon_intrin_type V, neon_mask_type M>

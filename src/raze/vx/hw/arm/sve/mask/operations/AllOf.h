@@ -12,12 +12,13 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, sizetype N, arithmetic_type T, sve_mask_type M>
 raze_nodiscard raze_always_inline bool all_of_(armsve_tag, M x) noexcept {
     if constexpr (N == 0) return true;
+
     else if constexpr (N == sizeof(M) / sizeof(T)) {
-        const svbool_t pg = sve_ptrue<T>();
+        const auto pg = sve_ptrue<T>();
         return !svptest_any(pg, svnot_b_z(pg, sve_to_pred<T>(x)));
     }
     else {
-        const svbool_t pg = sve_whilelt<T>(0u, static_cast<u32>(N));
+        const auto pg = sve_whilelt<T>(0u, static_cast<u32>(N));
         return !svptest_any(pg, svnot_b_z(pg, sve_to_pred<T>(x)));
     }
 }
@@ -25,13 +26,14 @@ raze_nodiscard raze_always_inline bool all_of_(armsve_tag, M x) noexcept {
 template <arch::ISA ISA, sizetype N, arithmetic_type T, sve_mask_type M, sve_mask_type ControlMask>
 raze_nodiscard raze_always_inline bool all_of_(armsve_tag, M x, ControlMask mask) noexcept {
     if constexpr (N == 0) return true;
+    
     else if constexpr (N == sizeof(M) / sizeof(T)) {
-        const svbool_t pg = sve_to_pred<T>(mask);
+        const auto pg = sve_to_pred<T>(mask);
         return !svptest_any(pg, svnot_b_z(pg, sve_to_pred<T>(x)));
     }
     else {
-        const svbool_t pg_n = sve_whilelt<T>(0u, static_cast<u32>(N));
-        const svbool_t pg = svand_b_z(pg_n, pg_n, sve_to_pred<T>(mask));
+        const auto pg_n = sve_whilelt<T>(0u, static_cast<u32>(N));
+        const auto pg = svand_b_z(pg_n, pg_n, sve_to_pred<T>(mask));
         return !svptest_any(pg, svnot_b_z(pg, sve_to_pred<T>(x)));
     }
 }

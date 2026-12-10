@@ -16,8 +16,7 @@ raze_nodiscard raze_always_inline i32 find_last_not_set_(armneon_tag, M x) noexc
 
 template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, neon_mask_type M, neon_mask_type ControlMask>
 raze_nodiscard raze_always_inline i32 find_last_not_set_(armneon_tag, M x, ControlMask mask) noexcept {
-    const auto combined = neon_to_bitmask_impl<T>(as<M>(vornq_u8(neon_u8(x), neon_u8(mask))));
-    return math::clz_not_n_bits<ISA, N, Unsafe>(combined);
+    return math::clz_not_n_bits<ISA, N, Unsafe>(neon_to_bitmask_impl<T>(as<M>(vornq_u8(neon_u8(x), neon_u8(mask)))));
 }
 
 __RAZE_VX_NAMESPACE_END

@@ -11,8 +11,9 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Pattern>
+raze_nodiscard raze_always_inline pattern_vector_t<Pattern> splat_(armsve_tag, const pattern_vector_t<Pattern>& x, Pattern) noexcept 
     requires (sve_native_simd<pattern_vector_t<Pattern>>)
-raze_nodiscard raze_always_inline pattern_vector_t<Pattern> splat_(armsve_tag, const pattern_vector_t<Pattern>& x, Pattern) noexcept {
+{
     using V = pattern_vector_t<Pattern>;
     using T = typename V::value_type;
     constexpr sizetype idx = Pattern::template at<0>();
@@ -24,9 +25,10 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> splat_(armsve_tag, c
         return r;
     }
     else {
-        V r = x;
+        auto r = x;
         auto& s = ustorage(meta::get<0>(r));
         using Intrin = std::remove_cvref_t<decltype(s)>;
+
         if constexpr (sizeof(T) == 1) {
             if constexpr (idx < 64) s = sve_ret<Intrin>(svdup_lane_u8(sve_u8(s), static_cast<uint64_t>(idx)));
             else s = sve_ret<Intrin>(svtbl_u8(sve_u8(s), svdup_n_u8(static_cast<u8>(idx))));
@@ -43,6 +45,7 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> splat_(armsve_tag, c
             if constexpr (idx < 8) s = sve_ret<Intrin>(svdup_lane_u64(sve_u64(s), static_cast<uint64_t>(idx)));
             else s = sve_ret<Intrin>(svtbl_u64(sve_u64(s), svdup_n_u64(static_cast<u64>(idx))));
         }
+        
         return r;
     }
 }

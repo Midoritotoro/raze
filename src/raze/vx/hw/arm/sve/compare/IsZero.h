@@ -11,7 +11,7 @@ template <arch::ISA ISA, std::floating_point T, sve_intrin_type V>
 raze_nodiscard raze_always_inline sve_mask_vec_t<T> is_zero_(armsve_tag, V x) noexcept {
     svbool_t p{};
     if constexpr (std::is_same_v<T, f32>) p = svcmpeq_n_f32(sve_ptrue<u32>(), sve_f32(x), 0.0f);
-    else                                  p = svcmpeq_n_f64(sve_ptrue<u64>(), sve_f64(x), 0.0);
+    else p = svcmpeq_n_f64(sve_ptrue<u64>(), sve_f64(x), 0.0);
     return sve_from_pred<sve_mask_vec_t<T>, T>(p);
 }
 

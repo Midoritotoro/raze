@@ -11,10 +11,8 @@ template <arch::ISA ISA, std::floating_point T, sve_intrin_type V>
 raze_nodiscard raze_always_inline V copysign_(armsve_tag, V mag, V sgn) noexcept {
 #if __RAZE_CUR_HAS_SVE2
     if constexpr (has_sve2<ISA>) {
-        if constexpr (std::is_same_v<T, f32>)
-            return sve_ret<V>(svbsl_u32(sve_u32(sgn), sve_u32(mag), svdup_n_u32(0x80000000u)));
-        else
-            return sve_ret<V>(svbsl_u64(sve_u64(sgn), sve_u64(mag), svdup_n_u64(0x8000000000000000ull)));
+        if constexpr (std::is_same_v<T, f32>) return sve_ret<V>(svbsl_u32(sve_u32(sgn), sve_u32(mag), svdup_n_u32(0x80000000u)));
+        else return sve_ret<V>(svbsl_u64(sve_u64(sgn), sve_u64(mag), svdup_n_u64(0x8000000000000000ull)));
     }
 #endif
     if constexpr (std::is_same_v<T, f32>) {

@@ -14,24 +14,14 @@ template <arch::ISA ISA, u32 N, arithmetic_type T, sve_mask_type M>
 raze_nodiscard raze_always_inline M mask_rshift_(armsve_tag, M x, i32 shift) noexcept {
     if (shift <= 0) return x;
     if (static_cast<u32>(shift) >= N) return mask_zero_<ISA, M>(armsve_tag{});
-    const svbool_t pg = sve_ptrue<T>();
-    const svbool_t valid = sve_whilelt<T>(0u, N - static_cast<u32>(shift));
-    if constexpr (sizeof(T) == 1) {
-        const auto idx = svadd_n_u8_x(pg, svindex_u8(0, 1), static_cast<u8>(shift));
-        return sve_ret<M>(svsel_u8(valid, svtbl_u8(sve_u8(x), idx), svdup_n_u8(0)));
-    }
-    else if constexpr (sizeof(T) == 2) {
-        const auto idx = svadd_n_u16_x(pg, svindex_u16(0, 1), static_cast<u16>(shift));
-        return sve_ret<M>(svsel_u16(valid, svtbl_u16(sve_u16(x), idx), svdup_n_u16(0)));
-    }
-    else if constexpr (sizeof(T) == 4) {
-        const auto idx = svadd_n_u32_x(pg, svindex_u32(0, 1), static_cast<u32>(shift));
-        return sve_ret<M>(svsel_u32(valid, svtbl_u32(sve_u32(x), idx), svdup_n_u32(0)));
-    }
-    else {
-        const auto idx = svadd_n_u64_x(pg, svindex_u64(0, 1), static_cast<u64>(shift));
-        return sve_ret<M>(svsel_u64(valid, svtbl_u64(sve_u64(x), idx), svdup_n_u64(0)));
-    }
+
+    const auto pg = sve_ptrue<T>();
+    const auto valid = sve_whilelt<T>(0u, N - static_cast<u32>(shift));
+
+    if constexpr (sizeof(T) == 1) return sve_ret<M>(svsel_u8(valid, svtbl_u8(sve_u8(x), svadd_n_u8_x(pg, svindex_u8(0, 1), static_cast<u8>(shift))), svdup_n_u8(0)));
+    else if constexpr (sizeof(T) == 2) return sve_ret<M>(svsel_u16(valid, svtbl_u16(sve_u16(x), svadd_n_u16_x(pg, svindex_u16(0, 1), static_cast<u16>(shift))), svdup_n_u16(0)));
+    else if constexpr (sizeof(T) == 4) return sve_ret<M>(svsel_u32(valid, svtbl_u32(sve_u32(x), svadd_n_u32_x(pg, svindex_u32(0, 1), static_cast<u32>(shift))), svdup_n_u32(0)));
+    else return sve_ret<M>(svsel_u64(valid, svtbl_u64(sve_u64(x), svadd_n_u64_x(pg, svindex_u64(0, 1), static_cast<u64>(shift))), svdup_n_u64(0)));
 }
 
 __RAZE_VX_NAMESPACE_END

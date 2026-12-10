@@ -11,23 +11,14 @@ template <arch::ISA ISA, std::floating_point T, bool Raw, sve_intrin_type V>
 raze_nodiscard raze_always_inline V rcp_(armsve_tag, V x) noexcept {
     if constexpr (std::is_same_v<T, f32>) {
         const auto a = sve_f32(x);
-        if constexpr (Raw) {
-            const auto e = svrecpe_f32(a);
-            return sve_ret<V>(svmul_f32_x(sve_ptrue<u32>(), e, svrecps_f32(a, e)));
-        }
-        else {
-            return sve_ret<V>(svdivr_n_f32_x(sve_ptrue<u32>(), a, 1.0f));
-        }
+
+        if constexpr (Raw) return sve_ret<V>(svmul_f32_x(sve_ptrue<u32>(), svrecpe_f32(a), svrecps_f32(a, svrecpe_f32(a))));
+        else return sve_ret<V>(svdivr_n_f32_x(sve_ptrue<u32>(), a, 1.0f));
     }
     else {
         const auto a = sve_f64(x);
-        if constexpr (Raw) {
-            const auto e = svrecpe_f64(a);
-            return sve_ret<V>(svmul_f64_x(sve_ptrue<u64>(), e, svrecps_f64(a, e)));
-        }
-        else {
-            return sve_ret<V>(svdivr_n_f64_x(sve_ptrue<u64>(), a, 1.0));
-        }
+        if constexpr (Raw) return sve_ret<V>(svmul_f64_x(sve_ptrue<u64>(), svrecpe_f64(a), svrecps_f64(a, svrecpe_f64(a))));
+        else return sve_ret<V>(svdivr_n_f64_x(sve_ptrue<u64>(), a, 1.0));
     }
 }
 

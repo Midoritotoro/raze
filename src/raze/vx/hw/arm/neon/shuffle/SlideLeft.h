@@ -9,17 +9,16 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Pattern>
+raze_nodiscard raze_always_inline pattern_vector_t<Pattern> slide_left_(armneon_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept 
     requires (native<pattern_vector_t<Pattern>> && sizeof(pattern_vector_t<Pattern>) == 16)
-raze_nodiscard raze_always_inline pattern_vector_t<Pattern> slide_left_(armneon_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
+{
     using V = pattern_vector_t<Pattern>;
     using T = typename V::value_type;
 
     constexpr sizetype raw_shift = get_slide_left_shift(p);
     constexpr sizetype shift = (raw_shift == shuffle_zero) ? V::size() : raw_shift;
 
-    if constexpr (shift == 0) {
-        return x;
-    }
+    if constexpr (shift == 0) return x;
     else if constexpr (shift >= V::size()) {
         V r{};
         auto& s = ustorage(meta::get<0>(r));
@@ -28,7 +27,7 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> slide_left_(armneon_
     }
     else {
         constexpr i32 bytes = static_cast<i32>(shift * sizeof(T));
-        V r = x;
+        auto r = x;
         auto& s = ustorage(meta::get<0>(r));
         s = as<std::remove_cvref_t<decltype(s)>>(vextq_u8(neon_u8(s), vdupq_n_u8(0), bytes));
         return r;
@@ -40,17 +39,16 @@ template <simd_type V>
 raze_nodiscard raze_always_inline V slide_left_(armneon_tag, const V& x, i32 shift) noexcept {
     using T = typename V::value_type;
     if (shift <= 0) return x;
+
     const i32 byte_shift = shift * static_cast<i32>(sizeof(T));
-    V r = x;
+    auto r = x;
+
     auto& s = ustorage(meta::get<0>(r));
     using Intrin = std::remove_cvref_t<decltype(s)>;
-    if (byte_shift >= 16) {
-        s = as<Intrin>(vdupq_n_u8(0));
-    }
-    else {
-        const auto idx = vaddq_u8(neon_iota_u8(), vdupq_n_u8(static_cast<u8>(byte_shift)));
-        s = as<Intrin>(vqtbl1q_u8(neon_u8(s), idx));
-    }
+
+    if (byte_shift >= 16) s = as<Intrin>(vdupq_n_u8(0));
+    else s = as<Intrin>(vqtbl1q_u8(neon_u8(s), vaddq_u8(neon_iota_u8(), vdupq_n_u8(static_cast<u8>(byte_shift)))));
+
     return r;
 }
 

@@ -11,10 +11,10 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, u32 N, neon_mask_type M, arithmetic_type T>
 raze_nodiscard raze_always_inline M first_n_(armneon_tag, u64 elements) noexcept {
     const u32 c = (elements > N) ? N : static_cast<u32>(elements);
-    if constexpr (sizeof(T) == 1)      return as<M>(vcltq_u8(neon_iota_u8(), vdupq_n_u8(static_cast<u8>(c))));
+    if constexpr (sizeof(T) == 1) return as<M>(vcltq_u8(neon_iota_u8(), vdupq_n_u8(static_cast<u8>(c))));
     else if constexpr (sizeof(T) == 2) return as<M>(vcltq_u16(neon_iota_u16(), vdupq_n_u16(static_cast<u16>(c))));
     else if constexpr (sizeof(T) == 4) return as<M>(vcltq_u32(neon_iota_u32(), vdupq_n_u32(c)));
-    else                               return as<M>(vcltq_u64(neon_iota_u64(), vdupq_n_u64(static_cast<u64>(c))));
+    else return as<M>(vcltq_u64(neon_iota_u64(), vdupq_n_u64(static_cast<u64>(c))));
 }
 
 __RAZE_VX_NAMESPACE_END

@@ -12,16 +12,16 @@ raze_nodiscard raze_always_inline V right_shift_(armneon_tag, V x, u32 shift) no
     constexpr u32 bits = sizeof(T) * 8;
     const i32 s = -static_cast<i32>((shift >= bits) ? bits : shift);
     if constexpr (std::is_signed_v<T>) {
-        if constexpr (sizeof(T) == 1)      return as<V>(vshlq_s8(neon_s8(x), vdupq_n_s8(static_cast<i8>(s))));
+        if constexpr (sizeof(T) == 1) return as<V>(vshlq_s8(neon_s8(x), vdupq_n_s8(static_cast<i8>(s))));
         else if constexpr (sizeof(T) == 2) return as<V>(vshlq_s16(neon_s16(x), vdupq_n_s16(static_cast<i16>(s))));
         else if constexpr (sizeof(T) == 4) return as<V>(vshlq_s32(neon_s32(x), vdupq_n_s32(static_cast<i32>(s))));
-        else                               return as<V>(vshlq_s64(neon_s64(x), vdupq_n_s64(static_cast<i64>(s))));
+        else return as<V>(vshlq_s64(neon_s64(x), vdupq_n_s64(static_cast<i64>(s))));
     }
     else {
-        if constexpr (sizeof(T) == 1)      return as<V>(vshlq_u8(neon_u8(x), vdupq_n_s8(static_cast<i8>(s))));
+        if constexpr (sizeof(T) == 1) return as<V>(vshlq_u8(neon_u8(x), vdupq_n_s8(static_cast<i8>(s))));
         else if constexpr (sizeof(T) == 2) return as<V>(vshlq_u16(neon_u16(x), vdupq_n_s16(static_cast<i16>(s))));
         else if constexpr (sizeof(T) == 4) return as<V>(vshlq_u32(neon_u32(x), vdupq_n_s32(static_cast<i32>(s))));
-        else                               return as<V>(vshlq_u64(neon_u64(x), vdupq_n_s64(static_cast<i64>(s))));
+        else return as<V>(vshlq_u64(neon_u64(x), vdupq_n_s64(static_cast<i64>(s))));
     }
 }
 
@@ -33,10 +33,10 @@ raze_nodiscard raze_always_inline V right_shift_(armneon_tag, V x, std::integral
     }
     else if constexpr (std::is_signed_v<T>) {
         constexpr i32 imm = static_cast<i32>((static_cast<u64>(Shift) >= bits) ? bits : static_cast<u64>(Shift));
-        if constexpr (sizeof(T) == 1)      return as<V>(vshrq_n_s8(neon_s8(x), imm));
+        if constexpr (sizeof(T) == 1) return as<V>(vshrq_n_s8(neon_s8(x), imm));
         else if constexpr (sizeof(T) == 2) return as<V>(vshrq_n_s16(neon_s16(x), imm));
         else if constexpr (sizeof(T) == 4) return as<V>(vshrq_n_s32(neon_s32(x), imm));
-        else                               return as<V>(vshrq_n_s64(neon_s64(x), imm));
+        else return as<V>(vshrq_n_s64(neon_s64(x), imm));
     }
     else {
         if constexpr (static_cast<u64>(Shift) >= bits) {
@@ -44,10 +44,10 @@ raze_nodiscard raze_always_inline V right_shift_(armneon_tag, V x, std::integral
         }
         else {
             constexpr i32 imm = static_cast<i32>(Shift);
-            if constexpr (sizeof(T) == 1)      return as<V>(vshrq_n_u8(neon_u8(x), imm));
+            if constexpr (sizeof(T) == 1) return as<V>(vshrq_n_u8(neon_u8(x), imm));
             else if constexpr (sizeof(T) == 2) return as<V>(vshrq_n_u16(neon_u16(x), imm));
             else if constexpr (sizeof(T) == 4) return as<V>(vshrq_n_u32(neon_u32(x), imm));
-            else                               return as<V>(vshrq_n_u64(neon_u64(x), imm));
+            else return as<V>(vshrq_n_u64(neon_u64(x), imm));
         }
     }
 }

@@ -10,10 +10,9 @@ template <arch::ISA ISA, std::floating_point T, rvv_intrin_type V>
 raze_nodiscard raze_always_inline rvv_mask_vec_t<T> signbit_(riscv_tag, V x) noexcept {
     using R = rvv_mask_vec_t<T>;
     constexpr std::size_t vl = rvv_vl<T>();
-    if constexpr (std::is_same_v<T, f32>)
-        return rvv_from_pred<R, T>(__riscv_vmslt_vx_i32m1_b32(rvv_s32(x), 0, vl));
-    else
-        return rvv_from_pred<R, T>(__riscv_vmslt_vx_i64m1_b64(rvv_s64(x), 0, vl));
+
+    if constexpr (std::is_same_v<T, f32>) return rvv_from_pred<R, T>(__riscv_vmslt_vx_i32m1_b32(rvv_s32(x), 0, vl));
+    else return rvv_from_pred<R, T>(__riscv_vmslt_vx_i64m1_b64(rvv_s64(x), 0, vl));
 }
 
 template <arch::ISA ISA, std::floating_point T, rvv_intrin_type V, rvv_mask_type M>

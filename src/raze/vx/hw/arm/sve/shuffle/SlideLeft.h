@@ -11,20 +11,18 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Pattern>
+raze_nodiscard raze_always_inline pattern_vector_t<Pattern> slide_left_(armsve_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept
     requires (sve_native_simd<pattern_vector_t<Pattern>>)
-raze_nodiscard raze_always_inline pattern_vector_t<Pattern> slide_left_(armsve_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
-    if constexpr (!RAZE_SVE_FIXED_VLEN) {
-        return slide_left_(armneon_tag{}, x, p);
-    }
+{
+    if constexpr (!RAZE_SVE_FIXED_VLEN) return slide_left_(armneon_tag{}, x, p);
+
     using V = pattern_vector_t<Pattern>;
     using T = typename V::value_type;
 
     constexpr sizetype raw_shift = get_slide_left_shift(p);
     constexpr sizetype shift = (raw_shift == shuffle_zero) ? V::size() : raw_shift;
 
-    if constexpr (shift == 0) {
-        return x;
-    }
+    if constexpr (shift == 0) return x;
     else if constexpr (shift >= V::size()) {
         V r{};
         auto& s = ustorage(meta::get<0>(r));
@@ -33,20 +31,24 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> slide_left_(armsve_t
     }
     else {
         constexpr u64 bytes = static_cast<u64>(shift * sizeof(T));
-        V r = x;
+        auto r = x;
         auto& s = ustorage(meta::get<0>(r));
+
         s = sve_ret<std::remove_cvref_t<decltype(s)>>(svext_u8(sve_u8(s), svdup_n_u8(0), bytes));
         return r;
     }
 }
 
 template <simd_type V>
+raze_nodiscard raze_always_inline V slide_left_(armsve_tag, const V& x, i32 shift) noexcept 
     requires (sve_native_simd<V>)
-raze_nodiscard raze_always_inline V slide_left_(armsve_tag, const V& x, i32 shift) noexcept {
+{
     using T = typename V::value_type;
     constexpr u32 N = static_cast<u32>(V::size());
+
     if (shift <= 0) return x;
     V r = x;
+
     auto& s = ustorage(meta::get<0>(r));
     using Intrin = std::remove_cvref_t<decltype(s)>;
 
@@ -55,24 +57,18 @@ raze_nodiscard raze_always_inline V slide_left_(armsve_tag, const V& x, i32 shif
         return r;
     }
 
-    const svbool_t pg = sve_ptrue<T>();
-    const svbool_t valid = sve_whilelt<T>(0u, N - static_cast<u32>(shift));
-    if constexpr (sizeof(T) == 1) {
-        const auto idx = svadd_n_u8_x(pg, svindex_u8(0, 1), static_cast<u8>(shift));
-        s = sve_ret<Intrin>(svsel_u8(valid, svtbl_u8(sve_u8(s), idx), svdup_n_u8(0)));
-    }
-    else if constexpr (sizeof(T) == 2) {
-        const auto idx = svadd_n_u16_x(pg, svindex_u16(0, 1), static_cast<u16>(shift));
-        s = sve_ret<Intrin>(svsel_u16(valid, svtbl_u16(sve_u16(s), idx), svdup_n_u16(0)));
-    }
-    else if constexpr (sizeof(T) == 4) {
-        const auto idx = svadd_n_u32_x(pg, svindex_u32(0, 1), static_cast<u32>(shift));
-        s = sve_ret<Intrin>(svsel_u32(valid, svtbl_u32(sve_u32(s), idx), svdup_n_u32(0)));
-    }
-    else {
-        const auto idx = svadd_n_u64_x(pg, svindex_u64(0, 1), static_cast<u64>(shift));
-        s = sve_ret<Intrin>(svsel_u64(valid, svtbl_u64(sve_u64(s), idx), svdup_n_u64(0)));
-    }
+    const auto pg = sve_ptrue<T>();
+    const auto valid = sve_whilelt<T>(0u, N - static_cast<u32>(shift));
+
+    if constexpr (sizeof(T) == 1) s = sve_ret<Intrin>(svsel_u8(valid, svtbl_u8(sve_u8(s), svadd_n_u8_x(pg, 
+        svindex_u8(0, 1), static_cast<u8>(shift))), svdup_n_u8(0)));
+    else if constexpr (sizeof(T) == 2) s = sve_ret<Intrin>(svsel_u16(valid, svtbl_u16(sve_u16(s), svadd_n_u16_x(pg, 
+        svindex_u16(0, 1), static_cast<u16>(shift))), svdup_n_u16(0)));
+    else if constexpr (sizeof(T) == 4) s = sve_ret<Intrin>(svsel_u32(valid, svtbl_u32(sve_u32(s), svadd_n_u32_x(pg,
+        svindex_u32(0, 1), static_cast<u32>(shift))), svdup_n_u32(0)));
+    else s = sve_ret<Intrin>(svsel_u64(valid, svtbl_u64(sve_u64(s), svadd_n_u64_x(pg, svindex_u64(0, 1),
+        static_cast<u64>(shift))), svdup_n_u64(0)));
+    
     return r;
 }
 

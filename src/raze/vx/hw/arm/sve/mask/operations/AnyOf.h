@@ -12,8 +12,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, sve_mask_type M>
 raze_nodiscard raze_always_inline bool any_of_(armsve_tag, M x) noexcept {
-    const svbool_t pg = sve_ptrue<T>();
-    return svptest_any(pg, sve_to_pred<T>(x));
+    return svptest_any(sve_ptrue<T>(), sve_to_pred<T>(x));
 }
 
 template <arch::ISA ISA, arithmetic_type T, sve_mask_type M, sve_mask_type ControlMask>

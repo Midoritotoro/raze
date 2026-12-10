@@ -10,10 +10,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, std::floating_point T, sve_intrin_type V>
 raze_nodiscard raze_always_inline sve_mask_vec_t<T> is_finite_(armsve_tag, V x) noexcept {
     svbool_t p{};
-    if constexpr (std::is_same_v<T, f32>)
-        p = svcmplt_n_u32(sve_ptrue<u32>(), svlsl_n_u32_x(sve_ptrue<u32>(), sve_u32(x), 1), 0xFF000000u);
-    else
-        p = svcmplt_n_u64(sve_ptrue<u64>(), svlsl_n_u64_x(sve_ptrue<u64>(), sve_u64(x), 1), 0xFFE0000000000000ull);
+    if constexpr (std::is_same_v<T, f32>) p = svcmplt_n_u32(sve_ptrue<u32>(), svlsl_n_u32_x(sve_ptrue<u32>(), sve_u32(x), 1), 0xFF000000u);
+    else p = svcmplt_n_u64(sve_ptrue<u64>(), svlsl_n_u64_x(sve_ptrue<u64>(), sve_u64(x), 1), 0xFFE0000000000000ull);
     return sve_from_pred<sve_mask_vec_t<T>, T>(p);
 }
 

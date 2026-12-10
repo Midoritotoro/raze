@@ -9,13 +9,13 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, std::floating_point T, neon_intrin_type V>
 raze_nodiscard raze_always_inline V div_(armneon_tag, V x, V y) noexcept {
     if constexpr (std::is_same_v<T, f32>) return as<V>(vdivq_f32(neon_f32(x), neon_f32(y)));
-    else                                  return as<V>(vdivq_f64(neon_f64(x), neon_f64(y)));
+    else return as<V>(vdivq_f64(neon_f64(x), neon_f64(y)));
 }
 
 template <arch::ISA ISA, std::floating_point T, neon_intrin_type V>
 raze_nodiscard raze_always_inline V div_(armneon_tag, V x, T y) noexcept {
     if constexpr (std::is_same_v<T, f32>) return as<V>(vdivq_f32(neon_f32(x), vdupq_n_f32(y)));
-    else                                  return as<V>(vdivq_f64(neon_f64(x), vdupq_n_f64(y)));
+    else return as<V>(vdivq_f64(neon_f64(x), vdupq_n_f64(y)));
 }
 
 template <arch::ISA ISA, std::integral T, neon_intrin_type V>
@@ -28,10 +28,10 @@ raze_nodiscard raze_always_inline V div_(armneon_tag, V x, V y) noexcept {
             const auto y16_lo = vmovl_s8(vget_low_s8(neon_s8(y)));
             const auto y16_hi = vmovl_high_s8(neon_s8(y));
 
-            const auto q0 = vcvtq_s32_f32(vdivq_f32(vcvtq_f32_s32(vmovl_s16(vget_low_s16(x16_lo))),  vcvtq_f32_s32(vmovl_s16(vget_low_s16(y16_lo)))));
-            const auto q1 = vcvtq_s32_f32(vdivq_f32(vcvtq_f32_s32(vmovl_high_s16(x16_lo)),             vcvtq_f32_s32(vmovl_high_s16(y16_lo))));
-            const auto q2 = vcvtq_s32_f32(vdivq_f32(vcvtq_f32_s32(vmovl_s16(vget_low_s16(x16_hi))),  vcvtq_f32_s32(vmovl_s16(vget_low_s16(y16_hi)))));
-            const auto q3 = vcvtq_s32_f32(vdivq_f32(vcvtq_f32_s32(vmovl_high_s16(x16_hi)),             vcvtq_f32_s32(vmovl_high_s16(y16_hi))));
+            const auto q0 = vcvtq_s32_f32(vdivq_f32(vcvtq_f32_s32(vmovl_s16(vget_low_s16(x16_lo))), vcvtq_f32_s32(vmovl_s16(vget_low_s16(y16_lo)))));
+            const auto q1 = vcvtq_s32_f32(vdivq_f32(vcvtq_f32_s32(vmovl_high_s16(x16_lo)), vcvtq_f32_s32(vmovl_high_s16(y16_lo))));
+            const auto q2 = vcvtq_s32_f32(vdivq_f32(vcvtq_f32_s32(vmovl_s16(vget_low_s16(x16_hi))), vcvtq_f32_s32(vmovl_s16(vget_low_s16(y16_hi)))));
+            const auto q3 = vcvtq_s32_f32(vdivq_f32(vcvtq_f32_s32(vmovl_high_s16(x16_hi)), vcvtq_f32_s32(vmovl_high_s16(y16_hi))));
 
             const auto p_lo = vcombine_s16(vmovn_s32(q0), vmovn_s32(q1));
             const auto p_hi = vcombine_s16(vmovn_s32(q2), vmovn_s32(q3));
@@ -45,14 +45,14 @@ raze_nodiscard raze_always_inline V div_(armneon_tag, V x, V y) noexcept {
             const auto y16_lo = vmovl_u8(vget_low_u8(neon_u8(y)));
             const auto y16_hi = vmovl_high_u8(neon_u8(y));
 
-            const auto q0 = vcvtq_u32_f32(vdivq_f32(vcvtq_f32_u32(vmovl_u16(vget_low_u16(x16_lo))),  vcvtq_f32_u32(vmovl_u16(vget_low_u16(y16_lo)))));
-            const auto q1 = vcvtq_u32_f32(vdivq_f32(vcvtq_f32_u32(vmovl_high_u16(x16_lo)),             vcvtq_f32_u32(vmovl_high_u16(y16_lo))));
-            const auto q2 = vcvtq_u32_f32(vdivq_f32(vcvtq_f32_u32(vmovl_u16(vget_low_u16(x16_hi))),  vcvtq_f32_u32(vmovl_u16(vget_low_u16(y16_hi)))));
-            const auto q3 = vcvtq_u32_f32(vdivq_f32(vcvtq_f32_u32(vmovl_high_u16(x16_hi)),             vcvtq_f32_u32(vmovl_high_u16(y16_hi))));
+            const auto q0 = vcvtq_u32_f32(vdivq_f32(vcvtq_f32_u32(vmovl_u16(vget_low_u16(x16_lo))), vcvtq_f32_u32(vmovl_u16(vget_low_u16(y16_lo)))));
+            const auto q1 = vcvtq_u32_f32(vdivq_f32(vcvtq_f32_u32(vmovl_high_u16(x16_lo)), vcvtq_f32_u32(vmovl_high_u16(y16_lo))));
+            const auto q2 = vcvtq_u32_f32(vdivq_f32(vcvtq_f32_u32(vmovl_u16(vget_low_u16(x16_hi))), vcvtq_f32_u32(vmovl_u16(vget_low_u16(y16_hi)))));
+            const auto q3 = vcvtq_u32_f32(vdivq_f32(vcvtq_f32_u32(vmovl_high_u16(x16_hi)), vcvtq_f32_u32(vmovl_high_u16(y16_hi))));
 
             const auto p_lo = vcombine_u16(vmovn_u32(q0), vmovn_u32(q1));
             const auto p_hi = vcombine_u16(vmovn_u32(q2), vmovn_u32(q3));
-            const auto res  = vcombine_u8(vmovn_u16(p_lo), vmovn_u16(p_hi));
+            const auto res = vcombine_u8(vmovn_u16(p_lo), vmovn_u16(p_hi));
             return as<V>(vandq_u8(res, nz));
         }
     }
@@ -60,14 +60,14 @@ raze_nodiscard raze_always_inline V div_(armneon_tag, V x, V y) noexcept {
         if constexpr (std::is_signed_v<T>) {
             const auto nz = vmvnq_u16(vceqzq_s16(neon_s16(y)));
             const auto q0 = vcvtq_s32_f32(vdivq_f32(vcvtq_f32_s32(vmovl_s16(vget_low_s16(neon_s16(x)))), vcvtq_f32_s32(vmovl_s16(vget_low_s16(neon_s16(y))))));
-            const auto q1 = vcvtq_s32_f32(vdivq_f32(vcvtq_f32_s32(vmovl_high_s16(neon_s16(x))),            vcvtq_f32_s32(vmovl_high_s16(neon_s16(y)))));
+            const auto q1 = vcvtq_s32_f32(vdivq_f32(vcvtq_f32_s32(vmovl_high_s16(neon_s16(x))), vcvtq_f32_s32(vmovl_high_s16(neon_s16(y)))));
             const auto res = vcombine_s16(vmovn_s32(q0), vmovn_s32(q1));
             return as<V>(vandq_u16(vreinterpretq_u16_s16(res), nz));
         }
         else {
             const auto nz = vmvnq_u16(vceqzq_u16(neon_u16(y)));
             const auto q0 = vcvtq_u32_f32(vdivq_f32(vcvtq_f32_u32(vmovl_u16(vget_low_u16(neon_u16(x)))), vcvtq_f32_u32(vmovl_u16(vget_low_u16(neon_u16(y))))));
-            const auto q1 = vcvtq_u32_f32(vdivq_f32(vcvtq_f32_u32(vmovl_high_u16(neon_u16(x))),            vcvtq_f32_u32(vmovl_high_u16(neon_u16(y)))));
+            const auto q1 = vcvtq_u32_f32(vdivq_f32(vcvtq_f32_u32(vmovl_high_u16(neon_u16(x))), vcvtq_f32_u32(vmovl_high_u16(neon_u16(y)))));
             const auto res = vcombine_u16(vmovn_u32(q0), vmovn_u32(q1));
             return as<V>(vandq_u16(res, nz));
         }
@@ -76,14 +76,14 @@ raze_nodiscard raze_always_inline V div_(armneon_tag, V x, V y) noexcept {
         if constexpr (std::is_signed_v<T>) {
             const auto nz = vmvnq_u32(vceqzq_s32(neon_s32(y)));
             const auto q0 = vcvtq_s64_f64(vdivq_f64(vcvtq_f64_s64(vmovl_s32(vget_low_s32(neon_s32(x)))), vcvtq_f64_s64(vmovl_s32(vget_low_s32(neon_s32(y))))));
-            const auto q1 = vcvtq_s64_f64(vdivq_f64(vcvtq_f64_s64(vmovl_high_s32(neon_s32(x))),            vcvtq_f64_s64(vmovl_high_s32(neon_s32(y)))));
+            const auto q1 = vcvtq_s64_f64(vdivq_f64(vcvtq_f64_s64(vmovl_high_s32(neon_s32(x))), vcvtq_f64_s64(vmovl_high_s32(neon_s32(y)))));
             const auto res = vcombine_s32(vmovn_s64(q0), vmovn_s64(q1));
             return as<V>(vandq_u32(vreinterpretq_u32_s32(res), nz));
         }
         else {
             const auto nz = vmvnq_u32(vceqzq_u32(neon_u32(y)));
             const auto q0 = vcvtq_u64_f64(vdivq_f64(vcvtq_f64_u64(vmovl_u32(vget_low_u32(neon_u32(x)))), vcvtq_f64_u64(vmovl_u32(vget_low_u32(neon_u32(y))))));
-            const auto q1 = vcvtq_u64_f64(vdivq_f64(vcvtq_f64_u64(vmovl_high_u32(neon_u32(x))),            vcvtq_f64_u64(vmovl_high_u32(neon_u32(y)))));
+            const auto q1 = vcvtq_u64_f64(vdivq_f64(vcvtq_f64_u64(vmovl_high_u32(neon_u32(x))), vcvtq_f64_u64(vmovl_high_u32(neon_u32(y)))));
             const auto res = vcombine_u32(vmovn_u64(q0), vmovn_u64(q1));
             return as<V>(vandq_u32(res, nz));
         }
@@ -115,10 +115,10 @@ raze_nodiscard raze_always_inline V div_(armneon_tag, V x, V y) noexcept {
 
 template <arch::ISA ISA, std::integral T, neon_intrin_type V>
 raze_nodiscard raze_always_inline V div_(armneon_tag, V x, T y) noexcept {
-    if constexpr (sizeof(T) == 1)      return div_<ISA, T>(armneon_tag{}, x, as<V>(vdupq_n_u8(static_cast<u8>(y))));
+    if constexpr (sizeof(T) == 1) return div_<ISA, T>(armneon_tag{}, x, as<V>(vdupq_n_u8(static_cast<u8>(y))));
     else if constexpr (sizeof(T) == 2) return div_<ISA, T>(armneon_tag{}, x, as<V>(vdupq_n_u16(static_cast<u16>(y))));
     else if constexpr (sizeof(T) == 4) return div_<ISA, T>(armneon_tag{}, x, as<V>(vdupq_n_u32(static_cast<u32>(y))));
-    else                               return div_<ISA, T>(armneon_tag{}, x, as<V>(vdupq_n_u64(static_cast<u64>(y))));
+    else return div_<ISA, T>(armneon_tag{}, x, as<V>(vdupq_n_u64(static_cast<u64>(y))));
 }
 
 template <arch::ISA ISA, arithmetic_type T, neon_intrin_type V, neon_mask_type M>

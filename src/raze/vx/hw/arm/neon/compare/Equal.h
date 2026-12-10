@@ -10,12 +10,12 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, arithmetic_type T, neon_intrin_type V>
 raze_nodiscard raze_always_inline neon_mask_vec_t<T> equal_(armneon_tag, V x, V y) noexcept {
     using R = neon_mask_vec_t<T>;
-    if constexpr (std::is_same_v<T, f32>)      return as<R>(vceqq_f32(neon_f32(x), neon_f32(y)));
+    if constexpr (std::is_same_v<T, f32>) return as<R>(vceqq_f32(neon_f32(x), neon_f32(y)));
     else if constexpr (std::is_same_v<T, f64>) return as<R>(vceqq_f64(neon_f64(x), neon_f64(y)));
-    else if constexpr (sizeof(T) == 1)         return as<R>(vceqq_u8(neon_u8(x), neon_u8(y)));
-    else if constexpr (sizeof(T) == 2)         return as<R>(vceqq_u16(neon_u16(x), neon_u16(y)));
-    else if constexpr (sizeof(T) == 4)         return as<R>(vceqq_u32(neon_u32(x), neon_u32(y)));
-    else                                       return as<R>(vceqq_u64(neon_u64(x), neon_u64(y)));
+    else if constexpr (sizeof(T) == 1) return as<R>(vceqq_u8(neon_u8(x), neon_u8(y)));
+    else if constexpr (sizeof(T) == 2) return as<R>(vceqq_u16(neon_u16(x), neon_u16(y)));
+    else if constexpr (sizeof(T) == 4) return as<R>(vceqq_u32(neon_u32(x), neon_u32(y)));
+    else return as<R>(vceqq_u64(neon_u64(x), neon_u64(y)));
 }
 
 template <arch::ISA ISA, arithmetic_type T, neon_intrin_type V, neon_mask_type M>

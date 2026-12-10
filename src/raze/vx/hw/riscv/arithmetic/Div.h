@@ -10,14 +10,14 @@ template <arch::ISA ISA, std::floating_point T, rvv_intrin_type V>
 raze_nodiscard raze_always_inline V div_(riscv_tag, V x, V y) noexcept {
     constexpr std::size_t vl = rvv_vl<T>();
     if constexpr (std::is_same_v<T, f32>) return rvv_ret<V>(__riscv_vfdiv_vv_f32m1(rvv_f32(x), rvv_f32(y), vl));
-    else                                  return rvv_ret<V>(__riscv_vfdiv_vv_f64m1(rvv_f64(x), rvv_f64(y), vl));
+    else return rvv_ret<V>(__riscv_vfdiv_vv_f64m1(rvv_f64(x), rvv_f64(y), vl));
 }
 
 template <arch::ISA ISA, std::floating_point T, rvv_intrin_type V>
 raze_nodiscard raze_always_inline V div_(riscv_tag, V x, T y) noexcept {
     constexpr std::size_t vl = rvv_vl<T>();
     if constexpr (std::is_same_v<T, f32>) return rvv_ret<V>(__riscv_vfdiv_vf_f32m1(rvv_f32(x), y, vl));
-    else                                  return rvv_ret<V>(__riscv_vfdiv_vf_f64m1(rvv_f64(x), y, vl));
+    else return rvv_ret<V>(__riscv_vfdiv_vf_f64m1(rvv_f64(x), y, vl));
 }
 
 template <arch::ISA ISA, std::integral T, rvv_intrin_type V>

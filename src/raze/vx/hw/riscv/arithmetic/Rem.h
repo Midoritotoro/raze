@@ -9,6 +9,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, std::integral T, rvv_intrin_type V>
 raze_nodiscard raze_always_inline V rem_(riscv_tag, V x, V y) noexcept {
     constexpr std::size_t vl = rvv_vl<T>();
+
     if constexpr (sizeof(T) == 1 && std::is_signed_v<T>) {
         const auto sy = rvv_s8(y);
         return rvv_ret<V>(__riscv_vmerge_vxm_i8m1(__riscv_vrem_vv_i8m1(rvv_s8(x), sy, vl), 0, __riscv_vmseq_vx_i8m1_b8(sy, 0, vl), vl));
@@ -46,16 +47,16 @@ raze_nodiscard raze_always_inline V rem_(riscv_tag, V x, V y) noexcept {
 template <arch::ISA ISA, std::integral T, rvv_intrin_type V>
 raze_nodiscard raze_always_inline V rem_(riscv_tag, V x, T y) noexcept {
     constexpr std::size_t vl = rvv_vl<T>();
-    if (y == T(0))
-        return rvv_ret<V>(rvv_zero_u8());
-    if constexpr (sizeof(T) == 1 && std::is_signed_v<T>)      return rvv_ret<V>(__riscv_vrem_vx_i8m1(rvv_s8(x), static_cast<i8>(y), vl));
-    else if constexpr (sizeof(T) == 1)                        return rvv_ret<V>(__riscv_vremu_vx_u8m1(rvv_u8(x), static_cast<u8>(y), vl));
+
+    if (y == T(0)) return rvv_ret<V>(rvv_zero_u8());
+    if constexpr (sizeof(T) == 1 && std::is_signed_v<T>) return rvv_ret<V>(__riscv_vrem_vx_i8m1(rvv_s8(x), static_cast<i8>(y), vl));
+    else if constexpr (sizeof(T) == 1) return rvv_ret<V>(__riscv_vremu_vx_u8m1(rvv_u8(x), static_cast<u8>(y), vl));
     else if constexpr (sizeof(T) == 2 && std::is_signed_v<T>) return rvv_ret<V>(__riscv_vrem_vx_i16m1(rvv_s16(x), static_cast<i16>(y), vl));
-    else if constexpr (sizeof(T) == 2)                        return rvv_ret<V>(__riscv_vremu_vx_u16m1(rvv_u16(x), static_cast<u16>(y), vl));
+    else if constexpr (sizeof(T) == 2) return rvv_ret<V>(__riscv_vremu_vx_u16m1(rvv_u16(x), static_cast<u16>(y), vl));
     else if constexpr (sizeof(T) == 4 && std::is_signed_v<T>) return rvv_ret<V>(__riscv_vrem_vx_i32m1(rvv_s32(x), static_cast<i32>(y), vl));
-    else if constexpr (sizeof(T) == 4)                        return rvv_ret<V>(__riscv_vremu_vx_u32m1(rvv_u32(x), static_cast<u32>(y), vl));
-    else if constexpr (std::is_signed_v<T>)                   return rvv_ret<V>(__riscv_vrem_vx_i64m1(rvv_s64(x), static_cast<i64>(y), vl));
-    else                                                      return rvv_ret<V>(__riscv_vremu_vx_u64m1(rvv_u64(x), static_cast<u64>(y), vl));
+    else if constexpr (sizeof(T) == 4) return rvv_ret<V>(__riscv_vremu_vx_u32m1(rvv_u32(x), static_cast<u32>(y), vl));
+    else if constexpr (std::is_signed_v<T>) return rvv_ret<V>(__riscv_vrem_vx_i64m1(rvv_s64(x), static_cast<i64>(y), vl));
+    else return rvv_ret<V>(__riscv_vremu_vx_u64m1(rvv_u64(x), static_cast<u64>(y), vl));
 }
 
 template <arch::ISA ISA, std::integral T, rvv_intrin_type V, rvv_mask_type M>

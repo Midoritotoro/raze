@@ -12,13 +12,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, arithmetic_type T, sizetype N, bool Unsafe, neon_mask_type M>
 raze_nodiscard raze_always_inline M clear_last_(armneon_tag, M x) noexcept {
     const auto bits = neon_to_bitmask_impl<T>(x);
-    if constexpr (!Unsafe) {
-        if (bits == 0)
-            return x;
-    }
-    const u32 lead = static_cast<u32>(math::clz_n_bits<ISA, N, Unsafe>(bits));
-    const u32 pos = (static_cast<u32>(N) - 1u) - lead;
-    return neon_clear_lane<T>(x, pos);
+    if constexpr (!Unsafe) { if (bits == 0) return x; }
+    return neon_clear_lane<T>(x, u32((static_cast<u32>(N) - 1u) - math::clz_n_bits<ISA, N, Unsafe>(bits)));
 }
 
 __RAZE_VX_NAMESPACE_END

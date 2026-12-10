@@ -11,8 +11,9 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, sve_mask_type M>
+raze_nodiscard raze_always_inline auto to_mask_(armsve_tag, M x) noexcept 
     requires ((sizeof(M) / sizeof(T)) <= 64)
-raze_nodiscard raze_always_inline auto to_mask_(armsve_tag, M x) noexcept {
+{
     return sve_to_bitmask_impl<T>(x);
 }
 

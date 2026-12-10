@@ -11,10 +11,9 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, sizetype N, bool Unsafe, sve_mask_type M>
 raze_nodiscard raze_always_inline M clear_first_(armsve_tag, M x) noexcept {
-    const svbool_t pg = sve_whilelt<T>(0u, static_cast<u32>(N));
-    const svbool_t p = sve_to_pred<T>(x);
-    const svbool_t upto_first = svbrka_b_z(pg, p);
-    return sve_from_pred<M, T>(svbic_b_z(pg, p, upto_first));
+    const auto pg = sve_whilelt<T>(0u, static_cast<u32>(N));
+    const auto p = sve_to_pred<T>(x);
+    return sve_from_pred<M, T>(svbic_b_z(pg, p, svbrka_b_z(pg, p)));
 }
 
 __RAZE_VX_NAMESPACE_END

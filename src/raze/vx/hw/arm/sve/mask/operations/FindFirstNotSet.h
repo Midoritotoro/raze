@@ -11,14 +11,14 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, sve_mask_type M>
 raze_nodiscard raze_always_inline i32 find_first_not_set_(armsve_tag, M x) noexcept {
-    const svbool_t pg = sve_whilelt<T>(0u, N);
+    const auto pg = sve_whilelt<T>(0u, N);
     return sve_pred_first_true<T>(pg, svnot_b_z(pg, sve_to_pred<T>(x)));
 }
 
 template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, sve_mask_type M, sve_mask_type ControlMask>
 raze_nodiscard raze_always_inline i32 find_first_not_set_(armsve_tag, M x, ControlMask mask) noexcept {
-    const svbool_t pg = sve_whilelt<T>(0u, N);
-    const svbool_t unset = svbic_b_z(pg, sve_to_pred<T>(mask), sve_to_pred<T>(x));
+    const auto pg = sve_whilelt<T>(0u, N);
+    const auto unset = svbic_b_z(pg, sve_to_pred<T>(mask), sve_to_pred<T>(x));
     return sve_pred_first_true<T>(pg, unset);
 }
 

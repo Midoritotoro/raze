@@ -14,7 +14,7 @@ raze_nodiscard raze_always_inline V ternarylogic_(armneon_tag, V x, V y, V z, st
     const auto uy = neon_u8(y);
     const auto uz = neon_u8(z);
 
-    if constexpr (Op == 0xCA)      return as<V>(vbslq_u8(ux, uy, uz));
+    if constexpr (Op == 0xCA) return as<V>(vbslq_u8(ux, uy, uz));
     else if constexpr (Op == 0xAC) return as<V>(vbslq_u8(ux, uz, uy));
     else if constexpr (Op == 0xE4) return as<V>(vbslq_u8(uz, ux, uy));
     else if constexpr (Op == 0xD8) return as<V>(vbslq_u8(uz, uy, ux));
@@ -32,8 +32,8 @@ raze_nodiscard raze_always_inline V ternarylogic_(armneon_tag, V x, V y, V z, st
             [] (uint8x16_t a, uint8x16_t b) raze_always_inline_lambda { return veorq_u8(a, b); },
             [] (uint8x16_t a, uint8x16_t b) raze_always_inline_lambda { return vandq_u8(a, b); },
             [] (uint8x16_t a, uint8x16_t b) raze_always_inline_lambda { return vbicq_u8(b, a); },
-            [] (uint8x16_t a)               raze_always_inline_lambda { return vmvnq_u8(a); },
-            [] ()                           raze_always_inline_lambda { return vdupq_n_u8(0); }));
+            [] (uint8x16_t a) raze_always_inline_lambda { return vmvnq_u8(a); },
+            [] () raze_always_inline_lambda { return vdupq_n_u8(0); }));
     }
 }
 

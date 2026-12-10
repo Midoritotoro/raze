@@ -8,12 +8,12 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, neon_intrin_type V>
 raze_nodiscard raze_always_inline V negate_(armneon_tag, V x) noexcept {
-    if constexpr (std::is_same_v<T, f32>)      return as<V>(vnegq_f32(neon_f32(x)));
+    if constexpr (std::is_same_v<T, f32>) return as<V>(vnegq_f32(neon_f32(x)));
     else if constexpr (std::is_same_v<T, f64>) return as<V>(vnegq_f64(neon_f64(x)));
-    else if constexpr (sizeof(T) == 1)         return as<V>(vnegq_s8(neon_s8(x)));
-    else if constexpr (sizeof(T) == 2)         return as<V>(vnegq_s16(neon_s16(x)));
-    else if constexpr (sizeof(T) == 4)         return as<V>(vnegq_s32(neon_s32(x)));
-    else                                       return as<V>(vnegq_s64(neon_s64(x)));
+    else if constexpr (sizeof(T) == 1) return as<V>(vnegq_s8(neon_s8(x)));
+    else if constexpr (sizeof(T) == 2) return as<V>(vnegq_s16(neon_s16(x)));
+    else if constexpr (sizeof(T) == 4) return as<V>(vnegq_s32(neon_s32(x)));
+    else return as<V>(vnegq_s64(neon_s64(x)));
 }
 
 template <arch::ISA ISA, arithmetic_type T, neon_intrin_type V, neon_mask_type M>

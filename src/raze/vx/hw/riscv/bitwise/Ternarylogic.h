@@ -14,12 +14,13 @@ raze_nodiscard raze_always_inline V ternarylogic_(riscv_tag, V x, V y, V z, std:
     const vuint8m1_t ux = rvv_u8(x);
     const vuint8m1_t uy = rvv_u8(y);
     const vuint8m1_t uz = rvv_u8(z);
+
     auto bit_sel = [&](vuint8m1_t sel, vuint8m1_t a, vuint8m1_t b) raze_always_inline_lambda {
         return __riscv_vor_vv_u8m1(__riscv_vand_vv_u8m1(a, sel, vl),
-                                   __riscv_vand_vv_u8m1(b, __riscv_vnot_v_u8m1(sel, vl), vl), vl);
+            __riscv_vand_vv_u8m1(b, __riscv_vnot_v_u8m1(sel, vl), vl), vl);
     };
 
-    if constexpr (Op == 0xCA)      return rvv_ret<V>(bit_sel(ux, uy, uz));
+    if constexpr (Op == 0xCA) return rvv_ret<V>(bit_sel(ux, uy, uz));
     else if constexpr (Op == 0xAC) return rvv_ret<V>(bit_sel(ux, uz, uy));
     else if constexpr (Op == 0xE4) return rvv_ret<V>(bit_sel(uz, ux, uy));
     else if constexpr (Op == 0xD8) return rvv_ret<V>(bit_sel(uz, uy, ux));
@@ -31,8 +32,8 @@ raze_nodiscard raze_always_inline V ternarylogic_(riscv_tag, V x, V y, V z, std:
             [&] (vuint8m1_t a, vuint8m1_t b) raze_always_inline_lambda { return __riscv_vxor_vv_u8m1(a, b, vl); },
             [&] (vuint8m1_t a, vuint8m1_t b) raze_always_inline_lambda { return __riscv_vand_vv_u8m1(a, b, vl); },
             [&] (vuint8m1_t a, vuint8m1_t b) raze_always_inline_lambda { return __riscv_vand_vv_u8m1(__riscv_vnot_v_u8m1(a, vl), b, vl); },
-            [&] (vuint8m1_t a)              raze_always_inline_lambda { return __riscv_vnot_v_u8m1(a, vl); },
-            []  ()                           raze_always_inline_lambda { return rvv_zero_u8(); }));
+            [&] (vuint8m1_t a) raze_always_inline_lambda { return __riscv_vnot_v_u8m1(a, vl); },
+            []  () raze_always_inline_lambda { return rvv_zero_u8(); }));
     }
 }
 

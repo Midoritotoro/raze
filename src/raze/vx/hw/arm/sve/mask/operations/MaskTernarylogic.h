@@ -24,7 +24,7 @@ raze_nodiscard raze_always_inline M mask_ternarylogic_(armsve_tag, M x, M y, M z
         const auto ux = sve_u64(x);
         const auto uy = sve_u64(y);
         const auto uz = sve_u64(z);
-        if constexpr (Op == 0xCA)      return sve_ret<M>(svbsl_u64(uy, uz, ux));
+        if constexpr (Op == 0xCA) return sve_ret<M>(svbsl_u64(uy, uz, ux));
         else if constexpr (Op == 0xAC) return sve_ret<M>(svbsl_u64(uz, uy, ux));
         else if constexpr (Op == 0xE4) return sve_ret<M>(svbsl_u64(ux, uy, uz));
         else if constexpr (Op == 0xD8) return sve_ret<M>(svbsl_u64(uy, ux, uz));
@@ -38,8 +38,8 @@ raze_nodiscard raze_always_inline M mask_ternarylogic_(armsve_tag, M x, M y, M z
         [] (auto a, auto b) raze_always_inline_lambda { return mask_xor_<ISA, T>(armsve_tag{}, a, b); },
         [] (auto a, auto b) raze_always_inline_lambda { return mask_and_<ISA, T>(armsve_tag{}, a, b); },
         [] (auto a, auto b) raze_always_inline_lambda { return mask_andnot_<ISA, T>(armsve_tag{}, a, b); },
-        [] (auto a)         raze_always_inline_lambda { return mask_not_<ISA, N, T>(armsve_tag{}, a); },
-        [] ()               raze_always_inline_lambda { return mask_zero_<ISA, M>(armsve_tag{}); });
+        [] (auto a) raze_always_inline_lambda { return mask_not_<ISA, N, T>(armsve_tag{}, a); },
+        [] () raze_always_inline_lambda { return mask_zero_<ISA, M>(armsve_tag{}); });
 }
 
 template <arch::ISA ISA, sizetype N, arithmetic_type T, sve_mask_type M, u8 Op, sve_mask_type ControlMask>

@@ -12,8 +12,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, u32 N, arithmetic_type T, sve_mask_type M>
 raze_nodiscard raze_always_inline bool is_contiguous_(armsve_tag, M mask, i32 n, i32 k) noexcept {
     if (k <= n) return true;
-    const svbool_t pg_n = sve_ptrue<T>();
-    const svbool_t pg_range = svbic_b_z(pg_n, sve_whilelt<T>(0u, static_cast<u32>(k)), sve_whilelt<T>(0u, static_cast<u32>(n)));
+    const auto pg_range = svbic_b_z(sve_ptrue<T>(), sve_whilelt<T>(0u, static_cast<u32>(k)), sve_whilelt<T>(0u, static_cast<u32>(n)));
     return !svptest_any(pg_range, svnot_b_z(pg_range, sve_to_pred<T>(mask)));
 }
 

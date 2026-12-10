@@ -10,16 +10,16 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V>
 raze_nodiscard raze_always_inline sve_mask_vec_t<T> greater_(armsve_tag, V x, V y) noexcept {
     svbool_t p{};
-    if constexpr (std::is_same_v<T, f32>)                        p = svcmpgt_f32(sve_ptrue<u32>(), sve_f32(x), sve_f32(y));
-    else if constexpr (std::is_same_v<T, f64>)                   p = svcmpgt_f64(sve_ptrue<u64>(), sve_f64(x), sve_f64(y));
-    else if constexpr (sizeof(T) == 1 && std::is_signed_v<T>)    p = svcmpgt_s8(sve_ptrue<u8>(), sve_s8(x), sve_s8(y));
-    else if constexpr (sizeof(T) == 1 && std::is_unsigned_v<T>)  p = svcmpgt_u8(sve_ptrue<u8>(), sve_u8(x), sve_u8(y));
-    else if constexpr (sizeof(T) == 2 && std::is_signed_v<T>)    p = svcmpgt_s16(sve_ptrue<u16>(), sve_s16(x), sve_s16(y));
-    else if constexpr (sizeof(T) == 2 && std::is_unsigned_v<T>)  p = svcmpgt_u16(sve_ptrue<u16>(), sve_u16(x), sve_u16(y));
-    else if constexpr (sizeof(T) == 4 && std::is_signed_v<T>)    p = svcmpgt_s32(sve_ptrue<u32>(), sve_s32(x), sve_s32(y));
-    else if constexpr (sizeof(T) == 4 && std::is_unsigned_v<T>)  p = svcmpgt_u32(sve_ptrue<u32>(), sve_u32(x), sve_u32(y));
-    else if constexpr (sizeof(T) == 8 && std::is_signed_v<T>)    p = svcmpgt_s64(sve_ptrue<u64>(), sve_s64(x), sve_s64(y));
-    else                                                         p = svcmpgt_u64(sve_ptrue<u64>(), sve_u64(x), sve_u64(y));
+    if constexpr (std::is_same_v<T, f32>) p = svcmpgt_f32(sve_ptrue<u32>(), sve_f32(x), sve_f32(y));
+    else if constexpr (std::is_same_v<T, f64>) p = svcmpgt_f64(sve_ptrue<u64>(), sve_f64(x), sve_f64(y));
+    else if constexpr (sizeof(T) == 1 && std::is_signed_v<T>) p = svcmpgt_s8(sve_ptrue<u8>(), sve_s8(x), sve_s8(y));
+    else if constexpr (sizeof(T) == 1 && std::is_unsigned_v<T>) p = svcmpgt_u8(sve_ptrue<u8>(), sve_u8(x), sve_u8(y));
+    else if constexpr (sizeof(T) == 2 && std::is_signed_v<T>) p = svcmpgt_s16(sve_ptrue<u16>(), sve_s16(x), sve_s16(y));
+    else if constexpr (sizeof(T) == 2 && std::is_unsigned_v<T>) p = svcmpgt_u16(sve_ptrue<u16>(), sve_u16(x), sve_u16(y));
+    else if constexpr (sizeof(T) == 4 && std::is_signed_v<T>) p = svcmpgt_s32(sve_ptrue<u32>(), sve_s32(x), sve_s32(y));
+    else if constexpr (sizeof(T) == 4 && std::is_unsigned_v<T>) p = svcmpgt_u32(sve_ptrue<u32>(), sve_u32(x), sve_u32(y));
+    else if constexpr (sizeof(T) == 8 && std::is_signed_v<T>) p = svcmpgt_s64(sve_ptrue<u64>(), sve_s64(x), sve_s64(y));
+    else p = svcmpgt_u64(sve_ptrue<u64>(), sve_u64(x), sve_u64(y));
     return sve_from_pred<sve_mask_vec_t<T>, T>(p);
 }
 

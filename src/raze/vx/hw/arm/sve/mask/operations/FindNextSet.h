@@ -12,8 +12,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, sve_mask_type M>
 raze_nodiscard raze_always_inline i32 find_next_set_(armsve_tag, M x, u32 shift) noexcept {
     if (shift >= N) return static_cast<i32>(N);
-    const svbool_t pg = sve_whilelt<T>(0u, N);
-    const svbool_t after = (shift == 0) ? sve_to_pred<T>(x) : svbic_b_z(pg, sve_to_pred<T>(x), sve_whilelt<T>(0u, shift));
+    const auto pg = sve_whilelt<T>(0u, N);
+    const auto after = (shift == 0) ? sve_to_pred<T>(x) : svbic_b_z(pg, sve_to_pred<T>(x), sve_whilelt<T>(0u, shift));
     return sve_pred_first_true<T>(pg, after);
 }
 

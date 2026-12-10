@@ -10,7 +10,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, std::floating_point T, sve_intrin_type V>
 raze_nodiscard raze_always_inline V floor_(armsve_tag, V x) noexcept {
     if constexpr (std::is_same_v<T, f32>) return sve_ret<V>(svrintm_f32_x(sve_ptrue<u32>(), sve_f32(x)));
-    else                                  return sve_ret<V>(svrintm_f64_x(sve_ptrue<u64>(), sve_f64(x)));
+    else return sve_ret<V>(svrintm_f64_x(sve_ptrue<u64>(), sve_f64(x)));
 }
 
 template <arch::ISA ISA, std::floating_point T, sve_intrin_type V, sve_mask_type M>

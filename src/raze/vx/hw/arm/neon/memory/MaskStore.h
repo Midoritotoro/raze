@@ -25,11 +25,12 @@ raze_always_inline void mask_storeu_(armneon_tag, void* mem, M mask, V x) noexce
             storeu_(armneon_tag{}, mem, x);
             return;
         }
+
         auto bits = neon_to_bitmask_impl<T>(mask);
-        if (!bits)
-            return;
+        if (!bits) return;
 
         auto* ptr = static_cast<T*>(mem);
+
         while (bits) {
             const u8 idx = static_cast<u8>(math::ctz_n_bits<ISA, N, true>(bits));
             ptr[idx] = extract_<ISA, T>(armneon_tag{}, x, idx);
@@ -40,21 +41,14 @@ raze_always_inline void mask_storeu_(armneon_tag, void* mem, M mask, V x) noexce
 
 template <arch::ISA ISA, arithmetic_type T, bool Safe, neon_intrin_type V, neon_mask_type M>
 raze_always_inline void mask_storea_(armneon_tag, void* mem, M mask, V x) noexcept {
-    if constexpr (!Safe) {
-        const V cur = loada_<ISA, V>(armneon_tag{}, mem);
-        storea_(armneon_tag{}, mem, neon_select_raw(x, cur, mask));
-    }
-    else {
-        mask_storeu_<ISA, T, Safe>(armneon_tag{}, std::assume_aligned<16>(mem), mask, x);
-    }
+    if constexpr (!Safe) storea_(armneon_tag{}, mem, neon_select_raw(x, loada_<ISA, V>(armneon_tag{}, mem), mask));
+    else mask_storeu_<ISA, T, Safe>(armneon_tag{}, std::assume_aligned<16>(mem), mask, x);
 }
 
 template <arch::ISA ISA, arithmetic_type T, bool Safe, neon_intrin_type V, neon_mask_type M, class Policy = unaligned_policy>
 raze_always_inline void store_(armneon_tag, void* mem, M mask, V x, Policy = Policy{}) noexcept {
-    if constexpr (!std::same_as<Policy, unaligned_policy>)
-        mask_storea_<ISA, T, Safe>(armneon_tag{}, mem, mask, x);
-    else
-        mask_storeu_<ISA, T, Safe>(armneon_tag{}, mem, mask, x);
+    if constexpr (!std::same_as<Policy, unaligned_policy>) mask_storea_<ISA, T, Safe>(armneon_tag{}, mem, mask, x);
+    else mask_storeu_<ISA, T, Safe>(armneon_tag{}, mem, mask, x);
 }
 
 __RAZE_VX_NAMESPACE_END

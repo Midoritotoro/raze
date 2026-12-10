@@ -15,22 +15,21 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <bool Unsafe, class Policy>
 raze_always_inline void neon_store_compressed_bytes(void* dst, uint8x16_t packed, u32 bytes) noexcept {
     if constexpr (Unsafe) {
-        if constexpr (!std::same_as<Policy, unaligned_policy>)
-            vst1q_u8(std::assume_aligned<16>(static_cast<u8*>(dst)), packed);
-        else
-            vst1q_u8(static_cast<u8*>(dst), packed);
+        if constexpr (!std::same_as<Policy, unaligned_policy>) vst1q_u8(std::assume_aligned<16>(static_cast<u8*>(dst)), packed);
+        else vst1q_u8(static_cast<u8*>(dst), packed);
     }
     else {
         u8* p = static_cast<u8*>(dst);
+
         if (bytes == 16) {
-            if constexpr (!std::same_as<Policy, unaligned_policy>)
-                vst1q_u8(std::assume_aligned<16>(p), packed);
-            else
-                vst1q_u8(p, packed);
+            if constexpr (!std::same_as<Policy, unaligned_policy>) vst1q_u8(std::assume_aligned<16>(p), packed);
+            else vst1q_u8(p, packed);
             return;
         }
+
         u64 tail = 0;
         u32 rem = bytes;
+
         if (rem >= 8) {
             vst1_u8(p, vget_low_u8(packed));
             p += 8;

@@ -11,21 +11,22 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Pattern>
+raze_nodiscard raze_always_inline pattern_vector_t<Pattern> reverse_(armsve_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept
     requires (sve_native_simd<pattern_vector_t<Pattern>>)
-raze_nodiscard raze_always_inline pattern_vector_t<Pattern> reverse_(armsve_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
-    if constexpr (!RAZE_SVE_FIXED_VLEN) {
-        return reverse_(armneon_tag{}, x, p);
-    }
+{
+    if constexpr (!RAZE_SVE_FIXED_VLEN) return reverse_(armneon_tag{}, x, p);
+
     using V = pattern_vector_t<Pattern>;
     using T = typename V::value_type;
     V r = x;
     auto& s = ustorage(meta::get<0>(r));
     using Intrin = std::remove_cvref_t<decltype(s)>;
 
-    if constexpr (sizeof(T) == 1)      s = sve_ret<Intrin>(svrev_u8(sve_u8(s)));
+    if constexpr (sizeof(T) == 1) s = sve_ret<Intrin>(svrev_u8(sve_u8(s)));
     else if constexpr (sizeof(T) == 2) s = sve_ret<Intrin>(svrev_u16(sve_u16(s)));
     else if constexpr (sizeof(T) == 4) s = sve_ret<Intrin>(svrev_u32(sve_u32(s)));
-    else                               s = sve_ret<Intrin>(svrev_u64(sve_u64(s)));
+    else s = sve_ret<Intrin>(svrev_u64(sve_u64(s)));
+
     return r;
 }
 

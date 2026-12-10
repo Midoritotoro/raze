@@ -9,14 +9,10 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, neon_intrin_type V, class Reduce>
 raze_nodiscard raze_always_inline T mirror_fold_(armneon_tag, V x, Reduce reduce) noexcept {
-    if constexpr (sizeof(T) <= 8)
-        x = reduce(x, as<V>(vextq_u8(neon_u8(x), neon_u8(x), 8)));
-    if constexpr (sizeof(T) <= 4)
-        x = reduce(x, as<V>(vextq_u8(neon_u8(x), neon_u8(x), 4)));
-    if constexpr (sizeof(T) <= 2)
-        x = reduce(x, as<V>(vextq_u8(neon_u8(x), neon_u8(x), 2)));
-    if constexpr (sizeof(T) == 1)
-        x = reduce(x, as<V>(vextq_u8(neon_u8(x), neon_u8(x), 1)));
+    if constexpr (sizeof(T) <= 8) x = reduce(x, as<V>(vextq_u8(neon_u8(x), neon_u8(x), 8)));
+    if constexpr (sizeof(T) <= 4) x = reduce(x, as<V>(vextq_u8(neon_u8(x), neon_u8(x), 4)));
+    if constexpr (sizeof(T) <= 2) x = reduce(x, as<V>(vextq_u8(neon_u8(x), neon_u8(x), 2)));
+    if constexpr (sizeof(T) == 1) x = reduce(x, as<V>(vextq_u8(neon_u8(x), neon_u8(x), 1)));
     return extract_<ISA, T>(armneon_tag{}, x, std::integral_constant<sizetype, 0>{});
 }
 

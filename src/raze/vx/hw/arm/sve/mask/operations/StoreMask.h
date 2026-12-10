@@ -13,12 +13,14 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, u32 N, arithmetic_type T, sve_mask_type M, class Policy = unaligned_policy>
 raze_always_inline void store_mask_(armsve_tag, bool* mem, M mask, Policy = Policy{}) noexcept {
     auto* p = reinterpret_cast<uint8_t*>(mem);
-    const svbool_t pg = sve_whilelt<T>(0u, N);
-    const svbool_t active = svand_b_z(pg, pg, sve_to_pred<T>(mask));
-    if constexpr (sizeof(T) == 1)      svst1_u8(pg, p, svdup_n_u8_z(active, 1u));
+
+    const auto pg = sve_whilelt<T>(0u, N);
+    const auto active = svand_b_z(pg, pg, sve_to_pred<T>(mask));
+
+    if constexpr (sizeof(T) == 1) svst1_u8(pg, p, svdup_n_u8_z(active, 1u));
     else if constexpr (sizeof(T) == 2) svst1b_u16(pg, p, svdup_n_u16_z(active, 1u));
     else if constexpr (sizeof(T) == 4) svst1b_u32(pg, p, svdup_n_u32_z(active, 1u));
-    else                               svst1b_u64(pg, p, svdup_n_u64_z(active, 1u));
+    else svst1b_u64(pg, p, svdup_n_u64_z(active, 1u));
 }
 
 __RAZE_VX_NAMESPACE_END

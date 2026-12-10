@@ -10,7 +10,7 @@ template <arch::ISA ISA, std::floating_point T, rvv_intrin_type V>
 raze_nodiscard raze_always_inline V copysign_(riscv_tag, V mag, V sgn) noexcept {
     constexpr std::size_t vl = rvv_vl<T>();
     if constexpr (std::is_same_v<T, f32>) return rvv_ret<V>(__riscv_vfsgnj_vv_f32m1(rvv_f32(mag), rvv_f32(sgn), vl));
-    else                                  return rvv_ret<V>(__riscv_vfsgnj_vv_f64m1(rvv_f64(mag), rvv_f64(sgn), vl));
+    else return rvv_ret<V>(__riscv_vfsgnj_vv_f64m1(rvv_f64(mag), rvv_f64(sgn), vl));
 }
 
 template <arch::ISA ISA, std::floating_point T, rvv_intrin_type V, rvv_mask_type M>
