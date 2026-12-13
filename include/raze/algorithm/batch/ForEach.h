@@ -3,7 +3,6 @@
 #if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_BATCH_FOREACH_H_ 1
 #endif
-
 #include <algorithm>
 #include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/VectorizablePredicate.h>

@@ -131,21 +131,7 @@ struct elementwise_factory {
              requires((sizeof...(Args) == Arity) && __valid_elementwise_args<AllowMask, ElemPred, Args...>)
         {
             using V = __first_vector_t<AllowMask, Args...>;
-            if constexpr (Arity == 2 && vla_simd_type<V> &&
-                          std::same_as<typename kernel_expr_op<Kernel>::type, ::raze::meta::expr_ops::add_op> &&
-                          !options::complete_mask<options::fetch_t<options::condition_key, Options>> &&
-                          !(std::same_as<std::remove_cvref_t<Args>, V> && ...)) {
-                auto fast_scalar = []<class A, class B>(const A& a, const B& b) raze_always_inline_lambda {
-                    if constexpr (std::same_as<std::remove_cvref_t<A>, V>)
-                        return vla_bin_vs<vla_bin_kind::add>(a, b);
-                    else
-                        return vla_bin_sv<vla_bin_kind::add>(a, b);
-                };
-                return fast_scalar(args...);
-            }
-            else {
-                return options::dispatch_call(*this, __normalize_arg<V>(args)...);
-            }
+            return options::dispatch_call(*this, __normalize_arg<V>(args)...);
         }
 
          using expr_op = typename kernel_expr_op<Kernel>::type;

@@ -9,46 +9,17 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, arithmetic_type T, rvv_intrin_type V>
 raze_nodiscard raze_always_inline T horizontal_min_(riscv_tag, V x) noexcept {
     constexpr std::size_t vl = rvv_vl<T>();
-    if constexpr (std::is_same_v<T, f32>) {
-        const vfloat32m1_t fx = rvv_f32(x);
-        return __riscv_vfmv_f_s_f32m1_f32(__riscv_vfredmin_vs_f32m1_f32m1(fx, fx, vl));
-    }
-    else if constexpr (std::is_same_v<T, f64>) {
-        const vfloat64m1_t dx = rvv_f64(x);
-        return __riscv_vfmv_f_s_f64m1_f64(__riscv_vfredmin_vs_f64m1_f64m1(dx, dx, vl));
-    }
-    else if constexpr (sizeof(T) == 1 && std::is_signed_v<T>) {
-        const vint8m1_t s = rvv_s8(x);
-        return static_cast<T>(__riscv_vmv_x_s_i8m1_i8(__riscv_vredmin_vs_i8m1_i8m1(s, s, vl)));
-    }
-    else if constexpr (sizeof(T) == 1) {
-        const vuint8m1_t u = rvv_u8(x);
-        return static_cast<T>(__riscv_vmv_x_s_u8m1_u8(__riscv_vredminu_vs_u8m1_u8m1(u, u, vl)));
-    }
-    else if constexpr (sizeof(T) == 2 && std::is_signed_v<T>) {
-        const vint16m1_t s = rvv_s16(x);
-        return static_cast<T>(__riscv_vmv_x_s_i16m1_i16(__riscv_vredmin_vs_i16m1_i16m1(s, s, vl)));
-    }
-    else if constexpr (sizeof(T) == 2) {
-        const vuint16m1_t u = rvv_u16(x);
-        return static_cast<T>(__riscv_vmv_x_s_u16m1_u16(__riscv_vredminu_vs_u16m1_u16m1(u, u, vl)));
-    }
-    else if constexpr (sizeof(T) == 4 && std::is_signed_v<T>) {
-        const vint32m1_t s = rvv_s32(x);
-        return math::bit_cast<T>(__riscv_vmv_x_s_i32m1_i32(__riscv_vredmin_vs_i32m1_i32m1(s, s, vl)));
-    }
-    else if constexpr (sizeof(T) == 4) {
-        const vuint32m1_t u = rvv_u32(x);
-        return math::bit_cast<T>(__riscv_vmv_x_s_u32m1_u32(__riscv_vredminu_vs_u32m1_u32m1(u, u, vl)));
-    }
-    else if constexpr (std::is_signed_v<T>) {
-        const vint64m1_t s = rvv_s64(x);
-        return math::bit_cast<T>(__riscv_vmv_x_s_i64m1_i64(__riscv_vredmin_vs_i64m1_i64m1(s, s, vl)));
-    }
-    else {
-        const vuint64m1_t u = rvv_u64(x);
-        return math::bit_cast<T>(__riscv_vmv_x_s_u64m1_u64(__riscv_vredminu_vs_u64m1_u64m1(u, u, vl)));
-    }
+
+    if constexpr (std::is_same_v<T, f32>) return __riscv_vfmv_f_s_f32m1_f32(__riscv_vfredmin_vs_f32m1_f32m1(rvv_f32(x), rvv_f32(x), vl));
+    else if constexpr (std::is_same_v<T, f64>) return __riscv_vfmv_f_s_f64m1_f64(__riscv_vfredmin_vs_f64m1_f64m1(rvv_f64(x), rvv_f64(x), vl));
+    else if constexpr (sizeof(T) == 1 && std::is_signed_v<T>) return static_cast<T>(__riscv_vmv_x_s_i8m1_i8(__riscv_vredmin_vs_i8m1_i8m1(rvv_s8(x), rvv_s8(x), vl)));
+    else if constexpr (sizeof(T) == 1) return static_cast<T>(__riscv_vmv_x_s_u8m1_u8(__riscv_vredminu_vs_u8m1_u8m1(rvv_u8(x), rvv_u8(x), vl)));
+    else if constexpr (sizeof(T) == 2 && std::is_signed_v<T>) return static_cast<T>(__riscv_vmv_x_s_i16m1_i16(__riscv_vredmin_vs_i16m1_i16m1(rvv_s16(x), rvv_s16(x), vl)));
+    else if constexpr (sizeof(T) == 2) return static_cast<T>(__riscv_vmv_x_s_u16m1_u16(__riscv_vredminu_vs_u16m1_u16m1(rvv_u16(x), rvv_u16(x), vl)));
+    else if constexpr (sizeof(T) == 4 && std::is_signed_v<T>) return math::bit_cast<T>(__riscv_vmv_x_s_i32m1_i32(__riscv_vredmin_vs_i32m1_i32m1(rvv_s32(x), rvv_s32(x), vl)));
+    else if constexpr (sizeof(T) == 4) return math::bit_cast<T>(__riscv_vmv_x_s_u32m1_u32(__riscv_vredminu_vs_u32m1_u32m1(rvv_u32(x), rvv_u32(x), vl)));
+    else if constexpr (std::is_signed_v<T>) return math::bit_cast<T>(__riscv_vmv_x_s_i64m1_i64(__riscv_vredmin_vs_i64m1_i64m1(rvv_s64(x), rvv_s64(x), vl)));
+    else return math::bit_cast<T>(__riscv_vmv_x_s_u64m1_u64(__riscv_vredminu_vs_u64m1_u64m1(rvv_u64(x), rvv_u64(x), vl)));
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_intrin_type V, rvv_mask_type M>

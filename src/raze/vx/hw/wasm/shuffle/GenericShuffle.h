@@ -1,6 +1,5 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_WASM_SHUFFLE_GENERICSHUFFLE_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_WASM_SHUFFLE_GENERICSHUFFLE_H_
-
 #include <src/raze/vx/hw/wasm/WasmCommon.h>
 #include <src/raze/vx/hw/common/PatternsCheck.h>
 #include <src/raze/vx/hw/cpu/Shuffle.h>

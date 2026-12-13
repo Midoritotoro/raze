@@ -13,18 +13,14 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, rvv_mask_type M>
 raze_nodiscard raze_always_inline i32 find_last_not_set_(riscv_tag, M x) noexcept {
-    if constexpr ((sizeof(M) / sizeof(T)) <= 64) {
-        return math::clz_not_n_bits<ISA, N, Unsafe>(rvv_to_bitmask_impl<T>(x));
-    }
-    else {
-        return find_last_set_<ISA, N, T, Unsafe>(riscv_tag{}, mask_not_<ISA, N, T>(riscv_tag{}, x));
-    }
+    if constexpr ((sizeof(M) / sizeof(T)) <= 64) return math::clz_not_n_bits<ISA, N, Unsafe>(rvv_to_bitmask_impl<T>(x));
+    else return find_last_set_<ISA, N, T, Unsafe>(riscv_tag{}, mask_not_<ISA, N, T>(riscv_tag{}, x));
 }
 
 template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, rvv_mask_type M, rvv_mask_type ControlMask>
 raze_nodiscard raze_always_inline i32 find_last_not_set_(riscv_tag, M x, ControlMask mask) noexcept {
-    const M combined = mask_or_<ISA, T>(riscv_tag{}, x, mask_not_<ISA, N, T>(riscv_tag{}, as<M>(mask)));
-    return find_last_not_set_<ISA, N, T, Unsafe>(riscv_tag{}, combined);
+    return find_last_not_set_<ISA, N, T, Unsafe>(riscv_tag{}, mask_or_<ISA, T>(riscv_tag{}, x, 
+        mask_not_<ISA, N, T>(riscv_tag{}, as<M>(mask))));
 }
 
 __RAZE_VX_NAMESPACE_END

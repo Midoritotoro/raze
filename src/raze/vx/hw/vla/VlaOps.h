@@ -5,6 +5,7 @@
 #include <src/raze/vx/hw/x86/memory/AlignmentPolicy.h>
 #include <raze/math/BitCast.h>
 #include <src/raze/vx/hw/x86/reduce/ReduceAddType.h>
+#include <src/raze/vx/hw/riscv/arithmetic/Add.h>
 #include <cstdint>
 #include <memory>
 
@@ -12,7 +13,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Norm>
 consteval auto deduce_vla_c_elem() noexcept {
-    if constexpr (std::is_same_v<Norm, i8>)       return std::type_identity<std::int8_t>{};
+    if constexpr (std::is_same_v<Norm, i8>) return std::type_identity<std::int8_t>{};
     else if constexpr (std::is_same_v<Norm, u8>)  return std::type_identity<std::uint8_t>{};
     else if constexpr (std::is_same_v<Norm, i16>) return std::type_identity<std::int16_t>{};
     else if constexpr (std::is_same_v<Norm, u16>) return std::type_identity<std::uint16_t>{};
@@ -21,7 +22,7 @@ consteval auto deduce_vla_c_elem() noexcept {
     else if constexpr (std::is_same_v<Norm, i64>) return std::type_identity<std::int64_t>{};
     else if constexpr (std::is_same_v<Norm, u64>) return std::type_identity<std::uint64_t>{};
     else if constexpr (std::is_same_v<Norm, f32>) return std::type_identity<float>{};
-    else                                          return std::type_identity<double>{};
+    else return std::type_identity<double>{};
 }
 
 template <class Norm>
@@ -679,17 +680,7 @@ raze_nodiscard raze_always_inline Vec vla_bin_vv(Vec x, Vec y) noexcept {
         else if constexpr (std::is_same_v<Norm, f32>) return svadd_f32_x(pg, x, y);
         else                                          return svadd_f64_x(pg, x, y);
 #elif __RAZE_RVV_VLA_ACTIVE
-        const size_t vl = vla_ptrue<Norm>();
-        if constexpr (std::is_same_v<Norm, i8>)       return __riscv_vadd_vv_i8m1(x, y, vl);
-        else if constexpr (std::is_same_v<Norm, u8>)  return __riscv_vadd_vv_u8m1(x, y, vl);
-        else if constexpr (std::is_same_v<Norm, i16>) return __riscv_vadd_vv_i16m1(x, y, vl);
-        else if constexpr (std::is_same_v<Norm, u16>) return __riscv_vadd_vv_u16m1(x, y, vl);
-        else if constexpr (std::is_same_v<Norm, i32>) return __riscv_vadd_vv_i32m1(x, y, vl);
-        else if constexpr (std::is_same_v<Norm, u32>) return __riscv_vadd_vv_u32m1(x, y, vl);
-        else if constexpr (std::is_same_v<Norm, i64>) return __riscv_vadd_vv_i64m1(x, y, vl);
-        else if constexpr (std::is_same_v<Norm, u64>) return __riscv_vadd_vv_u64m1(x, y, vl);
-        else if constexpr (std::is_same_v<Norm, f32>) return __riscv_vfadd_vv_f32m1(x, y, vl);
-        else                                          return __riscv_vfadd_vv_f64m1(x, y, vl);
+        return add_<vx::target_isa(), Norm>(riscv_tag{}, x, y, vla_ptrue<Norm>());
 #endif
     }
     else if constexpr (K == vla_bin_kind::sub) {

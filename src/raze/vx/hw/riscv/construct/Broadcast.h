@@ -10,12 +10,13 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, rvv_intrin_type V, arithmetic_type T>
 raze_nodiscard raze_always_inline V broadcast_(riscv_tag, T val) noexcept {
     constexpr std::size_t vl = rvv_vl<T>();
-    if constexpr (std::is_same_v<T, f32>)      return rvv_ret<V>(__riscv_vfmv_v_f_f32m1(val, vl));
+
+    if constexpr (std::is_same_v<T, f32>) return rvv_ret<V>(__riscv_vfmv_v_f_f32m1(val, vl));
     else if constexpr (std::is_same_v<T, f64>) return rvv_ret<V>(__riscv_vfmv_v_f_f64m1(val, vl));
-    else if constexpr (sizeof(T) == 1)         return rvv_ret<V>(__riscv_vmv_v_x_u8m1(static_cast<u8>(val), vl));
-    else if constexpr (sizeof(T) == 2)         return rvv_ret<V>(__riscv_vmv_v_x_u16m1(math::bit_cast<u16>(val), vl));
-    else if constexpr (sizeof(T) == 4)         return rvv_ret<V>(__riscv_vmv_v_x_u32m1(math::bit_cast<u32>(val), vl));
-    else                                       return rvv_ret<V>(__riscv_vmv_v_x_u64m1(math::bit_cast<u64>(val), vl));
+    else if constexpr (sizeof(T) == 1) return rvv_ret<V>(__riscv_vmv_v_x_u8m1(static_cast<u8>(val), vl));
+    else if constexpr (sizeof(T) == 2) return rvv_ret<V>(__riscv_vmv_v_x_u16m1(math::bit_cast<u16>(val), vl));
+    else if constexpr (sizeof(T) == 4) return rvv_ret<V>(__riscv_vmv_v_x_u32m1(math::bit_cast<u32>(val), vl));
+    else return rvv_ret<V>(__riscv_vmv_v_x_u64m1(math::bit_cast<u64>(val), vl));
 }
 
 template <arch::ISA ISA, rvv_intrin_type V, rvv_mask_type M, arithmetic_type T>

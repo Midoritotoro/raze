@@ -12,22 +12,19 @@ template <arch::ISA ISA, arithmetic_type T, sizetype N, bool Unsafe, rvv_mask_ty
 raze_nodiscard raze_always_inline M clear_first_(riscv_tag, M x) noexcept {
     constexpr std::size_t vl = static_cast<std::size_t>(N);
     if constexpr (sizeof(T) == 1) {
-        const vbool8_t px = rvv_to_pred<T>(x);
-        const vbool8_t first_only = __riscv_vmand_mm_b8(px, __riscv_vmsbf_m_b8(px, vl), vl);
-        (void)first_only;
-        const vbool8_t keep = __riscv_vmandn_mm_b8(px, __riscv_vmsif_m_b8(px, vl), vl);
-        return rvv_from_pred<M, T>(keep);
+        const auto px = rvv_to_pred<T>(x);
+        return rvv_from_pred<M, T>(__riscv_vmandn_mm_b8(px, __riscv_vmsif_m_b8(px, vl), vl));
     }
     else if constexpr (sizeof(T) == 2) {
-        const vbool16_t px = rvv_to_pred<T>(x);
+        const auto px = rvv_to_pred<T>(x);
         return rvv_from_pred<M, T>(__riscv_vmandn_mm_b16(px, __riscv_vmsif_m_b16(px, vl), vl));
     }
     else if constexpr (sizeof(T) == 4) {
-        const vbool32_t px = rvv_to_pred<T>(x);
+        const auto px = rvv_to_pred<T>(x);
         return rvv_from_pred<M, T>(__riscv_vmandn_mm_b32(px, __riscv_vmsif_m_b32(px, vl), vl));
     }
     else {
-        const vbool64_t px = rvv_to_pred<T>(x);
+        const auto px = rvv_to_pred<T>(x);
         return rvv_from_pred<M, T>(__riscv_vmandn_mm_b64(px, __riscv_vmsif_m_b64(px, vl), vl));
     }
 }

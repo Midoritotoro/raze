@@ -12,10 +12,12 @@ template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, rvv_mask_type M>
 raze_nodiscard raze_always_inline i32 find_first_not_set_(riscv_tag, M x) noexcept {
     constexpr std::size_t vl = static_cast<std::size_t>(N);
     long idx = -1;
-    if constexpr (sizeof(T) == 1)      idx = __riscv_vfirst_m_b8(__riscv_vmnot_m_b8(rvv_to_pred<T>(x), vl), vl);
+
+    if constexpr (sizeof(T) == 1) idx = __riscv_vfirst_m_b8(__riscv_vmnot_m_b8(rvv_to_pred<T>(x), vl), vl);
     else if constexpr (sizeof(T) == 2) idx = __riscv_vfirst_m_b16(__riscv_vmnot_m_b16(rvv_to_pred<T>(x), vl), vl);
     else if constexpr (sizeof(T) == 4) idx = __riscv_vfirst_m_b32(__riscv_vmnot_m_b32(rvv_to_pred<T>(x), vl), vl);
-    else                               idx = __riscv_vfirst_m_b64(__riscv_vmnot_m_b64(rvv_to_pred<T>(x), vl), vl);
+    else idx = __riscv_vfirst_m_b64(__riscv_vmnot_m_b64(rvv_to_pred<T>(x), vl), vl);
+    
     return (idx < 0) ? static_cast<i32>(N) : static_cast<i32>(idx);
 }
 

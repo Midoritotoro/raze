@@ -12,16 +12,19 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Pattern>
-    requires (rvv_native_simd<pattern_vector_t<Pattern>>)
-raze_nodiscard raze_always_inline pattern_vector_t<Pattern> shuffle_(riscv_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
-    if constexpr (is_reverse(p))    return reverse_(riscv_tag{}, x, p);
-    else if constexpr (is_splat(p))return splat_(riscv_tag{}, x, p);
-    else                           return generic_shuffle_(riscv_tag{}, x, p);
+raze_nodiscard raze_always_inline pattern_vector_t<Pattern> shuffle_(riscv_tag, 
+    const pattern_vector_t<Pattern>& x, Pattern p) noexcept
+        requires (rvv_native_simd<pattern_vector_t<Pattern>>)
+{
+    if constexpr (is_reverse(p)) return reverse_(riscv_tag{}, x, p);
+    else if constexpr (is_splat(p)) return splat_(riscv_tag{}, x, p);
+    else return generic_shuffle_(riscv_tag{}, x, p);
 }
 
 template <simd_type V, index_simd_type Index>
-    requires (rvv_native_simd<V> && index_type_for<Index, V>)
-raze_nodiscard raze_always_inline V shuffle_(riscv_tag, const V& x, const Index& idx) noexcept {
+raze_nodiscard raze_always_inline V shuffle_(riscv_tag, const V& x, const Index& idx) noexcept 
+    requires (rvv_native_simd<V>&& index_type_for<Index, V>)
+{
     return generic_shuffle_(riscv_tag{}, x, idx);
 }
 

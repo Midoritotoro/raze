@@ -11,8 +11,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, u32 N, arithmetic_type T, rvv_mask_type M>
 raze_nodiscard raze_always_inline bool is_contiguous_(riscv_tag, M mask, i32 n, i32 k) noexcept {
-    if (k <= n)
-        return true;
+    if (k <= n) return true;
+
     if constexpr ((sizeof(M) / sizeof(T)) <= 64) {
         const u64 bits = rvv_to_bitmask_impl<T>(mask);
         const u32 len = static_cast<u32>(k - n);
@@ -21,11 +21,12 @@ raze_nodiscard raze_always_inline bool is_contiguous_(riscv_tag, M mask, i32 n, 
     }
     else {
         constexpr std::size_t vl = static_cast<std::size_t>(N);
-        const vuint8m1_t ids = __riscv_vid_v_u8m1(vl);
-        const vbool8_t in_win = __riscv_vmand_mm_b8(
+
+        const auto ids = __riscv_vid_v_u8m1(vl);
+        const auto active = __riscv_vmand_mm_b8(rvv_to_pred<T>(mask), __riscv_vmand_mm_b8(
             __riscv_vmsgeu_vx_u8m1_b8(ids, static_cast<u8>(n), vl),
-            __riscv_vmsltu_vx_u8m1_b8(ids, static_cast<u8>(k), vl), vl);
-        const vbool8_t active = __riscv_vmand_mm_b8(rvv_to_pred<T>(mask), in_win, vl);
+            __riscv_vmsltu_vx_u8m1_b8(ids, static_cast<u8>(k), vl), vl), vl);
+        
         return __riscv_vcpop_m_b8(active, vl) == static_cast<std::size_t>(k - n);
     }
 }

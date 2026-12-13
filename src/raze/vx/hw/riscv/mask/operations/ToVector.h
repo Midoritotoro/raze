@@ -18,13 +18,14 @@ template <arch::ISA ISA, rvv_intrin_type V, arithmetic_type T, std::unsigned_int
 raze_nodiscard raze_always_inline V to_vector_(riscv_tag, M mask) noexcept {
     constexpr std::size_t vl = rvv_vl<T>();
     alignas(8) u8 buf[8]{};
+
     const u64 bits = static_cast<u64>(mask);
     std::memcpy(buf, &bits, sizeof(bits));
 
-    if constexpr (sizeof(T) == 1)      return rvv_from_pred<V, T>(__riscv_vlm_v_b8(buf, vl));
+    if constexpr (sizeof(T) == 1) return rvv_from_pred<V, T>(__riscv_vlm_v_b8(buf, vl));
     else if constexpr (sizeof(T) == 2) return rvv_from_pred<V, T>(__riscv_vlm_v_b16(buf, vl));
     else if constexpr (sizeof(T) == 4) return rvv_from_pred<V, T>(__riscv_vlm_v_b32(buf, vl));
-    else                               return rvv_from_pred<V, T>(__riscv_vlm_v_b64(buf, vl));
+    else return rvv_from_pred<V, T>(__riscv_vlm_v_b64(buf, vl));
 }
 
 __RAZE_VX_NAMESPACE_END
