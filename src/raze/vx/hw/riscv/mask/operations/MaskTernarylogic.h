@@ -16,25 +16,45 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, sizetype N, arithmetic_type T, rvv_mask_type M, u8 Op>
-raze_nodiscard raze_always_inline M mask_ternarylogic_(riscv_tag, M x, M y, M z, std::integral_constant<u8, Op> op) noexcept {
-    return ternarylogic_emulated_(x, y, z, op,
-        [] (auto a, auto b) raze_always_inline_lambda { return mask_or_<ISA, T>(riscv_tag{}, a, b); },
-        [] (auto a, auto b) raze_always_inline_lambda { return mask_xor_<ISA, T>(riscv_tag{}, a, b); },
-        [] (auto a, auto b) raze_always_inline_lambda { return mask_and_<ISA, T>(riscv_tag{}, a, b); },
-        [] (auto a, auto b) raze_always_inline_lambda { return mask_andnot_<ISA, T>(riscv_tag{}, a, b); },
-        [] (auto a) raze_always_inline_lambda { return mask_not_<ISA, N, T>(riscv_tag{}, a); },
-        [] () raze_always_inline_lambda { return mask_zero_<ISA, M>(riscv_tag{}); });
+template <arch::ISA ISA, sizetype N, arithmetic_type T, rvv_any_mask_type M, u8 Op>
+raze_nodiscard raze_always_inline auto mask_ternarylogic_(riscv_tag, M x, M y, M z, std::integral_constant<u8, Op> op, std::size_t vl) noexcept {
+    if constexpr (vla_pred_type<M>) {
+        return mask_ternarylogic_<ISA, N, T>(riscv_tag{}, rvv_to_pred<T>(x, vl), rvv_to_pred<T>(y, vl), rvv_to_pred<T>(z, vl), op, vl);
+    }
+    else {
+        return ternarylogic_emulated_(x, y, z, op,
+            [vl] (auto a, auto b) raze_always_inline_lambda { return mask_or_<ISA, T>(riscv_tag{}, a, b, vl); },
+            [vl] (auto a, auto b) raze_always_inline_lambda { return mask_xor_<ISA, T>(riscv_tag{}, a, b, vl); },
+            [vl] (auto a, auto b) raze_always_inline_lambda { return mask_and_<ISA, T>(riscv_tag{}, a, b, vl); },
+            [vl] (auto a, auto b) raze_always_inline_lambda { return mask_andnot_<ISA, T>(riscv_tag{}, a, b, vl); },
+            [vl] (auto a) raze_always_inline_lambda { return mask_not_<ISA, N, T>(riscv_tag{}, a, vl); },
+            [] () raze_always_inline_lambda { return mask_zero_<ISA, M>(riscv_tag{}); });
+    }
 }
 
-template <arch::ISA ISA, sizetype N, arithmetic_type T, rvv_mask_type M, u8 Op, rvv_mask_type ControlMask>
-raze_nodiscard raze_always_inline M mask_ternarylogic_(riscv_tag, M x, M y, M z, std::integral_constant<u8, Op> op, ControlMask mask) noexcept {
-    return mask_and_<ISA, T>(riscv_tag{}, mask_ternarylogic_<ISA, N, T>(riscv_tag{}, x, y, z, op), as<M>(mask));
+template <arch::ISA ISA, sizetype N, arithmetic_type T, rvv_any_mask_type M, u8 Op>
+raze_nodiscard raze_always_inline auto mask_ternarylogic_(riscv_tag, M x, M y, M z, std::integral_constant<u8, Op> op) noexcept {
+    return mask_ternarylogic_<ISA, N, T>(riscv_tag{}, x, y, z, op, rvv_vl_for<M, T>());
 }
 
-template <arch::ISA ISA, sizetype N, arithmetic_type T, rvv_mask_type M, u8 Op, rvv_mask_type ControlMask>
-raze_nodiscard raze_always_inline M mask_ternarylogic_(riscv_tag, M x, M y, M z, std::integral_constant<u8, Op> op, ControlMask mask, M src) noexcept {
-    return mask_bitselect_<ISA, T>(riscv_tag{}, mask_ternarylogic_<ISA, N, T>(riscv_tag{}, x, y, z, op), src, as<M>(mask));
+template <arch::ISA ISA, sizetype N, arithmetic_type T, rvv_any_mask_type M, u8 Op, rvv_any_mask_type ControlMask>
+raze_nodiscard raze_always_inline auto mask_ternarylogic_(riscv_tag, M x, M y, M z, std::integral_constant<u8, Op> op, ControlMask mask, std::size_t vl) noexcept {
+    return mask_and_<ISA, T>(riscv_tag{}, mask_ternarylogic_<ISA, N, T>(riscv_tag{}, x, y, z, op, vl), mask, vl);
+}
+
+template <arch::ISA ISA, sizetype N, arithmetic_type T, rvv_any_mask_type M, u8 Op, rvv_any_mask_type ControlMask>
+raze_nodiscard raze_always_inline auto mask_ternarylogic_(riscv_tag, M x, M y, M z, std::integral_constant<u8, Op> op, ControlMask mask) noexcept {
+    return mask_ternarylogic_<ISA, N, T>(riscv_tag{}, x, y, z, op, mask, rvv_vl_for<M, T>());
+}
+
+template <arch::ISA ISA, sizetype N, arithmetic_type T, rvv_any_mask_type M, u8 Op, rvv_any_mask_type ControlMask, rvv_any_mask_type S>
+raze_nodiscard raze_always_inline auto mask_ternarylogic_(riscv_tag, M x, M y, M z, std::integral_constant<u8, Op> op, ControlMask mask, S src, std::size_t vl) noexcept {
+    return mask_bitselect_<ISA, T>(riscv_tag{}, mask_ternarylogic_<ISA, N, T>(riscv_tag{}, x, y, z, op, vl), src, mask, vl);
+}
+
+template <arch::ISA ISA, sizetype N, arithmetic_type T, rvv_any_mask_type M, u8 Op, rvv_any_mask_type ControlMask, rvv_any_mask_type S>
+raze_nodiscard raze_always_inline auto mask_ternarylogic_(riscv_tag, M x, M y, M z, std::integral_constant<u8, Op> op, ControlMask mask, S src) noexcept {
+    return mask_ternarylogic_<ISA, N, T>(riscv_tag{}, x, y, z, op, mask, src, rvv_vl_for<M, T>());
 }
 
 __RAZE_VX_NAMESPACE_END

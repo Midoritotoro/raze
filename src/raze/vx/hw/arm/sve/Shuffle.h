@@ -10,4 +10,5 @@
 #include <src/raze/vx/hw/arm/sve/shuffle/SlideLeftMerge.h>
 #include <src/raze/vx/hw/arm/sve/shuffle/GenericShuffle.h>
 #include <src/raze/vx/hw/arm/sve/shuffle/Shuffle.h>
+#include <src/raze/vx/hw/arm/sve/shuffle/SwapAdjacent.h>
 #endif

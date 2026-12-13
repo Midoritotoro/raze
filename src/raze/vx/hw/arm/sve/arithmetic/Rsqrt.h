@@ -7,32 +7,32 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, std::floating_point T, bool Raw, sve_intrin_type V>
+template <arch::ISA ISA, std::floating_point T, bool Raw, sve_any_vec_type V>
 raze_nodiscard raze_always_inline V rsqrt_(armsve_tag, V x) noexcept {
     if constexpr (std::is_same_v<T, f32>) {
         const auto a = sve_f32(x);
         if constexpr (Raw) {
             const auto e = svrsqrte_f32(a);
-            return sve_ret<V>(svmul_f32_x(sve_ptrue<u32>(), e, svrsqrts_f32(svmul_f32_x(sve_ptrue<u32>(), e, e), a)));
+            return sve_ret<V>(svmul_f32_x(sve_ptrue_for<V, u32>(), e, svrsqrts_f32(svmul_f32_x(sve_ptrue_for<V, u32>(), e, e), a)));
         }
-        else return sve_ret<V>(svdivr_n_f32_x(sve_ptrue<u32>(), svsqrt_f32_x(sve_ptrue<u32>(), a), 1.0f));
+        else return sve_ret<V>(svdivr_n_f32_x(sve_ptrue_for<V, u32>(), svsqrt_f32_x(sve_ptrue_for<V, u32>(), a), 1.0f));
     }
     else {
         const auto a = sve_f64(x);
         if constexpr (Raw) {
             const auto e = svrsqrte_f64(a);
-            return sve_ret<V>(svmul_f64_x(sve_ptrue<u64>(), e, svrsqrts_f64(svmul_f64_x(sve_ptrue<u64>(), e, e), a)));
+            return sve_ret<V>(svmul_f64_x(sve_ptrue_for<V, u64>(), e, svrsqrts_f64(svmul_f64_x(sve_ptrue_for<V, u64>(), e, e), a)));
         }
-        else return sve_ret<V>(svdivr_n_f64_x(sve_ptrue<u64>(), svsqrt_f64_x(sve_ptrue<u64>(), a), 1.0));
+        else return sve_ret<V>(svdivr_n_f64_x(sve_ptrue_for<V, u64>(), svsqrt_f64_x(sve_ptrue_for<V, u64>(), a), 1.0));
     }
 }
 
-template <arch::ISA ISA, std::floating_point T, bool Raw, sve_intrin_type V, sve_mask_type M>
+template <arch::ISA ISA, std::floating_point T, bool Raw, sve_any_vec_type V, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V rsqrt_(armsve_tag, V x, M mask) noexcept {
-    return sve_selectz_raw(rsqrt_<ISA, T, Raw>(armsve_tag{}, x), mask);
+    return sve_selectz_raw<T>(rsqrt_<ISA, T, Raw>(armsve_tag{}, x), mask);
 }
 
-template <arch::ISA ISA, std::floating_point T, bool Raw, sve_intrin_type V, sve_mask_type M>
+template <arch::ISA ISA, std::floating_point T, bool Raw, sve_any_vec_type V, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V rsqrt_(armsve_tag, V x, M mask, V src) noexcept {
     return sve_select_raw<T>(rsqrt_<ISA, T, Raw>(armsve_tag{}, x), src, mask);
 }

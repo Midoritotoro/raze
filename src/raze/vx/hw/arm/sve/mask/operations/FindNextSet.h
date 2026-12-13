@@ -9,11 +9,12 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, sve_mask_type M>
+template <arch::ISA ISA, u32 N, arithmetic_type T, bool Unsafe, sve_any_mask_type M>
 raze_nodiscard raze_always_inline i32 find_next_set_(armsve_tag, M x, u32 shift) noexcept {
-    if (shift >= N) return static_cast<i32>(N);
-    const auto pg = sve_whilelt<T>(0u, N);
-    const auto after = (shift == 0) ? sve_to_pred<T>(x) : svbic_b_z(pg, sve_to_pred<T>(x), sve_whilelt<T>(0u, shift));
+    const u32 limit = sve_mask_type<M> ? N : static_cast<u32>(sve_vl_for<M, T>());
+    if (shift >= limit) return static_cast<i32>(limit);
+    const auto pg = sve_mask_type<M> ? sve_whilelt<T>(0u, N) : sve_vla_ptrue<T>();
+    const auto after = (shift == 0) ? sve_to_pred<T>(x) : svbic_b_z(pg, sve_to_pred<T>(x), sve_whilelt_for<M, T>(0ull, static_cast<u64>(shift)));
     return sve_pred_first_true<T>(pg, after);
 }
 

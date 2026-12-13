@@ -2,7 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_META_EXPR_EVAL_RESOLVE_H_
 #include <raze/meta/Expr.h>
 #include <raze/vx/Simd.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 #include <src/raze/vx/hw/Arithmetic.h>
 #include <src/raze/vx/hw/Bitwise.h>
 #include <src/raze/vx/hw/Compare.h>
@@ -35,6 +35,7 @@
 #include <src/raze/math/Fnms.h>
 #include <src/raze/math/Sin.h>
 #include <src/raze/math/Cos.h>
+#include <src/raze/math/Tan.h>
 
 __RAZE_META_NAMESPACE_BEGIN
 
@@ -73,8 +74,14 @@ using first_simd_or_mask_t = typename first_simd_or_mask<Ts...>::type;
 template <class V, class X>
 raze_always_inline decltype(auto) broadcast_if_scalar(const X& x) noexcept {
     if constexpr (std::is_void_v<V> || vx::simd_or_mask_type<X> || vx::vla_simd_or_mask_type<X>) return x;
-    else if constexpr (vx::vla_mask_type<V>) return vx::vla_mask_broadcast<V>(static_cast<bool>(x));
-    else if constexpr (vx::vla_simd_type<V>) return vx::vla_broadcast<vx::vla_value_type_t<V>>(static_cast<vx::vla_value_type_t<V>>(x));
+    else if constexpr (vx::vla_mask_type<V>) {
+        using Elem = std::conditional_t<std::is_void_v<vx::vla_value_type_t<V>>, u8, vx::vla_value_type_t<V>>;
+        return vx::mask_broadcast_<vx::target_isa(), 0, V, Elem>(vx::arch_tag<vx::target_isa()>, static_cast<bool>(x));
+    }
+    else if constexpr (vx::vla_simd_type<V>) {
+        using Elem = vx::vla_value_type_t<V>;
+        return vx::broadcast_<vx::target_isa(), V>(vx::arch_tag<vx::target_isa()>, static_cast<Elem>(x));
+    }
     else if constexpr (vx::simd_mask_type<V>) return V(static_cast<bool>(x));
     else return V(static_cast<typename V::value_type>(x));
 }
@@ -83,7 +90,9 @@ template <class M, class X>
 raze_always_inline decltype(auto) mask_or_scalar_broadcast(const M&, const X& x) noexcept {
     if constexpr (std::same_as<std::remove_cvref_t<M>, bool> || vx::simd_type<X> || vx::vla_simd_type<X>) return x;
     else if constexpr (vx::vla_mask_type<M>) {
-        return vx::vla_broadcast<std::conditional_t<std::is_void_v<vx::vla_value_type_t<M>>, std::decay_t<X>, vx::vla_value_type_t<M>>>(x);
+        using Elem = std::conditional_t<std::is_void_v<vx::vla_value_type_t<M>>, vx::vla_norm_t<X>, vx::vla_value_type_t<M>>;
+        using RawV = vx::vla_raw_simd_t<Elem>;
+        return vx::broadcast_<vx::target_isa(), RawV>(vx::arch_tag<vx::target_isa()>, static_cast<Elem>(x));
     }
     else {
         using V = vx::simd<typename M::value_type, typename M::abi_type>;
@@ -132,6 +141,7 @@ raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::fnma_op) n
 raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::fnms_op) noexcept { return (math::fnms); }
 raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::sin_op) noexcept { return (math::sin); }
 raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::cos_op) noexcept { return (math::cos); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::tan_op) noexcept { return (math::tan); }
 raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::bit_not_op) noexcept { return (vx::bit_not); }
 raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::bit_and_op) noexcept { return (vx::bit_and); }
 raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::bit_or_op) noexcept { return (vx::bit_or); }

@@ -19,7 +19,7 @@ raze_always_inline auto invoke_unmasked(Op, const Args&... args) noexcept {
     else if constexpr (std::same_as<Op, expr_ops::logical_not_op>) {
         auto&& [a] = std::tie(args...);
         if constexpr (vx::vla_mask_type<std::remove_cvref_t<decltype(a)>>)
-            return vx::vla_mask_not_impl(a);
+            return vx::bit_not(a);
         else
             return !a;
     }
@@ -27,9 +27,15 @@ raze_always_inline auto invoke_unmasked(Op, const Args&... args) noexcept {
         auto&& [a, b] = std::tie(args...);
         using A = std::remove_cvref_t<decltype(a)>;
         using B = std::remove_cvref_t<decltype(b)>;
-        if constexpr (vx::vla_mask_type<A> && vx::vla_mask_type<B>) return vx::vla_mask_and_impl(a, b);
-        else if constexpr (vx::vla_mask_type<A>) return b ? a : vx::vla_mask_broadcast<A>(false);
-        else if constexpr (vx::vla_mask_type<B>) return a ? b : vx::vla_mask_broadcast<B>(false);
+        if constexpr (vx::vla_mask_type<A> && vx::vla_mask_type<B>) return vx::bit_and(a, b);
+        else if constexpr (vx::vla_mask_type<A>) {
+            using ElemA = std::conditional_t<std::is_void_v<vx::vla_value_type_t<A>>, u8, vx::vla_value_type_t<A>>;
+            return b ? a : vx::mask_broadcast_<vx::target_isa(), 0, A, ElemA>(vx::arch_tag<vx::target_isa()>, false);
+        }
+        else if constexpr (vx::vla_mask_type<B>) {
+            using ElemB = std::conditional_t<std::is_void_v<vx::vla_value_type_t<B>>, u8, vx::vla_value_type_t<B>>;
+            return a ? b : vx::mask_broadcast_<vx::target_isa(), 0, B, ElemB>(vx::arch_tag<vx::target_isa()>, false);
+        }
         else if constexpr (vx::simd_mask_type<A> && vx::simd_mask_type<B>) return a && b;
         else if constexpr (vx::simd_mask_type<A>) return b ? a : A{};
         else return a ? b : B{};
@@ -38,9 +44,15 @@ raze_always_inline auto invoke_unmasked(Op, const Args&... args) noexcept {
         auto&& [a, b] = std::tie(args...);
         using A = std::remove_cvref_t<decltype(a)>;
         using B = std::remove_cvref_t<decltype(b)>;
-        if constexpr (vx::vla_mask_type<A> && vx::vla_mask_type<B>) return vx::vla_mask_or_impl(a, b);
-        else if constexpr (vx::vla_mask_type<A>) return b ? vx::vla_mask_broadcast<A>(true) : a;
-        else if constexpr (vx::vla_mask_type<B>) return a ? vx::vla_mask_broadcast<B>(true) : b;
+        if constexpr (vx::vla_mask_type<A> && vx::vla_mask_type<B>) return vx::bit_or(a, b);
+        else if constexpr (vx::vla_mask_type<A>) {
+            using ElemA = std::conditional_t<std::is_void_v<vx::vla_value_type_t<A>>, u8, vx::vla_value_type_t<A>>;
+            return b ? vx::mask_broadcast_<vx::target_isa(), 0, A, ElemA>(vx::arch_tag<vx::target_isa()>, true) : a;
+        }
+        else if constexpr (vx::vla_mask_type<B>) {
+            using ElemB = std::conditional_t<std::is_void_v<vx::vla_value_type_t<B>>, u8, vx::vla_value_type_t<B>>;
+            return a ? vx::mask_broadcast_<vx::target_isa(), 0, B, ElemB>(vx::arch_tag<vx::target_isa()>, true) : b;
+        }
         else if constexpr (vx::simd_mask_type<A> && vx::simd_mask_type<B>) return a || b;
         else if constexpr (vx::simd_mask_type<A>) return b ? A(true) : a;
         else return a ? B(true) : b;

@@ -2,7 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_ARITHMETIC_REM_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
@@ -19,6 +19,19 @@ template <class Options>
 struct configurable_rem_t : options::conditional_callable<configurable_rem_t, Options> {
     RAZE_LAZY_BINARY_OP(rem_op)
 
+    template <scalar_integral_type A, scalar_integral_type B>
+    raze_nodiscard raze_always_inline constexpr auto operator()(const A& x, const B& y) const noexcept {
+        using T = std::common_type_t<A, B>;
+        return options::dispatch_call(*this, static_cast<T>(x), static_cast<T>(y));
+    }
+
+    template <scalar_integral_type T>
+    static raze_always_inline constexpr T deferred_call(auto opts, const T& x, const T& y) noexcept {
+        return apply_scalar_options<Options, T>(opts, [&]() raze_always_inline_lambda {
+            return cpu_scalar_ops<T>::rem(x, y);
+        });
+    }
+
     template <vla_integral_simd_type V>
     raze_nodiscard raze_always_inline V operator()(const V& x, const V& y) const noexcept {
         return options::dispatch_call(*this, x, y);
@@ -26,17 +39,29 @@ struct configurable_rem_t : options::conditional_callable<configurable_rem_t, Op
 
     template <vla_integral_simd_type V>
     raze_nodiscard raze_always_inline V operator()(const V& x, vla_value_type_t<V> y) const noexcept {
-        return options::dispatch_call(*this, x, vla_broadcast<vla_value_type_t<V>>(y));
+        return options::dispatch_call(*this, x, y);
     }
 
     template <vla_integral_simd_type V>
     raze_nodiscard raze_always_inline V operator()(vla_value_type_t<V> x, const V& y) const noexcept {
-        return options::dispatch_call(*this, vla_broadcast<vla_value_type_t<V>>(x), y);
+        return options::dispatch_call(*this, broadcast_<target_isa(), V>(arch_tag<target_isa()>, x), y);
     }
 
-    template <vla_integral_simd_type V>
-    static raze_always_inline V deferred_call(auto opts, const V& x, const V& y) noexcept {
-        return vla_apply_bin<vla_bin_kind::rem, Options>(opts, x, y);
+    template <vla_integral_simd_type V, class Rhs>
+    static raze_always_inline V deferred_call(auto opts, const V& x, const Rhs& y) noexcept {
+        using Mask = options::fetch_t<options::condition_key, Options>;
+        using Elem = vla_value_type_t<V>;
+        constexpr auto isa = target_isa();
+        if constexpr (options::complete_mask<Mask>) {
+            const auto& condition = opts[options::condition_key];
+            if constexpr (Mask::has_alternative)
+                return rem_<isa, Elem>(arch_tag<isa>, x, y, condition.mask(), vla_cast_alt<V>(condition.alternative()));
+            else
+                return rem_<isa, Elem>(arch_tag<isa>, x, y, condition.mask());
+        }
+        else {
+            return rem_<isa, Elem>(arch_tag<isa>, x, y);
+        }
     }
 
     template <integral_simd V>

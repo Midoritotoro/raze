@@ -3,8 +3,9 @@
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 #include <src/raze/vx/Concepts.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <src/raze/vx/hw/configurable/mask/Options.h>
+#include <src/raze/vx/hw/arm/sve/mask/operations/MaskAnd.h>
+#include <src/raze/vx/hw/riscv/mask/operations/MaskAnd.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
@@ -35,6 +36,9 @@ struct configurable_find_next_set_t : options::conditional_callable<configurable
     template <vla_mask_type M>
     static raze_always_inline i32 deferred_call([[maybe_unused]] const auto& opts, const M& x, i32 from) noexcept {
         using Mask = options::fetch_t<options::condition_key, Options>;
+        constexpr auto isa = target_isa();
+        constexpr bool is_unsafe = Options::contains(not_null);
+        const u32 shift = from < 0 ? 0u : static_cast<u32>(from + 1);
         if constexpr (options::complete_mask<Mask>) {
             static_assert(!Mask::has_alternative, "Not supported. ");
             const auto& condition = opts[options::condition_key];
@@ -42,13 +46,16 @@ struct configurable_find_next_set_t : options::conditional_callable<configurable
             using Elem = std::conditional_t<
                 !std::is_void_v<vla_value_type_t<M>>, vla_value_type_t<M>, vla_value_type_t<CondT>>;
             static_assert(!std::is_void_v<Elem>, "find_next_set on VLA svbool_t requires a typed predicate mask");
-            return vla_find_next_set_impl<Elem, Options::contains(not_null)>(
-                vla_mask_and_impl(x, vla_to_raw_mask(condition.mask())), from);
+            const sizetype vl = vla_ptrue_cnt<Elem>();
+            if (static_cast<sizetype>(shift) >= vl) return static_cast<i32>(vl);
+            return find_next_set_<isa, 0, Elem, is_unsafe>(arch_tag<isa>, mask_and_<isa, Elem>(arch_tag<isa>, x, condition.mask()), shift);
         }
         else {
             using Elem = vla_value_type_t<M>;
             static_assert(!std::is_void_v<Elem>, "unmasked find_next_set on VLA svbool_t requires typed predicate");
-            return vla_find_next_set_impl<Elem, Options::contains(not_null)>(x, from);
+            const sizetype vl = vla_ptrue_cnt<Elem>();
+            if (static_cast<sizetype>(shift) >= vl) return static_cast<i32>(vl);
+            return find_next_set_<isa, 0, Elem, is_unsafe>(arch_tag<isa>, x, shift);
         }
     }
 

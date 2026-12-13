@@ -21,6 +21,7 @@ concept target_identity_like =
 struct target_equal_to {
     using is_transparent = void;
     template <class A, class B>
+        requires requires(A&& a, B&& b) { std::forward<A>(a) == std::forward<B>(b); }
     raze_nodiscard raze_always_inline constexpr auto operator()(A&& a, B&& b) const
         noexcept(noexcept(std::forward<A>(a) == std::forward<B>(b)))
     {
@@ -31,6 +32,7 @@ struct target_equal_to {
 struct target_not_equal_to {
     using is_transparent = void;
     template <class A, class B>
+        requires requires(A&& a, B&& b) { std::forward<A>(a) != std::forward<B>(b); }
     raze_nodiscard raze_always_inline constexpr auto operator()(A&& a, B&& b) const
         noexcept(noexcept(std::forward<A>(a) != std::forward<B>(b)))
     {
@@ -41,6 +43,7 @@ struct target_not_equal_to {
 struct target_less {
     using is_transparent = void;
     template <class A, class B>
+        requires requires(A&& a, B&& b) { std::forward<A>(a) < std::forward<B>(b); }
     raze_nodiscard raze_always_inline constexpr auto operator()(A&& a, B&& b) const
         noexcept(noexcept(std::forward<A>(a) < std::forward<B>(b)))
     {
@@ -51,6 +54,7 @@ struct target_less {
 struct target_greater {
     using is_transparent = void;
     template <class A, class B>
+        requires requires(A&& a, B&& b) { std::forward<A>(a) > std::forward<B>(b); }
     raze_nodiscard raze_always_inline constexpr auto operator()(A&& a, B&& b) const
         noexcept(noexcept(std::forward<A>(a) > std::forward<B>(b)))
     {
@@ -61,6 +65,7 @@ struct target_greater {
 struct target_less_equal {
     using is_transparent = void;
     template <class A, class B>
+        requires requires(A&& a, B&& b) { std::forward<A>(a) <= std::forward<B>(b); }
     raze_nodiscard raze_always_inline constexpr auto operator()(A&& a, B&& b) const
         noexcept(noexcept(std::forward<A>(a) <= std::forward<B>(b)))
     {
@@ -71,6 +76,7 @@ struct target_less_equal {
 struct target_greater_equal {
     using is_transparent = void;
     template <class A, class B>
+        requires requires(A&& a, B&& b) { std::forward<A>(a) >= std::forward<B>(b); }
     raze_nodiscard raze_always_inline constexpr auto operator()(A&& a, B&& b) const
         noexcept(noexcept(std::forward<A>(a) >= std::forward<B>(b)))
     {

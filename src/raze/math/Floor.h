@@ -14,8 +14,6 @@
 __RAZE_MATH_NAMESPACE_BEGIN
 
 struct floor_kernel {
-    static constexpr vx::vla_fp_val_op vla_op = vx::vla_fp_val_op::floor;
-
     template <class Options>
     using expr_op_t = ::raze::meta::expr_ops::floor_op;
 

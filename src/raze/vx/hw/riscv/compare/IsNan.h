@@ -6,24 +6,33 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, std::floating_point T, rvv_intrin_type V>
-raze_nodiscard raze_always_inline rvv_mask_vec_t<T> is_nan_(riscv_tag, V x) noexcept {
-    using R = rvv_mask_vec_t<T>;
-    constexpr std::size_t vl = rvv_vl<T>();
+template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V>
+raze_nodiscard raze_always_inline rvv_mask_return_t<V, T> is_nan_(riscv_tag, V x, std::size_t vl) noexcept {
+    using R = rvv_mask_return_t<V, T>;
 
     if constexpr (std::is_same_v<T, f32>) {
         const vfloat32m1_t fx = rvv_f32(x);
-        return rvv_from_pred<R, T>(__riscv_vmfne_vv_f32m1_b32(fx, fx, vl));
+        return rvv_from_pred<R, T>(__riscv_vmfne_vv_f32m1_b32(fx, fx, vl), vl);
     }
     else {
         const vfloat64m1_t dx = rvv_f64(x);
-        return rvv_from_pred<R, T>(__riscv_vmfne_vv_f64m1_b64(dx, dx, vl));
+        return rvv_from_pred<R, T>(__riscv_vmfne_vv_f64m1_b64(dx, dx, vl), vl);
     }
 }
 
-template <arch::ISA ISA, std::floating_point T, rvv_intrin_type V, rvv_mask_type M>
-raze_nodiscard raze_always_inline auto is_nan_(riscv_tag, V x, M mask) noexcept {
-    return rvv_mask_and(is_nan_<ISA, T>(riscv_tag{}, x), mask);
+template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V>
+raze_nodiscard raze_always_inline rvv_mask_return_t<V, T> is_nan_(riscv_tag, V x) noexcept {
+    return is_nan_<ISA, T>(riscv_tag{}, x, rvv_vl_for<V, T>());
+}
+
+template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline rvv_mask_return_t<V, T> is_nan_(riscv_tag, V x, M mask, std::size_t vl) noexcept {
+    return rvv_mask_and<T>(is_nan_<ISA, T>(riscv_tag{}, x, vl), mask, vl);
+}
+
+template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline rvv_mask_return_t<V, T> is_nan_(riscv_tag, V x, M mask) noexcept {
+    return is_nan_<ISA, T>(riscv_tag{}, x, mask, rvv_vl_for<V, T>());
 }
 
 __RAZE_VX_NAMESPACE_END

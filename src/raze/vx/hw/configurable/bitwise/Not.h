@@ -4,7 +4,7 @@
 #include <src/raze/options/Functor.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 #include <src/raze/vx/hw/cpu/Bitwise.h>
 #include <src/raze/vx/hw/arm/neon/bitwise/BitNot.h>
 #include <src/raze/vx/hw/arm/sve/bitwise/BitNot.h>
@@ -27,6 +27,18 @@ template <class Options>
 struct configurable_not_t: options::conditional_callable<configurable_not_t, Options> {
     RAZE_LAZY_UNARY_OP(bit_not_op)
 
+    template <scalar_bitwise_type T>
+    raze_nodiscard raze_always_inline constexpr T operator()(const T& x) const noexcept {
+        return options::dispatch_call(*this, x);
+    }
+
+    template <scalar_bitwise_type T>
+    static raze_always_inline constexpr T deferred_call(auto opts, const T& x) noexcept {
+        return apply_scalar_options<Options, T>(opts, [&]() raze_always_inline_lambda {
+            return apply_scalar_bitwise_unary(x, [](auto a) raze_always_inline_lambda { return static_cast<decltype(a)>(~a); });
+        });
+    }
+
     template <vla_simd_or_mask_type T>
     raze_nodiscard raze_always_inline T operator()(const T& x) const noexcept {
         return options::dispatch_call(*this, x);
@@ -40,28 +52,35 @@ struct configurable_not_t: options::conditional_callable<configurable_not_t, Opt
     template <vla_simd_or_mask_type T>
     static raze_always_inline T deferred_call(auto opts, const T& x) noexcept {
         using Mask = options::fetch_t<options::condition_key, Options>;
+        constexpr auto isa = target_isa();
         if constexpr (vla_mask_type<T>) {
-            const T r = vla_mask_not_impl(x);
             if constexpr (options::complete_mask<Mask>) {
                 const auto& condition = opts[options::condition_key];
-                const auto m = vla_to_raw_mask(condition.mask());
+                using CondT = std::remove_cvref_t<decltype(condition.mask())>;
+                using Elem = std::conditional_t<!std::is_void_v<vla_value_type_t<T>>, vla_value_type_t<T>,
+                    std::conditional_t<!std::is_void_v<vla_value_type_t<CondT>>, vla_value_type_t<CondT>, u8>>;
                 if constexpr (Mask::has_alternative)
-                    return vla_mask_or_impl(vla_mask_and_impl(m, r), vla_mask_andnot_impl(m, condition.alternative()));
+                    return mask_not_<isa, 0, Elem>(arch_tag<isa>, x, condition.mask(), vla_cast_mask_alt<T, Elem>(condition.alternative()));
                 else
-                    return vla_mask_and_impl(m, r);
+                    return mask_not_<isa, 0, Elem>(arch_tag<isa>, x, condition.mask());
             }
-            return r;
+            else {
+                using Elem = std::conditional_t<!std::is_void_v<vla_value_type_t<T>>, vla_value_type_t<T>, u8>;
+                return mask_not_<isa, 0, Elem>(arch_tag<isa>, x);
+            }
         }
         else {
-            const T r = vla_bit_not_v(x);
+            using Elem = vla_value_type_t<T>;
             if constexpr (options::complete_mask<Mask>) {
                 const auto& condition = opts[options::condition_key];
                 if constexpr (Mask::has_alternative)
-                    return vla_select_impl(condition.mask(), r, vla_reinterpret<vla_value_type_t<T>>(condition.alternative()));
+                    return bit_not_<isa, Elem>(arch_tag<isa>, x, condition.mask(), vla_cast_alt<T>(condition.alternative()));
                 else
-                    return vla_selectz_impl(condition.mask(), r);
+                    return bit_not_<isa, Elem>(arch_tag<isa>, x, condition.mask());
             }
-            return r;
+            else {
+                return bit_not_<isa, Elem>(arch_tag<isa>, x);
+            }
         }
     }
 

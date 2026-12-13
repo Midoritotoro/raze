@@ -7,21 +7,48 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V>
-raze_nodiscard raze_always_inline sve_mask_vec_t<T> equal_(armsve_tag, V x, V y) noexcept {
+template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V>
+raze_nodiscard raze_always_inline sve_mask_return_t<V, T> equal_(armsve_tag, V x, V y) noexcept {
     svbool_t p{};
-    if constexpr (std::is_same_v<T, f32>) p = svcmpeq_f32(sve_ptrue<u32>(), sve_f32(x), sve_f32(y));
-    else if constexpr (std::is_same_v<T, f64>) p = svcmpeq_f64(sve_ptrue<u64>(), sve_f64(x), sve_f64(y));
-    else if constexpr (sizeof(T) == 1) p = svcmpeq_u8(sve_ptrue<u8>(), sve_u8(x), sve_u8(y));
-    else if constexpr (sizeof(T) == 2) p = svcmpeq_u16(sve_ptrue<u16>(), sve_u16(x), sve_u16(y));
-    else if constexpr (sizeof(T) == 4) p = svcmpeq_u32(sve_ptrue<u32>(), sve_u32(x), sve_u32(y));
-    else p = svcmpeq_u64(sve_ptrue<u64>(), sve_u64(x), sve_u64(y));
-    return sve_from_pred<sve_mask_vec_t<T>, T>(p);
+    if constexpr (std::is_same_v<T, f32>) p = svcmpeq_f32(sve_ptrue_for<V, u32>(), sve_f32(x), sve_f32(y));
+    else if constexpr (std::is_same_v<T, f64>) p = svcmpeq_f64(sve_ptrue_for<V, u64>(), sve_f64(x), sve_f64(y));
+    else if constexpr (sizeof(T) == 1) p = svcmpeq_u8(sve_ptrue_for<V, u8>(), sve_u8(x), sve_u8(y));
+    else if constexpr (sizeof(T) == 2) p = svcmpeq_u16(sve_ptrue_for<V, u16>(), sve_u16(x), sve_u16(y));
+    else if constexpr (sizeof(T) == 4) p = svcmpeq_u32(sve_ptrue_for<V, u32>(), sve_u32(x), sve_u32(y));
+    else p = svcmpeq_u64(sve_ptrue_for<V, u64>(), sve_u64(x), sve_u64(y));
+    return sve_from_pred<sve_mask_return_t<V, T>, T>(p);
 }
 
-template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, sve_mask_type M>
-raze_nodiscard raze_always_inline sve_mask_vec_t<T> equal_(armsve_tag, V x, V y, M mask) noexcept {
-    return sve_selectz_raw(equal_<ISA, T>(armsve_tag{}, x, y), as<sve_mask_vec_t<T>>(mask));
+template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V>
+raze_nodiscard raze_always_inline sve_mask_return_t<V, T> equal_(armsve_tag, V x, T y) noexcept {
+    svbool_t p{};
+    if constexpr (std::is_same_v<T, f32>) p = svcmpeq_n_f32(sve_ptrue_for<V, u32>(), sve_f32(x), y);
+    else if constexpr (std::is_same_v<T, f64>) p = svcmpeq_n_f64(sve_ptrue_for<V, u64>(), sve_f64(x), y);
+    else if constexpr (sizeof(T) == 1) p = svcmpeq_n_u8(sve_ptrue_for<V, u8>(), sve_u8(x), static_cast<std::uint8_t>(y));
+    else if constexpr (sizeof(T) == 2) p = svcmpeq_n_u16(sve_ptrue_for<V, u16>(), sve_u16(x), static_cast<std::uint16_t>(y));
+    else if constexpr (sizeof(T) == 4) p = svcmpeq_n_u32(sve_ptrue_for<V, u32>(), sve_u32(x), static_cast<std::uint32_t>(y));
+    else p = svcmpeq_n_u64(sve_ptrue_for<V, u64>(), sve_u64(x), static_cast<std::uint64_t>(y));
+    return sve_from_pred<sve_mask_return_t<V, T>, T>(p);
+}
+
+template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V>
+raze_nodiscard raze_always_inline sve_mask_return_t<V, T> equal_(armsve_tag, T x, V y) noexcept {
+    return equal_<ISA, T>(armsve_tag{}, y, x);
+}
+
+template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V, sve_any_mask_type M>
+raze_nodiscard raze_always_inline sve_mask_return_t<V, T> equal_(armsve_tag, V x, V y, M mask) noexcept {
+    return sve_mask_and<T>(equal_<ISA, T>(armsve_tag{}, x, y), mask);
+}
+
+template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V, sve_any_mask_type M>
+raze_nodiscard raze_always_inline sve_mask_return_t<V, T> equal_(armsve_tag, V x, T y, M mask) noexcept {
+    return sve_mask_and<T>(equal_<ISA, T>(armsve_tag{}, x, y), mask);
+}
+
+template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V, sve_any_mask_type M>
+raze_nodiscard raze_always_inline sve_mask_return_t<V, T> equal_(armsve_tag, T x, V y, M mask) noexcept {
+    return equal_<ISA, T>(armsve_tag{}, y, x, mask);
 }
 
 __RAZE_VX_NAMESPACE_END

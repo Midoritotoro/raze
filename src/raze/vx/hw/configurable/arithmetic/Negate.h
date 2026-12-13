@@ -2,9 +2,9 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_ARITHMETIC_NEGATE_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
 #include <src/raze/vx/hw/arm/neon/arithmetic/Negate.h>
 #include <src/raze/vx/hw/arm/sve/arithmetic/Negate.h>
@@ -20,6 +20,18 @@ template <class Options>
 struct configurable_neg_t: options::conditional_callable<configurable_neg_t, Options> {
     RAZE_LAZY_UNARY_OP(neg_op)
 
+    template <scalar_arithmetic_type T>
+    raze_nodiscard raze_always_inline constexpr T operator()(const T& x) const noexcept {
+        return options::dispatch_call(*this, x);
+    }
+
+    template <scalar_arithmetic_type T>
+    static raze_always_inline constexpr T deferred_call(auto opts, const T& x) noexcept {
+        return apply_scalar_options<Options, T>(opts, [&]() raze_always_inline_lambda {
+            return cpu_scalar_ops<T>::neg(x);
+        });
+    }
+
     template <vla_simd_type V>
     raze_nodiscard raze_always_inline V operator()(const V& x) const noexcept {
         return options::dispatch_call(*this, x);
@@ -28,15 +40,18 @@ struct configurable_neg_t: options::conditional_callable<configurable_neg_t, Opt
     template <vla_simd_type V>
     static raze_always_inline V deferred_call(auto opts, const V& x) noexcept {
         using Mask = options::fetch_t<options::condition_key, Options>;
-        const V r = vla_neg_v(x);
+        using Elem = vla_value_type_t<V>;
+        constexpr auto isa = target_isa();
         if constexpr (options::complete_mask<Mask>) {
             const auto& condition = opts[options::condition_key];
             if constexpr (Mask::has_alternative)
-                return vla_select_impl(condition.mask(), r, vla_reinterpret<vla_value_type_t<V>>(condition.alternative()));
+                return negate_<isa, Elem>(arch_tag<isa>, x, condition.mask(), vla_cast_alt<V>(condition.alternative()));
             else
-                return vla_selectz_impl(condition.mask(), r);
+                return negate_<isa, Elem>(arch_tag<isa>, x, condition.mask());
         }
-        return r;
+        else {
+            return negate_<isa, Elem>(arch_tag<isa>, x);
+        }
     }
 
     template <simd_type V>

@@ -2,12 +2,17 @@
 
 #include <src/raze/meta/expr/ast/Node.h>
 #include <src/raze/meta/expr/ast/Ops.h>
+#include <src/raze/vx/VlaTypes.h>
 
 #define RAZE_LAZY_UNARY_OP(TAG)                                                           \
     using expr_op = ::raze::meta::expr_ops::TAG;                                          \
     template <::raze::meta::expr_node E>                                                  \
     raze_nodiscard raze_always_inline constexpr auto operator()(const E& x) const noexcept {\
         return ::raze::meta::make_expr<expr_op>(x);                                       \
+    }                                                                                     \
+    template <::raze::vx::vla_ref_type R>                                                 \
+    raze_nodiscard raze_always_inline auto operator()(const R& x) const noexcept {        \
+        return (*this)(x._raw);                                                           \
     }
 
 #define RAZE_LAZY_BINARY_OP(TAG)                                                          \
@@ -20,6 +25,14 @@
         const A& x, const B& y) const noexcept                                            \
     {                                                                                     \
         return ::raze::meta::make_expr<expr_op>(x, y);                                    \
+    }                                                                                     \
+    template <class A, class B>                                                           \
+        requires ((::raze::vx::vla_ref_type<A> || ::raze::vx::vla_ref_type<B>) &&         \
+                  !::raze::meta::any_expr_node_v<A, B>)                                   \
+    raze_nodiscard raze_always_inline auto operator()(                                    \
+        const A& x, const B& y) const noexcept                                            \
+    {                                                                                     \
+        return (*this)(::raze::vx::vla_unwrap(x), ::raze::vx::vla_unwrap(y));             \
     }
 
 #define RAZE_LAZY_TERNARY_OP(TAG)                                                         \
@@ -36,5 +49,16 @@
         const A& x, const B& y, const C& z) const noexcept                                \
     {                                                                                     \
         return ::raze::meta::make_expr<expr_op>(x, y, z);                                 \
+    }                                                                                     \
+    template <class A, class B, class C>                                                  \
+        requires ((::raze::vx::vla_ref_type<A> || ::raze::vx::vla_ref_type<B> ||          \
+                   ::raze::vx::vla_ref_type<C>) &&                                        \
+                  !::raze::meta::any_expr_node_v<A, B, C>)                                \
+    raze_nodiscard raze_always_inline auto operator()(                                    \
+        const A& x, const B& y, const C& z) const noexcept                                \
+    {                                                                                     \
+        return (*this)(::raze::vx::vla_unwrap(x),                                         \
+                       ::raze::vx::vla_unwrap(y),                                         \
+                       ::raze::vx::vla_unwrap(z));                                        \
     }
 

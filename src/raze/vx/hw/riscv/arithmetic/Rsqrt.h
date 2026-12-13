@@ -6,10 +6,8 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, std::floating_point T, bool Raw, rvv_intrin_type V>
-raze_nodiscard raze_always_inline V rsqrt_(riscv_tag, V x) noexcept {
-    constexpr std::size_t vl = rvv_vl<T>();
-
+template <arch::ISA ISA, std::floating_point T, bool Raw, rvv_any_vec_type V>
+raze_nodiscard raze_always_inline V rsqrt_(riscv_tag, V x, std::size_t vl) noexcept {
     if constexpr (std::is_same_v<T, f32>) {
         const auto fx = rvv_f32(x);
 
@@ -36,14 +34,35 @@ raze_nodiscard raze_always_inline V rsqrt_(riscv_tag, V x) noexcept {
     }
 }
 
-template <arch::ISA ISA, std::floating_point T, bool Raw, rvv_intrin_type V, rvv_mask_type M>
-raze_nodiscard raze_always_inline V rsqrt_(riscv_tag, V x, M mask) noexcept {
-    return rvv_selectz_raw(rsqrt_<ISA, T, Raw>(riscv_tag{}, x), mask);
+template <arch::ISA ISA, std::floating_point T, bool Raw, rvv_any_vec_type V>
+raze_nodiscard raze_always_inline V rsqrt_(riscv_tag, V x) noexcept {
+    return rsqrt_<ISA, T, Raw>(riscv_tag{}, x, rvv_vl_for<V, T>());
 }
 
-template <arch::ISA ISA, std::floating_point T, bool Raw, rvv_intrin_type V, rvv_mask_type M>
+template <arch::ISA ISA, std::floating_point T, bool Raw, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V rsqrt_(riscv_tag, V x, M mask, std::size_t vl) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return rvv_selectz_raw<T>(rsqrt_<ISA, T, Raw>(riscv_tag{}, x, static_cast<std::size_t>(mask.vl)), mask, vl);
+    else
+        return rvv_selectz_raw<T>(rsqrt_<ISA, T, Raw>(riscv_tag{}, x, vl), mask, vl);
+}
+
+template <arch::ISA ISA, std::floating_point T, bool Raw, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V rsqrt_(riscv_tag, V x, M mask) noexcept {
+    return rsqrt_<ISA, T, Raw>(riscv_tag{}, x, mask, rvv_vl_for<V, T>());
+}
+
+template <arch::ISA ISA, std::floating_point T, bool Raw, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V rsqrt_(riscv_tag, V x, M mask, V src, std::size_t vl) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return rvv_select_raw<T>(rsqrt_<ISA, T, Raw>(riscv_tag{}, x, static_cast<std::size_t>(mask.vl)), src, mask, vl);
+    else
+        return rvv_select_raw<T>(rsqrt_<ISA, T, Raw>(riscv_tag{}, x, vl), src, mask, vl);
+}
+
+template <arch::ISA ISA, std::floating_point T, bool Raw, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V rsqrt_(riscv_tag, V x, M mask, V src) noexcept {
-    return rvv_select_raw<T>(rsqrt_<ISA, T, Raw>(riscv_tag{}, x), src, mask);
+    return rsqrt_<ISA, T, Raw>(riscv_tag{}, x, mask, src, rvv_vl_for<V, T>());
 }
 
 __RAZE_VX_NAMESPACE_END

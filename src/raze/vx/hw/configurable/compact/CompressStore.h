@@ -3,7 +3,7 @@
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 #include <src/raze/vx/Concepts.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 #include <src/raze/vx/hw/configurable/memory/AlignedOption.h>
 #include <src/raze/vx/hw/configurable/memory/Store.h>
 
@@ -48,7 +48,13 @@ struct configurable_compress_store_t : options::conditional_callable<configurabl
             "compress_store does not support masks passed via options. "
             "The mask must be supplied as the last function argument.");
         auto mem = __RAZE_ALGORITHM_NS::to_address(it);
-        mem = reinterpret_cast<decltype(mem)>(vla_compress_store_impl<Options::contains(unsafe)>(mem, x, mask));
+        constexpr auto isa = target_isa();
+        constexpr bool is_unsafe = Options::contains(unsafe);
+        using Elem = vla_value_type_t<T>;
+        if constexpr (Options::contains(aligned))
+            mem = reinterpret_cast<decltype(mem)>(compress_store_<isa, Elem, is_unsafe>(arch_tag<isa>, mem, x, mask, aligned_policy{}));
+        else
+            mem = reinterpret_cast<decltype(mem)>(compress_store_<isa, Elem, is_unsafe>(arch_tag<isa>, mem, x, mask));
         traits::seek_iter(it, mem);
         return it;
     }

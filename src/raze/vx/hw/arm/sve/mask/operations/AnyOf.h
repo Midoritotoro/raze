@@ -10,12 +10,12 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, arithmetic_type T, sve_mask_type M>
+template <arch::ISA ISA, arithmetic_type T, sve_any_mask_type M>
 raze_nodiscard raze_always_inline bool any_of_(armsve_tag, M x) noexcept {
-    return svptest_any(sve_ptrue<T>(), sve_to_pred<T>(x));
+    return svptest_any(sve_ptrue_for<M, T>(), sve_to_pred<T>(x));
 }
 
-template <arch::ISA ISA, arithmetic_type T, sve_mask_type M, sve_mask_type ControlMask>
+template <arch::ISA ISA, arithmetic_type T, sve_any_mask_type M, sve_any_mask_type ControlMask>
 raze_nodiscard raze_always_inline bool any_of_(armsve_tag, M x, ControlMask mask) noexcept {
     return svptest_any(sve_to_pred<T>(mask), sve_to_pred<T>(x));
 }

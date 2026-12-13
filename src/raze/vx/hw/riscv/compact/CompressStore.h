@@ -9,11 +9,10 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, arithmetic_type T, bool Unsafe, rvv_intrin_type V, rvv_mask_type M, class Policy = unaligned_policy>
-raze_always_inline void* compress_store_(riscv_tag, void* dst, V x, M mask, Policy = Policy{}) noexcept {
-    constexpr std::size_t vl = rvv_vl<T>();
+template <arch::ISA ISA, arithmetic_type T, bool Unsafe, rvv_any_vec_type V, rvv_any_mask_type M, class Policy = unaligned_policy>
+raze_always_inline void* compress_store_(riscv_tag, void* dst, V x, M mask, std::size_t vl, Policy = Policy{}) noexcept {
     if constexpr (sizeof(T) == 1) {
-        const auto keep = __riscv_vmnot_m_b8(rvv_to_pred<T>(mask), vl);
+        const auto keep = __riscv_vmnot_m_b8(rvv_to_pred<T>(mask, vl), vl);
         const auto count = __riscv_vcpop_m_b8(keep, vl);
         const auto packed = __riscv_vcompress_vm_u8m1(rvv_u8(x), keep, vl);
 
@@ -21,7 +20,7 @@ raze_always_inline void* compress_store_(riscv_tag, void* dst, V x, M mask, Poli
         return algorithm::bytes_pointer_offset(dst, static_cast<sizetype>(count * sizeof(T)));
     }
     else if constexpr (sizeof(T) == 2) {
-        const auto keep = __riscv_vmnot_m_b16(rvv_to_pred<T>(mask), vl);
+        const auto keep = __riscv_vmnot_m_b16(rvv_to_pred<T>(mask, vl), vl);
         const auto count = __riscv_vcpop_m_b16(keep, vl);
         const auto packed = __riscv_vcompress_vm_u16m1(rvv_u16(x), keep, vl);
 
@@ -29,7 +28,7 @@ raze_always_inline void* compress_store_(riscv_tag, void* dst, V x, M mask, Poli
         return algorithm::bytes_pointer_offset(dst, static_cast<sizetype>(count * sizeof(T)));
     }
     else if constexpr (sizeof(T) == 4) {
-        const auto keep = __riscv_vmnot_m_b32(rvv_to_pred<T>(mask), vl);
+        const auto keep = __riscv_vmnot_m_b32(rvv_to_pred<T>(mask, vl), vl);
         const auto count = __riscv_vcpop_m_b32(keep, vl);
         const auto packed = __riscv_vcompress_vm_u32m1(rvv_u32(x), keep, vl);
 
@@ -37,13 +36,18 @@ raze_always_inline void* compress_store_(riscv_tag, void* dst, V x, M mask, Poli
         return algorithm::bytes_pointer_offset(dst, static_cast<sizetype>(count * sizeof(T)));
     }
     else {
-        const auto keep = __riscv_vmnot_m_b64(rvv_to_pred<T>(mask), vl);
+        const auto keep = __riscv_vmnot_m_b64(rvv_to_pred<T>(mask, vl), vl);
         const auto count = __riscv_vcpop_m_b64(keep, vl);
         const auto packed = __riscv_vcompress_vm_u64m1(rvv_u64(x), keep, vl);
 
         __riscv_vse64_v_u64m1(static_cast<std::uint64_t*>(dst), packed, Unsafe ? vl : count);
         return algorithm::bytes_pointer_offset(dst, static_cast<sizetype>(count * sizeof(T)));
     }
+}
+
+template <arch::ISA ISA, arithmetic_type T, bool Unsafe, rvv_any_vec_type V, rvv_any_mask_type M, class Policy = unaligned_policy>
+raze_always_inline void* compress_store_(riscv_tag, void* dst, V x, M mask, Policy = Policy{}) noexcept {
+    return compress_store_<ISA, T, Unsafe>(riscv_tag{}, dst, x, mask, rvv_vl_for<V, T>(), Policy{});
 }
 
 __RAZE_VX_NAMESPACE_END

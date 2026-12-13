@@ -6,6 +6,7 @@
 #include <src/raze/vx/hw/riscv/shuffle/Reverse.h>
 #include <src/raze/vx/hw/riscv/shuffle/Splat.h>
 #include <src/raze/vx/hw/riscv/shuffle/GenericShuffle.h>
+#include <src/raze/vx/hw/riscv/shuffle/SwapAdjacent.h>
 
 #if defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
 

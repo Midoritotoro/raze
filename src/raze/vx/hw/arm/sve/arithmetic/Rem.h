@@ -8,43 +8,43 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, std::integral T, sve_intrin_type V>
+template <arch::ISA ISA, std::integral T, sve_any_vec_type V>
 raze_nodiscard raze_always_inline V rem_(armsve_tag, V x, V y) noexcept {
     const V q = div_<ISA, T>(armsve_tag{}, x, y);
 
-    if constexpr (sizeof(T) == 1) return sve_ret<V>(svmls_u8_z(svcmpne_n_u8(sve_ptrue<u8>(), sve_u8(y), 0), sve_u8(x), sve_u8(q), sve_u8(y)));
-    else if constexpr (sizeof(T) == 2) return sve_ret<V>(svmls_u16_z(svcmpne_n_u16(sve_ptrue<u16>(), sve_u16(y), 0), sve_u16(x), sve_u16(q), sve_u16(y)));
-    else if constexpr (sizeof(T) == 4) return sve_ret<V>(svmls_u32_z(svcmpne_n_u32(sve_ptrue<u32>(), sve_u32(y), 0), sve_u32(x), sve_u32(q), sve_u32(y)));
-    else return sve_ret<V>(svmls_u64_z(svcmpne_n_u64(sve_ptrue<u64>(), sve_u64(y), 0), sve_u64(x), sve_u64(q), sve_u64(y)));
+    if constexpr (sizeof(T) == 1) return sve_ret<V>(svmls_u8_z(svcmpne_n_u8(sve_ptrue_for<V, u8>(), sve_u8(y), 0), sve_u8(x), sve_u8(q), sve_u8(y)));
+    else if constexpr (sizeof(T) == 2) return sve_ret<V>(svmls_u16_z(svcmpne_n_u16(sve_ptrue_for<V, u16>(), sve_u16(y), 0), sve_u16(x), sve_u16(q), sve_u16(y)));
+    else if constexpr (sizeof(T) == 4) return sve_ret<V>(svmls_u32_z(svcmpne_n_u32(sve_ptrue_for<V, u32>(), sve_u32(y), 0), sve_u32(x), sve_u32(q), sve_u32(y)));
+    else return sve_ret<V>(svmls_u64_z(svcmpne_n_u64(sve_ptrue_for<V, u64>(), sve_u64(y), 0), sve_u64(x), sve_u64(q), sve_u64(y)));
 }
 
-template <arch::ISA ISA, std::integral T, sve_intrin_type V>
+template <arch::ISA ISA, std::integral T, sve_any_vec_type V>
 raze_nodiscard raze_always_inline V rem_(armsve_tag, V x, T y) noexcept {
     if (y == T(0)) return sve_ret<V>(svdup_n_u8(0));
     const V q = div_<ISA, T>(armsve_tag{}, x, y);
 
-    if constexpr (sizeof(T) == 1) return sve_ret<V>(svmls_n_u8_x(sve_ptrue<u8>(), sve_u8(x), sve_u8(q), static_cast<u8>(y)));
-    else if constexpr (sizeof(T) == 2) return sve_ret<V>(svmls_n_u16_x(sve_ptrue<u16>(), sve_u16(x), sve_u16(q), static_cast<u16>(y)));
-    else if constexpr (sizeof(T) == 4) return sve_ret<V>(svmls_n_u32_x(sve_ptrue<u32>(), sve_u32(x), sve_u32(q), static_cast<u32>(y)));
-    else return sve_ret<V>(svmls_n_u64_x(sve_ptrue<u64>(), sve_u64(x), sve_u64(q), static_cast<u64>(y)));
+    if constexpr (sizeof(T) == 1) return sve_ret<V>(svmls_n_u8_x(sve_ptrue_for<V, u8>(), sve_u8(x), sve_u8(q), static_cast<std::uint8_t>(y)));
+    else if constexpr (sizeof(T) == 2) return sve_ret<V>(svmls_n_u16_x(sve_ptrue_for<V, u16>(), sve_u16(x), sve_u16(q), static_cast<std::uint16_t>(y)));
+    else if constexpr (sizeof(T) == 4) return sve_ret<V>(svmls_n_u32_x(sve_ptrue_for<V, u32>(), sve_u32(x), sve_u32(q), static_cast<std::uint32_t>(y)));
+    else return sve_ret<V>(svmls_n_u64_x(sve_ptrue_for<V, u64>(), sve_u64(x), sve_u64(q), static_cast<std::uint64_t>(y)));
 }
 
-template <arch::ISA ISA, std::integral T, sve_intrin_type V, sve_mask_type M>
+template <arch::ISA ISA, std::integral T, sve_any_vec_type V, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V rem_(armsve_tag, V x, V y, M mask) noexcept {
-    return sve_selectz_raw(rem_<ISA, T>(armsve_tag{}, x, y), mask);
+    return sve_selectz_raw<T>(rem_<ISA, T>(armsve_tag{}, x, y), mask);
 }
 
-template <arch::ISA ISA, std::integral T, sve_intrin_type V, sve_mask_type M>
+template <arch::ISA ISA, std::integral T, sve_any_vec_type V, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V rem_(armsve_tag, V x, V y, M mask, V src) noexcept {
     return sve_select_raw<T>(rem_<ISA, T>(armsve_tag{}, x, y), src, mask);
 }
 
-template <arch::ISA ISA, std::integral T, sve_intrin_type V, sve_mask_type M>
+template <arch::ISA ISA, std::integral T, sve_any_vec_type V, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V rem_(armsve_tag, V x, T y, M mask) noexcept {
-    return sve_selectz_raw(rem_<ISA, T>(armsve_tag{}, x, y), mask);
+    return sve_selectz_raw<T>(rem_<ISA, T>(armsve_tag{}, x, y), mask);
 }
 
-template <arch::ISA ISA, std::integral T, sve_intrin_type V, sve_mask_type M>
+template <arch::ISA ISA, std::integral T, sve_any_vec_type V, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V rem_(armsve_tag, V x, T y, M mask, V src) noexcept {
     return sve_select_raw<T>(rem_<ISA, T>(armsve_tag{}, x, y), src, mask);
 }

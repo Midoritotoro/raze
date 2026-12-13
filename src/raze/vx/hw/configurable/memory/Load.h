@@ -7,7 +7,7 @@
 #include <src/raze/algorithm/AdvanceBytes.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 #include <src/raze/vx/hw/cpu/Memory.h>
 #include <src/raze/vx/hw/arm/neon/memory/Load.h>
 #include <src/raze/vx/hw/arm/sve/memory/Load.h>
@@ -46,17 +46,30 @@ struct configurable_load_t {
             using Mask = options::fetch_t<options::condition_key, Options>;
             if constexpr (vla_tag_type<V> || vla_simd_type<V>) {
                 using Elem = std::conditional_t<vla_tag_type<V>, typename V::value_type, vla_value_type_t<V>>;
-                constexpr bool is_aligned = Options::contains(aligned);
+                using RawV = vla_raw_simd_t<Elem>;
+                constexpr auto isa = target_isa();
+                constexpr bool is_safe = Options::contains(safe);
                 auto mem = __RAZE_ALGORITHM_NS::to_address(it);
                 if constexpr (options::complete_mask<Mask>) {
                     const auto& condition = opts[options::condition_key];
-                    if constexpr (Mask::has_alternative)
-                        return vla_load_merge<Elem, is_aligned>(mem, condition.mask(), condition.alternative());
-                    else
-                        return vla_load_maskz<Elem, is_aligned>(mem, condition.mask());
+                    if constexpr (Mask::has_alternative) {
+                        if constexpr (Options::contains(aligned))
+                            return load_<isa, Elem, is_safe>(arch_tag<isa>, mem, condition.mask(), vla_cast_alt<RawV>(condition.alternative()), aligned_policy{});
+                        else
+                            return load_<isa, Elem, is_safe>(arch_tag<isa>, mem, condition.mask(), vla_cast_alt<RawV>(condition.alternative()));
+                    }
+                    else {
+                        if constexpr (Options::contains(aligned))
+                            return load_<isa, RawV, Elem, is_safe>(arch_tag<isa>, mem, condition.mask(), aligned_policy{});
+                        else
+                            return load_<isa, RawV, Elem, is_safe>(arch_tag<isa>, mem, condition.mask());
+                    }
                 }
                 else {
-                    return vla_load_unmasked<Elem, is_aligned>(mem);
+                    if constexpr (Options::contains(aligned))
+                        return load_<isa, RawV>(arch_tag<isa>, mem, aligned_policy{});
+                    else
+                        return load_<isa, RawV>(arch_tag<isa>, mem);
                 }
             }
             else {

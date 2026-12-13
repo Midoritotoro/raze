@@ -290,6 +290,80 @@ raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> c
     }
 }
 
+template <arch::ISA ISA, bool Saturated, arithmetic_type From, arithmetic_type To, rvv_sizeless_type V>
+    requires (sizeof(From) == sizeof(To))
+raze_nodiscard raze_always_inline vla_raw_simd_t<To> convert_(riscv_tag, V x, std::size_t vl) noexcept {
+    using R = vla_raw_simd_t<To>;
+
+    if constexpr (std::same_as<From, To>) return rvv_ret<R>(x);
+    else if constexpr (std::is_integral_v<From> && std::is_integral_v<To>) {
+        constexpr bool frm_sgn = std::is_signed_v<From>;
+        constexpr bool to_sgn  = std::is_signed_v<To>;
+
+        if constexpr (!Saturated || frm_sgn == to_sgn) return rvv_ret<R>(x);
+        else if constexpr (frm_sgn && !to_sgn) {
+            if constexpr (sizeof(From) == 1) return rvv_ret<R>(__riscv_vmax_vx_i8m1(rvv_s8(x), 0, vl));
+            else if constexpr (sizeof(From) == 2) return rvv_ret<R>(__riscv_vmax_vx_i16m1(rvv_s16(x), 0, vl));
+            else if constexpr (sizeof(From) == 4) return rvv_ret<R>(__riscv_vmax_vx_i32m1(rvv_s32(x), 0, vl));
+            else return rvv_ret<R>(__riscv_vmax_vx_i64m1(rvv_s64(x), 0, vl));
+        }
+        else {
+            if constexpr (sizeof(From) == 1) return rvv_ret<R>(__riscv_vminu_vx_u8m1(rvv_u8(x), static_cast<std::uint8_t>(std::numeric_limits<i8>::max()), vl));
+            else if constexpr (sizeof(From) == 2) return rvv_ret<R>(__riscv_vminu_vx_u16m1(rvv_u16(x), static_cast<std::uint16_t>(std::numeric_limits<i16>::max()), vl));
+            else if constexpr (sizeof(From) == 4) return rvv_ret<R>(__riscv_vminu_vx_u32m1(rvv_u32(x), static_cast<std::uint32_t>(std::numeric_limits<i32>::max()), vl));
+            else return rvv_ret<R>(__riscv_vminu_vx_u64m1(rvv_u64(x), static_cast<std::uint64_t>(std::numeric_limits<i64>::max()), vl));
+        }
+    }
+    else if constexpr (std::is_integral_v<From> && std::is_floating_point_v<To>) {
+        if constexpr (sizeof(To) == 4) {
+            if constexpr (std::is_signed_v<From>) return rvv_ret<R>(__riscv_vfcvt_f_x_v_f32m1(rvv_s32(x), vl));
+            else return rvv_ret<R>(__riscv_vfcvt_f_xu_v_f32m1(rvv_u32(x), vl));
+        }
+        else {
+            if constexpr (std::is_signed_v<From>) return rvv_ret<R>(__riscv_vfcvt_f_x_v_f64m1(rvv_s64(x), vl));
+            else return rvv_ret<R>(__riscv_vfcvt_f_xu_v_f64m1(rvv_u64(x), vl));
+        }
+    }
+    else {
+        if constexpr (sizeof(From) == 4) {
+            const auto fx = rvv_f32(x);
+            const auto is_nan = __riscv_vmfne_vv_f32m1_b32(fx, fx, vl);
+
+            if constexpr (std::is_signed_v<To>) {
+                auto iv = __riscv_vfcvt_rtz_x_f_v_i32m1(fx, vl);
+                if constexpr (Saturated) iv = __riscv_vmerge_vxm_i32m1(iv, 0, is_nan, vl);
+                return rvv_ret<R>(iv);
+            }
+            else {
+                auto uv = __riscv_vfcvt_rtz_xu_f_v_u32m1(fx, vl);
+                if constexpr (Saturated) uv = __riscv_vmerge_vxm_u32m1(uv, 0u, is_nan, vl);
+                return rvv_ret<R>(uv);
+            }
+        }
+        else {
+            const auto dx = rvv_f64(x);
+            const auto is_nan = __riscv_vmfne_vv_f64m1_b64(dx, dx, vl);
+
+            if constexpr (std::is_signed_v<To>) {
+                auto iv = __riscv_vfcvt_rtz_x_f_v_i64m1(dx, vl);
+                if constexpr (Saturated) iv = __riscv_vmerge_vxm_i64m1(iv, 0, is_nan, vl);
+                return rvv_ret<R>(iv);
+            }
+            else {
+                auto uv = __riscv_vfcvt_rtz_xu_f_v_u64m1(dx, vl);
+                if constexpr (Saturated) uv = __riscv_vmerge_vxm_u64m1(uv, 0ull, is_nan, vl);
+                return rvv_ret<R>(uv);
+            }
+        }
+    }
+}
+
+template <arch::ISA ISA, bool Saturated, arithmetic_type From, arithmetic_type To, rvv_sizeless_type V>
+    requires (sizeof(From) == sizeof(To))
+raze_nodiscard raze_always_inline vla_raw_simd_t<To> convert_(riscv_tag, V x) noexcept {
+    return convert_<ISA, Saturated, From, To>(riscv_tag{}, x, rvv_vlmax<From>());
+}
+
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT

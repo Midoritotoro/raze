@@ -72,6 +72,32 @@ raze_nodiscard raze_always_inline V slide_left_(armsve_tag, const V& x, i32 shif
     return r;
 }
 
+template <arch::ISA ISA, arithmetic_type T, sve_sizeless_type V>
+raze_nodiscard raze_always_inline V slide_left_(armsve_tag, V x, i32 shift) noexcept {
+    if (shift <= 0) return x;
+    const u64 n = sve_vl_for<V, T>();
+    if (static_cast<u64>(shift) >= n) return sve_reinterpret<T>(svdup_n_u8(0));
+
+    const svbool_t pg = sve_ptrue_for<V, T>();
+    const svbool_t valid = sve_whilelt_for<V, T>(0ull, n - static_cast<u64>(shift));
+
+    if constexpr (sizeof(T) == 1) return sve_reinterpret<T>(svsel_u8(valid, svtbl_u8(sve_reinterpret<u8>(x),
+        svadd_n_u8_x(pg, svindex_u8(0, 1), static_cast<u8>(shift))), svdup_n_u8(0)));
+    else if constexpr (sizeof(T) == 2) return sve_reinterpret<T>(svsel_u16(valid, svtbl_u16(sve_reinterpret<u16>(x),
+        svadd_n_u16_x(pg, svindex_u16(0, 1), static_cast<u16>(shift))), svdup_n_u16(0)));
+    else if constexpr (sizeof(T) == 4) return sve_reinterpret<T>(svsel_u32(valid, svtbl_u32(sve_reinterpret<u32>(x),
+        svadd_n_u32_x(pg, svindex_u32(0, 1), static_cast<u32>(shift))), svdup_n_u32(0)));
+    else return sve_reinterpret<T>(svsel_u64(valid, svtbl_u64(sve_reinterpret<u64>(x),
+        svadd_n_u64_x(pg, svindex_u64(0, 1), static_cast<u64>(shift))), svdup_n_u64(0)));
+}
+
+template <arch::ISA ISA, arithmetic_type T, sve_sizeless_type V, sizetype Slide>
+raze_nodiscard raze_always_inline V slide_left_(armsve_tag, V x, std::integral_constant<sizetype, Slide>) noexcept {
+    if constexpr (Slide == 0) return x;
+    else if constexpr (Slide >= 256) return sve_reinterpret<T>(svdup_n_u8(0));
+    else return slide_left_<ISA, T>(armsve_tag{}, x, static_cast<i32>(Slide));
+}
+
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE

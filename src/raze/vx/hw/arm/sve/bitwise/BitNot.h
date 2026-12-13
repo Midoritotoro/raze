@@ -8,17 +8,17 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V>
+template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V>
 raze_nodiscard raze_always_inline V bit_not_(armsve_tag, V x) noexcept {
-    return sve_ret<V>(svnot_u8_x(sve_ptrue<u8>(), sve_u8(x)));
+    return sve_ret<V>(svnot_u8_x(sve_ptrue_for<V, u8>(), sve_u8(x)));
 }
 
-template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, sve_mask_type M>
+template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V bit_not_(armsve_tag, V x, M mask) noexcept {
-    return sve_ret<V>(svnot_u8_z(sve_to_pred<u8>(mask), sve_u8(x)));
+    return sve_selectz_raw<T>(bit_not_<ISA, T>(armsve_tag{}, x), mask);
 }
 
-template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, sve_mask_type M>
+template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V bit_not_(armsve_tag, V x, M mask, V src) noexcept {
     return sve_select_raw<T>(bit_not_<ISA, T>(armsve_tag{}, x), src, mask);
 }

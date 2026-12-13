@@ -28,5 +28,6 @@
 #include <src/raze/math/Fnms.h>
 #include <src/raze/math/Sin.h>
 #include <src/raze/math/Cos.h>
+#include <src/raze/math/Tan.h>
 #include <src/raze/math/SaturatingCast.h>
 #endif

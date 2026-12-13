@@ -14,8 +14,6 @@
 __RAZE_MATH_NAMESPACE_BEGIN
 
 struct nearest_kernel {
-    static constexpr vx::vla_fp_val_op vla_op = vx::vla_fp_val_op::nearest;
-
     template <class Options>
     using expr_op_t = ::raze::meta::expr_ops::nearest_op;
 

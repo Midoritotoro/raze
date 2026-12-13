@@ -10,4 +10,5 @@
 #include <src/raze/vx/hw/riscv/shuffle/SlideRight.h>
 #include <src/raze/vx/hw/riscv/shuffle/SlideRightMerge.h>
 #include <src/raze/vx/hw/riscv/shuffle/Splat.h>
+#include <src/raze/vx/hw/riscv/shuffle/SwapAdjacent.h>
 #endif

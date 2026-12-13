@@ -42,6 +42,30 @@ raze_nodiscard raze_always_inline V slide_right_merge_(riscv_tag, const V& x, co
     else return slide_right_merge_(riscv_tag{}, x, y, static_cast<i32>(Slide));
 }
 
+template <arch::ISA ISA, arithmetic_type T, rvv_sizeless_type V>
+raze_nodiscard raze_always_inline V slide_right_merge_(riscv_tag, V x, V y, i32 sh, std::size_t vl) noexcept {
+    if (sh <= 0) return x;
+    const std::size_t s_sh = static_cast<std::size_t>(sh);
+    if (s_sh >= vl) return y;
+
+    const std::size_t tail = vl - s_sh;
+
+    if constexpr (sizeof(T) == 1) return rvv_ret<V>(__riscv_vslideup_vx_u8m1(__riscv_vslidedown_vx_u8m1(rvv_u8(y), tail, vl), rvv_u8(x), s_sh, vl));
+    else if constexpr (sizeof(T) == 2) return rvv_ret<V>(__riscv_vslideup_vx_u16m1(__riscv_vslidedown_vx_u16m1(rvv_u16(y), tail, vl), rvv_u16(x), s_sh, vl));
+    else if constexpr (sizeof(T) == 4) return rvv_ret<V>(__riscv_vslideup_vx_u32m1(__riscv_vslidedown_vx_u32m1(rvv_u32(y), tail, vl), rvv_u32(x), s_sh, vl));
+    else return rvv_ret<V>(__riscv_vslideup_vx_u64m1(__riscv_vslidedown_vx_u64m1(rvv_u64(y), tail, vl), rvv_u64(x), s_sh, vl));
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_sizeless_type V>
+raze_nodiscard raze_always_inline V slide_right_merge_(riscv_tag, V x, V y, i32 sh) noexcept {
+    return slide_right_merge_<ISA, T>(riscv_tag{}, x, y, sh, rvv_vlmax<T>());
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_sizeless_type V, sizetype Slide>
+raze_nodiscard raze_always_inline V slide_right_merge_(riscv_tag, V x, V y, std::integral_constant<sizetype, Slide>) noexcept {
+    return slide_right_merge_<ISA, T>(riscv_tag{}, x, y, static_cast<i32>(Slide));
+}
+
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT

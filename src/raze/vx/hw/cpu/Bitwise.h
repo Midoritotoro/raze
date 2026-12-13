@@ -102,15 +102,18 @@ raze_nodiscard raze_always_inline V bit_not_(cpu_tag, V x, M mask, V src) noexce
 }
 
 template <arithmetic_type T>
-raze_nodiscard raze_always_inline T cpu_shl_elem(T a, u32 shift) noexcept {
+raze_nodiscard raze_always_inline constexpr T cpu_shl_elem(T a, u32 shift) noexcept {
     constexpr u32 bits = sizeof(T) * 8;
     if (shift >= bits) return T(0);
     using U = typename IntegerForSizeof<T>::Unsigned;
-    return static_cast<T>(static_cast<U>(a) << shift);
+    if constexpr (std::floating_point<T>)
+        return math::bit_cast<T>(static_cast<U>(math::bit_cast<U>(a) << shift));
+    else
+        return static_cast<T>(static_cast<U>(a) << shift);
 }
 
 template <arithmetic_type T>
-raze_nodiscard raze_always_inline T cpu_shr_elem(T a, u32 shift) noexcept {
+raze_nodiscard raze_always_inline constexpr T cpu_shr_elem(T a, u32 shift) noexcept {
     constexpr u32 bits = sizeof(T) * 8;
     if constexpr (std::is_signed_v<T> && std::is_integral_v<T>) {
         if (shift >= bits) return a < 0 ? T(-1) : T(0);
@@ -119,7 +122,10 @@ raze_nodiscard raze_always_inline T cpu_shr_elem(T a, u32 shift) noexcept {
     else {
         if (shift >= bits) return T(0);
         using U = typename IntegerForSizeof<T>::Unsigned;
-        return static_cast<T>(static_cast<U>(a) >> shift);
+        if constexpr (std::floating_point<T>)
+            return math::bit_cast<T>(static_cast<U>(math::bit_cast<U>(a) >> shift));
+        else
+            return static_cast<T>(static_cast<U>(a) >> shift);
     }
 }
 

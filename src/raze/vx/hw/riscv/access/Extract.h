@@ -8,9 +8,9 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, arithmetic_type T, rvv_intrin_type V>
-raze_nodiscard raze_always_inline T extract_(riscv_tag, V v, u8 i) noexcept {
-    constexpr std::size_t vl = rvv_vl<T>();
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V>
+raze_nodiscard raze_always_inline T extract_(riscv_tag, V v, std::size_t i) noexcept {
+    const std::size_t vl = rvv_vl_for<V, T>();
 
     if constexpr (std::is_same_v<T, f32>) return __riscv_vfmv_f_s_f32m1_f32(__riscv_vslidedown_vx_f32m1(rvv_f32(v), i, vl));
     else if constexpr (std::is_same_v<T, f64>) return __riscv_vfmv_f_s_f64m1_f64(__riscv_vslidedown_vx_f64m1(rvv_f64(v), i, vl));
@@ -20,7 +20,7 @@ raze_nodiscard raze_always_inline T extract_(riscv_tag, V v, u8 i) noexcept {
     else return math::bit_cast<T>(__riscv_vmv_x_s_u64m1_u64(__riscv_vslidedown_vx_u64m1(rvv_u64(v), i, vl)));
 }
 
-template <arch::ISA ISA, arithmetic_type T, rvv_intrin_type V, sizetype I>
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, sizetype I>
 raze_nodiscard raze_always_inline T extract_(riscv_tag, V v, std::integral_constant<sizetype, I>) noexcept {
     if constexpr (I == 0) {
         if constexpr (std::is_same_v<T, f32>) return __riscv_vfmv_f_s_f32m1_f32(rvv_f32(v));
@@ -30,7 +30,7 @@ raze_nodiscard raze_always_inline T extract_(riscv_tag, V v, std::integral_const
         else if constexpr (sizeof(T) == 4) return math::bit_cast<T>(__riscv_vmv_x_s_u32m1_u32(rvv_u32(v)));
         else return math::bit_cast<T>(__riscv_vmv_x_s_u64m1_u64(rvv_u64(v)));
     }
-    return extract_<ISA, T>(riscv_tag{}, v, static_cast<u8>(I));
+    return extract_<ISA, T>(riscv_tag{}, v, static_cast<std::size_t>(I));
 }
 
 template <intrin_type Extract, arch::ISA ISA, rvv_intrin_type V, sizetype I>

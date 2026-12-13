@@ -25,6 +25,19 @@ raze_nodiscard raze_always_inline V slide_left_merge_(armsve_tag, const V& x, co
     return slide_right_merge_(armsve_tag{}, y, x, static_cast<i32>(V::size()) - sh);
 }
 
+template <arch::ISA ISA, arithmetic_type T, sve_sizeless_type V>
+raze_nodiscard raze_always_inline V slide_left_merge_(armsve_tag, V x, V y, i32 sh) noexcept {
+    const std::size_t vl = static_cast<std::size_t>(sve_vl_for<V, T>());
+    if (sh <= 0) return x;
+    if (static_cast<std::size_t>(sh) >= vl) return y;
+    return slide_right_merge_<ISA, T>(armsve_tag{}, y, x, static_cast<i32>(vl - static_cast<std::size_t>(sh)));
+}
+
+template <arch::ISA ISA, arithmetic_type T, sve_sizeless_type V, sizetype Slide>
+raze_nodiscard raze_always_inline V slide_left_merge_(armsve_tag, V x, V y, std::integral_constant<sizetype, Slide>) noexcept {
+    return slide_left_merge_<ISA, T>(armsve_tag{}, x, y, static_cast<i32>(Slide));
+}
+
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE

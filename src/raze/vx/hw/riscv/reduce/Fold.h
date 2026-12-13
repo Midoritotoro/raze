@@ -9,12 +9,14 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, arithmetic_type T, rvv_intrin_type V, class Reduce>
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, class Reduce>
 raze_nodiscard raze_always_inline T mirror_fold_(riscv_tag, V x, Reduce reduce) noexcept {
-    constexpr std::size_t bytes = rvv_bytes_vl();
+    const std::size_t bytes = rvv_bytes_vl_for<V>();
     auto step = [&] <std::size_t Half> () raze_always_inline_lambda {
-        if constexpr (Half >= sizeof(T) && bytes >= (Half * 2)) {
-            x = reduce(x, rvv_ret<V>(__riscv_vslidedown_vx_u8m1(rvv_u8(x), Half, bytes)));
+        if constexpr (Half >= sizeof(T)) {
+            if (bytes >= (Half * 2)) {
+                x = reduce(x, rvv_ret<V>(__riscv_vslidedown_vx_u8m1(rvv_u8(x), Half, bytes)));
+            }
         }
     };
 

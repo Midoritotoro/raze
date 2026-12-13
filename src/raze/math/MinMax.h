@@ -28,6 +28,7 @@ raze_always_inline constexpr auto max(const T1& x, const T2& y) noexcept {
 }
 
 template <class T1, class T2>
+	requires (std::is_arithmetic_v<T1> && std::is_arithmetic_v<T2>)
 raze_always_inline constexpr auto min(const T1& x, const T2& y) noexcept {
 	if constexpr (__strict_integer<T1> && __strict_integer<T2> && std::is_signed_v<T1> != std::is_signed_v<T2>) {
 		using S = std::conditional_t<std::is_signed_v<T1>, T1, T2>;

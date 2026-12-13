@@ -3,7 +3,6 @@
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 #include <src/raze/vx/Concepts.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <src/raze/vx/hw/configurable/mask/Options.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
@@ -35,6 +34,7 @@ struct configurable_find_first_not_set_t: options::conditional_callable<configur
     template <vla_mask_type M>
     static raze_always_inline i32 deferred_call(const auto& opts, const M& x) noexcept {
         using Mask = options::fetch_t<options::condition_key, Options>;
+        constexpr auto isa = target_isa();
         constexpr bool is_unsafe = Options::contains(not_null);
         if constexpr (options::complete_mask<Mask>) {
             static_assert(!Mask::has_alternative, "Not supported. ");
@@ -43,12 +43,12 @@ struct configurable_find_first_not_set_t: options::conditional_callable<configur
             using Elem = std::conditional_t<
                 !std::is_void_v<vla_value_type_t<M>>, vla_value_type_t<M>, vla_value_type_t<CondT>>;
             static_assert(!std::is_void_v<Elem>, "find_first_not_set on VLA svbool_t requires a typed predicate mask");
-            return vla_find_first_not_set_impl<Elem, is_unsafe>(x, condition.mask());
+            return find_first_not_set_<isa, 0, Elem, is_unsafe>(arch_tag<isa>, x, condition.mask());
         }
         else {
             using Elem = vla_value_type_t<M>;
             static_assert(!std::is_void_v<Elem>, "unmasked find_first_not_set on VLA svbool_t requires typed predicate");
-            return vla_find_first_not_set_impl<Elem, is_unsafe>(x);
+            return find_first_not_set_<isa, 0, Elem, is_unsafe>(arch_tag<isa>, x);
         }
     }
 

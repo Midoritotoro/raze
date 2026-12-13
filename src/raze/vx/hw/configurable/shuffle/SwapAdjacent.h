@@ -2,7 +2,6 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_SHUFFLE_SWAPADJACENT_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <raze/vx/Abi.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
@@ -35,7 +34,7 @@ struct configurable_swap_adjacent_t : options::conditional_callable<configurable
     static raze_always_inline V deferred_call([[maybe_unused]] const auto& opts,
         const V& x, std::integral_constant<sizetype, GroupSize>) noexcept
     {
-        return vla_swap_adjacent_dyn(x, GroupSize);
+        return swap_adjacent_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, x, GroupSize);
     }
 
     template <simd_type V, sizetype GroupSize>

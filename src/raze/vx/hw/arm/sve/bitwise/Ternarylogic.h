@@ -9,7 +9,7 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, u8 Op>
+template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V, u8 Op>
 raze_nodiscard raze_always_inline V ternarylogic_(armsve_tag, V x, V y, V z, std::integral_constant<u8, Op> op) noexcept {
 #if __RAZE_CUR_HAS_SVE2
     if constexpr (has_sve2<ISA>) {
@@ -31,21 +31,22 @@ raze_nodiscard raze_always_inline V ternarylogic_(armsve_tag, V x, V y, V z, std
         else if constexpr (Op == 0xD2) return sve_ret<V>(svbcax_u64(ux, uy, uz));
     }
 #endif
+    const svbool_t pg = sve_ptrue_for<V, u8>();
     return sve_ret<V>(ternarylogic_emulated_(sve_u8(x), sve_u8(y), sve_u8(z), op,
-        [] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return svorr_u8_x(sve_ptrue<u8>(), a, b); },
-        [] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return sveor_u8_x(sve_ptrue<u8>(), a, b); },
-        [] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return svand_u8_x(sve_ptrue<u8>(), a, b); },
-        [] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return svbic_u8_x(sve_ptrue<u8>(), b, a); },
-        [] (svuint8_t a) raze_always_inline_lambda -> svuint8_t { return svnot_u8_x(sve_ptrue<u8>(), a); },
+        [&pg] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return svorr_u8_x(pg, a, b); },
+        [&pg] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return sveor_u8_x(pg, a, b); },
+        [&pg] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return svand_u8_x(pg, a, b); },
+        [&pg] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return svbic_u8_x(pg, b, a); },
+        [&pg] (svuint8_t a) raze_always_inline_lambda -> svuint8_t { return svnot_u8_x(pg, a); },
         [] () raze_always_inline_lambda -> svuint8_t { return svdup_n_u8(0); }));
 }
 
-template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, u8 Op, sve_mask_type M>
+template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V, u8 Op, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V ternarylogic_(armsve_tag, V x, V y, V z, std::integral_constant<u8, Op> op, M mask) noexcept {
-    return sve_selectz_raw(ternarylogic_<ISA, T>(armsve_tag{}, x, y, z, op), mask);
+    return sve_selectz_raw<T>(ternarylogic_<ISA, T>(armsve_tag{}, x, y, z, op), mask);
 }
 
-template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, u8 Op, sve_mask_type M>
+template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V, u8 Op, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V ternarylogic_(armsve_tag, V x, V y, V z, std::integral_constant<u8, Op> op, M mask, V src) noexcept {
     return sve_select_raw<T>(ternarylogic_<ISA, T>(armsve_tag{}, x, y, z, op), src, mask);
 }

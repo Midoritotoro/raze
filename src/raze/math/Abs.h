@@ -3,7 +3,7 @@
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 #include <src/raze/vx/Storage.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 #include <cmath>
 
 #include <src/raze/vx/hw/ArchTag.h>
@@ -22,8 +22,8 @@ template <class Options>
 struct configurable_abs_t: options::conditional_callable<configurable_abs_t, Options> {
     RAZE_LAZY_UNARY_OP(abs_op)
 
-    template <vx::arithmetic_type T>
-    raze_nodiscard raze_always_inline T operator()(const T& x) const noexcept {
+    template <vx::scalar_arithmetic_type T>
+    raze_nodiscard raze_always_inline constexpr T operator()(const T& x) const noexcept {
         return options::dispatch_call(*this, x);
     }
 
@@ -34,7 +34,19 @@ struct configurable_abs_t: options::conditional_callable<configurable_abs_t, Opt
 
     template <vx::vla_simd_type V>
     static raze_always_inline V deferred_call(auto opts, const V& x) noexcept {
-        return vx::vla_apply_abs<Options>(opts, x);
+        using Mask = options::fetch_t<options::condition_key, Options>;
+        using Elem = vx::vla_value_type_t<V>;
+        constexpr auto isa = vx::target_isa();
+        if constexpr (options::complete_mask<Mask>) {
+            const auto& condition = opts[options::condition_key];
+            if constexpr (Mask::has_alternative)
+                return vx::abs_<isa, Elem>(vx::arch_tag<isa>, x, condition.mask(), vx::vla_cast_alt<V>(condition.alternative()));
+            else
+                return vx::abs_<isa, Elem>(vx::arch_tag<isa>, x, condition.mask());
+        }
+        else {
+            return vx::abs_<isa, Elem>(vx::arch_tag<isa>, x);
+        }
     }
 
     template <vx::simd_type V>
@@ -42,30 +54,16 @@ struct configurable_abs_t: options::conditional_callable<configurable_abs_t, Opt
         return options::dispatch_call(*this, x);
     }
 
-    template <vx::arithmetic_type T>
-    static raze_always_inline T scalar_abs(const T& x) noexcept {
-        if constexpr (std::is_unsigned_v<T>)
-            return x;
-        else if constexpr (std::floating_point<T>)
-            return std::fabs(x);
-        else {
-            using U = std::make_unsigned_t<T>;
-            return x < 0 ? static_cast<T>(U(0) - static_cast<U>(x)) : x;
-        }
+    template <vx::scalar_arithmetic_type T>
+    static raze_always_inline constexpr T scalar_abs(const T& x) noexcept {
+        return vx::cpu_scalar_ops<T>::abs(x);
     }
 
-    template <vx::arithmetic_type T>
-    static raze_always_inline auto deferred_call(auto opts, const T& x) noexcept {
-        using Mask = options::fetch_t<options::condition_key, Options>;
-
-        if constexpr (options::complete_mask<Mask>) {
-            auto condition = opts[options::condition_key];
-            const auto mask = condition.mask();
-
-            if constexpr (Mask::has_alternative) return mask ? scalar_abs(x) : condition.alternative();
-            else return mask ? scalar_abs(x) : T(0);
-        }
-        else return scalar_abs(x);
+    template <vx::scalar_arithmetic_type T>
+    static raze_always_inline constexpr T deferred_call(auto opts, const T& x) noexcept {
+        return vx::apply_scalar_options<Options, T>(opts, [&]() raze_always_inline_lambda {
+            return vx::cpu_scalar_ops<T>::abs(x);
+        });
     }
 
     template <vx::simd_type V>

@@ -30,6 +30,14 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> reverse_(armsve_tag,
     return r;
 }
 
+template <arch::ISA ISA, arithmetic_type T, sve_sizeless_type V>
+raze_nodiscard raze_always_inline V reverse_(armsve_tag, V x) noexcept {
+    if constexpr (sizeof(T) == 1) return sve_ret<V>(svrev_u8(sve_u8(x)));
+    else if constexpr (sizeof(T) == 2) return sve_ret<V>(svrev_u16(sve_u16(x)));
+    else if constexpr (sizeof(T) == 4) return sve_ret<V>(svrev_u32(sve_u32(x)));
+    else return sve_ret<V>(svrev_u64(sve_u64(x)));
+}
+
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE

@@ -2,7 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_CONSTRUCT_BROADCAST_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Construct.h>
@@ -29,7 +29,21 @@ struct configurable_broadcast_t {
         template <arithmetic_type T>
             requires (vla_tag_type<V>)
         static raze_always_inline auto deferred_call(auto opts, T x) noexcept {
-            return vla_broadcast_tag<Options, V>(opts, static_cast<tag_value_type_t<V>>(x));
+            using Mask = options::fetch_t<options::condition_key, Options>;
+            using Elem = tag_value_type_t<V>;
+            using RawV = vla_raw_simd_t<Elem>;
+            constexpr auto isa = target_isa();
+
+            if constexpr (options::complete_mask<Mask>) {
+                const auto& condition = opts[options::condition_key];
+                if constexpr (Mask::has_alternative)
+                    return broadcast_<isa, RawV>(arch_tag<isa>, static_cast<Elem>(x), condition.mask(), vla_cast_alt<RawV>(condition.alternative()));
+                else
+                    return broadcast_<isa, RawV>(arch_tag<isa>, static_cast<Elem>(x), condition.mask());
+            }
+            else {
+                return broadcast_<isa, RawV>(arch_tag<isa>, static_cast<Elem>(x));
+            }
         }
 
         template <arithmetic_type T>

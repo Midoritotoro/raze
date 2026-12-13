@@ -4,7 +4,7 @@
 #include <src/raze/options/Functor.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 #include <src/raze/vx/hw/cpu/Merge.h>
 #include <src/raze/vx/hw/arm/neon/merge/Select.h>
 #include <src/raze/vx/hw/arm/sve/merge/Select.h>
@@ -50,14 +50,14 @@ struct configurable_select_t: options::conditional_callable<configurable_select_
     raze_nodiscard raze_always_inline V operator()(const M& mask, const V& if_true, const V& if_false) const noexcept
         requires(Options::size() == 0)
     {
-        return vla_select_impl(mask, if_true, if_false);
+        return select_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, if_true, if_false, mask);
     }
 
     template <vla_mask_or_pred_type M, vla_simd_type V>
     raze_nodiscard raze_always_inline V operator()(const M& mask, const V& if_true) const noexcept
         requires(Options::size() == 0)
     {
-        return vla_selectz_impl(mask, if_true);
+        return select_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, if_true, mask);
     }
 
     template <simd_mask_type M, simd_type V>
@@ -97,16 +97,7 @@ struct configurable_select_t: options::conditional_callable<configurable_select_
     static raze_always_inline auto deferred_call(const auto& opts, const V& x) noexcept {
         using Mask = options::fetch_t<options::condition_key, Options>;
         if constexpr (vla_simd_type<V>) {
-            if constexpr (options::complete_mask<Mask>) {
-                const auto& condition = opts[options::condition_key];
-                if constexpr (Mask::has_alternative)
-                    return vla_select_impl(condition.mask(), x, condition.alternative());
-                else
-                    return vla_selectz_impl(condition.mask(), x);
-            }
-            else {
-                return x;
-            }
+            return vla_apply_mask<Options>(opts, x);
         }
         else {
             using Value = typename V::value_type;

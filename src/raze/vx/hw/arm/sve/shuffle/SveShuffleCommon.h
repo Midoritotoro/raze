@@ -9,9 +9,6 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <class V>
-concept sve_native_simd = native<V> && sve_intrin_type<typename meta::element_t<0, typename V::tuple_type>::unwrapped_type>;
-
 template <class Pattern, class IdxType>
 consteval auto sve_make_shuffle_indices_() noexcept {
     using V = pattern_vector_t<Pattern>;

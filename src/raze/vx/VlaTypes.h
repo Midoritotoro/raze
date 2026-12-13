@@ -3,6 +3,7 @@
 #include <src/raze/vx/hw/SimdIntegralTypesCheck.h>
 #include <src/raze/compatibility/Inline.h>
 #include <src/raze/compatibility/Nodiscard.h>
+#include <cstdint>
 #include <type_traits>
 
 #undef __RAZE_SVE_VLA_ACTIVE
@@ -156,6 +157,25 @@ concept vla_fp_simd_type = vla_simd_type<T> && std::floating_point<vla_value_typ
 template <class T>
 concept vla_integral_simd_type = vla_simd_type<T> && std::integral<vla_value_type_t<T>>;
 
+template <vla_simd_type V>
+struct vla_ref;
+
+template <class T>
+struct is_vla_ref : std::false_type {};
+
+template <vla_simd_type V>
+struct is_vla_ref<vla_ref<V>> : std::true_type {};
+
+template <class T>
+concept vla_ref_type = is_vla_ref<std::remove_cvref_t<T>>::value ||
+    requires { typename std::remove_cvref_t<T>::__raze_vla_ref_tag; };
+
+template <class T>
+raze_nodiscard raze_always_inline constexpr decltype(auto) vla_unwrap(T&& x) noexcept {
+    if constexpr (vla_ref_type<T>) return x._raw;
+    else return std::forward<T>(x);
+}
+
 template <class Tag>
 using tag_value_type_t = typename std::remove_cvref_t<Tag>::value_type;
 
@@ -187,6 +207,23 @@ consteval auto deduce_vla_norm_scalar() noexcept {
 
 template <class T>
 using vla_norm_t = typename decltype(deduce_vla_norm_scalar<T>())::type;
+
+template <class Norm>
+consteval auto deduce_vla_c_elem() noexcept {
+    if constexpr (std::is_same_v<Norm, i8>) return std::type_identity<std::int8_t>{};
+    else if constexpr (std::is_same_v<Norm, u8>) return std::type_identity<std::uint8_t>{};
+    else if constexpr (std::is_same_v<Norm, i16>) return std::type_identity<std::int16_t>{};
+    else if constexpr (std::is_same_v<Norm, u16>) return std::type_identity<std::uint16_t>{};
+    else if constexpr (std::is_same_v<Norm, i32>) return std::type_identity<std::int32_t>{};
+    else if constexpr (std::is_same_v<Norm, u32>) return std::type_identity<std::uint32_t>{};
+    else if constexpr (std::is_same_v<Norm, i64>) return std::type_identity<std::int64_t>{};
+    else if constexpr (std::is_same_v<Norm, u64>) return std::type_identity<std::uint64_t>{};
+    else if constexpr (std::is_same_v<Norm, f32>) return std::type_identity<float>{};
+    else return std::type_identity<double>{};
+}
+
+template <class Norm>
+using vla_c_elem_t = typename decltype(deduce_vla_c_elem<Norm>())::type;
 
 template <class T>
 consteval auto deduce_vla_raw_simd() noexcept {
@@ -272,6 +309,118 @@ template <class T, arch::ISA ISA> struct is_vla_tag<vla_tag<T, ISA>> : std::true
 
 template <class T>
 concept vla_tag_type = is_vla_tag<std::remove_cvref_t<T>>::value;
+
+template <class Elem, class Vec>
+raze_nodiscard raze_always_inline auto vla_reinterpret(Vec v) noexcept {
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
+#if __RAZE_SVE_VLA_ACTIVE
+    if constexpr (std::is_same_v<Vec, vla_raw_simd_t<Norm>>) {
+        return v;
+    }
+    else {
+        auto to_u8 = [](Vec x) raze_always_inline_lambda -> svuint8_t {
+            if constexpr (std::is_same_v<Vec, svuint8_t>)        return x;
+            else if constexpr (std::is_same_v<Vec, svint8_t>)    return svreinterpret_u8_s8(x);
+            else if constexpr (std::is_same_v<Vec, svint16_t>)   return svreinterpret_u8_s16(x);
+            else if constexpr (std::is_same_v<Vec, svuint16_t>)  return svreinterpret_u8_u16(x);
+            else if constexpr (std::is_same_v<Vec, svint32_t>)   return svreinterpret_u8_s32(x);
+            else if constexpr (std::is_same_v<Vec, svuint32_t>)  return svreinterpret_u8_u32(x);
+            else if constexpr (std::is_same_v<Vec, svint64_t>)   return svreinterpret_u8_s64(x);
+            else if constexpr (std::is_same_v<Vec, svuint64_t>)  return svreinterpret_u8_u64(x);
+            else if constexpr (std::is_same_v<Vec, svfloat32_t>) return svreinterpret_u8_f32(x);
+            else                                                 return svreinterpret_u8_f64(x);
+        };
+        const svuint8_t raw = to_u8(v);
+        if constexpr (std::is_same_v<Norm, u8>)       return raw;
+        else if constexpr (std::is_same_v<Norm, i8>)  return svreinterpret_s8_u8(raw);
+        else if constexpr (std::is_same_v<Norm, i16>) return svreinterpret_s16_u8(raw);
+        else if constexpr (std::is_same_v<Norm, u16>) return svreinterpret_u16_u8(raw);
+        else if constexpr (std::is_same_v<Norm, i32>) return svreinterpret_s32_u8(raw);
+        else if constexpr (std::is_same_v<Norm, u32>) return svreinterpret_u32_u8(raw);
+        else if constexpr (std::is_same_v<Norm, i64>) return svreinterpret_s64_u8(raw);
+        else if constexpr (std::is_same_v<Norm, u64>) return svreinterpret_u64_u8(raw);
+        else if constexpr (std::is_same_v<Norm, f32>) return svreinterpret_f32_u8(raw);
+        else                                          return svreinterpret_f64_u8(raw);
+    }
+#elif __RAZE_RVV_VLA_ACTIVE
+    if constexpr (std::is_same_v<Vec, vla_raw_simd_t<Norm>>) {
+        return v;
+    }
+    else {
+        auto to_u8 = [](Vec x) raze_always_inline_lambda -> vuint8m1_t {
+            if constexpr (std::is_same_v<Vec, vuint8m1_t>)        return x;
+            else if constexpr (std::is_same_v<Vec, vint8m1_t>)    return __riscv_vreinterpret_v_i8m1_u8m1(x);
+            else if constexpr (std::is_same_v<Vec, vint16m1_t>)   return __riscv_vreinterpret_v_u16m1_u8m1(__riscv_vreinterpret_v_i16m1_u16m1(x));
+            else if constexpr (std::is_same_v<Vec, vuint16m1_t>)  return __riscv_vreinterpret_v_u16m1_u8m1(x);
+            else if constexpr (std::is_same_v<Vec, vint32m1_t>)   return __riscv_vreinterpret_v_u32m1_u8m1(__riscv_vreinterpret_v_i32m1_u32m1(x));
+            else if constexpr (std::is_same_v<Vec, vuint32m1_t>)  return __riscv_vreinterpret_v_u32m1_u8m1(x);
+            else if constexpr (std::is_same_v<Vec, vint64m1_t>)   return __riscv_vreinterpret_v_u64m1_u8m1(__riscv_vreinterpret_v_i64m1_u64m1(x));
+            else if constexpr (std::is_same_v<Vec, vuint64m1_t>)  return __riscv_vreinterpret_v_u64m1_u8m1(x);
+            else if constexpr (std::is_same_v<Vec, vfloat32m1_t>) return __riscv_vreinterpret_v_u32m1_u8m1(__riscv_vreinterpret_v_f32m1_u32m1(x));
+            else                                                  return __riscv_vreinterpret_v_u64m1_u8m1(__riscv_vreinterpret_v_f64m1_u64m1(x));
+        };
+        const vuint8m1_t raw = to_u8(v);
+        if constexpr (std::is_same_v<Norm, u8>)       return raw;
+        else if constexpr (std::is_same_v<Norm, i8>)  return __riscv_vreinterpret_v_u8m1_i8m1(raw);
+        else if constexpr (std::is_same_v<Norm, i16>) return __riscv_vreinterpret_v_u16m1_i16m1(__riscv_vreinterpret_v_u8m1_u16m1(raw));
+        else if constexpr (std::is_same_v<Norm, u16>) return __riscv_vreinterpret_v_u8m1_u16m1(raw);
+        else if constexpr (std::is_same_v<Norm, i32>) return __riscv_vreinterpret_v_u32m1_i32m1(__riscv_vreinterpret_v_u8m1_u32m1(raw));
+        else if constexpr (std::is_same_v<Norm, u32>) return __riscv_vreinterpret_v_u8m1_u32m1(raw);
+        else if constexpr (std::is_same_v<Norm, i64>) return __riscv_vreinterpret_v_u64m1_i64m1(__riscv_vreinterpret_v_u8m1_u64m1(raw));
+        else if constexpr (std::is_same_v<Norm, u64>) return __riscv_vreinterpret_v_u8m1_u64m1(raw);
+        else if constexpr (std::is_same_v<Norm, f32>) return __riscv_vreinterpret_v_u32m1_f32m1(__riscv_vreinterpret_v_u8m1_u32m1(raw));
+        else                                          return __riscv_vreinterpret_v_u64m1_f64m1(__riscv_vreinterpret_v_u8m1_u64m1(raw));
+    }
+#else
+    return v;
+#endif
+}
+
+template <class Elem>
+raze_nodiscard raze_always_inline std::size_t vla_ptrue_cnt() noexcept {
+    using Norm [[maybe_unused]] = vla_norm_t<Elem>;
+#if __RAZE_SVE_VLA_ACTIVE
+    return static_cast<std::size_t>(svcntb()) / sizeof(Norm);
+#elif __RAZE_RVV_VLA_ACTIVE
+    if constexpr (sizeof(Norm) == 1)      return static_cast<std::size_t>(__riscv_vsetvlmax_e8m1());
+    else if constexpr (sizeof(Norm) == 2) return static_cast<std::size_t>(__riscv_vsetvlmax_e16m1());
+    else if constexpr (sizeof(Norm) == 4) return static_cast<std::size_t>(__riscv_vsetvlmax_e32m1());
+    else                                  return static_cast<std::size_t>(__riscv_vsetvlmax_e64m1());
+#else
+    return 0;
+#endif
+}
+
+template <vla_mask_or_pred_type MP>
+raze_nodiscard raze_always_inline auto vla_to_raw_mask(const MP& mp) noexcept {
+#if __RAZE_SVE_VLA_ACTIVE
+    if constexpr (vla_pred_type<MP>) return mp.raw;
+    else                             return mp;
+#elif __RAZE_RVV_VLA_ACTIVE
+    if constexpr (vla_pred_type<MP>) {
+        using Elem = vla_norm_t<typename MP::value_type>;
+        const std::size_t vlmax = []() raze_always_inline_lambda -> std::size_t {
+            if constexpr (sizeof(Elem) == 1)      return static_cast<std::size_t>(__riscv_vsetvlmax_e8m1());
+            else if constexpr (sizeof(Elem) == 2) return static_cast<std::size_t>(__riscv_vsetvlmax_e16m1());
+            else if constexpr (sizeof(Elem) == 4) return static_cast<std::size_t>(__riscv_vsetvlmax_e32m1());
+            else                                  return static_cast<std::size_t>(__riscv_vsetvlmax_e64m1());
+        }();
+        const std::size_t clamped = (static_cast<std::size_t>(mp.vl) > vlmax) ? vlmax : static_cast<std::size_t>(mp.vl);
+        if constexpr (sizeof(Elem) == 1) {
+            if (clamped >= vlmax) return __riscv_vmset_m_b8(vlmax);
+            return __riscv_vmsltu_vx_u16m2_b8(__riscv_vid_v_u16m2(vlmax), static_cast<std::uint16_t>(clamped), vlmax);
+        }
+        else if constexpr (sizeof(Elem) == 2) return __riscv_vmsltu_vx_u16m1_b16(__riscv_vid_v_u16m1(vlmax), static_cast<std::uint16_t>(clamped), vlmax);
+        else if constexpr (sizeof(Elem) == 4) return __riscv_vmsltu_vx_u32m1_b32(__riscv_vid_v_u32m1(vlmax), static_cast<std::uint32_t>(clamped), vlmax);
+        else                                  return __riscv_vmsltu_vx_u64m1_b64(__riscv_vid_v_u64m1(vlmax), static_cast<std::uint64_t>(clamped), vlmax);
+    }
+    else {
+        return mp;
+    }
+#else
+    return mp;
+#endif
+}
 
 __RAZE_VX_NAMESPACE_END
 #endif

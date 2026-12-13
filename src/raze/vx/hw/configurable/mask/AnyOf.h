@@ -5,7 +5,6 @@
 #include <src/raze/vx/Concepts.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
 #include <src/raze/vx/hw/arm/neon/mask/operations/AnyOf.h>
 #include <src/raze/vx/hw/arm/sve/mask/operations/AnyOf.h>
@@ -33,13 +32,18 @@ struct configurable_any_of_t: options::conditional_callable<configurable_any_of_
     template <vla_mask_type M>
     static raze_always_inline bool deferred_call(auto opts, const M& x) noexcept {
         using Mask = options::fetch_t<options::condition_key, Options>;
+        constexpr auto isa = target_isa();
         if constexpr (options::complete_mask<Mask>) {
             static_assert(!Mask::has_alternative, "Not supported. ");
             const auto& condition = opts[options::condition_key];
-            return vla_any_of_impl(x, condition.mask());
+            using CondT = std::remove_cvref_t<decltype(condition.mask())>;
+            using Elem = std::conditional_t<!std::is_void_v<vla_value_type_t<M>>, vla_value_type_t<M>,
+                std::conditional_t<!std::is_void_v<vla_value_type_t<CondT>>, vla_value_type_t<CondT>, u8>>;
+            return any_of_<isa, Elem>(arch_tag<isa>, x, condition.mask());
         }
         else {
-            return vla_any_of_impl(x);
+            using Elem = std::conditional_t<!std::is_void_v<vla_value_type_t<M>>, vla_value_type_t<M>, u8>;
+            return any_of_<isa, Elem>(arch_tag<isa>, x);
         }
     }
 

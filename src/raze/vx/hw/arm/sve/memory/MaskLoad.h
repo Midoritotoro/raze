@@ -11,7 +11,7 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, sve_intrin_type V, arithmetic_type T, bool Safe, sve_mask_type M>
+template <arch::ISA ISA, sve_any_vec_type V, arithmetic_type T, bool Safe, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V mask_loadu_(armsve_tag, const void* mem, M mask, V src) noexcept {
     const svbool_t pg = sve_to_pred<T>(mask);
 
@@ -23,9 +23,15 @@ raze_nodiscard raze_always_inline V mask_loadu_(armsve_tag, const void* mem, M m
     else return sve_ret<V>(svsel_u64(pg, svld1_u64(pg, static_cast<const uint64_t*>(mem)), sve_u64(src)));
 }
 
-template <arch::ISA ISA, sve_intrin_type V, arithmetic_type T, bool Safe, sve_mask_type M>
+template <arch::ISA ISA, sve_any_vec_type V, arithmetic_type T, bool Safe, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V mask_loada_(armsve_tag, const void* mem, M mask, V src) noexcept {
     return mask_loadu_<ISA, V, T, Safe>(armsve_tag{}, std::assume_aligned<16>(mem), mask, src);
+}
+
+template <arch::ISA ISA, arithmetic_type T, bool Safe, sve_any_vec_type V, sve_any_mask_type M, class Policy = unaligned_policy>
+raze_nodiscard raze_always_inline V load_(armsve_tag, const void* mem, M mask, V src, Policy = Policy{}) noexcept {
+    if constexpr (!std::same_as<Policy, unaligned_policy>) return mask_loada_<ISA, V, T, Safe>(armsve_tag{}, mem, mask, src);
+    else return mask_loadu_<ISA, V, T, Safe>(armsve_tag{}, mem, mask, src);
 }
 
 __RAZE_VX_NAMESPACE_END

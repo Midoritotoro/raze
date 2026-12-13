@@ -33,6 +33,25 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> reverse_(riscv_tag, 
     return r;
 }
 
+template <arch::ISA ISA, arithmetic_type T, rvv_sizeless_type V>
+raze_nodiscard raze_always_inline V reverse_(riscv_tag, V x, std::size_t vl) noexcept {
+    if (vl <= 1) return x;
+
+    if constexpr (sizeof(T) == 1) return rvv_ret<V>(__riscv_vrgatherei16_vv_u8m1(rvv_u8(x),
+        __riscv_vrsub_vx_u16m2(__riscv_vid_v_u16m2(vl), static_cast<std::uint16_t>(vl - 1), vl), vl));
+    else if constexpr (sizeof(T) == 2) return rvv_ret<V>(__riscv_vrgather_vv_u16m1(rvv_u16(x),
+        __riscv_vrsub_vx_u16m1(__riscv_vid_v_u16m1(vl), static_cast<std::uint16_t>(vl - 1), vl), vl));
+    else if constexpr (sizeof(T) == 4) return rvv_ret<V>(__riscv_vrgather_vv_u32m1(rvv_u32(x),
+        __riscv_vrsub_vx_u32m1(__riscv_vid_v_u32m1(vl), static_cast<std::uint32_t>(vl - 1), vl), vl));
+    else return rvv_ret<V>(__riscv_vrgather_vv_u64m1(rvv_u64(x),
+        __riscv_vrsub_vx_u64m1(__riscv_vid_v_u64m1(vl), static_cast<std::uint64_t>(vl - 1), vl), vl));
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_sizeless_type V>
+raze_nodiscard raze_always_inline V reverse_(riscv_tag, V x) noexcept {
+    return reverse_<ISA, T>(riscv_tag{}, x, rvv_vlmax<T>());
+}
+
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT

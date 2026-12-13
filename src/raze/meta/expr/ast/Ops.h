@@ -41,6 +41,7 @@ struct fnma_op {};
 struct fnms_op {};
 struct sin_op {};
 struct cos_op {};
+struct tan_op {};
 
 struct bit_not_op {};
 struct bit_and_op {};

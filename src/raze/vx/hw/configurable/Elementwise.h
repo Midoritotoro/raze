@@ -4,10 +4,131 @@
 #include <src/raze/options/Functor.h>
 #include <src/raze/vx/storage/ElementWise.h>
 #include <src/raze/utility/UninitializedTag.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
+#include <raze/math/BitCast.h>
+#include <src/raze/vx/VlaTypes.h>
+#include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/cpu/Construct.h>
+#include <src/raze/vx/hw/cpu/Mask.h>
+#include <src/raze/vx/hw/cpu/Merge.h>
+#include <src/raze/vx/hw/arm/sve/construct/Broadcast.h>
+#include <src/raze/vx/hw/arm/sve/mask/operations/MaskBroadcast.h>
+#include <src/raze/vx/hw/arm/sve/merge/Select.h>
+#include <src/raze/vx/hw/riscv/construct/Broadcast.h>
+#include <src/raze/vx/hw/riscv/mask/operations/MaskBroadcast.h>
+#include <src/raze/vx/hw/riscv/merge/Select.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN
+
+template <class T>
+concept scalar_arithmetic_type = arithmetic_type<T> && !std::same_as<std::remove_cvref_t<T>, bool>;
+
+template <class T>
+concept scalar_integral_type = std::integral<std::remove_cvref_t<T>> && !std::same_as<std::remove_cvref_t<T>, bool>;
+
+template <class T>
+concept scalar_bitwise_type = arithmetic_type<T>;
+
+template <class A, class B>
+concept compatible_scalar_bitwise =
+    (std::same_as<std::remove_cvref_t<A>, bool> && std::same_as<std::remove_cvref_t<B>, bool>) ||
+    (scalar_integral_type<A> && scalar_integral_type<B>) ||
+    (std::floating_point<std::remove_cvref_t<A>> && std::same_as<std::remove_cvref_t<A>, std::remove_cvref_t<B>>);
+
+template <vla_simd_type V, class Alt>
+raze_nodiscard raze_always_inline V vla_cast_alt(const Alt& alt) noexcept {
+    using Elem = vla_value_type_t<V>;
+    if constexpr (vla_simd_type<Alt>)
+        return vla_reinterpret<Elem>(alt);
+    else
+        return broadcast_<target_isa(), V>(arch_tag<target_isa()>, static_cast<Elem>(alt));
+}
+
+template <vla_mask_type M, arithmetic_type Elem, class Alt>
+raze_nodiscard raze_always_inline M vla_cast_mask_alt(const Alt& alt) noexcept {
+    if constexpr (vla_mask_or_pred_type<Alt>)
+        return vla_to_raw_mask(alt);
+    else
+        return mask_broadcast_<target_isa(), 0, M, Elem>(arch_tag<target_isa()>, static_cast<bool>(alt));
+}
+
+template <class Options, vla_simd_type V>
+raze_nodiscard raze_always_inline V vla_apply_mask(const auto& opts, V r) noexcept {
+    using Mask = options::fetch_t<options::condition_key, Options>;
+    if constexpr (options::complete_mask<Mask>) {
+        using Elem = vla_value_type_t<V>;
+        const auto& condition = opts[options::condition_key];
+        if constexpr (Mask::has_alternative)
+            return select_<target_isa(), Elem>(arch_tag<target_isa()>, r, vla_cast_alt<V>(condition.alternative()), condition.mask());
+        else
+            return select_<target_isa(), Elem>(arch_tag<target_isa()>, r, condition.mask());
+    }
+    else {
+        return r;
+    }
+}
+
+template <class Options, class T, class Fn>
+raze_nodiscard raze_always_inline constexpr T apply_scalar_options(const auto& opts, Fn&& fn) noexcept {
+    using Mask = options::fetch_t<options::condition_key, Options>;
+    if constexpr (options::complete_mask<Mask>) {
+        const auto& condition = opts[options::condition_key];
+        if (static_cast<bool>(condition.mask()))
+            return std::forward<Fn>(fn)();
+        else if constexpr (Mask::has_alternative)
+            return static_cast<T>(condition.alternative());
+        else
+            return T{};
+    }
+    else {
+        return std::forward<Fn>(fn)();
+    }
+}
+
+template <class T, class BinFn>
+raze_nodiscard raze_always_inline constexpr T apply_scalar_bitwise_bin(T x, T y, BinFn fn) noexcept {
+    if constexpr (std::same_as<T, bool>) {
+        return static_cast<bool>(fn(x, y));
+    }
+    else {
+        using U = typename IntegerForSizeof<T>::Unsigned;
+        return math::bit_cast<T>(static_cast<U>(fn(math::bit_cast<U>(x), math::bit_cast<U>(y))));
+    }
+}
+
+template <class T, class UnFn>
+raze_nodiscard raze_always_inline constexpr T apply_scalar_bitwise_unary(T x, UnFn fn) noexcept {
+    if constexpr (std::same_as<T, bool>) {
+        return !x;
+    }
+    else {
+        using U = typename IntegerForSizeof<T>::Unsigned;
+        return math::bit_cast<T>(static_cast<U>(fn(math::bit_cast<U>(x))));
+    }
+}
+
+template <u8 Op, class T>
+raze_nodiscard raze_always_inline constexpr T apply_scalar_ternarylogic(T x, T y, T z) noexcept {
+    if constexpr (std::same_as<T, bool>) {
+        return ((Op >> ((static_cast<int>(x) << 2) | (static_cast<int>(y) << 1) | static_cast<int>(z))) & 1) != 0;
+    }
+    else {
+        using U = typename IntegerForSizeof<T>::Unsigned;
+        const U ax = math::bit_cast<U>(x);
+        const U ay = math::bit_cast<U>(y);
+        const U az = math::bit_cast<U>(z);
+        U acc = 0;
+        if constexpr ((Op & 0x01u) != 0) acc |= static_cast<U>(~ax & ~ay & ~az);
+        if constexpr ((Op & 0x02u) != 0) acc |= static_cast<U>(~ax & ~ay &  az);
+        if constexpr ((Op & 0x04u) != 0) acc |= static_cast<U>(~ax &  ay & ~az);
+        if constexpr ((Op & 0x08u) != 0) acc |= static_cast<U>(~ax &  ay &  az);
+        if constexpr ((Op & 0x10u) != 0) acc |= static_cast<U>( ax & ~ay & ~az);
+        if constexpr ((Op & 0x20u) != 0) acc |= static_cast<U>( ax & ~ay &  az);
+        if constexpr ((Op & 0x40u) != 0) acc |= static_cast<U>( ax &  ay & ~az);
+        if constexpr ((Op & 0x80u) != 0) acc |= static_cast<U>( ax &  ay &  az);
+        return math::bit_cast<T>(acc);
+    }
+}
 
 template <sizetype I, class Arg>
 raze_always_inline constexpr decltype(auto) __chunk_arg(Arg&& arg) noexcept {
@@ -109,8 +230,13 @@ concept __valid_elementwise_args = (!std::is_void_v<__first_vector_t<AllowMask, 
 template <class V, class Arg>
 raze_always_inline decltype(auto) __normalize_arg(const Arg& arg) noexcept {
     if constexpr (std::same_as<std::remove_cvref_t<Arg>, V>) return arg;
-    else if constexpr (vla_mask_type<V>) return vla_mask_broadcast<V>(static_cast<bool>(arg));
-    else if constexpr (vla_simd_type<V>) return vla_broadcast<vla_value_type_t<V>>(static_cast<vla_value_type_t<V>>(arg));
+    else if constexpr (vla_mask_type<V>) {
+        using Elem = std::conditional_t<std::is_void_v<vla_value_type_t<V>>, u8, vla_value_type_t<V>>;
+        return mask_broadcast_<target_isa(), 0, V, Elem>(arch_tag<target_isa()>, static_cast<bool>(arg));
+    }
+    else if constexpr (vla_simd_type<V>) {
+        return broadcast_<target_isa(), V>(arch_tag<target_isa()>, static_cast<vla_value_type_t<V>>(arg));
+    }
     else if constexpr (simd_mask_type<V>) return V(static_cast<bool>(arg));
     else return V(static_cast<typename V::value_type>(arg));
 }
@@ -148,8 +274,22 @@ struct elementwise_factory {
         static raze_always_inline auto deferred_call(Opts opts, const V& first, const Rest& ... rest) noexcept 
             requires((sizeof...(Rest) + 1 == Arity) && (std::same_as<V, Rest> && ...))
         {
-            if constexpr (vla_simd_type<V> && std::same_as<expr_op, ::raze::meta::expr_ops::add_op>) {
-                return vla_apply_bin<vla_bin_kind::add, std::remove_cvref_t<Opts>>(opts, first, rest...);
+            if constexpr (vla_simd_type<V> || vla_mask_type<V>) {
+                using Elem = std::conditional_t<std::is_void_v<vla_value_type_t<V>>, u8, vla_value_type_t<V>>;
+                constexpr auto isa = target_isa();
+                using Mask = options::fetch_t<options::condition_key, std::remove_cvref_t<Opts>>;
+                if constexpr (options::complete_mask<Mask>) {
+                    const auto& condition = opts[options::condition_key];
+                    if constexpr (Mask::has_alternative && vla_simd_type<V>)
+                        return Kernel{}.template operator()<isa, Elem>(first, rest..., condition.mask(), vla_cast_alt<V>(condition.alternative()));
+                    else if constexpr (Mask::has_alternative)
+                        return Kernel{}.template operator()<isa, Elem>(first, rest..., condition.mask(), vla_to_raw_mask(condition.alternative()));
+                    else
+                        return Kernel{}.template operator()<isa, Elem>(first, rest..., condition.mask());
+                }
+                else {
+                    return Kernel{}.template operator()<isa, Elem>(first, rest...);
+                }
             }
             else {
                 return __eval_chunks<ResultOf<V>>(opts, Kernel{}, first, rest...);

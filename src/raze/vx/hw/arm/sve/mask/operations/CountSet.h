@@ -10,10 +10,10 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, sizetype N, arithmetic_type T, sve_mask_type M>
+template <arch::ISA ISA, sizetype N, arithmetic_type T, sve_any_mask_type M>
 raze_nodiscard raze_always_inline sizetype count_set_(armsve_tag, M x) noexcept {
-    if constexpr (N == 0) return 0;
-    const svbool_t pg = sve_whilelt<T>(0u, static_cast<u32>(N));
+    if constexpr (sve_mask_type<M> && (N == 0)) return 0;
+    const svbool_t pg = sve_mask_type<M> ? sve_whilelt<T>(0u, static_cast<u32>(N)) : sve_vla_ptrue<T>();
     const svbool_t p = sve_to_pred<T>(x);
     if constexpr (sizeof(T) == 1)      return static_cast<sizetype>(svcntp_b8(pg, p));
     else if constexpr (sizeof(T) == 2) return static_cast<sizetype>(svcntp_b16(pg, p));
@@ -21,10 +21,10 @@ raze_nodiscard raze_always_inline sizetype count_set_(armsve_tag, M x) noexcept 
     else                               return static_cast<sizetype>(svcntp_b64(pg, p));
 }
 
-template <arch::ISA ISA, sizetype N, arithmetic_type T, sve_mask_type M, sve_mask_type ControlMask>
+template <arch::ISA ISA, sizetype N, arithmetic_type T, sve_any_mask_type M, sve_any_mask_type ControlMask>
 raze_nodiscard raze_always_inline sizetype count_set_(armsve_tag, M x, ControlMask mask) noexcept {
-    if constexpr (N == 0) return 0;
-    const svbool_t pg = sve_whilelt<T>(0u, static_cast<u32>(N));
+    if constexpr (sve_mask_type<M> && (N == 0)) return 0;
+    const svbool_t pg = sve_mask_type<M> ? sve_whilelt<T>(0u, static_cast<u32>(N)) : sve_vla_ptrue<T>();
     const svbool_t p = svand_b_z(pg, sve_to_pred<T>(x), sve_to_pred<T>(mask));
     if constexpr (sizeof(T) == 1)      return static_cast<sizetype>(svcntp_b8(pg, p));
     else if constexpr (sizeof(T) == 2) return static_cast<sizetype>(svcntp_b16(pg, p));

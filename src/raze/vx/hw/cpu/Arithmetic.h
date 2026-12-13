@@ -137,7 +137,7 @@ raze_nodiscard raze_always_inline V cpu_ternary_arith(V x, V y, V z, M mask, V s
 
 template <arithmetic_type T>
 struct cpu_scalar_ops {
-    static raze_always_inline T add(T a, T b) noexcept {
+    static raze_always_inline constexpr T add(T a, T b) noexcept {
         if constexpr (std::is_integral_v<T>) {
             using U = std::make_unsigned_t<T>;
             return static_cast<T>(static_cast<U>(a) + static_cast<U>(b));
@@ -145,7 +145,7 @@ struct cpu_scalar_ops {
         else return a + b;
     }
 
-    static raze_always_inline T sub(T a, T b) noexcept {
+    static raze_always_inline constexpr T sub(T a, T b) noexcept {
         if constexpr (std::is_integral_v<T>) {
             using U = std::make_unsigned_t<T>;
             return static_cast<T>(static_cast<U>(a) - static_cast<U>(b));
@@ -153,7 +153,7 @@ struct cpu_scalar_ops {
         else return a - b;
     }
 
-    static raze_always_inline T mul(T a, T b) noexcept {
+    static raze_always_inline constexpr T mul(T a, T b) noexcept {
         if constexpr (std::is_integral_v<T>) {
             using U = std::make_unsigned_t<T>;
             return static_cast<T>(static_cast<U>(a) * static_cast<U>(b));
@@ -161,7 +161,7 @@ struct cpu_scalar_ops {
         else return a * b;
     }
 
-    static raze_always_inline T div(T a, T b) noexcept {
+    static raze_always_inline constexpr T div(T a, T b) noexcept {
         if constexpr (std::is_signed_v<T> && std::is_integral_v<T>) {
             if (b == 0) return T(0);
             if (a == std::numeric_limits<T>::min() && b == T(-1)) return a;
@@ -172,7 +172,7 @@ struct cpu_scalar_ops {
         return static_cast<T>(a / b);
     }
 
-    static raze_always_inline T rem(T a, T b) noexcept {
+    static raze_always_inline constexpr T rem(T a, T b) noexcept {
         if (b == 0) return T(0);
         if constexpr (std::is_signed_v<T>) {
             if (a == std::numeric_limits<T>::min() && b == T(-1)) return T(0);
@@ -180,7 +180,7 @@ struct cpu_scalar_ops {
         return static_cast<T>(a % b);
     }
 
-    static raze_always_inline T neg(T a) noexcept {
+    static raze_always_inline constexpr T neg(T a) noexcept {
         if constexpr (std::is_integral_v<T>) {
             using U = std::make_unsigned_t<T>;
             return static_cast<T>(U(0) - static_cast<U>(a));
@@ -188,42 +188,64 @@ struct cpu_scalar_ops {
         else return -a;
     }
 
-    static raze_always_inline T abs(T a) noexcept {
+    static raze_always_inline constexpr T abs(T a) noexcept {
         if constexpr (std::is_unsigned_v<T>) return a;
-        else if constexpr (std::floating_point<T>) return std::fabs(a);
+        else if constexpr (std::floating_point<T>) {
+            if (std::is_constant_evaluated()) {
+                if constexpr (sizeof(T) == 4)
+                    return math::bit_cast<T>(math::bit_cast<u32>(a) & 0x7FFFFFFFu);
+                else if constexpr (sizeof(T) == 8)
+                    return math::bit_cast<T>(math::bit_cast<u64>(a) & 0x7FFFFFFFFFFFFFFFull);
+                else
+                    return a < T(0) ? -a : a;
+            }
+            else {
+                return std::fabs(a);
+            }
+        }
         else {
             using U = std::make_unsigned_t<T>;
             return a < 0 ? static_cast<T>(U(0) - static_cast<U>(a)) : a;
         }
     }
 
-    static raze_always_inline T vmin(T a, T b) noexcept {
-        if constexpr (std::floating_point<T>) return (a < b) ? a : b;
-        else return (a < b) ? a : b;
+    static raze_always_inline constexpr T vmin(T a, T b) noexcept {
+        return (a < b) ? a : b;
     }
 
-    static raze_always_inline T vmax(T a, T b) noexcept {
-        if constexpr (std::floating_point<T>) return (a > b) ? a : b;
-        else return (a > b) ? a : b;
+    static raze_always_inline constexpr T vmax(T a, T b) noexcept {
+        return (a > b) ? a : b;
     }
 
-    static raze_always_inline T fma(T a, T b, T c) noexcept {
-        if constexpr (std::floating_point<T>) return std::fma(a, b, c);
+    static raze_always_inline constexpr T fma(T a, T b, T c) noexcept {
+        if constexpr (std::floating_point<T>) {
+            if (std::is_constant_evaluated()) return a * b + c;
+            return std::fma(a, b, c);
+        }
         else return add(mul(a, b), c);
     }
 
-    static raze_always_inline T fms(T a, T b, T c) noexcept {
-        if constexpr (std::floating_point<T>) return std::fma(a, b, -c);
+    static raze_always_inline constexpr T fms(T a, T b, T c) noexcept {
+        if constexpr (std::floating_point<T>) {
+            if (std::is_constant_evaluated()) return a * b - c;
+            return std::fma(a, b, -c);
+        }
         else return sub(mul(a, b), c);
     }
 
-    static raze_always_inline T fnma(T a, T b, T c) noexcept {
-        if constexpr (std::floating_point<T>) return std::fma(-a, b, c);
+    static raze_always_inline constexpr T fnma(T a, T b, T c) noexcept {
+        if constexpr (std::floating_point<T>) {
+            if (std::is_constant_evaluated()) return -(a * b) + c;
+            return std::fma(-a, b, c);
+        }
         else return add(neg(mul(a, b)), c);
     }
 
-    static raze_always_inline T fnms(T a, T b, T c) noexcept {
-        if constexpr (std::floating_point<T>) return std::fma(-a, b, -c);
+    static raze_always_inline constexpr T fnms(T a, T b, T c) noexcept {
+        if constexpr (std::floating_point<T>) {
+            if (std::is_constant_evaluated()) return -(a * b) - c;
+            return std::fma(-a, b, -c);
+        }
         else return sub(neg(mul(a, b)), c);
     }
 };

@@ -2,13 +2,16 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_REDUCE_FOLD_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 #include <src/raze/traits/FunctionPass.h>
 #include <src/raze/algorithm/VectorizablePredicate.h>
 #include <src/raze/vx/hw/configurable/arithmetic/Add.h>
 #include <src/raze/vx/hw/configurable/reduce/HorizontalSum.h>
 #include <src/raze/vx/hw/configurable/shuffle/SwapAdjacent.h>
 #include <src/raze/vx/hw/configurable/merge/Select.h>
+#include <src/raze/vx/hw/cpu/Access.h>
+#include <src/raze/vx/hw/arm/sve/access/Extract.h>
+#include <src/raze/vx/hw/riscv/access/Extract.h>
 #include <bit>
 
 #include <src/raze/vx/hw/ArchTag.h>
@@ -59,8 +62,8 @@ struct configurable_fold_t : options::conditional_callable<configurable_fold_t, 
         requires(std::is_same_v<traits::function_unwrapped<std::remove_cvref_t<F>>, std::remove_cvref_t<decltype(add)>>)
     {
         using Norm = vla_value_type_t<V>;
-        const auto s = static_cast<Norm>(vla_hsum_impl<Options>(opts, x));
-        if constexpr (Options::contains(uniform)) return vla_broadcast<Norm>(s);
+        const auto s = static_cast<Norm>(hsum[opts](x));
+        if constexpr (Options::contains(uniform)) return broadcast_<target_isa(), V>(arch_tag<target_isa()>, s);
         else return s;
     }
 
@@ -68,7 +71,15 @@ struct configurable_fold_t : options::conditional_callable<configurable_fold_t, 
     static raze_always_inline auto deferred_call(const auto& opts, V x, F f) noexcept
         requires(!std::is_same_v<traits::function_unwrapped<std::remove_cvref_t<F>>, std::remove_cvref_t<decltype(add)>>)
     {
-        return vla_fold_impl<Options, Options::contains(uniform)>(opts, x, f);
+        using Norm = vla_value_type_t<V>;
+        constexpr auto isa = target_isa();
+        x = select[opts](x);
+        const sizetype vl = vla_ptrue_cnt<Norm>();
+        for (sizetype step = 1; step < vl; step <<= 1) {
+            x = f(x, swap_adjacent_<isa, Norm>(arch_tag<isa>, x, step));
+        }
+        if constexpr (Options::contains(uniform)) return x;
+        else return extract_<isa, Norm>(arch_tag<isa>, x, std::integral_constant<sizetype, 0>{});
     }
 
     template <simd_type V, class F>

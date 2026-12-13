@@ -6,20 +6,29 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, std::floating_point T, rvv_intrin_type V>
-raze_nodiscard raze_always_inline rvv_mask_vec_t<T> is_not_finite_(riscv_tag, V x) noexcept {
-    using R = rvv_mask_vec_t<T>;
-    constexpr std::size_t vl = rvv_vl<T>();
+template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V>
+raze_nodiscard raze_always_inline rvv_mask_return_t<V, T> is_not_finite_(riscv_tag, V x, std::size_t vl) noexcept {
+    using R = rvv_mask_return_t<V, T>;
 
     if constexpr (std::is_same_v<T, f32>) return rvv_from_pred<R, T>(__riscv_vmsne_vx_u32m1_b32(
-        __riscv_vand_vx_u32m1(__riscv_vfclass_v_u32m1(rvv_f32(x), vl), 0x381u, vl), 0u, vl));
+        __riscv_vand_vx_u32m1(__riscv_vfclass_v_u32m1(rvv_f32(x), vl), 0x381u, vl), 0u, vl), vl);
     else return rvv_from_pred<R, T>(__riscv_vmsne_vx_u64m1_b64(__riscv_vand_vx_u64m1(
-        __riscv_vfclass_v_u64m1(rvv_f64(x), vl), 0x381ull, vl), 0ull, vl));
+        __riscv_vfclass_v_u64m1(rvv_f64(x), vl), 0x381ull, vl), 0ull, vl), vl);
 }
 
-template <arch::ISA ISA, std::floating_point T, rvv_intrin_type V, rvv_mask_type M>
-raze_nodiscard raze_always_inline auto is_not_finite_(riscv_tag, V x, M mask) noexcept {
-    return rvv_mask_and(is_not_finite_<ISA, T>(riscv_tag{}, x), mask);
+template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V>
+raze_nodiscard raze_always_inline rvv_mask_return_t<V, T> is_not_finite_(riscv_tag, V x) noexcept {
+    return is_not_finite_<ISA, T>(riscv_tag{}, x, rvv_vl_for<V, T>());
+}
+
+template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline rvv_mask_return_t<V, T> is_not_finite_(riscv_tag, V x, M mask, std::size_t vl) noexcept {
+    return rvv_mask_and<T>(is_not_finite_<ISA, T>(riscv_tag{}, x, vl), mask, vl);
+}
+
+template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline rvv_mask_return_t<V, T> is_not_finite_(riscv_tag, V x, M mask) noexcept {
+    return is_not_finite_<ISA, T>(riscv_tag{}, x, mask, rvv_vl_for<V, T>());
 }
 
 __RAZE_VX_NAMESPACE_END

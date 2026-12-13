@@ -2,7 +2,9 @@
 #define RAZE_GUARD_SRC_RAZE_MATH_MATHDISPATCH_H_
 #include <raze/math/BitCast.h>
 #include <raze/vx/Simd.h>
-#include <src/raze/vx/hw/vla/VlaMathOps.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
+#include <src/raze/vx/hw/configurable/memory/Load.h>
+#include <src/raze/vx/hw/configurable/memory/Store.h>
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 #include <src/raze/utility/UninitializedTag.h>
@@ -60,12 +62,17 @@ struct math_expr_op_base<Kernel, Options> {
     using expr_op = typename Kernel::template expr_op_t<Options>;
 };
 
-template <class Kernel, class Options>
-consteval bool kernel_vla_raw() noexcept {
-    if constexpr (requires { Kernel::template vla_raw_v<Options>; })
-        return Kernel::template vla_raw_v<Options>;
-    else
-        return false;
+template <class Options, vx::vla_fp_simd_type Vec, class Fn>
+raze_nodiscard raze_always_inline Vec vla_trig_apply(const auto& opts, Vec x, Fn fn) noexcept {
+    using Norm = vx::vla_value_type_t<Vec>;
+    constexpr sizetype max_lanes = 256u / sizeof(Norm);
+    const sizetype vl = vx::vla_ptrue_cnt<Norm>();
+    alignas(64) Norm buf[max_lanes]{};
+    const sizetype n = vl <= max_lanes ? vl : max_lanes;
+    vx::store[vx::aligned](buf, x);
+    for (sizetype i = 0; i < n; ++i)
+        buf[i] = fn(buf[i]);
+    return vx::vla_apply_mask<Options>(opts, vx::load<Vec>[vx::aligned](buf));
 }
 
 template <class Kernel, class ... AllowedOptions>
@@ -88,7 +95,20 @@ struct unary_fp_value_factory {
 
         template <vx::vla_fp_simd_type V>
         static raze_always_inline V deferred_call(auto opts, const V& x) noexcept {
-            return vx::vla_apply_fp_val<Kernel::vla_op, kernel_vla_raw<Kernel, Options>(), Options>(opts, x);
+            using Mask = options::fetch_t<options::condition_key, Options>;
+            using Value = vx::vla_value_type_t<V>;
+            constexpr auto isa = vx::target_isa();
+
+            if constexpr (options::complete_mask<Mask>) {
+                const auto& condition = opts[options::condition_key];
+                if constexpr (Mask::has_alternative)
+                    return Kernel::template apply_vec<isa, Value, Options>(x, condition.mask(), vx::vla_cast_alt<V>(condition.alternative()));
+                else
+                    return Kernel::template apply_vec<isa, Value, Options>(x, condition.mask());
+            }
+            else {
+                return Kernel::template apply_vec<isa, Value, Options>(x);
+            }
         }
 
         template <vx::floating_point_simd V>
@@ -173,7 +193,14 @@ struct unary_fp_predicate_factory {
         template <vx::vla_fp_simd_type V>
             requires (__no_mask_alternative<Options>)
         static raze_always_inline auto deferred_call(auto opts, const V& x) noexcept {
-            return vx::vla_apply_fp_pred<Kernel::vla_op, Options>(opts, x);
+            using Mask = options::fetch_t<options::condition_key, Options>;
+            using Value = vx::vla_value_type_t<V>;
+            constexpr auto isa = vx::target_isa();
+
+            if constexpr (options::complete_mask<Mask>)
+                return Kernel::template apply_vec<isa, Value>(x, opts[options::condition_key].mask());
+            else
+                return Kernel::template apply_vec<isa, Value>(x);
         }
 
         template <vx::floating_point_simd V>

@@ -409,6 +409,31 @@ raze_always_inline bool for_each_predicated(sizetype count, Fn&& fn) {
             }
             offset += lanes;
         } while (offset < count);
+#elif __RAZE_RVV_VLA_ACTIVE
+        const sizetype vlmax = vx::size<Tag>();
+        const sizetype aligned = count & ~(vlmax - 1);
+        if (aligned != 0) {
+            const typename Tag::mask_type full_pg{ vlmax };
+            raze_disable_unrolling
+            do {
+                if constexpr (std::same_as<decltype(fn(offset, full_pg)), bool>) {
+                    if (!fn(offset, full_pg)) return false;
+                }
+                else {
+                    fn(offset, full_pg);
+                }
+                offset += vlmax;
+            } while (offset < aligned);
+        }
+        if (offset < count) {
+            const typename Tag::mask_type tail_pg{ count - offset };
+            if constexpr (std::same_as<decltype(fn(offset, tail_pg)), bool>) {
+                if (!fn(offset, tail_pg)) return false;
+            }
+            else {
+                fn(offset, tail_pg);
+            }
+        }
 #else
         raze_disable_unrolling
         do {
@@ -464,6 +489,25 @@ raze_always_inline void for_each_predicated_backward(sizetype count, Fn&& fn) {
                 fn(rem, pg, active);
             }
         } while (rem != 0);
+#elif __RAZE_RVV_VLA_ACTIVE
+        const sizetype vlmax = vx::size<Tag>();
+        if (rem >= vlmax) {
+            const typename Tag::mask_type full_pg{ vlmax };
+            raze_disable_unrolling
+            do {
+                rem -= vlmax;
+                if constexpr (std::same_as<decltype(fn(rem, full_pg, vlmax)), bool>) {
+                    if (!fn(rem, full_pg, vlmax)) return;
+                }
+                else {
+                    fn(rem, full_pg, vlmax);
+                }
+            } while (rem >= vlmax);
+        }
+        if (rem != 0) {
+            const typename Tag::mask_type tail_pg{ rem };
+            fn(0, tail_pg, rem);
+        }
 #else
         raze_disable_unrolling
         do {

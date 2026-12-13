@@ -50,6 +50,26 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> splat_(armsve_tag, c
     }
 }
 
+template <arch::ISA ISA, arithmetic_type T, sve_sizeless_type V, sizetype Index>
+raze_nodiscard raze_always_inline V splat_(armsve_tag, V x, std::integral_constant<sizetype, Index>) noexcept {
+    if constexpr (sizeof(T) == 1) {
+        if constexpr (Index < 64) return sve_ret<V>(svdup_lane_u8(sve_u8(x), static_cast<std::uint64_t>(Index)));
+        else return sve_ret<V>(svtbl_u8(sve_u8(x), svdup_n_u8(static_cast<std::uint8_t>(Index))));
+    }
+    else if constexpr (sizeof(T) == 2) {
+        if constexpr (Index < 32) return sve_ret<V>(svdup_lane_u16(sve_u16(x), static_cast<std::uint64_t>(Index)));
+        else return sve_ret<V>(svtbl_u16(sve_u16(x), svdup_n_u16(static_cast<std::uint16_t>(Index))));
+    }
+    else if constexpr (sizeof(T) == 4) {
+        if constexpr (Index < 16) return sve_ret<V>(svdup_lane_u32(sve_u32(x), static_cast<std::uint64_t>(Index)));
+        else return sve_ret<V>(svtbl_u32(sve_u32(x), svdup_n_u32(static_cast<std::uint32_t>(Index))));
+    }
+    else {
+        if constexpr (Index < 8) return sve_ret<V>(svdup_lane_u64(sve_u64(x), static_cast<std::uint64_t>(Index)));
+        else return sve_ret<V>(svtbl_u64(sve_u64(x), svdup_n_u64(static_cast<std::uint64_t>(Index))));
+    }
+}
+
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE

@@ -12,9 +12,9 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V>
-raze_nodiscard raze_always_inline T extract_(armsve_tag, V v, u8 i) noexcept {
-    const svbool_t pg = sve_whilelt<T>(0u, static_cast<u32>(i));
+template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V>
+raze_nodiscard raze_always_inline T extract_(armsve_tag, V v, std::size_t i) noexcept {
+    const svbool_t pg = sve_whilelt_for<V, T>(0ull, static_cast<u64>(i));
     if constexpr (std::is_same_v<T, f32>) return svlasta_f32(pg, sve_f32(v));
     else if constexpr (std::is_same_v<T, f64>) return svlasta_f64(pg, sve_f64(v));
     else if constexpr (sizeof(T) == 1) return math::bit_cast<T>(svlasta_u8(pg, sve_u8(v)));
@@ -23,7 +23,7 @@ raze_nodiscard raze_always_inline T extract_(armsve_tag, V v, u8 i) noexcept {
     else return math::bit_cast<T>(svlasta_u64(pg, sve_u64(v)));
 }
 
-template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, sizetype I>
+template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V, sizetype I>
 raze_nodiscard raze_always_inline T extract_(armsve_tag, V v, std::integral_constant<sizetype, I>) noexcept {
 #if __has_include(<arm_neon_sve_bridge.h>)
     if constexpr (I == 0) {
@@ -35,7 +35,7 @@ raze_nodiscard raze_always_inline T extract_(armsve_tag, V v, std::integral_cons
         else return math::bit_cast<T>(static_cast<u64>(vgetq_lane_u64(svget_neonq_u64(sve_u64(v)), 0)));
     }
 #endif
-    return extract_<ISA, T>(armsve_tag{}, v, static_cast<u8>(I));
+    return extract_<ISA, T>(armsve_tag{}, v, static_cast<std::size_t>(I));
 }
 
 template <intrin_type Extract, arch::ISA ISA, sve_intrin_type V, sizetype I>

@@ -2,7 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_REDUCE_HORIZONTALMAX_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Reduce.h>
@@ -25,7 +25,19 @@ struct configurable_hmax_t: options::conditional_callable<configurable_hmax_t, O
 
     template <vla_simd_type V>
     static raze_always_inline vla_value_type_t<V> deferred_call(const auto& opts, const V& x) noexcept {
-        return vla_hmax_impl<Options>(opts, x);
+        using Mask = options::fetch_t<options::condition_key, Options>;
+        using Elem = vla_value_type_t<V>;
+        constexpr auto isa = target_isa();
+        if constexpr (options::complete_mask<Mask>) {
+            const auto& condition = opts[options::condition_key];
+            if constexpr (Mask::has_alternative)
+                return horizontal_max_<isa, Elem>(arch_tag<isa>, x, condition.mask(), vla_cast_alt<V>(condition.alternative()));
+            else
+                return horizontal_max_<isa, Elem>(arch_tag<isa>, x, condition.mask());
+        }
+        else {
+            return horizontal_max_<isa, Elem>(arch_tag<isa>, x);
+        }
     }
 
     template <simd_type V>

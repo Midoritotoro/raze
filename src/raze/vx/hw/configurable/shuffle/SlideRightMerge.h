@@ -2,7 +2,6 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_SHUFFLE_SLIDERIGHTMERGE_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <raze/vx/Abi.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
@@ -49,14 +48,14 @@ struct configurable_slide_right_merge_t : options::conditional_callable<configur
 
     template <vla_simd_type V, sizetype Elements>
     static raze_always_inline V deferred_call(auto, const V& x,
-        const V& y, std::integral_constant<sizetype, Elements>) noexcept
+        const V& y, std::integral_constant<sizetype, Elements> i) noexcept
     {
-        return vla_slide_right_merge_impl(x, y, static_cast<i32>(Elements));
+        return slide_right_merge_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, x, y, i);
     }
 
     template <vla_simd_type V>
     static raze_always_inline V deferred_call(auto, const V& x, const V& y, i32 i) noexcept {
-        return vla_slide_right_merge_impl(x, y, i);
+        return slide_right_merge_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, x, y, i);
     }
 
     template <simd_type V, sizetype Elements>

@@ -2,7 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_MATH_COS_H_
 #include <src/raze/vx/Concepts.h>
 #include <src/raze/vx/hw/configurable/merge/Select.h>
-#include <src/raze/vx/hw/vla/VlaMathOps.h>
+#include <src/raze/math/MathDispatch.h>
 #include <src/raze/math/MathConstants.h>
 #include <src/raze/math/SinTables.h>
 #include <cmath>
@@ -49,7 +49,7 @@ struct configurable_cos_t: options::conditional_callable<configurable_cos_t, Opt
 
     template <vx::vla_fp_simd_type V>
     static raze_always_inline V deferred_call(auto opts, const V& x) noexcept {
-        return vx::vla_trig_apply<vx::vla_trig_kind::cos, Options>(opts, x);
+        return vla_trig_apply<Options>(opts, x, [](auto v) raze_always_inline_lambda { return cos_impl(v); });
     }
 
     template <vx::floating_point_simd_or_scalar_type T>
@@ -59,16 +59,9 @@ struct configurable_cos_t: options::conditional_callable<configurable_cos_t, Opt
 
     template <std::floating_point T>
     static raze_always_inline auto deferred_call(auto opts, T x) noexcept {
-        using Mask = options::fetch_t<options::condition_key, Options>;
-
-        if constexpr (options::complete_mask<Mask>) {
-            auto condition = opts[options::condition_key];
-            const auto mask = condition.mask();
-
-            if constexpr (Mask::has_alternative) return mask ? cos_impl(x) : condition.alternative();
-            else return mask ? cos_impl(x) : 0;
-        }
-        else return cos_impl(x);
+        return vx::apply_scalar_options<Options, T>(opts, [&]() raze_always_inline_lambda {
+            return cos_impl(x);
+        });
     }
 
     template <vx::floating_point_simd V>

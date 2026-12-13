@@ -7,23 +7,23 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V>
+template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V>
 raze_nodiscard raze_always_inline V abs_(armsve_tag, V x) noexcept {
     if constexpr (std::is_unsigned_v<T>) return x;
-    else if constexpr (std::is_same_v<T, f32>) return sve_ret<V>(svabs_f32_x(sve_ptrue<u32>(), sve_f32(x)));
-    else if constexpr (std::is_same_v<T, f64>) return sve_ret<V>(svabs_f64_x(sve_ptrue<u64>(), sve_f64(x)));
-    else if constexpr (sizeof(T) == 1) return sve_ret<V>(svabs_s8_x(sve_ptrue<u8>(), sve_s8(x)));
-    else if constexpr (sizeof(T) == 2) return sve_ret<V>(svabs_s16_x(sve_ptrue<u16>(), sve_s16(x)));
-    else if constexpr (sizeof(T) == 4) return sve_ret<V>(svabs_s32_x(sve_ptrue<u32>(), sve_s32(x)));
-    else return sve_ret<V>(svabs_s64_x(sve_ptrue<u64>(), sve_s64(x)));
+    else if constexpr (std::is_same_v<T, f32>) return sve_ret<V>(svabs_f32_x(sve_ptrue_for<V, u32>(), sve_f32(x)));
+    else if constexpr (std::is_same_v<T, f64>) return sve_ret<V>(svabs_f64_x(sve_ptrue_for<V, u64>(), sve_f64(x)));
+    else if constexpr (sizeof(T) == 1) return sve_ret<V>(svabs_s8_x(sve_ptrue_for<V, u8>(), sve_s8(x)));
+    else if constexpr (sizeof(T) == 2) return sve_ret<V>(svabs_s16_x(sve_ptrue_for<V, u16>(), sve_s16(x)));
+    else if constexpr (sizeof(T) == 4) return sve_ret<V>(svabs_s32_x(sve_ptrue_for<V, u32>(), sve_s32(x)));
+    else return sve_ret<V>(svabs_s64_x(sve_ptrue_for<V, u64>(), sve_s64(x)));
 }
 
-template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, sve_mask_type M>
+template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V abs_(armsve_tag, V x, M mask) noexcept {
-    return sve_selectz_raw(abs_<ISA, T>(armsve_tag{}, x), mask);
+    return sve_selectz_raw<T>(abs_<ISA, T>(armsve_tag{}, x), mask);
 }
 
-template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, sve_mask_type M>
+template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V abs_(armsve_tag, V x, M mask, V src) noexcept {
     return sve_select_raw<T>(abs_<ISA, T>(armsve_tag{}, x), src, mask);
 }

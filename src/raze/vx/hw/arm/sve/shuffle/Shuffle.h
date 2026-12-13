@@ -8,6 +8,7 @@
 #include <src/raze/vx/hw/arm/sve/shuffle/Reverse.h>
 #include <src/raze/vx/hw/arm/sve/shuffle/Splat.h>
 #include <src/raze/vx/hw/arm/sve/shuffle/GenericShuffle.h>
+#include <src/raze/vx/hw/arm/sve/shuffle/SwapAdjacent.h>
 
 #if defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
 

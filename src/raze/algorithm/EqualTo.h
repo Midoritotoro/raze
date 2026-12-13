@@ -2,7 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_ALGORITHM_EQUALTO_H_
 #include <src/raze/compatibility/Compatibility.h>
 #include <src/raze/vx/Concepts.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
+#include <src/raze/vx/hw/Compare.h>
 #include <src/raze/arch/MultiTargetDispatch.h>
 
 #include <concepts>
@@ -13,7 +13,7 @@
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
-#define RAZE_DEFINE_COMPARATOR(name, op, cmp_kind, mt_kind)                         \
+#define RAZE_DEFINE_COMPARATOR(name, op, vx_cmp, mt_kind)                           \
     template <class T>                                                              \
     struct name {                                                                   \
         static constexpr bool by_value =                                            \
@@ -40,7 +40,7 @@ __RAZE_ALGORITHM_NAMESPACE_BEGIN
             noexcept(vx::vla_simd_type<std::remove_cvref_t<Other>> || noexcept(x op _v)) \
         {                                                                           \
             if constexpr (vx::vla_simd_type<std::remove_cvref_t<Other>>)            \
-                return vx::vla_cmp_vs<cmp_kind>(x, _v);                             \
+                return vx_cmp(x, static_cast<vx::vla_norm_t<T>>(_v));               \
             else                                                                    \
                 return x op _v;                                                     \
         }                                                                           \
@@ -55,12 +55,12 @@ __RAZE_ALGORITHM_NAMESPACE_BEGIN
  * when `_v` matches the SIMD element type without lossy narrowing.
  */
 ///@{
-RAZE_DEFINE_COMPARATOR(equal_to, ==, vx::vla_cmp_kind::eq, ::raze::algorithm::mt_cmp_kind::eq);           ///< Evaluates `x == _v`.
-RAZE_DEFINE_COMPARATOR(not_equal_to, !=, vx::vla_cmp_kind::ne, ::raze::algorithm::mt_cmp_kind::ne);       ///< Evaluates `x != _v`.
-RAZE_DEFINE_COMPARATOR(less, <, vx::vla_cmp_kind::lt, ::raze::algorithm::mt_cmp_kind::lt);                ///< Evaluates `x < _v`.
-RAZE_DEFINE_COMPARATOR(greater, >, vx::vla_cmp_kind::gt, ::raze::algorithm::mt_cmp_kind::gt);             ///< Evaluates `x > _v`.
-RAZE_DEFINE_COMPARATOR(less_equal, <=, vx::vla_cmp_kind::le, ::raze::algorithm::mt_cmp_kind::le);         ///< Evaluates `x <= _v`.
-RAZE_DEFINE_COMPARATOR(greater_equal, >=, vx::vla_cmp_kind::ge, ::raze::algorithm::mt_cmp_kind::ge);      ///< Evaluates `x >= _v`.
+RAZE_DEFINE_COMPARATOR(equal_to, ==, vx::is_equal, ::raze::algorithm::mt_cmp_kind::eq);           ///< Evaluates `x == _v`.
+RAZE_DEFINE_COMPARATOR(not_equal_to, !=, vx::is_not_equal, ::raze::algorithm::mt_cmp_kind::ne);       ///< Evaluates `x != _v`.
+RAZE_DEFINE_COMPARATOR(less, <, vx::is_less, ::raze::algorithm::mt_cmp_kind::lt);                ///< Evaluates `x < _v`.
+RAZE_DEFINE_COMPARATOR(greater, >, vx::is_greater, ::raze::algorithm::mt_cmp_kind::gt);             ///< Evaluates `x > _v`.
+RAZE_DEFINE_COMPARATOR(less_equal, <=, vx::is_less_equal, ::raze::algorithm::mt_cmp_kind::le);         ///< Evaluates `x <= _v`.
+RAZE_DEFINE_COMPARATOR(greater_equal, >=, vx::is_greater_equal, ::raze::algorithm::mt_cmp_kind::ge);      ///< Evaluates `x >= _v`.
 ///@}
 
 #undef RAZE_DEFINE_COMPARATOR

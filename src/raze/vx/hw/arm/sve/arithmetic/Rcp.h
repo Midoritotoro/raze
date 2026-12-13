@@ -7,27 +7,33 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, std::floating_point T, bool Raw, sve_intrin_type V>
+template <arch::ISA ISA, std::floating_point T, bool Raw, sve_any_vec_type V>
 raze_nodiscard raze_always_inline V rcp_(armsve_tag, V x) noexcept {
     if constexpr (std::is_same_v<T, f32>) {
         const auto a = sve_f32(x);
 
-        if constexpr (Raw) return sve_ret<V>(svmul_f32_x(sve_ptrue<u32>(), svrecpe_f32(a), svrecps_f32(a, svrecpe_f32(a))));
-        else return sve_ret<V>(svdivr_n_f32_x(sve_ptrue<u32>(), a, 1.0f));
+        if constexpr (Raw) {
+            const auto e = svrecpe_f32(a);
+            return sve_ret<V>(svmul_f32_x(sve_ptrue_for<V, u32>(), e, svrecps_f32(a, e)));
+        }
+        else return sve_ret<V>(svdivr_n_f32_x(sve_ptrue_for<V, u32>(), a, 1.0f));
     }
     else {
         const auto a = sve_f64(x);
-        if constexpr (Raw) return sve_ret<V>(svmul_f64_x(sve_ptrue<u64>(), svrecpe_f64(a), svrecps_f64(a, svrecpe_f64(a))));
-        else return sve_ret<V>(svdivr_n_f64_x(sve_ptrue<u64>(), a, 1.0));
+        if constexpr (Raw) {
+            const auto e = svrecpe_f64(a);
+            return sve_ret<V>(svmul_f64_x(sve_ptrue_for<V, u64>(), e, svrecps_f64(a, e)));
+        }
+        else return sve_ret<V>(svdivr_n_f64_x(sve_ptrue_for<V, u64>(), a, 1.0));
     }
 }
 
-template <arch::ISA ISA, std::floating_point T, bool Raw, sve_intrin_type V, sve_mask_type M>
+template <arch::ISA ISA, std::floating_point T, bool Raw, sve_any_vec_type V, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V rcp_(armsve_tag, V x, M mask) noexcept {
-    return sve_selectz_raw(rcp_<ISA, T, Raw>(armsve_tag{}, x), mask);
+    return sve_selectz_raw<T>(rcp_<ISA, T, Raw>(armsve_tag{}, x), mask);
 }
 
-template <arch::ISA ISA, std::floating_point T, bool Raw, sve_intrin_type V, sve_mask_type M>
+template <arch::ISA ISA, std::floating_point T, bool Raw, sve_any_vec_type V, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V rcp_(armsve_tag, V x, M mask, V src) noexcept {
     return sve_select_raw<T>(rcp_<ISA, T, Raw>(armsve_tag{}, x), src, mask);
 }

@@ -11,7 +11,7 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, arithmetic_type T, bool Safe, sve_intrin_type V, sve_mask_type M>
+template <arch::ISA ISA, arithmetic_type T, bool Safe, sve_any_vec_type V, sve_any_mask_type M>
 raze_always_inline void mask_storeu_(armsve_tag, void* mem, M mask, V x) noexcept {
     const auto pg = sve_to_pred<T>(mask);
 
@@ -23,12 +23,12 @@ raze_always_inline void mask_storeu_(armsve_tag, void* mem, M mask, V x) noexcep
     else svst1_u64(pg, static_cast<uint64_t*>(mem), sve_u64(x));
 }
 
-template <arch::ISA ISA, arithmetic_type T, bool Safe, sve_intrin_type V, sve_mask_type M>
+template <arch::ISA ISA, arithmetic_type T, bool Safe, sve_any_vec_type V, sve_any_mask_type M>
 raze_always_inline void mask_storea_(armsve_tag, void* mem, M mask, V x) noexcept {
     mask_storeu_<ISA, T, Safe>(armsve_tag{}, std::assume_aligned<16>(mem), mask, x);
 }
 
-template <arch::ISA ISA, arithmetic_type T, bool Safe, sve_intrin_type V, sve_mask_type M, class Policy = unaligned_policy>
+template <arch::ISA ISA, arithmetic_type T, bool Safe, sve_any_vec_type V, sve_any_mask_type M, class Policy = unaligned_policy>
 raze_always_inline void store_(armsve_tag, void* mem, M mask, V x, Policy = Policy{}) noexcept {
     if constexpr (!std::same_as<Policy, unaligned_policy>) mask_storea_<ISA, T, Safe>(armsve_tag{}, mem, mask, x);
     else mask_storeu_<ISA, T, Safe>(armsve_tag{}, mem, mask, x);

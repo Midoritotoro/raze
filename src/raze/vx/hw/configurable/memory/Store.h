@@ -7,7 +7,7 @@
 #include <src/raze/algorithm/AdvanceBytes.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 #include <src/raze/vx/hw/cpu/Memory.h>
 #include <src/raze/vx/hw/arm/neon/memory/Store.h>
 #include <src/raze/vx/hw/arm/sve/memory/Store.h>
@@ -43,17 +43,25 @@ struct configurable_store_t : options::conditional_callable<configurable_store_t
     template <any_iterator_or_pointer Mem, vla_simd_type V>
     static raze_always_inline void deferred_call(auto const& opts, Mem it, const V& x) noexcept {
         using Mask = options::fetch_t<options::condition_key, Options>;
-        constexpr bool is_aligned = Options::contains(aligned);
+        using Elem = vla_value_type_t<V>;
+        constexpr auto isa = target_isa();
+        constexpr bool is_safe = Options::contains(safe);
         auto* mem = __RAZE_ALGORITHM_NS::to_address(it);
         if constexpr (options::complete_mask<Mask>) {
             const auto& condition = opts[options::condition_key];
-            if constexpr (Mask::has_alternative)
-                vla_store_unmasked<is_aligned>(mem, vla_select_impl(condition.mask(), x, vla_reinterpret<vla_value_type_t<V>>(condition.alternative())));
-            else
-                vla_store_mask<is_aligned>(mem, x, condition.mask());
+            if constexpr (Mask::has_alternative) {
+                const V merged = select_<isa, Elem>(arch_tag<isa>, x, vla_cast_alt<V>(condition.alternative()), condition.mask());
+                if constexpr (Options::contains(aligned)) store_(arch_tag<isa>, mem, merged, aligned_policy{});
+                else store_(arch_tag<isa>, mem, merged);
+            }
+            else {
+                if constexpr (Options::contains(aligned)) store_<isa, Elem, is_safe>(arch_tag<isa>, mem, condition.mask(), x, aligned_policy{});
+                else store_<isa, Elem, is_safe>(arch_tag<isa>, mem, condition.mask(), x);
+            }
         }
         else {
-            vla_store_unmasked<is_aligned>(mem, x);
+            if constexpr (Options::contains(aligned)) store_(arch_tag<isa>, mem, x, aligned_policy{});
+            else store_(arch_tag<isa>, mem, x);
         }
     }
 

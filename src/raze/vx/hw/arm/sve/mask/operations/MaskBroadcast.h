@@ -9,14 +9,26 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, sve_mask_type M>
+template <arch::ISA ISA, sve_any_mask_type M>
+    requires (!vla_pred_type<M>)
 raze_nodiscard raze_always_inline M mask_zero_(armsve_tag) noexcept {
-    return sve_ret<M>(svdup_n_u8(0));
+    if constexpr (sve_bool_type<M>) {
+        return svpfalse_b();
+    }
+    else {
+        return sve_ret<M>(svdup_n_u8(0));
+    }
 }
 
-template <arch::ISA ISA, u32 N, sve_mask_type M, arithmetic_type T>
+template <arch::ISA ISA, u32 N, sve_any_mask_type M, arithmetic_type T>
+    requires (!vla_pred_type<M>)
 raze_nodiscard raze_always_inline M mask_broadcast_(armsve_tag, bool v) noexcept {
-    return sve_ret<M>(svdup_n_u8(static_cast<u8>(-static_cast<i8>(v))));
+    if constexpr (sve_bool_type<M>) {
+        return v ? sve_vla_ptrue<T>() : svpfalse_b();
+    }
+    else {
+        return sve_ret<M>(svdup_n_u8(static_cast<u8>(-static_cast<i8>(v))));
+    }
 }
 
 __RAZE_VX_NAMESPACE_END

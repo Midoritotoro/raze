@@ -8,19 +8,58 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, arithmetic_type T, rvv_mask_type M>
-raze_nodiscard raze_always_inline M mask_xor_(riscv_tag, M x, M y) noexcept {
-    return rvv_ret<M>(__riscv_vxor_vv_u8m1(rvv_u8(x), rvv_u8(y), rvv_bytes_vl()));
+template <arch::ISA ISA, arithmetic_type T, rvv_any_mask_type M1, rvv_any_mask_type M2>
+raze_nodiscard raze_always_inline auto mask_xor_(riscv_tag, M1 x, M2 y, std::size_t vl) noexcept {
+    if constexpr (rvv_bool_type<M1> || rvv_bool_type<M2> || vla_pred_type<M1> || vla_pred_type<M2>) {
+        const auto px = rvv_to_pred<T>(x, vl);
+        const auto py = rvv_to_pred<T>(y, vl);
+
+        if constexpr (sizeof(T) == 1)      return __riscv_vmxor_mm_b8(px, py, vl);
+        else if constexpr (sizeof(T) == 2) return __riscv_vmxor_mm_b16(px, py, vl);
+        else if constexpr (sizeof(T) == 4) return __riscv_vmxor_mm_b32(px, py, vl);
+        else                               return __riscv_vmxor_mm_b64(px, py, vl);
+    }
+    else {
+        return rvv_ret<M1>(__riscv_vxor_vv_u8m1(rvv_u8(x), rvv_u8(y), vl * sizeof(T)));
+    }
 }
 
-template <arch::ISA ISA, arithmetic_type T, rvv_mask_type M, rvv_mask_type ControlMask>
-raze_nodiscard raze_always_inline M mask_xor_(riscv_tag, M x, M y, ControlMask mask) noexcept {
-    return rvv_selectz_raw(mask_xor_<ISA, T>(riscv_tag{}, x, y), mask);
+template <arch::ISA ISA, arithmetic_type T, rvv_any_mask_type M1, rvv_any_mask_type M2>
+raze_nodiscard raze_always_inline auto mask_xor_(riscv_tag, M1 x, M2 y) noexcept {
+    return mask_xor_<ISA, T>(riscv_tag{}, x, y, rvv_vl_for<M1, T>());
 }
 
-template <arch::ISA ISA, arithmetic_type T, rvv_mask_type M, rvv_mask_type ControlMask>
-raze_nodiscard raze_always_inline M mask_xor_(riscv_tag, M x, M y, ControlMask mask, M src) noexcept {
-    return rvv_select_raw<T>(mask_xor_<ISA, T>(riscv_tag{}, x, y), src, mask);
+template <arch::ISA ISA, arithmetic_type T, rvv_any_mask_type M1, rvv_any_mask_type M2, rvv_any_mask_type ControlMask>
+raze_nodiscard raze_always_inline auto mask_xor_(riscv_tag, M1 x, M2 y, ControlMask mask, std::size_t vl) noexcept {
+    return rvv_mask_and<T>(mask_xor_<ISA, T>(riscv_tag{}, x, y, vl), mask, vl);
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_mask_type M1, rvv_any_mask_type M2, rvv_any_mask_type ControlMask>
+raze_nodiscard raze_always_inline auto mask_xor_(riscv_tag, M1 x, M2 y, ControlMask mask) noexcept {
+    return mask_xor_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<M1, T>());
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_mask_type M1, rvv_any_mask_type M2, rvv_any_mask_type ControlMask, rvv_any_mask_type S>
+raze_nodiscard raze_always_inline auto mask_xor_(riscv_tag, M1 x, M2 y, ControlMask mask, S src, std::size_t vl) noexcept {
+    const auto res = mask_xor_<ISA, T>(riscv_tag{}, x, y, vl);
+
+    if constexpr (rvv_bool_type<decltype(res)> || vla_pred_type<decltype(res)> || rvv_bool_type<S> || vla_pred_type<S>) {
+        const auto ps = rvv_to_pred<T>(src, vl);
+        const auto pm = rvv_to_pred<T>(mask, vl);
+
+        if constexpr (sizeof(T) == 1)      return __riscv_vmor_mm_b8(__riscv_vmand_mm_b8(res, pm, vl), __riscv_vmandn_mm_b8(ps, pm, vl), vl);
+        else if constexpr (sizeof(T) == 2) return __riscv_vmor_mm_b16(__riscv_vmand_mm_b16(res, pm, vl), __riscv_vmandn_mm_b16(ps, pm, vl), vl);
+        else if constexpr (sizeof(T) == 4) return __riscv_vmor_mm_b32(__riscv_vmand_mm_b32(res, pm, vl), __riscv_vmandn_mm_b32(ps, pm, vl), vl);
+        else                               return __riscv_vmor_mm_b64(__riscv_vmand_mm_b64(res, pm, vl), __riscv_vmandn_mm_b64(ps, pm, vl), vl);
+    }
+    else {
+        return rvv_select_raw<T>(res, src, mask, vl);
+    }
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_mask_type M1, rvv_any_mask_type M2, rvv_any_mask_type ControlMask, rvv_any_mask_type S>
+raze_nodiscard raze_always_inline auto mask_xor_(riscv_tag, M1 x, M2 y, ControlMask mask, S src) noexcept {
+    return mask_xor_<ISA, T>(riscv_tag{}, x, y, mask, src, rvv_vl_for<M1, T>());
 }
 
 __RAZE_VX_NAMESPACE_END

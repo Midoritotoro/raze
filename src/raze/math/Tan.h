@@ -1,11 +1,73 @@
 #ifndef RAZE_GUARD_SRC_RAZE_MATH_TAN_H_
 #define RAZE_GUARD_SRC_RAZE_MATH_TAN_H_
+#include <src/raze/vx/Concepts.h>
+#include <src/raze/vx/hw/configurable/merge/Select.h>
+#include <src/raze/math/MathDispatch.h>
 #include <src/raze/math/MathConstants.h>
 #include <src/raze/math/SinTables.h>
+#include <cmath>
 
 
 __RAZE_MATH_NAMESPACE_BEGIN
 
+template <std::floating_point T>
+raze_always_inline T tan_impl(T x) noexcept {
+    return std::tan(x);
+}
+
+template <vx::floating_point_simd V>
+raze_always_inline V tan_impl(const V& x) noexcept {
+    V r;
+
+    for (auto i = 0; i < x.size(); ++i)
+        r[i] = tan_impl(x[i]);
+
+    return r;
+}
+
+template <class Options>
+struct configurable_tan_t: options::conditional_callable<configurable_tan_t, Options> {
+    RAZE_LAZY_UNARY_OP(tan_op)
+
+    template <vx::vla_fp_simd_type V>
+    raze_nodiscard raze_always_inline V operator()(const V& x) const noexcept {
+        return options::dispatch_call(*this, x);
+    }
+
+    template <vx::vla_fp_simd_type V>
+    static raze_always_inline V deferred_call(auto opts, const V& x) noexcept {
+        return vla_trig_apply<Options>(opts, x, [](auto v) raze_always_inline_lambda { return tan_impl(v); });
+    }
+
+    template <vx::floating_point_simd_or_scalar_type T>
+    raze_nodiscard raze_always_inline T operator()(const T& x) const noexcept {
+        return options::dispatch_call(*this, x);
+    }
+
+    template <std::floating_point T>
+    static raze_always_inline auto deferred_call(auto opts, const T& x) noexcept {
+        return vx::apply_scalar_options<Options, T>(opts, [&]() raze_always_inline_lambda {
+            return tan_impl(x);
+        });
+    }
+
+    template <vx::floating_point_simd V>
+    static raze_always_inline auto deferred_call(auto opts, const V& x) noexcept {
+        using Mask = options::fetch_t<options::condition_key, Options>;
+
+        if constexpr (options::complete_mask<Mask>) {
+            auto condition = opts[options::condition_key];
+            const auto mask = condition.mask();
+
+            if constexpr (Mask::has_alternative)
+                return vx::select[mask][condition.alternative()](tan_impl(x));
+            else return vx::select[mask](tan_impl(x));
+        }
+        else return tan_impl(x);
+    }
+};
+
+constexpr inline auto tan = options::functor<configurable_tan_t>;
 
 __RAZE_MATH_NAMESPACE_END
 #endif

@@ -2,7 +2,6 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_SHUFFLE_ROTATELEFT_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <raze/vx/Abi.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
@@ -43,14 +42,14 @@ struct configurable_rotate_left_t : options::conditional_callable<configurable_r
 
     template <vla_simd_type V, sizetype Elements>
     static raze_always_inline V deferred_call(auto, const V& x,
-        std::integral_constant<sizetype, Elements>) noexcept
+        std::integral_constant<sizetype, Elements> i) noexcept
     {
-        return vla_rotate_left_impl(x, static_cast<i32>(Elements));
+        return rotate_left_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, x, i);
     }
 
     template <vla_simd_type V>
     static raze_always_inline V deferred_call(auto, const V& x, i32 i) noexcept {
-        return vla_rotate_left_impl(x, i);
+        return rotate_left_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, x, i);
     }
 
     template <simd_type V, sizetype Elements>

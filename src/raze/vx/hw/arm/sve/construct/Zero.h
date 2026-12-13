@@ -7,17 +7,17 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, sve_intrin_type V, arithmetic_type T>
+template <arch::ISA ISA, sve_any_vec_type V, arithmetic_type T = u8>
 raze_nodiscard raze_always_inline V zero_(armsve_tag) noexcept {
     return sve_ret<V>(svdup_n_u64(0));
 }
 
-template <arch::ISA ISA, sve_intrin_type V, arithmetic_type T, sve_mask_type M>
+template <arch::ISA ISA, sve_any_vec_type V, arithmetic_type T, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V zero_(armsve_tag, M) noexcept {
     return zero_<ISA, V, T>(armsve_tag{});
 }
 
-template <arch::ISA ISA, sve_intrin_type V, arithmetic_type T, sve_mask_type M>
+template <arch::ISA ISA, sve_any_vec_type V, arithmetic_type T, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V zero_(armsve_tag, M mask, V src) noexcept {
     return sve_select_raw<T>(zero_<ISA, V, T>(armsve_tag{}), src, mask);
 }

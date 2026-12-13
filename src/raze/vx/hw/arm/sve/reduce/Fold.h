@@ -8,9 +8,46 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, arithmetic_type T, sve_intrin_type V, class Reduce>
+template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V, class Reduce>
 raze_nodiscard raze_always_inline T mirror_fold_(armsve_tag, V x, Reduce reduce) noexcept {
-    if constexpr (!RAZE_SVE_FIXED_VLEN) return mirror_fold_<ISA, T>(armneon_tag{}, x, reduce);
+    if constexpr (sve_sizeless_type<V>) {
+        const sizetype bytes = static_cast<sizetype>(svcntb());
+        if constexpr (sizeof(T) <= 128) {
+            if (bytes >= 256)
+                x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 128)));
+        }
+        if constexpr (sizeof(T) <= 64) {
+            if (bytes >= 128)
+                x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 64)));
+        }
+        if constexpr (sizeof(T) <= 32) {
+            if (bytes >= 64)
+                x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 32)));
+        }
+        if constexpr (sizeof(T) <= 16) {
+            if (bytes >= 32)
+                x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 16)));
+        }
+        if constexpr (sizeof(T) <= 8) {
+            if (bytes >= 16)
+                x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 8)));
+        }
+        if constexpr (sizeof(T) <= 4) {
+            if (bytes >= 8)
+                x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 4)));
+        }
+        if constexpr (sizeof(T) <= 2) {
+            if (bytes >= 4)
+                x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 2)));
+        }
+        if constexpr (sizeof(T) <= 1) {
+            if (bytes >= 2)
+                x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 1)));
+        }
+        return extract_<ISA, T>(armsve_tag{}, x, std::integral_constant<sizetype, 0>{});
+    } else if constexpr (!RAZE_SVE_FIXED_VLEN) {
+        return mirror_fold_<ISA, T>(armneon_tag{}, x, reduce);
+    }
     else {
         constexpr sizetype vec_bytes = sizeof(V);
 

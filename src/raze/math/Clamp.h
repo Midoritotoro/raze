@@ -24,7 +24,7 @@ struct configurable_clamp_t : options::conditional_callable<configurable_clamp_t
             vx::__normalize_arg<V>(high));
     }
 
-    template <vx::arithmetic_type T1, vx::arithmetic_type T2, vx::arithmetic_type T3>
+    template <vx::scalar_arithmetic_type T1, vx::scalar_arithmetic_type T2, vx::scalar_arithmetic_type T3>
     raze_nodiscard raze_always_inline constexpr std::common_type_t<T1, T2, T3>
         operator()(const T1& v, const T2& low, const T3& high) const noexcept
     {
@@ -32,7 +32,7 @@ struct configurable_clamp_t : options::conditional_callable<configurable_clamp_t
         return options::dispatch_call(*this, static_cast<T>(v), static_cast<T>(low), static_cast<T>(high));
     }
 
-    template <vx::arithmetic_type T>
+    template <vx::scalar_arithmetic_type T>
     static raze_always_inline constexpr T deferred_call(auto opts, const T& v, const T& low, const T& high) noexcept {
         using Mask = options::fetch_t<options::condition_key, Options>;
 

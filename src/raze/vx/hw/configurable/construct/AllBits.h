@@ -2,7 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_CONSTRUCT_ALLBITS_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Construct.h>
@@ -28,7 +28,21 @@ struct configurable_all_bits_t {
         static raze_always_inline auto deferred_call(auto opts) noexcept
             requires (vla_tag_type<V>)
         {
-            return vla_all_bits_tag<Options, V>(opts);
+            using Mask = options::fetch_t<options::condition_key, Options>;
+            using Elem = tag_value_type_t<V>;
+            using RawV = vla_raw_simd_t<Elem>;
+            constexpr auto isa = target_isa();
+
+            if constexpr (options::complete_mask<Mask>) {
+                const auto& condition = opts[options::condition_key];
+                if constexpr (Mask::has_alternative)
+                    return all_bits_<isa, RawV, Elem>(arch_tag<isa>, condition.mask(), vla_cast_alt<RawV>(condition.alternative()));
+                else
+                    return all_bits_<isa, RawV, Elem>(arch_tag<isa>, condition.mask());
+            }
+            else {
+                return all_bits_<isa, RawV, Elem>(arch_tag<isa>);
+            }
         }
 
         static raze_always_inline auto deferred_call(auto opts) noexcept

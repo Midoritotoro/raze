@@ -10,6 +10,7 @@
 #include <src/raze/algorithm/Destination.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <raze/vx/Algorithm.h>
+#include <src/raze/vx/VlaRef.h>
 #include <cstring>
 #include <src/raze/utility/Assert.h>
 #include <memory>
@@ -112,18 +113,48 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 			source_type::from_ptr(_iterator, ptr);
 		}
 
+		template <class Tag>
+		static consteval bool predicated_vla_ok() noexcept {
+			if constexpr (!vx::vla_tag_type<Tag>) {
+				return true;
+			}
+			else if constexpr (!same_width_proj<Proj, iterator_type, vector_value_type>) {
+				return false;
+			}
+			else if constexpr (meta::is_lazy_callable<std::remove_cvref_t<F>> ||
+							   meta::is_lazy_callable<std::remove_cvref_t<Proj>>) {
+				return true;
+			}
+			else {
+				using V = vx::vla_raw_simd_t<typename Tag::value_type>;
+				return requires(F& fn, Proj& p, vx::vla_ref<V>& r) {
+					__RAZE_ALGORITHM_NS::invoke_pred(fn, __RAZE_ALGORITHM_NS::invoke_pred(p, r));
+				};
+			}
+		}
+
 		template <predicated_vector_tag Tag>
 		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
-			requires(vla_same_width_tag<Tag, Proj, iterator_type, vector_value_type> &&
-				(!vx::vla_tag_type<Tag> || meta::is_lazy_callable<std::remove_cvref_t<F>>))
+			requires(predicated_vla_ok<Tag>())
 		{
 			constexpr auto alignment = align::template policy_for<0, Tag>;
 			auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator) + offset;
 			auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr);
-			auto&& projected = invoke_pred(_proj, loaded);
-			invoke_pred(_f, projected);
-			if constexpr (std::is_lvalue_reference_v<decltype(projected)>)
-				vx::store[vx::safe][pg][alignment](ptr, loaded);
+			if constexpr (vx::vla_tag_type<Tag> &&
+						  !meta::is_lazy_callable<std::remove_cvref_t<F>> &&
+						  !meta::is_lazy_callable<std::remove_cvref_t<Proj>>) {
+				vx::vla_ref<decltype(loaded)> ref{ loaded };
+				auto&& projected = invoke_pred(_proj, ref);
+				invoke_pred(_f, projected);
+				if constexpr (std::is_lvalue_reference_v<decltype(projected)>)
+					vx::store[vx::safe][pg][alignment](ptr, loaded);
+			}
+			else {
+				auto&& projected = invoke_pred(_proj, loaded);
+				invoke_pred(_f, projected);
+				if constexpr (std::is_lvalue_reference_v<decltype(projected)>)
+					vx::store[vx::safe][pg][alignment](ptr, loaded);
+			}
 		}
 
 		raze_always_inline void operator()(predicated_tag) {

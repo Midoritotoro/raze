@@ -6,10 +6,8 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, arithmetic_type T, rvv_intrin_type V>
-raze_nodiscard raze_always_inline T horizontal_max_(riscv_tag, V x) noexcept {
-    constexpr std::size_t vl = rvv_vl<T>();
-
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V>
+raze_nodiscard raze_always_inline T horizontal_max_(riscv_tag, V x, std::size_t vl) noexcept {
     if constexpr (std::is_same_v<T, f32>) return __riscv_vfmv_f_s_f32m1_f32(__riscv_vfredmax_vs_f32m1_f32m1(rvv_f32(x), rvv_f32(x), vl));
     else if constexpr (std::is_same_v<T, f64>) return __riscv_vfmv_f_s_f64m1_f64(__riscv_vfredmax_vs_f64m1_f64m1(rvv_f64(x), rvv_f64(x), vl));
     else if constexpr (sizeof(T) == 1 && std::is_signed_v<T>) return static_cast<T>(__riscv_vmv_x_s_i8m1_i8(__riscv_vredmax_vs_i8m1_i8m1(rvv_s8(x), rvv_s8(x), vl)));
@@ -22,14 +20,38 @@ raze_nodiscard raze_always_inline T horizontal_max_(riscv_tag, V x) noexcept {
     else return math::bit_cast<T>(__riscv_vmv_x_s_u64m1_u64(__riscv_vredmaxu_vs_u64m1_u64m1(rvv_u64(x), rvv_u64(x), vl)));
 }
 
-template <arch::ISA ISA, arithmetic_type T, rvv_intrin_type V, rvv_mask_type M>
-raze_nodiscard raze_always_inline T horizontal_max_(riscv_tag, V x, M mask) noexcept {
-    return horizontal_max_<ISA, T>(riscv_tag{}, rvv_selectz_raw(x, mask));
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V>
+raze_nodiscard raze_always_inline T horizontal_max_(riscv_tag, V x) noexcept {
+    return horizontal_max_<ISA, T>(riscv_tag{}, x, rvv_vl_for<V, T>());
 }
 
-template <arch::ISA ISA, arithmetic_type T, rvv_intrin_type V, rvv_mask_type M>
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline T horizontal_max_(riscv_tag, V x, M mask, std::size_t vl) noexcept {
+    if constexpr (vla_pred_type<M>) {
+        (void)vl;
+        return horizontal_max_<ISA, T>(riscv_tag{}, x, static_cast<std::size_t>(mask.vl));
+    }
+    else {
+        return horizontal_max_<ISA, T>(riscv_tag{}, rvv_selectz_raw<T>(x, mask, vl), vl);
+    }
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline T horizontal_max_(riscv_tag, V x, M mask) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return horizontal_max_<ISA, T>(riscv_tag{}, x, static_cast<std::size_t>(mask.vl));
+    else
+        return horizontal_max_<ISA, T>(riscv_tag{}, x, mask, rvv_vl_for<V, T>());
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline T horizontal_max_(riscv_tag, V x, M mask, V src, std::size_t vl) noexcept {
+    return horizontal_max_<ISA, T>(riscv_tag{}, rvv_select_raw<T>(x, src, mask, vl), vl);
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline T horizontal_max_(riscv_tag, V x, M mask, V src) noexcept {
-    return horizontal_max_<ISA, T>(riscv_tag{}, rvv_select_raw<T>(x, src, mask));
+    return horizontal_max_<ISA, T>(riscv_tag{}, x, mask, src, rvv_vl_for<V, T>());
 }
 
 __RAZE_VX_NAMESPACE_END

@@ -7,19 +7,40 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, std::floating_point T, rvv_intrin_type V>
+template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V>
+raze_nodiscard raze_always_inline V floor_(riscv_tag, V x, std::size_t vl) noexcept {
+    return rvv_round_rm<T, __RISCV_FRM_RDN>(x, vl);
+}
+
+template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V>
 raze_nodiscard raze_always_inline V floor_(riscv_tag, V x) noexcept {
-    return rvv_round_rm<T, __RISCV_FRM_RDN>(x);
+    return floor_<ISA, T>(riscv_tag{}, x, rvv_vl_for<V, T>());
 }
 
-template <arch::ISA ISA, std::floating_point T, rvv_intrin_type V, rvv_mask_type M>
+template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V floor_(riscv_tag, V x, M mask, std::size_t vl) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return rvv_selectz_raw<T>(floor_<ISA, T>(riscv_tag{}, x, static_cast<std::size_t>(mask.vl)), mask, vl);
+    else
+        return rvv_selectz_raw<T>(floor_<ISA, T>(riscv_tag{}, x, vl), mask, vl);
+}
+
+template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V floor_(riscv_tag, V x, M mask) noexcept {
-    return rvv_selectz_raw(floor_<ISA, T>(riscv_tag{}, x), mask);
+    return floor_<ISA, T>(riscv_tag{}, x, mask, rvv_vl_for<V, T>());
 }
 
-template <arch::ISA ISA, std::floating_point T, rvv_intrin_type V, rvv_mask_type M>
+template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V floor_(riscv_tag, V x, M mask, V src, std::size_t vl) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return rvv_select_raw<T>(floor_<ISA, T>(riscv_tag{}, x, static_cast<std::size_t>(mask.vl)), src, mask, vl);
+    else
+        return rvv_select_raw<T>(floor_<ISA, T>(riscv_tag{}, x, vl), src, mask, vl);
+}
+
+template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V floor_(riscv_tag, V x, M mask, V src) noexcept {
-    return rvv_select_raw<T>(floor_<ISA, T>(riscv_tag{}, x), src, mask);
+    return floor_<ISA, T>(riscv_tag{}, x, mask, src, rvv_vl_for<V, T>());
 }
 
 __RAZE_VX_NAMESPACE_END

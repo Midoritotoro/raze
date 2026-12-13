@@ -8,6 +8,23 @@ template <class Options>
 struct configurable_andnot_t : options::conditional_callable<configurable_andnot_t, Options> {
     RAZE_LAZY_BINARY_OP(bit_andnot_op)
 
+    template <scalar_bitwise_type A, scalar_bitwise_type B>
+        requires (compatible_scalar_bitwise<A, B>)
+    raze_nodiscard raze_always_inline constexpr auto operator()(const A& x, const B& y) const noexcept {
+        using T = std::conditional_t<std::same_as<A, bool>, bool, std::common_type_t<A, B>>;
+        return options::dispatch_call(*this, static_cast<T>(x), static_cast<T>(y));
+    }
+
+    template <scalar_bitwise_type T>
+    static raze_always_inline constexpr T deferred_call(auto opts, const T& x, const T& y) noexcept {
+        return apply_scalar_options<Options, T>(opts, [&]() raze_always_inline_lambda {
+            return apply_scalar_bitwise_bin(x, y, [](auto a, auto b) raze_always_inline_lambda {
+                if constexpr (std::same_as<decltype(a), bool>) return a && !b;
+                else return static_cast<decltype(a)>(a & ~b);
+            });
+        });
+    }
+
     template <vla_simd_or_mask_type T>
     raze_nodiscard raze_always_inline T operator()(const T& x, const T& y) const noexcept {
         return options::dispatch_call(*this, x, y);
@@ -15,22 +32,24 @@ struct configurable_andnot_t : options::conditional_callable<configurable_andnot
 
     template <vla_simd_type T>
     raze_nodiscard raze_always_inline T operator()(const T& x, vla_value_type_t<T> y) const noexcept {
-        return options::dispatch_call(*this, x, vla_broadcast<vla_value_type_t<T>>(y));
+        return options::dispatch_call(*this, x, broadcast_<target_isa(), T>(arch_tag<target_isa()>, y));
     }
 
     template <vla_simd_type T>
     raze_nodiscard raze_always_inline T operator()(vla_value_type_t<T> x, const T& y) const noexcept {
-        return options::dispatch_call(*this, vla_broadcast<vla_value_type_t<T>>(x), y);
+        return options::dispatch_call(*this, broadcast_<target_isa(), T>(arch_tag<target_isa()>, x), y);
     }
 
     template <vla_mask_type T>
     raze_nodiscard raze_always_inline T operator()(const T& x, bool y) const noexcept {
-        return options::dispatch_call(*this, x, vla_mask_broadcast<T>(y));
+        using Elem = std::conditional_t<std::is_void_v<vla_value_type_t<T>>, u8, vla_value_type_t<T>>;
+        return options::dispatch_call(*this, x, mask_broadcast_<target_isa(), 0, T, Elem>(arch_tag<target_isa()>, y));
     }
 
     template <vla_mask_type T>
     raze_nodiscard raze_always_inline T operator()(bool x, const T& y) const noexcept {
-        return options::dispatch_call(*this, vla_mask_broadcast<T>(x), y);
+        using Elem = std::conditional_t<std::is_void_v<vla_value_type_t<T>>, u8, vla_value_type_t<T>>;
+        return options::dispatch_call(*this, mask_broadcast_<target_isa(), 0, T, Elem>(arch_tag<target_isa()>, x), y);
     }
 
     template <vla_mask_or_pred_type A, vla_mask_or_pred_type B>
@@ -42,13 +61,13 @@ struct configurable_andnot_t : options::conditional_callable<configurable_andnot
     template <vla_pred_type P>
     raze_nodiscard raze_always_inline auto operator()(const P& x, bool y) const noexcept {
         const auto m = vla_to_raw_mask(x);
-        return options::dispatch_call(*this, m, vla_mask_broadcast<decltype(m)>(y));
+        return options::dispatch_call(*this, m, mask_broadcast_<target_isa(), 0, decltype(m), typename P::value_type>(arch_tag<target_isa()>, y));
     }
 
     template <vla_pred_type P>
     raze_nodiscard raze_always_inline auto operator()(bool x, const P& y) const noexcept {
         const auto m = vla_to_raw_mask(y);
-        return options::dispatch_call(*this, vla_mask_broadcast<decltype(m)>(x), m);
+        return options::dispatch_call(*this, mask_broadcast_<target_isa(), 0, decltype(m), typename P::value_type>(arch_tag<target_isa()>, x), m);
     }
 
     template <vla_simd_or_mask_type T>

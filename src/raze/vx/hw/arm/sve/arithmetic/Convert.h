@@ -437,6 +437,71 @@ raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> c
     }
 }
 
+template <arch::ISA ISA, bool Saturated, arithmetic_type From, arithmetic_type To, sve_sizeless_type V>
+    requires (sizeof(From) == sizeof(To))
+raze_nodiscard raze_always_inline vla_raw_simd_t<To> convert_(armsve_tag, V x) noexcept {
+    using R = vla_raw_simd_t<To>;
+    const svbool_t pg = sve_vla_ptrue<From>();
+
+    if constexpr (std::same_as<From, To>) return sve_ret<R>(x);
+    else if constexpr (std::is_integral_v<From> && std::is_integral_v<To>) {
+        constexpr bool frm_sgn = std::is_signed_v<From>;
+        constexpr bool to_sgn  = std::is_signed_v<To>;
+
+        if constexpr (!Saturated || frm_sgn == to_sgn) return sve_ret<R>(x);
+        else if constexpr (frm_sgn && !to_sgn) {
+            if constexpr (sizeof(From) == 1) return sve_ret<R>(svmax_n_s8_x(pg, sve_s8(x), 0));
+            else if constexpr (sizeof(From) == 2) return sve_ret<R>(svmax_n_s16_x(pg, sve_s16(x), 0));
+            else if constexpr (sizeof(From) == 4) return sve_ret<R>(svmax_n_s32_x(pg, sve_s32(x), 0));
+            else return sve_ret<R>(svmax_n_s64_x(pg, sve_s64(x), 0));
+        }
+        else {
+            if constexpr (sizeof(From) == 1) return sve_ret<R>(svmin_n_u8_x(pg, sve_u8(x), static_cast<std::uint8_t>(std::numeric_limits<i8>::max())));
+            else if constexpr (sizeof(From) == 2) return sve_ret<R>(svmin_n_u16_x(pg, sve_u16(x), static_cast<std::uint16_t>(std::numeric_limits<i16>::max())));
+            else if constexpr (sizeof(From) == 4) return sve_ret<R>(svmin_n_u32_x(pg, sve_u32(x), static_cast<std::uint32_t>(std::numeric_limits<i32>::max())));
+            else return sve_ret<R>(svmin_n_u64_x(pg, sve_u64(x), static_cast<std::uint64_t>(std::numeric_limits<i64>::max())));
+        }
+    }
+    else if constexpr (std::is_integral_v<From> && std::is_floating_point_v<To>) {
+        if constexpr (sizeof(To) == 4) {
+            if constexpr (std::is_signed_v<From>) return sve_ret<R>(svcvt_f32_s32_x(pg, sve_s32(x)));
+            else return sve_ret<R>(svcvt_f32_u32_x(pg, sve_u32(x)));
+        }
+        else {
+            if constexpr (std::is_signed_v<From>) return sve_ret<R>(svcvt_f64_s64_x(pg, sve_s64(x)));
+            else return sve_ret<R>(svcvt_f64_u64_x(pg, sve_u64(x)));
+        }
+    }
+    else {
+        if constexpr (sizeof(From) == 4) {
+            const svfloat32_t fx = sve_f32(x);
+            if constexpr (std::is_signed_v<To>) {
+                auto iv = svcvt_s32_f32_x(pg, fx);
+                if constexpr (Saturated) iv = svsel_s32(svcmpuo_f32(pg, fx, fx), svdup_n_s32(0), iv);
+                return sve_ret<R>(iv);
+            }
+            else {
+                auto uv = svcvt_u32_f32_x(pg, fx);
+                if constexpr (Saturated) uv = svsel_u32(svcmpuo_f32(pg, fx, fx), svdup_n_u32(0u), uv);
+                return sve_ret<R>(uv);
+            }
+        }
+        else {
+            const svfloat64_t dx = sve_f64(x);
+            if constexpr (std::is_signed_v<To>) {
+                auto iv = svcvt_s64_f64_x(pg, dx);
+                if constexpr (Saturated) iv = svsel_s64(svcmpuo_f64(pg, dx, dx), svdup_n_s64(0), iv);
+                return sve_ret<R>(iv);
+            }
+            else {
+                auto uv = svcvt_u64_f64_x(pg, dx);
+                if constexpr (Saturated) uv = svsel_u64(svcmpuo_f64(pg, dx, dx), svdup_n_u64(0ull), uv);
+                return sve_ret<R>(uv);
+            }
+        }
+    }
+}
+
 #if RAZE_SVE_FIXED_VLEN
 template <arch::ISA ISA, bool Saturated, arithmetic_type From, arithmetic_type To, neon_intrin_type V>
 raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> convert_(armsve_tag, V x) noexcept

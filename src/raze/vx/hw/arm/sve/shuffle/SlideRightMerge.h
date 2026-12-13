@@ -104,6 +104,63 @@ raze_nodiscard raze_always_inline V slide_right_merge_(armsve_tag, const V& x, c
     return r;
 }
 
+template <arch::ISA ISA, arithmetic_type T, sve_sizeless_type V>
+raze_nodiscard raze_always_inline V slide_right_merge_(armsve_tag, V x, V y, i32 sh) noexcept {
+    const u64 n = sve_vl_for<V, T>();
+    if (sh <= 0) return x;
+    if (static_cast<u64>(sh) >= n) return y;
+
+    const u64 start = n - static_cast<u64>(sh);
+    const svbool_t pg = sve_ptrue_for<V, T>();
+
+#if __RAZE_CUR_HAS_SVE2
+    if constexpr (has_sve2<ISA>) {
+        if constexpr (sizeof(T) == 2) {
+            return sve_reinterpret<T>(svtbl2_u16(svcreate2_u16(sve_reinterpret<u16>(y), sve_reinterpret<u16>(x)),
+                svadd_n_u16_x(pg, svindex_u16(0, 1), static_cast<u16>(start))));
+        }
+        else if constexpr (sizeof(T) == 4) {
+            return sve_reinterpret<T>(svtbl2_u32(svcreate2_u32(sve_reinterpret<u32>(y), sve_reinterpret<u32>(x)),
+                svadd_n_u32_x(pg, svindex_u32(0, 1), static_cast<u32>(start))));
+        }
+        else if constexpr (sizeof(T) == 8) {
+            return sve_reinterpret<T>(svtbl2_u64(svcreate2_u64(sve_reinterpret<u64>(y), sve_reinterpret<u64>(x)),
+                svadd_n_u64_x(pg, svindex_u64(0, 1), start)));
+        }
+    }
+#endif
+
+    const svbool_t hi_m = sve_whilelt_for<V, T>(0ull, static_cast<u64>(sh));
+
+    if constexpr (sizeof(T) == 1) {
+        const auto iy = svadd_n_u8_x(pg, svindex_u8(0, 1), static_cast<u8>(start));
+        const auto ix = svsub_n_u8_x(pg, svindex_u8(0, 1), static_cast<u8>(sh));
+        return sve_reinterpret<T>(svsel_u8(hi_m, svtbl_u8(sve_reinterpret<u8>(y), iy), svtbl_u8(sve_reinterpret<u8>(x), ix)));
+    }
+    else if constexpr (sizeof(T) == 2) {
+        const auto iy = svadd_n_u16_x(pg, svindex_u16(0, 1), static_cast<u16>(start));
+        const auto ix = svsub_n_u16_x(pg, svindex_u16(0, 1), static_cast<u16>(sh));
+        return sve_reinterpret<T>(svsel_u16(hi_m, svtbl_u16(sve_reinterpret<u16>(y), iy), svtbl_u16(sve_reinterpret<u16>(x), ix)));
+    }
+    else if constexpr (sizeof(T) == 4) {
+        const auto iy = svadd_n_u32_x(pg, svindex_u32(0, 1), static_cast<u32>(start));
+        const auto ix = svsub_n_u32_x(pg, svindex_u32(0, 1), static_cast<u32>(sh));
+        return sve_reinterpret<T>(svsel_u32(hi_m, svtbl_u32(sve_reinterpret<u32>(y), iy), svtbl_u32(sve_reinterpret<u32>(x), ix)));
+    }
+    else {
+        const auto iy = svadd_n_u64_x(pg, svindex_u64(0, 1), start);
+        const auto ix = svsub_n_u64_x(pg, svindex_u64(0, 1), static_cast<u64>(sh));
+        return sve_reinterpret<T>(svsel_u64(hi_m, svtbl_u64(sve_reinterpret<u64>(y), iy), svtbl_u64(sve_reinterpret<u64>(x), ix)));
+    }
+}
+
+template <arch::ISA ISA, arithmetic_type T, sve_sizeless_type V, sizetype Slide>
+raze_nodiscard raze_always_inline V slide_right_merge_(armsve_tag, V x, V y, std::integral_constant<sizetype, Slide>) noexcept {
+    if constexpr (Slide == 0) return x;
+    else if constexpr (Slide >= 256) return y;
+    else return slide_right_merge_<ISA, T>(armsve_tag{}, x, y, static_cast<i32>(Slide));
+}
+
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE

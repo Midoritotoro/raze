@@ -7,18 +7,18 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, std::floating_point T, sve_intrin_type V>
+template <arch::ISA ISA, std::floating_point T, sve_any_vec_type V>
 raze_nodiscard raze_always_inline V ceil_(armsve_tag, V x) noexcept {
-    if constexpr (std::is_same_v<T, f32>) return sve_ret<V>(svrintp_f32_x(sve_ptrue<u32>(), sve_f32(x)));
-    else return sve_ret<V>(svrintp_f64_x(sve_ptrue<u64>(), sve_f64(x)));
+    if constexpr (std::is_same_v<T, f32>) return sve_ret<V>(svrintp_f32_x(sve_ptrue_for<V, u32>(), sve_f32(x)));
+    else return sve_ret<V>(svrintp_f64_x(sve_ptrue_for<V, u64>(), sve_f64(x)));
 }
 
-template <arch::ISA ISA, std::floating_point T, sve_intrin_type V, sve_mask_type M>
+template <arch::ISA ISA, std::floating_point T, sve_any_vec_type V, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V ceil_(armsve_tag, V x, M mask) noexcept {
-    return sve_selectz_raw(ceil_<ISA, T>(armsve_tag{}, x), mask);
+    return sve_selectz_raw<T>(ceil_<ISA, T>(armsve_tag{}, x), mask);
 }
 
-template <arch::ISA ISA, std::floating_point T, sve_intrin_type V, sve_mask_type M>
+template <arch::ISA ISA, std::floating_point T, sve_any_vec_type V, sve_any_mask_type M>
 raze_nodiscard raze_always_inline V ceil_(armsve_tag, V x, M mask, V src) noexcept {
     return sve_select_raw<T>(ceil_<ISA, T>(armsve_tag{}, x), src, mask);
 }

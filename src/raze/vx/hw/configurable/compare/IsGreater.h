@@ -5,7 +5,7 @@
 #include <src/raze/utility/UninitializedTag.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 #include <src/raze/vx/hw/cpu/Compare.h>
 #include <src/raze/vx/hw/arm/neon/compare/Greater.h>
 #include <src/raze/vx/hw/arm/sve/compare/Greater.h>
@@ -29,22 +29,28 @@ struct configurable_is_greater_t: options::conditional_callable<configurable_is_
     template <vla_simd_type V>
     raze_nodiscard raze_always_inline auto operator()(const V& x, vla_value_type_t<V> y) const noexcept {
         if constexpr (!options::complete_mask<options::fetch_t<options::condition_key, Options>>)
-            return vla_cmp_vs<vla_cmp_kind::gt>(x, y);
+            return greater_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, x, y);
         else
-            return options::dispatch_call(*this, x, vla_broadcast<vla_value_type_t<V>>(y));
+            return options::dispatch_call(*this, x, broadcast_<target_isa(), V>(arch_tag<target_isa()>, y));
     }
 
     template <vla_simd_type V>
     raze_nodiscard raze_always_inline auto operator()(vla_value_type_t<V> x, const V& y) const noexcept {
         if constexpr (!options::complete_mask<options::fetch_t<options::condition_key, Options>>)
-            return vla_cmp_sv<vla_cmp_kind::gt>(x, y);
+            return greater_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, x, y);
         else
-            return options::dispatch_call(*this, vla_broadcast<vla_value_type_t<V>>(x), y);
+            return options::dispatch_call(*this, broadcast_<target_isa(), V>(arch_tag<target_isa()>, x), y);
     }
 
     template <vla_simd_type V>
     static raze_always_inline auto deferred_call(auto opts, const V& x, const V& y) noexcept {
-        return vla_apply_cmp<vla_cmp_kind::gt, Options>(opts, x, y);
+        using Mask = options::fetch_t<options::condition_key, Options>;
+        using Elem = vla_value_type_t<V>;
+        constexpr auto isa = target_isa();
+        if constexpr (options::complete_mask<Mask>)
+            return greater_<isa, Elem>(arch_tag<isa>, x, y, opts[options::condition_key].mask());
+        else
+            return greater_<isa, Elem>(arch_tag<isa>, x, y);
     }
 
     template <simd_type V>

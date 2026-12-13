@@ -7,9 +7,27 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, rvv_intrin_type V>
+template <arch::ISA ISA, rvv_any_vec_type V>
 raze_nodiscard raze_always_inline V zero_(riscv_tag) noexcept {
-    return rvv_ret<V>(rvv_zero_u8());
+    if constexpr (rvv_sizeless_type<V>) {
+        using Elem = vla_value_type_t<V>;
+        const std::size_t vl = rvv_vlmax<Elem>();
+        if constexpr (sizeof(Elem) == 1)      return rvv_ret<V>(__riscv_vmv_v_x_u8m1(0, vl));
+        else if constexpr (sizeof(Elem) == 2) return rvv_ret<V>(__riscv_vmv_v_x_u16m1(0, vl));
+        else if constexpr (sizeof(Elem) == 4) return rvv_ret<V>(__riscv_vmv_v_x_u32m1(0, vl));
+        else                                   return rvv_ret<V>(__riscv_vmv_v_x_u64m1(0, vl));
+    }
+    else {
+        return rvv_ret<V>(rvv_zero_u8(rvv_bytes_vl_for<V>()));
+    }
+}
+
+template <arch::ISA ISA, rvv_any_vec_type V, arithmetic_type T>
+raze_nodiscard raze_always_inline V zero_(riscv_tag, std::size_t vl) noexcept {
+    if constexpr (sizeof(T) == 1)      return rvv_ret<V>(__riscv_vmv_v_x_u8m1(0, vl));
+    else if constexpr (sizeof(T) == 2) return rvv_ret<V>(__riscv_vmv_v_x_u16m1(0, vl));
+    else if constexpr (sizeof(T) == 4) return rvv_ret<V>(__riscv_vmv_v_x_u32m1(0, vl));
+    else                               return rvv_ret<V>(__riscv_vmv_v_x_u64m1(0, vl));
 }
 
 __RAZE_VX_NAMESPACE_END

@@ -9,17 +9,17 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, sve_intrin_type V>
+template <arch::ISA ISA, sve_any_vec_type V>
 raze_nodiscard raze_always_inline V loadu_(armsve_tag, const void* mem) noexcept {
-    return sve_ret<V>(svld1_u8(sve_ptrue<u8>(), static_cast<const uint8_t*>(mem)));
+    return sve_ret<V>(svld1_u8(sve_ptrue_for<V, u8>(), static_cast<const uint8_t*>(mem)));
 }
 
-template <arch::ISA ISA, sve_intrin_type V>
+template <arch::ISA ISA, sve_any_vec_type V>
 raze_nodiscard raze_always_inline V loada_(armsve_tag, const void* mem) noexcept {
-    return sve_ret<V>(svld1_u8(sve_ptrue<u8>(), std::assume_aligned<16>(static_cast<const uint8_t*>(mem))));
+    return sve_ret<V>(svld1_u8(sve_ptrue_for<V, u8>(), std::assume_aligned<16>(static_cast<const uint8_t*>(mem))));
 }
 
-template <arch::ISA ISA, sve_intrin_type V, class Policy = unaligned_policy>
+template <arch::ISA ISA, sve_any_vec_type V, class Policy = unaligned_policy>
 raze_nodiscard raze_always_inline V load_(armsve_tag, const void* mem, Policy = Policy{}) noexcept {
     if constexpr (!std::same_as<Policy, unaligned_policy>) return loada_<ISA, V>(armsve_tag{}, mem);
     else return loadu_<ISA, V>(armsve_tag{}, mem);

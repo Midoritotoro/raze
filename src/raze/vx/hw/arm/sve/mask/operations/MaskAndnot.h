@@ -9,19 +9,34 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, arithmetic_type T, sve_mask_type M>
-raze_nodiscard raze_always_inline M mask_andnot_(armsve_tag, M x, M y) noexcept {
-    return sve_ret<M>(svbic_u8_x(sve_ptrue<u8>(), sve_u8(y), sve_u8(x)));
+template <arch::ISA ISA, arithmetic_type T, sve_any_mask_type M1, sve_any_mask_type M2>
+raze_nodiscard raze_always_inline auto mask_andnot_(armsve_tag, M1 x, M2 y) noexcept {
+    if constexpr (sve_bool_type<M1> || sve_bool_type<M2> || vla_pred_type<M1> || vla_pred_type<M2>) {
+        return svbic_b_z(sve_vla_ptrue<T>(), sve_to_pred<T>(y), sve_to_pred<T>(x));
+    }
+    else {
+        return sve_ret<M1>(svbic_u8_x(sve_ptrue<u8>(), sve_u8(y), sve_u8(x)));
+    }
 }
 
-template <arch::ISA ISA, arithmetic_type T, sve_mask_type M, sve_mask_type ControlMask>
-raze_nodiscard raze_always_inline M mask_andnot_(armsve_tag, M x, M y, ControlMask mask) noexcept {
-    return sve_ret<M>(svand_u8_x(sve_ptrue<u8>(), svbic_u8_x(sve_ptrue<u8>(), sve_u8(y), sve_u8(x)), sve_u8(mask)));
+template <arch::ISA ISA, arithmetic_type T, sve_any_mask_type M1, sve_any_mask_type M2, sve_any_mask_type ControlMask>
+raze_nodiscard raze_always_inline auto mask_andnot_(armsve_tag, M1 x, M2 y, ControlMask mask) noexcept {
+    return sve_mask_and<T>(mask_andnot_<ISA, T>(armsve_tag{}, x, y), mask);
 }
 
-template <arch::ISA ISA, arithmetic_type T, sve_mask_type M, sve_mask_type ControlMask>
-raze_nodiscard raze_always_inline M mask_andnot_(armsve_tag, M x, M y, ControlMask mask, M src) noexcept {
-    return sve_select_raw<T>(mask_andnot_<ISA, T>(armsve_tag{}, x, y), src, as<M>(mask));
+template <arch::ISA ISA, arithmetic_type T, sve_any_mask_type M1, sve_any_mask_type M2, sve_any_mask_type ControlMask, sve_any_mask_type S>
+raze_nodiscard raze_always_inline auto mask_andnot_(armsve_tag, M1 x, M2 y, ControlMask mask, S src) noexcept {
+    const auto res = mask_andnot_<ISA, T>(armsve_tag{}, x, y);
+    if constexpr (sve_bool_type<decltype(res)> || sve_bool_type<S> || vla_pred_type<S>) {
+        const svbool_t pg = sve_vla_ptrue<T>();
+        const svbool_t pr = sve_to_pred<T>(res);
+        const svbool_t ps = sve_to_pred<T>(src);
+        const svbool_t pm = sve_to_pred<T>(mask);
+        return svorr_b_z(pg, svand_b_z(pg, pr, pm), svbic_b_z(pg, ps, pm));
+    }
+    else {
+        return sve_select_raw<T>(res, src, as<M1>(mask));
+    }
 }
 
 __RAZE_VX_NAMESPACE_END

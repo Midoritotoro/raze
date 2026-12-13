@@ -3,7 +3,7 @@
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 #include <src/raze/vx/Storage.h>
-#include <src/raze/vx/hw/vla/VlaMathOps.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
@@ -31,7 +31,7 @@ struct configurable_fnma_t: options::conditional_callable<configurable_fnma_t, O
 
         auto norm = []<class Arg>(const Arg& a) raze_always_inline_lambda {
             if constexpr (vx::vla_simd_type<Arg>) return a;
-            else return vx::vla_broadcast<Elem>(static_cast<Elem>(a));
+            else return vx::broadcast_<vx::target_isa(), V>(vx::arch_tag<vx::target_isa()>, static_cast<Elem>(a));
         };
 
         return options::dispatch_call(*this, norm(x), norm(y), norm(z));
@@ -39,7 +39,19 @@ struct configurable_fnma_t: options::conditional_callable<configurable_fnma_t, O
 
     template <vx::vla_simd_type V>
     static raze_always_inline V deferred_call(auto opts, const V& x, const V& y, const V& z) noexcept {
-        return vx::vla_fma_impl<vx::vla_fma_kind::fnma, Options>(opts, x, y, z);
+        using Mask = options::fetch_t<options::condition_key, Options>;
+        using Elem = vx::vla_value_type_t<V>;
+        constexpr auto isa = vx::target_isa();
+        if constexpr (options::complete_mask<Mask>) {
+            const auto& condition = opts[options::condition_key];
+            if constexpr (Mask::has_alternative)
+                return vx::fnma_<isa, Elem>(vx::arch_tag<isa>, x, y, z, condition.mask(), vx::vla_cast_alt<V>(condition.alternative()));
+            else
+                return vx::fnma_<isa, Elem>(vx::arch_tag<isa>, x, y, z, condition.mask());
+        }
+        else {
+            return vx::fnma_<isa, Elem>(vx::arch_tag<isa>, x, y, z);
+        }
     }
 
     template <class A, class B, class C>
@@ -52,25 +64,17 @@ struct configurable_fnma_t: options::conditional_callable<configurable_fnma_t, O
         return options::dispatch_call(*this, V(x), V(y), V(z));
     }
 
-    template <vx::arithmetic_type T1, vx::arithmetic_type T2, vx::arithmetic_type T3>
-    raze_nodiscard raze_always_inline auto operator()(const T1& x, const T2& y, const T3& z) const noexcept {
+    template <vx::scalar_arithmetic_type T1, vx::scalar_arithmetic_type T2, vx::scalar_arithmetic_type T3>
+    raze_nodiscard raze_always_inline constexpr auto operator()(const T1& x, const T2& y, const T3& z) const noexcept {
         using T = std::common_type_t<T1, T2, T3>;
-        return options::dispatch_call(*this, T(x), T(y), T(z));
+        return options::dispatch_call(*this, static_cast<T>(x), static_cast<T>(y), static_cast<T>(z));
     }
 
-    template <vx::arithmetic_type T>
-    static raze_always_inline auto deferred_call(auto opts, const T& x, const T& y, const T& z) noexcept {
-        using Mask = options::fetch_t<options::condition_key, Options>;
-
-        if constexpr (options::complete_mask<Mask>) {
-            auto condition = opts[options::condition_key];
-
-            if constexpr (Mask::has_alternative)
-                return vx::fnma_<arch::ISA::None, T>(vx::cpu_tag{}, x, y, z, condition.mask(), condition.alternative());
-            else
-                return vx::fnma_<arch::ISA::None, T>(vx::cpu_tag{}, x, y, z, condition.mask());
-        }
-        else return vx::fnma_<arch::ISA::None, T>(vx::cpu_tag{}, x, y, z);
+    template <vx::scalar_arithmetic_type T>
+    static raze_always_inline constexpr T deferred_call(auto opts, const T& x, const T& y, const T& z) noexcept {
+        return vx::apply_scalar_options<Options, T>(opts, [&]() raze_always_inline_lambda {
+            return vx::cpu_scalar_ops<T>::fnma(x, y, z);
+        });
     }
 
     template <vx::simd_type V>

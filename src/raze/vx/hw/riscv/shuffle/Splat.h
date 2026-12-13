@@ -31,6 +31,19 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> splat_(riscv_tag,
     return r;
 }
 
+template <arch::ISA ISA, arithmetic_type T, rvv_sizeless_type V, sizetype Index>
+raze_nodiscard raze_always_inline V splat_(riscv_tag, V x, std::integral_constant<sizetype, Index>, std::size_t vl) noexcept {
+    if constexpr (sizeof(T) == 1) return rvv_ret<V>(__riscv_vrgather_vx_u8m1(rvv_u8(x), static_cast<std::size_t>(Index), vl));
+    else if constexpr (sizeof(T) == 2) return rvv_ret<V>(__riscv_vrgather_vx_u16m1(rvv_u16(x), static_cast<std::size_t>(Index), vl));
+    else if constexpr (sizeof(T) == 4) return rvv_ret<V>(__riscv_vrgather_vx_u32m1(rvv_u32(x), static_cast<std::size_t>(Index), vl));
+    else return rvv_ret<V>(__riscv_vrgather_vx_u64m1(rvv_u64(x), static_cast<std::size_t>(Index), vl));
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_sizeless_type V, sizetype Index>
+raze_nodiscard raze_always_inline V splat_(riscv_tag, V x, std::integral_constant<sizetype, Index> idx) noexcept {
+    return splat_<ISA, T>(riscv_tag{}, x, idx, rvv_vlmax<T>());
+}
+
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT

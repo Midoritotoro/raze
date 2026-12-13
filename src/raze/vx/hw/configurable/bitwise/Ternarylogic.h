@@ -2,7 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_BITWISE_TERNARYLOGIC_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 #include <src/raze/vx/hw/x86/bitwise/emulated/Ternarylogic.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
@@ -39,6 +39,24 @@ struct configurable_ternarylogic_t: options::conditional_callable<configurable_t
         return ::raze::meta::make_expr<::raze::meta::expr_ops::ternarylogic_op<Op>>(x, y, z);
     }
 
+    template <scalar_bitwise_type A, scalar_bitwise_type B, scalar_bitwise_type C, u8 Op>
+        requires (compatible_scalar_bitwise<A, B> && compatible_scalar_bitwise<A, C>)
+    raze_nodiscard raze_always_inline constexpr auto operator()(
+        const A& x, const B& y, const C& z, std::integral_constant<u8, Op> op) const noexcept
+    {
+        using T = std::conditional_t<std::same_as<A, bool>, bool, std::common_type_t<A, B, C>>;
+        return options::dispatch_call(*this, static_cast<T>(x), static_cast<T>(y), static_cast<T>(z), op);
+    }
+
+    template <scalar_bitwise_type T, u8 Op>
+    static raze_always_inline constexpr T deferred_call(
+        auto opts, const T& x, const T& y, const T& z, std::integral_constant<u8, Op>) noexcept
+    {
+        return apply_scalar_options<Options, T>(opts, [&]() raze_always_inline_lambda {
+            return apply_scalar_ternarylogic<Op>(x, y, z);
+        });
+    }
+
     template <vla_simd_or_mask_type T, u8 Op>
     raze_nodiscard raze_always_inline T operator()(
         const T& x, const T& y, const T& z, std::integral_constant<u8, Op> op) const noexcept
@@ -51,52 +69,37 @@ struct configurable_ternarylogic_t: options::conditional_callable<configurable_t
         auto opts, const T& x, const T& y, const T& z, std::integral_constant<u8, Op> op) noexcept
     {
         using Mask = options::fetch_t<options::condition_key, Options>;
+        constexpr auto isa = target_isa();
 
-        auto eval = [&]() raze_always_inline_lambda -> T {
-            if constexpr (vla_mask_type<T>) {
-                return ternarylogic_emulated_(
-                    x, y, z, op,
-                    [](const T& a, const T& b) raze_always_inline_lambda { return vla_mask_or_impl(a, b); },
-                    [](const T& a, const T& b) raze_always_inline_lambda { return vla_mask_xor_impl(a, b); },
-                    [](const T& a, const T& b) raze_always_inline_lambda { return vla_mask_and_impl(a, b); },
-                    [](const T& a, const T& b) raze_always_inline_lambda { return vla_mask_andnot_impl(a, b); },
-                    [](const T& a) raze_always_inline_lambda { return vla_mask_not_impl(a); },
-                    []() raze_always_inline_lambda { return vla_mask_broadcast<T>(false); });
+        if constexpr (vla_mask_type<T>) {
+            if constexpr (options::complete_mask<Mask>) {
+                const auto& condition = opts[options::condition_key];
+                using CondT = std::remove_cvref_t<decltype(condition.mask())>;
+                using Elem = std::conditional_t<!std::is_void_v<vla_value_type_t<T>>, vla_value_type_t<T>,
+                    std::conditional_t<!std::is_void_v<vla_value_type_t<CondT>>, vla_value_type_t<CondT>, u8>>;
+                if constexpr (Mask::has_alternative)
+                    return mask_ternarylogic_<isa, 0, Elem>(arch_tag<isa>, x, y, z, op, condition.mask(), vla_cast_mask_alt<T, Elem>(condition.alternative()));
+                else
+                    return mask_ternarylogic_<isa, 0, Elem>(arch_tag<isa>, x, y, z, op, condition.mask());
             }
             else {
-                using Elem = vla_value_type_t<T>;
-                return ternarylogic_emulated_(
-                    x, y, z, op,
-                    [](const T& a, const T& b) raze_always_inline_lambda { return vla_bin_vv<vla_bin_kind::bit_or>(a, b); },
-                    [](const T& a, const T& b) raze_always_inline_lambda { return vla_bin_vv<vla_bin_kind::bit_xor>(a, b); },
-                    [](const T& a, const T& b) raze_always_inline_lambda { return vla_bin_vv<vla_bin_kind::bit_and>(a, b); },
-                    [](const T& a, const T& b) raze_always_inline_lambda { return vla_bin_vv<vla_bin_kind::bit_andnot>(a, b); },
-                    [](const T& a) raze_always_inline_lambda { return vla_bit_not_v(a); },
-                    []() raze_always_inline_lambda { return vla_broadcast<Elem>(Elem(0)); });
-            }
-        };
-
-        const T r = eval();
-
-        if constexpr (options::complete_mask<Mask>) {
-            const auto& condition = opts[options::condition_key];
-            if constexpr (vla_mask_type<T>) {
-                const auto m = vla_to_raw_mask(condition.mask());
-                if constexpr (Mask::has_alternative)
-                    return vla_mask_or_impl(vla_mask_and_impl(m, r), vla_mask_andnot_impl(m, condition.alternative()));
-                else
-                    return vla_mask_and_impl(m, r);
-            }
-            else {
-                using Elem = vla_value_type_t<T>;
-                if constexpr (Mask::has_alternative)
-                    return vla_select_impl(condition.mask(), r, vla_reinterpret<Elem>(condition.alternative()));
-                else
-                    return vla_selectz_impl(condition.mask(), r);
+                using Elem = std::conditional_t<!std::is_void_v<vla_value_type_t<T>>, vla_value_type_t<T>, u8>;
+                return mask_ternarylogic_<isa, 0, Elem>(arch_tag<isa>, x, y, z, op);
             }
         }
-
-        return r;
+        else {
+            using Elem = vla_value_type_t<T>;
+            if constexpr (options::complete_mask<Mask>) {
+                const auto& condition = opts[options::condition_key];
+                if constexpr (Mask::has_alternative)
+                    return ternarylogic_<isa, Elem>(arch_tag<isa>, x, y, z, op, condition.mask(), vla_cast_alt<T>(condition.alternative()));
+                else
+                    return ternarylogic_<isa, Elem>(arch_tag<isa>, x, y, z, op, condition.mask());
+            }
+            else {
+                return ternarylogic_<isa, Elem>(arch_tag<isa>, x, y, z, op);
+            }
+        }
     }
 
     template <simd_or_mask_type T, u8 Op>

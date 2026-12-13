@@ -7,17 +7,17 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, std::floating_point T, sve_intrin_type V>
-raze_nodiscard raze_always_inline sve_mask_vec_t<T> signbit_(armsve_tag, V x) noexcept {
+template <arch::ISA ISA, std::floating_point T, sve_any_vec_type V>
+raze_nodiscard raze_always_inline sve_mask_return_t<V, T> signbit_(armsve_tag, V x) noexcept {
     svbool_t p{};
-    if constexpr (std::is_same_v<T, f32>) p = svcmplt_n_s32(sve_ptrue<u32>(), sve_s32(x), 0);
-    else p = svcmplt_n_s64(sve_ptrue<u64>(), sve_s64(x), 0);
-    return sve_from_pred<sve_mask_vec_t<T>, T>(p);
+    if constexpr (std::is_same_v<T, f32>) p = svcmplt_n_s32(sve_ptrue_for<V, u32>(), sve_s32(x), 0);
+    else p = svcmplt_n_s64(sve_ptrue_for<V, u64>(), sve_s64(x), 0);
+    return sve_from_pred<sve_mask_return_t<V, T>, T>(p);
 }
 
-template <arch::ISA ISA, std::floating_point T, sve_intrin_type V, sve_mask_type M>
-raze_nodiscard raze_always_inline sve_mask_vec_t<T> signbit_(armsve_tag, V x, M mask) noexcept {
-    return sve_selectz_raw(signbit_<ISA, T>(armsve_tag{}, x), as<sve_mask_vec_t<T>>(mask));
+template <arch::ISA ISA, std::floating_point T, sve_any_vec_type V, sve_any_mask_type M>
+raze_nodiscard raze_always_inline sve_mask_return_t<V, T> signbit_(armsve_tag, V x, M mask) noexcept {
+    return sve_mask_and<T>(signbit_<ISA, T>(armsve_tag{}, x), mask);
 }
 
 __RAZE_VX_NAMESPACE_END

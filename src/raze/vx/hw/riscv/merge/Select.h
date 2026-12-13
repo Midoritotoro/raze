@@ -6,14 +6,24 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, arithmetic_type T, rvv_intrin_type V, rvv_mask_type M>
-raze_nodiscard raze_always_inline V select_(riscv_tag, V x, V src, M mask) noexcept {
-    return rvv_select_raw<T>(x, src, mask);
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V select_(riscv_tag, V x, V src, M mask, std::size_t vl) noexcept {
+    return rvv_select_raw<T>(x, src, mask, vl);
 }
 
-template <arch::ISA ISA, arithmetic_type T, rvv_intrin_type V, rvv_mask_type M>
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V select_(riscv_tag, V x, V src, M mask) noexcept {
+    return select_<ISA, T>(riscv_tag{}, x, src, mask, rvv_vl_for<V, T>());
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V select_(riscv_tag, V x, M mask, std::size_t vl) noexcept {
+    return rvv_selectz_raw<T>(x, mask, vl);
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V select_(riscv_tag, V x, M mask) noexcept {
-    return rvv_selectz_raw(x, mask);
+    return select_<ISA, T>(riscv_tag{}, x, mask, rvv_vl_for<V, T>());
 }
 
 __RAZE_VX_NAMESPACE_END

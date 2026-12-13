@@ -9,12 +9,22 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, arithmetic_type T, rvv_mask_type M>
+template <arch::ISA ISA, arithmetic_type T, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline bool none_of_(riscv_tag, M x, std::size_t vl) noexcept {
+    return !any_of_<ISA, T>(riscv_tag{}, x, vl);
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline bool none_of_(riscv_tag, M x) noexcept {
     return !any_of_<ISA, T>(riscv_tag{}, x);
 }
 
-template <arch::ISA ISA, arithmetic_type T, rvv_mask_type M, rvv_mask_type ControlMask>
+template <arch::ISA ISA, arithmetic_type T, rvv_any_mask_type M, rvv_any_mask_type ControlMask>
+raze_nodiscard raze_always_inline bool none_of_(riscv_tag, M x, ControlMask mask, std::size_t vl) noexcept {
+    return !any_of_<ISA, T>(riscv_tag{}, x, mask, vl);
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_mask_type M, rvv_any_mask_type ControlMask>
 raze_nodiscard raze_always_inline bool none_of_(riscv_tag, M x, ControlMask mask) noexcept {
     return !any_of_<ISA, T>(riscv_tag{}, x, mask);
 }

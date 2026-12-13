@@ -2,7 +2,6 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_SHUFFLE_SPLAT_H_
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
 #include <raze/vx/Abi.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
@@ -34,7 +33,7 @@ struct configurable_splat_t {
 
         template <vla_simd_type V>
         raze_nodiscard static raze_always_inline V deferred_call([[maybe_unused]] auto opts, const V& x) noexcept {
-            return vla_splat_impl<Index>(x);
+            return splat_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, x, std::integral_constant<sizetype, Index>{});
         }
 
         template <simd_type V>

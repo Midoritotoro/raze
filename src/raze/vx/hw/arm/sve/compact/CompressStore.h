@@ -9,42 +9,42 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, arithmetic_type T, bool Unsafe, sve_intrin_type V, sve_mask_type M, class Policy = unaligned_policy>
+template <arch::ISA ISA, arithmetic_type T, bool Unsafe, sve_any_vec_type V, sve_any_mask_type M, class Policy = unaligned_policy>
 raze_always_inline void* compress_store_(armsve_tag, void* dst, V x, M mask, Policy = Policy{}) noexcept {
     if constexpr (sizeof(T) == 4) {
-        const auto pg = sve_ptrue<u32>();
+        const auto pg = sve_ptrue_for<V, u32>();
         const auto keep = svnot_b_z(pg, sve_to_pred<T>(mask));
 
         const auto packed = svcompact_u32(keep, sve_u32(x));
         const auto count = svcntp_b32(pg, keep);
 
         svbool_t st_b8;
-        
-        if constexpr (Unsafe) st_b8 = sve_ptrue<u8>();
+
+        if constexpr (Unsafe) st_b8 = sve_ptrue_for<V, u8>();
         else st_b8 = svwhilelt_b8_u64(0ull, count * sizeof(T));
 
         svst1_u8(st_b8, static_cast<uint8_t*>(dst), svreinterpret_u8_u32(packed));
         return algorithm::bytes_pointer_offset(dst, static_cast<sizetype>(count * sizeof(T)));
     }
     else if constexpr (sizeof(T) == 8) {
-        const auto pg = sve_ptrue<u64>();
+        const auto pg = sve_ptrue_for<V, u64>();
         const auto keep = svnot_b_z(pg, sve_to_pred<T>(mask));
 
         const auto packed = svcompact_u64(keep, sve_u64(x));
         const u64 count = svcntp_b64(pg, keep);
 
         svbool_t st_b8;
-        
-        if constexpr (Unsafe) st_b8 = sve_ptrue<u8>();
+
+        if constexpr (Unsafe) st_b8 = sve_ptrue_for<V, u8>();
         else st_b8 = svwhilelt_b8_u64(0ull, count * sizeof(T));
 
         svst1_u8(st_b8, static_cast<uint8_t*>(dst), svreinterpret_u8_u64(packed));
         return algorithm::bytes_pointer_offset(dst, static_cast<sizetype>(count * sizeof(T)));
     }
-    else if constexpr (!RAZE_SVE_FIXED_VLEN) return compress_store_<ISA, T, Unsafe>(armneon_tag{}, dst, x, mask);
+    else if constexpr (!RAZE_SVE_FIXED_VLEN && !sve_sizeless_type<V>) return compress_store_<ISA, T, Unsafe>(armneon_tag{}, dst, x, mask);
     else if constexpr (sizeof(T) == 2) {
-        const auto pg16 = sve_ptrue<u16>();
-        const auto pg32 = sve_ptrue<u32>();
+        const auto pg16 = sve_ptrue_for<V, u16>();
+        const auto pg32 = sve_ptrue_for<V, u32>();
         const auto keep16 = svnot_b_z(pg16, sve_to_pred<T>(mask));
 
         const auto keep_lo = svunpklo_b(keep16);
@@ -66,8 +66,8 @@ raze_always_inline void* compress_store_(armsve_tag, void* dst, V x, M mask, Pol
         return algorithm::bytes_pointer_offset(dst, static_cast<sizetype>((c_lo + c_hi) * sizeof(T)));
     }
     else {
-        const auto pg8  = sve_ptrue<u8>();
-        const auto pg32 = sve_ptrue<u32>();
+        const auto pg8  = sve_ptrue_for<V, u8>();
+        const auto pg32 = sve_ptrue_for<V, u32>();
         const auto keep8 = svnot_b_z(pg8, sve_to_pred<T>(mask));
 
         const auto keep16_lo = svunpklo_b(keep8);

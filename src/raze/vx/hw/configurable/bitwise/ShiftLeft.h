@@ -4,7 +4,7 @@
 #include <src/raze/options/Functor.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
-#include <src/raze/vx/hw/vla/VlaOps.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 #include <src/raze/vx/hw/cpu/Bitwise.h>
 #include <src/raze/vx/hw/arm/neon/bitwise/LeftShift.h>
 #include <src/raze/vx/hw/arm/sve/bitwise/LeftShift.h>
@@ -24,6 +24,18 @@ struct configurable_shl_t: options::conditional_callable<configurable_shl_t, Opt
         return ::raze::meta::make_expr<expr_op>(x, shift);
     }
 
+    template <scalar_arithmetic_type T>
+    raze_nodiscard raze_always_inline constexpr T operator()(const T& x, u32 shift) const noexcept {
+        return options::dispatch_call(*this, x, shift);
+    }
+
+    template <scalar_arithmetic_type T>
+    static raze_always_inline constexpr T deferred_call(auto opts, const T& x, u32 shift) noexcept {
+        return apply_scalar_options<Options, T>(opts, [&]() raze_always_inline_lambda {
+            return cpu_shl_elem(x, shift);
+        });
+    }
+
     template <class V>
         requires (simd_type<V> || vla_simd_type<V>)
     raze_nodiscard raze_always_inline V operator()(const V& x, u32 shift) const noexcept {
@@ -33,15 +45,18 @@ struct configurable_shl_t: options::conditional_callable<configurable_shl_t, Opt
     template <vla_simd_type V>
     static raze_always_inline V deferred_call(auto opts, const V& x, u32 shift) noexcept {
         using Mask = options::fetch_t<options::condition_key, Options>;
-        const V r = vla_shl_u(x, shift);
+        using Elem = vla_value_type_t<V>;
+        constexpr auto isa = target_isa();
         if constexpr (options::complete_mask<Mask>) {
             const auto& condition = opts[options::condition_key];
             if constexpr (Mask::has_alternative)
-                return vla_select_impl(condition.mask(), r, vla_reinterpret<vla_value_type_t<V>>(condition.alternative()));
+                return left_shift_<isa, Elem>(arch_tag<isa>, x, shift, condition.mask(), vla_cast_alt<V>(condition.alternative()));
             else
-                return vla_selectz_impl(condition.mask(), r);
+                return left_shift_<isa, Elem>(arch_tag<isa>, x, shift, condition.mask());
         }
-        return r;
+        else {
+            return left_shift_<isa, Elem>(arch_tag<isa>, x, shift);
+        }
     }
 
     template <simd_type V>

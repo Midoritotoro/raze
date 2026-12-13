@@ -8,7 +8,7 @@
 __RAZE_MATH_NAMESPACE_BEGIN
 
 template <vx::arithmetic_type R, vx::arithmetic_type T>
-raze_always_inline R saturating_cast(T x) noexcept {
+raze_always_inline constexpr R saturating_cast(T x) noexcept {
 	constexpr int digits_r = std::numeric_limits<R>::digits;
 	constexpr int digits_t = std::numeric_limits<T>::digits;
 

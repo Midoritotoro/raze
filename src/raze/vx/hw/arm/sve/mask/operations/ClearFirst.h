@@ -9,11 +9,12 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <arch::ISA ISA, arithmetic_type T, sizetype N, bool Unsafe, sve_mask_type M>
-raze_nodiscard raze_always_inline M clear_first_(armsve_tag, M x) noexcept {
-    const auto pg = sve_whilelt<T>(0u, static_cast<u32>(N));
+template <arch::ISA ISA, arithmetic_type T, sizetype N, bool Unsafe, sve_any_mask_type M>
+raze_nodiscard raze_always_inline auto clear_first_(armsve_tag, M x) noexcept {
+    using R = std::conditional_t<vla_pred_type<M>, svbool_t, M>;
+    const auto pg = sve_mask_type<M> ? sve_whilelt<T>(0u, static_cast<u32>(N)) : sve_vla_ptrue<T>();
     const auto p = sve_to_pred<T>(x);
-    return sve_from_pred<M, T>(svbic_b_z(pg, p, svbrka_b_z(pg, p)));
+    return sve_from_pred<R, T>(svbic_b_z(pg, p, svbrka_b_z(pg, p)));
 }
 
 __RAZE_VX_NAMESPACE_END

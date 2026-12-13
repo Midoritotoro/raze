@@ -43,6 +43,20 @@ raze_nodiscard raze_always_inline V rotate_right_(armsve_tag, const V& x, i32 sh
     return rotate_left_(armsve_tag{}, x, static_cast<i32>((N - sh) & (N - 1u)));
 }
 
+template <arch::ISA ISA, arithmetic_type T, sve_sizeless_type V>
+raze_nodiscard raze_always_inline V rotate_right_(armsve_tag, V x, i32 shift) noexcept {
+    const std::size_t vl = static_cast<std::size_t>(sve_vl_for<V, T>());
+    if (vl <= 1) return x;
+    const std::size_t sh = static_cast<std::size_t>(shift) % vl;
+    if (sh == 0) return x;
+    return rotate_left_<ISA, T>(armsve_tag{}, x, static_cast<i32>(vl - sh));
+}
+
+template <arch::ISA ISA, arithmetic_type T, sve_sizeless_type V, sizetype Elements>
+raze_nodiscard raze_always_inline V rotate_right_(armsve_tag, V x, std::integral_constant<sizetype, Elements>) noexcept {
+    return rotate_right_<ISA, T>(armsve_tag{}, x, static_cast<i32>(Elements));
+}
+
 __RAZE_VX_NAMESPACE_END
 
 #endif // defined(raze_processor_arm_64) && __RAZE_CUR_HAS_SVE
