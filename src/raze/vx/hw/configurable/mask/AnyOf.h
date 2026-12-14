@@ -20,7 +20,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <class Options>
 struct configurable_any_of_t: options::conditional_callable<configurable_any_of_t, Options> {
     template <class V>
-        requires (simd_mask_type<V> || vla_mask_type<V>)
+        requires (simd_mask_type<V> || vla_mask_or_pred_type<V>)
     raze_nodiscard raze_always_inline bool operator()(const V& x) const noexcept {
         return options::dispatch_call(*this, x);
     }
@@ -29,7 +29,7 @@ struct configurable_any_of_t: options::conditional_callable<configurable_any_of_
         return (*this)(x());
     }
 
-    template <vla_mask_type M>
+    template <vla_mask_or_pred_type M>
     static raze_always_inline bool deferred_call(auto opts, const M& x) noexcept {
         using Mask = options::fetch_t<options::condition_key, Options>;
         constexpr auto isa = target_isa();

@@ -15,7 +15,8 @@ concept condition_type = vx::simd_mask_type<T> || vx::vla_mask_or_pred_type<T> |
 
 template <class Condition, class Alternative>
 concept alternative_type =
-    ((vx::simd_mask_type<Condition> || vx::vla_mask_or_pred_type<Condition>) && (vx::simd_type<Alternative> || vx::vla_simd_type<Alternative>)) ||
+    (vx::simd_mask_type<Condition> && vx::simd_type<Alternative>) ||
+    (vx::vla_mask_or_pred_type<Condition> && (vx::vla_simd_type<Alternative> || vx::vla_mask_or_pred_type<Alternative> || vx::arithmetic_type<Alternative>)) ||
     (boolean_condition<Condition> && vx::arithmetic_type<Alternative>);
 
 struct condition_key_t : as_keyword<condition_key_t> {

@@ -186,8 +186,15 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			auto* in_ptr  = __RAZE_ALGORITHM_NS::to_address(_in_iterator) + offset;
 			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator) + offset;
 			const auto data = vx::load<Tag>[vx::safe][pg][in_policy](in_ptr);
-			vx::store[vx::safe][pg][out_policy](out_ptr, vx::convert<vt_out>(
-				__RAZE_ALGORITHM_NS::invoke_pred(_function, __RAZE_ALGORITHM_NS::invoke_pred(_proj, data))));
+			if constexpr (vx::vla_tag_type<Tag>) {
+				vx::vla_ref<const decltype(data)> ref{ data, pg };
+				vx::store[vx::safe][pg][out_policy](out_ptr, vx::convert<vt_out>(vx::vla_unwrap(
+					__RAZE_ALGORITHM_NS::invoke_pred(_function, __RAZE_ALGORITHM_NS::invoke_pred(_proj, ref)))));
+			}
+			else {
+				vx::store[vx::safe][pg][out_policy](out_ptr, vx::convert<vt_out>(
+					__RAZE_ALGORITHM_NS::invoke_pred(_function, __RAZE_ALGORITHM_NS::invoke_pred(_proj, data))));
+			}
 		}
 
 		raze_always_inline void operator()(predicated_tag) {
@@ -462,10 +469,22 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_out_iterator) + offset;
 			const auto data1 = vx::load<Tag>[vx::safe][pg][in1_policy](in1_ptr);
 			const auto data2 = vx::load<Tag>[vx::safe][pg][in2_policy](in2_ptr);
-			vx::store[vx::safe][pg][out_policy](out_ptr, vx::convert<vt_out>(
-				__RAZE_ALGORITHM_NS::invoke_pred(_function,
-					vx::convert<CommonT>(__RAZE_ALGORITHM_NS::invoke_pred(_proj1, data1)),
-					vx::convert<CommonT>(__RAZE_ALGORITHM_NS::invoke_pred(_proj2, data2)))));
+			if constexpr (vx::vla_tag_type<Tag>) {
+				const auto p1 = vx::vla_unwrap(__RAZE_ALGORITHM_NS::invoke_pred(_proj1, vx::vla_ref<const decltype(data1)>{ data1, pg }));
+				const auto p2 = vx::vla_unwrap(__RAZE_ALGORITHM_NS::invoke_pred(_proj2, vx::vla_ref<const decltype(data2)>{ data2, pg }));
+				const auto c1 = vx::convert<CommonT>(p1);
+				const auto c2 = vx::convert<CommonT>(p2);
+				vx::store[vx::safe][pg][out_policy](out_ptr, vx::convert<vt_out>(vx::vla_unwrap(
+					__RAZE_ALGORITHM_NS::invoke_pred(_function,
+						vx::vla_ref<const decltype(c1)>{ c1, pg },
+						vx::vla_ref<const decltype(c2)>{ c2, pg }))));
+			}
+			else {
+				vx::store[vx::safe][pg][out_policy](out_ptr, vx::convert<vt_out>(
+					__RAZE_ALGORITHM_NS::invoke_pred(_function,
+						vx::convert<CommonT>(__RAZE_ALGORITHM_NS::invoke_pred(_proj1, data1)),
+						vx::convert<CommonT>(__RAZE_ALGORITHM_NS::invoke_pred(_proj2, data2)))));
+			}
 		}
 
 		raze_always_inline void operator()(predicated_tag) {

@@ -56,14 +56,43 @@ raze_nodiscard raze_always_inline V mul_(riscv_tag, T x, V y) noexcept {
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V mul_(riscv_tag, V x, V y, M mask, std::size_t vl) noexcept {
     if constexpr (vla_pred_type<M>)
-        return rvv_selectz_raw<T>(mul_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl)), mask, vl);
+        return mul_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
     else
         return rvv_selectz_raw<T>(mul_<ISA, T>(riscv_tag{}, x, y, vl), mask, vl);
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V mul_(riscv_tag, V x, V y, M mask) noexcept {
-    return mul_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return mul_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return mul_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V mul_(riscv_tag, V x, T y, M mask, std::size_t vl) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return mul_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return rvv_selectz_raw<T>(mul_<ISA, T>(riscv_tag{}, x, y, vl), mask, vl);
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V mul_(riscv_tag, V x, T y, M mask) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return mul_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return mul_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V mul_(riscv_tag, T x, V y, M mask, std::size_t vl) noexcept {
+    return mul_<ISA, T>(riscv_tag{}, y, x, mask, vl);
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V mul_(riscv_tag, T x, V y, M mask) noexcept {
+    return mul_<ISA, T>(riscv_tag{}, y, x, mask);
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
@@ -89,6 +118,32 @@ raze_nodiscard raze_always_inline V mul_(riscv_tag, V x, V y, M mask, V src) noe
         return mul_<ISA, T>(riscv_tag{}, x, y, mask, src, static_cast<std::size_t>(mask.vl));
     else
         return mul_<ISA, T>(riscv_tag{}, x, y, mask, src, rvv_vl_for<V, T>());
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V mul_(riscv_tag, V x, T y, M mask, V src, std::size_t vl) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return rvv_select_raw<T>(mul_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl)), src, mask, vl);
+    else
+        return rvv_select_raw<T>(mul_<ISA, T>(riscv_tag{}, x, y, vl), src, mask, vl);
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V mul_(riscv_tag, V x, T y, M mask, V src) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return mul_<ISA, T>(riscv_tag{}, x, y, mask, src, static_cast<std::size_t>(mask.vl));
+    else
+        return mul_<ISA, T>(riscv_tag{}, x, y, mask, src, rvv_vl_for<V, T>());
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V mul_(riscv_tag, T x, V y, M mask, V src, std::size_t vl) noexcept {
+    return mul_<ISA, T>(riscv_tag{}, y, x, mask, src, vl);
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V mul_(riscv_tag, T x, V y, M mask, V src) noexcept {
+    return mul_<ISA, T>(riscv_tag{}, y, x, mask, src);
 }
 
 __RAZE_VX_NAMESPACE_END

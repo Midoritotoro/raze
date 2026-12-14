@@ -82,14 +82,49 @@ raze_nodiscard raze_always_inline V vertical_min_(riscv_tag, T x, V y) noexcept 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V vertical_min_(riscv_tag, V x, V y, M mask, std::size_t vl) noexcept {
     if constexpr (vla_pred_type<M>)
-        return rvv_selectz_raw<T>(vertical_min_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl)), mask, vl);
+        return vertical_min_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
     else
         return rvv_selectz_raw<T>(vertical_min_<ISA, T>(riscv_tag{}, x, y, vl), mask, vl);
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V vertical_min_(riscv_tag, V x, V y, M mask) noexcept {
-    return vertical_min_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return vertical_min_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return vertical_min_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V vertical_min_(riscv_tag, V x, T y, M mask, std::size_t vl) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return vertical_min_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return rvv_selectz_raw<T>(vertical_min_<ISA, T>(riscv_tag{}, x, y, vl), mask, vl);
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V vertical_min_(riscv_tag, V x, T y, M mask) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return vertical_min_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return vertical_min_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V vertical_min_(riscv_tag, T x, V y, M mask, std::size_t vl) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return vertical_min_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return rvv_selectz_raw<T>(vertical_min_<ISA, T>(riscv_tag{}, x, y, vl), mask, vl);
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V vertical_min_(riscv_tag, T x, V y, M mask) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return vertical_min_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return vertical_min_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
@@ -115,6 +150,38 @@ raze_nodiscard raze_always_inline V vertical_min_(riscv_tag, V x, V y, M mask, V
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V vertical_min_(riscv_tag, V x, V y, M mask, V src) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return vertical_min_<ISA, T>(riscv_tag{}, x, y, mask, src, static_cast<std::size_t>(mask.vl));
+    else
+        return vertical_min_<ISA, T>(riscv_tag{}, x, y, mask, src, rvv_vl_for<V, T>());
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V vertical_min_(riscv_tag, V x, T y, M mask, V src, std::size_t vl) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return rvv_select_raw<T>(vertical_min_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl)), src, mask, vl);
+    else
+        return rvv_select_raw<T>(vertical_min_<ISA, T>(riscv_tag{}, x, y, vl), src, mask, vl);
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V vertical_min_(riscv_tag, V x, T y, M mask, V src) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return vertical_min_<ISA, T>(riscv_tag{}, x, y, mask, src, static_cast<std::size_t>(mask.vl));
+    else
+        return vertical_min_<ISA, T>(riscv_tag{}, x, y, mask, src, rvv_vl_for<V, T>());
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V vertical_min_(riscv_tag, T x, V y, M mask, V src, std::size_t vl) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return rvv_select_raw<T>(vertical_min_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl)), src, mask, vl);
+    else
+        return rvv_select_raw<T>(vertical_min_<ISA, T>(riscv_tag{}, x, y, vl), src, mask, vl);
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V vertical_min_(riscv_tag, T x, V y, M mask, V src) noexcept {
     if constexpr (vla_pred_type<M>)
         return vertical_min_<ISA, T>(riscv_tag{}, x, y, mask, src, static_cast<std::size_t>(mask.vl));
     else

@@ -94,32 +94,44 @@ void test_vla_type() {
 
     // Mask queries with vla_pred & dmask
     {
-        RTTS_EXPECT(vx::any_of(m_gt) || vx::none_of(m_gt));
-        RTTS_EXPECT(!vx::all_of(vx::bit_and(m_gt, m_le)));
-        RTTS_EXPECT(vx::none_of(vx::bit_and(m_gt, m_le)));
-        RTTS_EXPECT(vx::all_of(vx::bit_or(m_gt, m_le)));
-        RTTS_EXPECT(vx::all_of(vx::is_equal(m_gt, vx::bit_not(m_le))));
+        auto typed = [](const auto& m) {
+#if __RAZE_SVE_VLA_ACTIVE
+            return vx::vla_pred<T>{ m };
+#else
+            return m;
+#endif
+        };
+
+        auto m_and = vx::bit_and(m_gt, m_le);
+        auto m_or = vx::bit_or(m_gt, m_le);
+        auto m_eq_not = vx::bit_xor(m_gt, vx::bit_not(m_le));
+
+        RTTS_EXPECT(vx::any_of(typed(m_gt)) || vx::none_of(typed(m_gt)));
+        RTTS_EXPECT(!vx::all_of(typed(m_and)));
+        RTTS_EXPECT(vx::none_of(typed(m_and)));
+        RTTS_EXPECT(vx::all_of(typed(m_or)));
+        RTTS_EXPECT(vx::none_of(typed(m_eq_not)));
 
         if (n >= 2) {
-            RTTS_EXPECT(vx::count_set(p_half) == static_cast<raze::i32>(n / 2));
-            RTTS_EXPECT(vx::count_set(p_while) == static_cast<raze::i32>(n - 1));
-            RTTS_EXPECT(vx::find_first_set(p_half) == 0 || (n / 2 == 0));
-            RTTS_EXPECT(vx::find_first_not_set(p_half) == static_cast<raze::i32>(n / 2));
+            RTTS_EXPECT(vx::count_set(typed(p_half)) == static_cast<raze::i32>(n / 2));
+            RTTS_EXPECT(vx::count_set(typed(p_while)) == static_cast<raze::i32>(n - 1));
+            RTTS_EXPECT(vx::find_first_set(typed(p_half)) == 0 || (n / 2 == 0));
+            RTTS_EXPECT(vx::find_first_not_set(typed(p_half)) == static_cast<raze::i32>(n / 2));
             if (n / 2 > 0) {
-                RTTS_EXPECT(vx::find_last_set(p_half) >= 0);
-                RTTS_EXPECT(vx::is_contiguous(p_half, static_cast<raze::i32>(n / 2), 0));
-                auto cf = vx::clear_first(p_half);
-                RTTS_EXPECT(vx::count_set(cf) == static_cast<raze::i32>(n / 2 - 1));
-                auto cl = vx::clear_last(p_half);
-                RTTS_EXPECT(vx::count_set(cl) == static_cast<raze::i32>(n / 2 - 1));
+                RTTS_EXPECT(vx::find_last_set(typed(p_half)) >= 0);
+                RTTS_EXPECT(vx::is_contiguous(typed(p_half), 0, static_cast<raze::i32>(n / 2)));
+                auto cf = vx::clear_first(typed(p_half));
+                RTTS_EXPECT(vx::count_set(typed(cf)) == static_cast<raze::i32>(n / 2 - 1));
+                auto cl = vx::clear_last(typed(p_half));
+                RTTS_EXPECT(vx::count_set(typed(cl)) == static_cast<raze::i32>(n / 2 - 1));
                 if (n >= 4 && (n / 2) >= 2) {
-                    RTTS_EXPECT(vx::find_next_set(p_half, 0) == 1);
+                    RTTS_EXPECT(vx::find_next_set(typed(p_half), 0) == 1);
                 }
             }
-            RTTS_EXPECT(vx::find_last_not_set(p_half) >= 0);
+            RTTS_EXPECT(vx::find_last_not_set(typed(p_half)) >= 0);
         }
-        auto fn = vx::first_n(static_cast<raze::i32>(n / 2), opt::as<vx::dmask<T>>{});
-        RTTS_EXPECT(vx::count_set(fn) == static_cast<raze::i32>(n / 2));
+        auto fn = vx::first_n(static_cast<raze::i32>(n / 2), opt::as<Tag>{});
+        RTTS_EXPECT(vx::count_set(typed(fn)) == static_cast<raze::i32>(n / 2));
     }
 
     // Masked load & store (both dmask and vla_pred)
@@ -204,13 +216,13 @@ void test_vla_type() {
 
     // Equal-width convert (+ [saturated])
     if constexpr (std::is_same_v<T, raze::i32>) {
-        auto vf = vx::convert(va, opt::as<raze::f32>{});
+        auto vf = vx::convert<raze::f32>(va);
         std::vector<raze::f32> fbuf(n);
         vx::store(fbuf.data(), vf);
         for (std::size_t i = 0; i < n; ++i)
             RTTS_EXPECT(fbuf[i] == static_cast<raze::f32>(a_buf[i]));
 
-        auto vi = vx::convert[opt::saturated](vf, opt::as<raze::i32>{});
+        auto vi = vx::convert<raze::i32>[vx::saturated](vf);
         vx::store(out_buf.data(), vi);
         verify_buf(out_buf, a_buf);
     }
@@ -223,7 +235,7 @@ void test_vla_type() {
         auto vnot = vx::bit_not(va);
         auto van = vx::bit_andnot(va, vb);
         auto vna = vx::bit_notand(va, vb);
-        auto vtern = vx::ternarylogic<0x96>(va, vb, vsrc);
+        auto vtern = vx::ternarylogic(va, vb, vsrc, std::integral_constant<raze::u8, 0x96>{});
         (void)vand; (void)vor; (void)vxor; (void)vnot; (void)van; (void)vna; (void)vtern;
 
         if constexpr (std::is_integral_v<T>) {
@@ -245,13 +257,22 @@ void test_vla_type() {
         }
 
         // Mask bitwise ops
+        auto typed = [](const auto& m) {
+#if __RAZE_SVE_VLA_ACTIVE
+            return vx::vla_pred<T>{ m };
+#else
+            return m;
+#endif
+        };
         auto mx = vx::bit_xor(m_eq, m_ne);
-        RTTS_EXPECT(vx::all_of(mx));
+        RTTS_EXPECT(vx::all_of(typed(mx)));
         auto man = vx::bit_andnot(m_ge, m_lt);
-        RTTS_EXPECT(vx::all_of(vx::is_equal(man, m_ge)));
+        auto man_diff = vx::bit_xor(man, m_ge);
+        RTTS_EXPECT(vx::none_of(typed(man_diff)));
         auto mna = vx::bit_notand(m_lt, m_ge);
-        RTTS_EXPECT(vx::all_of(vx::is_equal(mna, m_ge)));
-        auto mt = vx::ternarylogic<0xCA>(m_gt, m_eq, m_lt);
+        auto mna_diff = vx::bit_xor(mna, m_ge);
+        RTTS_EXPECT(vx::none_of(typed(mna_diff)));
+        auto mt = vx::ternarylogic(m_gt, m_eq, m_lt, std::integral_constant<raze::u8, 0xCA>{});
         (void)mt;
     }
 
@@ -269,18 +290,25 @@ void test_vla_type() {
             exp_buf[i] = (a_buf[i] > T(0)) ? a_buf[i] : T(0);
         verify_buf(out_buf, exp_buf);
 
+        // compress_store writes lanes where mask[i] == false
         std::vector<T> comp_out(n, T(0));
         auto* end_ptr = vx::compress_store(comp_out.data(), vb, p_half);
-        RTTS_EXPECT(static_cast<std::size_t>(end_ptr - comp_out.data()) == n / 2);
-        for (std::size_t i = 0; i < n / 2; ++i)
-            RTTS_EXPECT(lane_eq(comp_out[i], b_buf[i]));
+        const std::size_t kept = n - (n / 2);
+        RTTS_EXPECT(static_cast<std::size_t>(end_ptr - comp_out.data()) == kept);
+        for (std::size_t i = 0; i < kept; ++i)
+            RTTS_EXPECT(lane_eq(comp_out[i], b_buf[(n / 2) + i]));
     }
 
     // Reductions: hsum, hmin, hmax, fold
     {
         auto s = vx::hsum(vb);
-        T s_exp = T(0);
-        for (std::size_t i = 0; i < n; ++i) s_exp = static_cast<T>(s_exp + b_buf[i]);
+        using SumT = decltype(s);
+        SumT s_exp = SumT(0);
+        T f_exp = T(0);
+        for (std::size_t i = 0; i < n; ++i) {
+            s_exp = static_cast<SumT>(s_exp + static_cast<SumT>(b_buf[i]));
+            f_exp = static_cast<T>(f_exp + b_buf[i]);
+        }
         RTTS_EXPECT(lane_eq(s, s_exp));
 
         auto mn = vx::hmin(vb);
@@ -294,11 +322,11 @@ void test_vla_type() {
         RTTS_EXPECT(lane_eq(mx, mx_exp));
 
         auto f_s = vx::fold(vb, [](auto x, auto y) { return vx::add(x, y); });
-        RTTS_EXPECT(lane_eq(f_s, s_exp));
+        RTTS_EXPECT(lane_eq(f_s, f_exp));
 
         auto f_u = vx::fold[vx::uniform](vb, [](auto x, auto y) { return vx::add(x, y); });
         vx::store(out_buf.data(), f_u);
-        std::fill(exp_buf.begin(), exp_buf.end(), s_exp);
+        std::fill(exp_buf.begin(), exp_buf.end(), f_exp);
         verify_buf(out_buf, exp_buf);
     }
 

@@ -18,12 +18,12 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_all_of_t: options::conditional_callable<configurable_all_of_t, Options> {
-    template <vla_mask_type V>
+    template <vla_mask_or_pred_type V>
     raze_nodiscard raze_always_inline bool operator()(const V& x) const noexcept {
         return options::dispatch_call(*this, x);
     }
 
-    template <vla_mask_type V>
+    template <vla_mask_or_pred_type V>
     static raze_always_inline bool deferred_call(auto opts, const V& x) noexcept {
         using Mask = options::fetch_t<options::condition_key, Options>;
         constexpr auto isa = target_isa();

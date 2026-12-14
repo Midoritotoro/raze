@@ -56,14 +56,43 @@ raze_nodiscard raze_always_inline V add_(riscv_tag, T x, V y) noexcept {
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V add_(riscv_tag, V x, V y, M mask, std::size_t vl) noexcept {
     if constexpr (vla_pred_type<M>)
-        return rvv_selectz_raw<T>(add_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl)), mask, vl);
+        return add_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
     else
         return rvv_selectz_raw<T>(add_<ISA, T>(riscv_tag{}, x, y, vl), mask, vl);
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V add_(riscv_tag, V x, V y, M mask) noexcept {
-    return add_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return add_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return add_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V add_(riscv_tag, V x, T y, M mask, std::size_t vl) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return add_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return rvv_selectz_raw<T>(add_<ISA, T>(riscv_tag{}, x, y, vl), mask, vl);
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V add_(riscv_tag, V x, T y, M mask) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return add_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return add_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V add_(riscv_tag, T x, V y, M mask, std::size_t vl) noexcept {
+    return add_<ISA, T>(riscv_tag{}, y, x, mask, vl);
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V add_(riscv_tag, T x, V y, M mask) noexcept {
+    return add_<ISA, T>(riscv_tag{}, y, x, mask);
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
@@ -89,6 +118,47 @@ raze_nodiscard raze_always_inline V add_(riscv_tag, V x, V y, M mask, V src) noe
         return add_<ISA, T>(riscv_tag{}, x, y, mask, src, static_cast<std::size_t>(mask.vl));
     else
         return add_<ISA, T>(riscv_tag{}, x, y, mask, src, rvv_vl_for<V, T>());
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V add_(riscv_tag, V x, T y, M mask, V src, std::size_t vl) noexcept {
+    if constexpr (vla_pred_type<M>) {
+        (void)vl;
+        using CElem = vla_c_elem_t<vla_norm_t<T>>;
+        const CElem sy = static_cast<CElem>(y);
+        const std::size_t mvl = static_cast<std::size_t>(mask.vl);
+        if constexpr (std::is_same_v<T, f32>) return rvv_ret<V>(__riscv_vfadd_vf_f32m1_tu(rvv_f32(src), rvv_f32(x), sy, mvl));
+        else if constexpr (std::is_same_v<T, f64>) return rvv_ret<V>(__riscv_vfadd_vf_f64m1_tu(rvv_f64(src), rvv_f64(x), sy, mvl));
+        else if constexpr (sizeof(T) == 1 && std::is_signed_v<T>) return rvv_ret<V>(__riscv_vadd_vx_i8m1_tu(rvv_s8(src), rvv_s8(x), sy, mvl));
+        else if constexpr (sizeof(T) == 1) return rvv_ret<V>(__riscv_vadd_vx_u8m1_tu(rvv_u8(src), rvv_u8(x), sy, mvl));
+        else if constexpr (sizeof(T) == 2 && std::is_signed_v<T>) return rvv_ret<V>(__riscv_vadd_vx_i16m1_tu(rvv_s16(src), rvv_s16(x), sy, mvl));
+        else if constexpr (sizeof(T) == 2) return rvv_ret<V>(__riscv_vadd_vx_u16m1_tu(rvv_u16(src), rvv_u16(x), sy, mvl));
+        else if constexpr (sizeof(T) == 4 && std::is_signed_v<T>) return rvv_ret<V>(__riscv_vadd_vx_i32m1_tu(rvv_s32(src), rvv_s32(x), sy, mvl));
+        else if constexpr (sizeof(T) == 4) return rvv_ret<V>(__riscv_vadd_vx_u32m1_tu(rvv_u32(src), rvv_u32(x), sy, mvl));
+        else if constexpr (std::is_signed_v<T>) return rvv_ret<V>(__riscv_vadd_vx_i64m1_tu(rvv_s64(src), rvv_s64(x), sy, mvl));
+        else return rvv_ret<V>(__riscv_vadd_vx_u64m1_tu(rvv_u64(src), rvv_u64(x), sy, mvl));
+    }
+    else {
+        return rvv_select_raw<T>(add_<ISA, T>(riscv_tag{}, x, y, vl), src, mask, vl);
+    }
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V add_(riscv_tag, V x, T y, M mask, V src) noexcept {
+    if constexpr (vla_pred_type<M>)
+        return add_<ISA, T>(riscv_tag{}, x, y, mask, src, static_cast<std::size_t>(mask.vl));
+    else
+        return add_<ISA, T>(riscv_tag{}, x, y, mask, src, rvv_vl_for<V, T>());
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V add_(riscv_tag, T x, V y, M mask, V src, std::size_t vl) noexcept {
+    return add_<ISA, T>(riscv_tag{}, y, x, mask, src, vl);
+}
+
+template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
+raze_nodiscard raze_always_inline V add_(riscv_tag, T x, V y, M mask, V src) noexcept {
+    return add_<ISA, T>(riscv_tag{}, y, x, mask, src);
 }
 
 __RAZE_VX_NAMESPACE_END

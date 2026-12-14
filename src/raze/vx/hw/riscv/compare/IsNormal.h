@@ -23,12 +23,18 @@ raze_nodiscard raze_always_inline rvv_mask_return_t<V, T> is_normal_(riscv_tag, 
 
 template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline rvv_mask_return_t<V, T> is_normal_(riscv_tag, V x, M mask, std::size_t vl) noexcept {
-    return rvv_mask_and<T>(is_normal_<ISA, T>(riscv_tag{}, x, vl), mask, vl);
+    if constexpr (vla_pred_type<M>)
+        return is_normal_<ISA, T>(riscv_tag{}, x, static_cast<std::size_t>(mask.vl));
+    else
+        return rvv_mask_and<T>(is_normal_<ISA, T>(riscv_tag{}, x, vl), mask, vl);
 }
 
 template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline rvv_mask_return_t<V, T> is_normal_(riscv_tag, V x, M mask) noexcept {
-    return is_normal_<ISA, T>(riscv_tag{}, x, mask, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return is_normal_<ISA, T>(riscv_tag{}, x, static_cast<std::size_t>(mask.vl));
+    else
+        return is_normal_<ISA, T>(riscv_tag{}, x, mask, rvv_vl_for<V, T>());
 }
 
 __RAZE_VX_NAMESPACE_END

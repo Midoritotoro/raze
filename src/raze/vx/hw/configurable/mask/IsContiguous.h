@@ -20,7 +20,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_is_contiguous_t: options::conditional_callable<configurable_is_contiguous_t, Options> {
-    template <vla_mask_type M>
+    template <vla_mask_or_pred_type M>
     raze_nodiscard raze_always_inline bool operator()(const M& x, i32 n, i32 k) const noexcept {
         if constexpr (!std::is_void_v<vla_value_type_t<M>>) {
             raze_debug_assert(n >= 0 && n <= k && k <= static_cast<i32>(vla_ptrue_cnt<vla_value_type_t<M>>()));
@@ -31,7 +31,7 @@ struct configurable_is_contiguous_t: options::conditional_callable<configurable_
         return options::dispatch_call(*this, x, n, k);
     }
 
-    template <vla_mask_type M>
+    template <vla_mask_or_pred_type M>
     static raze_always_inline bool deferred_call([[maybe_unused]] auto opts, const M& x, i32 n, i32 k) noexcept {
         using Mask = options::fetch_t<options::condition_key, Options>;
         constexpr auto isa = target_isa();

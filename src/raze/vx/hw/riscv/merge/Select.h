@@ -13,7 +13,10 @@ raze_nodiscard raze_always_inline V select_(riscv_tag, V x, V src, M mask, std::
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V select_(riscv_tag, V x, V src, M mask) noexcept {
-    return select_<ISA, T>(riscv_tag{}, x, src, mask, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return select_<ISA, T>(riscv_tag{}, x, src, mask, static_cast<std::size_t>(mask.vl));
+    else
+        return select_<ISA, T>(riscv_tag{}, x, src, mask, rvv_vl_for<V, T>());
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
@@ -23,7 +26,10 @@ raze_nodiscard raze_always_inline V select_(riscv_tag, V x, M mask, std::size_t 
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V select_(riscv_tag, V x, M mask) noexcept {
-    return select_<ISA, T>(riscv_tag{}, x, mask, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return x;
+    else
+        return select_<ISA, T>(riscv_tag{}, x, mask, rvv_vl_for<V, T>());
 }
 
 __RAZE_VX_NAMESPACE_END

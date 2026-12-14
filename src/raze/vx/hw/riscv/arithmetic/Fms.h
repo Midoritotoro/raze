@@ -23,27 +23,33 @@ raze_nodiscard raze_always_inline V fms_(riscv_tag, V x, V y, V z) noexcept {
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V fms_(riscv_tag, V x, V y, V z, M mask, std::size_t vl) noexcept {
     if constexpr (vla_pred_type<M>)
-        return rvv_selectz_raw<T>(fms_<ISA, T>(riscv_tag{}, x, y, z, static_cast<std::size_t>(mask.vl)), mask, vl);
+        return fms_<ISA, T>(riscv_tag{}, x, y, z, static_cast<std::size_t>(mask.vl));
     else
         return rvv_selectz_raw<T>(fms_<ISA, T>(riscv_tag{}, x, y, z, vl), mask, vl);
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V fms_(riscv_tag, V x, V y, V z, M mask) noexcept {
-    return fms_<ISA, T>(riscv_tag{}, x, y, z, mask, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return fms_<ISA, T>(riscv_tag{}, x, y, z, static_cast<std::size_t>(mask.vl));
+    else
+        return fms_<ISA, T>(riscv_tag{}, x, y, z, mask, rvv_vl_for<V, T>());
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V fms_(riscv_tag, V x, V y, V z, M mask, V src, std::size_t vl) noexcept {
     if constexpr (vla_pred_type<M>)
-        return rvv_select_raw<T>(fms_<ISA, T>(riscv_tag{}, x, y, z, static_cast<std::size_t>(mask.vl)), src, mask, vl);
+        return rvv_select_raw<T>(fms_<ISA, T>(riscv_tag{}, x, y, z, static_cast<std::size_t>(mask.vl)), src, mask, static_cast<std::size_t>(mask.vl));
     else
         return rvv_select_raw<T>(fms_<ISA, T>(riscv_tag{}, x, y, z, vl), src, mask, vl);
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V fms_(riscv_tag, V x, V y, V z, M mask, V src) noexcept {
-    return fms_<ISA, T>(riscv_tag{}, x, y, z, mask, src, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return fms_<ISA, T>(riscv_tag{}, x, y, z, mask, src, static_cast<std::size_t>(mask.vl));
+    else
+        return fms_<ISA, T>(riscv_tag{}, x, y, z, mask, src, rvv_vl_for<V, T>());
 }
 
 __RAZE_VX_NAMESPACE_END

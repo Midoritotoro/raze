@@ -8,6 +8,7 @@
 #include <src/raze/options/Unroller.h>
 #include <src/raze/vx/dispatch/SizedSimdDispatcher.h>
 #include <raze/vx/DynamicSimd.h>
+#include <src/raze/vx/VlaRef.h>
 #include <src/raze/arch/CpuFeature.h>
 #include <src/raze/vx/hw/configurable/mask/FirstN.h>
 #include <src/raze/vx/hw/configurable/mask/FindLastSet.h>
@@ -110,7 +111,7 @@ raze_always_inline constexpr decltype(auto) pack_arg_for_multitarget(Arg&& arg) 
         auto [p0, p1] = Clean::to_raw_range(arg.ubegin(), arg.uend());
         return ::raze::algorithm::mt_ptr_range<decltype(p0)>{ p0, p1 };
     }
-    else if constexpr (destination<Clean> &&
+    else if constexpr (!source<Clean> && destination<Clean> &&
                        requires { typename Clean::unchecked_iterator_type; requires std::contiguous_iterator<typename Clean::unchecked_iterator_type>; })
     {
         auto* p = ::raze::algorithm::to_address(arg.ubegin());
@@ -552,31 +553,53 @@ raze_nodiscard raze_always_inline sizetype last_set_in_pg(const Mask& mask, cons
 template <class F, class... Args>
 raze_nodiscard raze_always_inline decltype(auto) invoke_pred(F& fn, Args&&... args) noexcept {
     using CleanF = std::remove_cvref_t<F>;
+    constexpr bool has_vla = ((vx::vla_simd_or_mask_type<std::remove_cvref_t<Args>> || vx::vla_ref_type<std::remove_cvref_t<Args>>) || ...);
+    constexpr bool has_ref = (vx::vla_ref_type<std::remove_cvref_t<Args>> || ...);
+
     if constexpr (sizeof...(Args) == 1 && meta::target_identity_like<CleanF>) {
         return meta::target_identity{}(std::forward<Args>(args)...);
     }
-    else if constexpr (!(vx::vla_simd_or_mask_type<std::remove_cvref_t<Args>> || ...) ||
-                       meta::is_lazy_callable<CleanF> ||
-                       meta::target_identity_like<CleanF>)
-    {
+    else if constexpr (!has_vla || meta::target_identity_like<CleanF>) {
+        return fn(std::forward<Args>(args)...);
+    }
+    else if constexpr (meta::is_lazy_callable<CleanF>) {
         return fn(std::forward<Args>(args)...);
     }
     else if constexpr (sizeof...(Args) == 1 && std::invocable<const CleanF&, meta::placeholder<0>>) {
         using Probe = std::remove_cvref_t<decltype(fn(meta::placeholder<0>{}))>;
-        if constexpr (meta::expr_node<Probe>)
-            return meta::eval_expr(fn(meta::placeholder<0>{}), std::forward<Args>(args)...);
-        else
+        if constexpr (meta::expr_node<Probe>) {
+            if constexpr (has_ref && vx::is_rvv_vla_active_v)
+                return meta::eval_expr_pred(vx::vla_extract_pg(args...), fn(meta::placeholder<0>{}), vx::vla_unwrap(std::forward<Args>(args))...);
+            else
+                return meta::eval_expr(fn(meta::placeholder<0>{}), vx::vla_unwrap(std::forward<Args>(args))...);
+        }
+        else if constexpr (!has_ref || std::invocable<F&, Args...>) {
             return fn(std::forward<Args>(args)...);
+        }
+        else {
+            return fn(vx::vla_unwrap(std::forward<Args>(args))...);
+        }
     }
     else if constexpr (sizeof...(Args) == 2 && std::invocable<const CleanF&, meta::placeholder<0>, meta::placeholder<1>>) {
         using Probe = std::remove_cvref_t<decltype(fn(meta::placeholder<0>{}, meta::placeholder<1>{}))>;
-        if constexpr (meta::expr_node<Probe>)
-            return meta::eval_expr(fn(meta::placeholder<0>{}, meta::placeholder<1>{}), std::forward<Args>(args)...);
-        else
+        if constexpr (meta::expr_node<Probe>) {
+            if constexpr (has_ref && vx::is_rvv_vla_active_v)
+                return meta::eval_expr_pred(vx::vla_extract_pg(args...), fn(meta::placeholder<0>{}, meta::placeholder<1>{}), vx::vla_unwrap(std::forward<Args>(args))...);
+            else
+                return meta::eval_expr(fn(meta::placeholder<0>{}, meta::placeholder<1>{}), vx::vla_unwrap(std::forward<Args>(args))...);
+        }
+        else if constexpr (!has_ref || std::invocable<F&, Args...>) {
             return fn(std::forward<Args>(args)...);
+        }
+        else {
+            return fn(vx::vla_unwrap(std::forward<Args>(args))...);
+        }
+    }
+    else if constexpr (!has_ref || std::invocable<F&, Args...>) {
+        return fn(std::forward<Args>(args)...);
     }
     else {
-        return fn(std::forward<Args>(args)...);
+        return fn(vx::vla_unwrap(std::forward<Args>(args))...);
     }
 }
 
@@ -767,24 +790,24 @@ public:
                          (vx::has_rvv<static_isa> && !RAZE_RVV_FIXED_VLEN)) &&
                         !std::is_void_v<vx::vla_norm_t<Value>>;
 
-                    constexpr bool use_vla_2arg = []() consteval {
-                        if constexpr (is_vla_eligible) {
-                            using VlaTag = vx::vla_tag<Value, static_isa>;
-                            return requires(Kernel& w, VlaTag tag) { w(predicated_tag{}, tag); };
+                    constexpr bool use_vla_2arg = []<class Val, bool Elig, arch::ISA Isa, class K>() consteval {
+                        if constexpr (Elig) {
+                            using VlaTag = vx::vla_tag<Val, Isa>;
+                            return requires(K& w, VlaTag tag) { w(predicated_tag{}, tag); };
                         }
                         return false;
-                    }();
+                    }.template operator()<Value, is_vla_eligible, static_isa, Kernel>();
 
-                    constexpr bool use_vla_4arg = []() consteval {
-                        if constexpr (is_vla_eligible) {
-                            using VlaTag = vx::vla_tag<Value, static_isa>;
+                    constexpr bool use_vla_4arg = []<class Val, bool Elig, arch::ISA Isa, class K>() consteval {
+                        if constexpr (Elig) {
+                            using VlaTag = vx::vla_tag<Val, Isa>;
                             using VlaPred = typename VlaTag::mask_type;
-                            return requires(Kernel& w, VlaTag tag, sizetype off, const VlaPred& pg) {
+                            return requires(K& w, VlaTag tag, sizetype off, const VlaPred& pg) {
                                 w(predicated_tag{}, tag, off, pg);
                             };
                         }
                         return false;
-                    }();
+                    }.template operator()<Value, is_vla_eligible, static_isa, Kernel>();
 
                     if constexpr (use_vla_2arg) {
                         using VlaTag = vx::vla_tag<Value, static_isa>;

@@ -27,7 +27,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <class Options>
 struct configurable_find_first_set_t: options::conditional_callable<configurable_find_first_set_t, Options, not_null_option> {
     template <class M>
-        requires (simd_mask_type<M> || vla_mask_type<M>)
+        requires (simd_mask_type<M> || vla_mask_or_pred_type<M>)
     raze_nodiscard raze_always_inline i32 operator()(const M& x) const noexcept {
         return options::dispatch_call(*this, x);
     }
@@ -36,7 +36,7 @@ struct configurable_find_first_set_t: options::conditional_callable<configurable
         return (*this)(x());
     }
 
-    template <vla_mask_type M>
+    template <vla_mask_or_pred_type M>
     static raze_always_inline i32 deferred_call(const auto& opts, const M& x) noexcept {
         using Mask = options::fetch_t<options::condition_key, Options>;
         constexpr auto isa = target_isa();

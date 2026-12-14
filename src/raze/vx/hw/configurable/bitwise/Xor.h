@@ -48,18 +48,12 @@ struct configurable_xor_t: options::conditional_callable<configurable_xor_t, Opt
 
     template <vla_simd_type T>
     raze_nodiscard raze_always_inline T operator()(const T& x, vla_value_type_t<T> y) const noexcept {
-        if constexpr (!options::complete_mask<options::fetch_t<options::condition_key, Options>>)
-            return bit_xor_<target_isa(), vla_value_type_t<T>>(arch_tag<target_isa()>, x, y);
-        else
-            return options::dispatch_call(*this, x, broadcast_<target_isa(), T>(arch_tag<target_isa()>, y));
+        return options::dispatch_call(*this, x, y);
     }
 
     template <vla_simd_type T>
     raze_nodiscard raze_always_inline T operator()(vla_value_type_t<T> x, const T& y) const noexcept {
-        if constexpr (!options::complete_mask<options::fetch_t<options::condition_key, Options>>)
-            return bit_xor_<target_isa(), vla_value_type_t<T>>(arch_tag<target_isa()>, x, y);
-        else
-            return options::dispatch_call(*this, broadcast_<target_isa(), T>(arch_tag<target_isa()>, x), y);
+        return options::dispatch_call(*this, x, y);
     }
 
     template <vla_mask_type T>
@@ -92,8 +86,11 @@ struct configurable_xor_t: options::conditional_callable<configurable_xor_t, Opt
         return options::dispatch_call(*this, mask_broadcast_<target_isa(), 0, decltype(m), typename P::value_type>(arch_tag<target_isa()>, x), m);
     }
 
-    template <vla_simd_or_mask_type T>
-    static raze_always_inline T deferred_call(auto opts, const T& x, const T& y) noexcept {
+    template <class A, class B>
+        requires ((vla_simd_or_mask_type<A> || vla_simd_or_mask_type<B>) &&
+                  !(simd_or_mask_type<A> || simd_or_mask_type<B>))
+    static raze_always_inline auto deferred_call(auto opts, const A& x, const B& y) noexcept {
+        using T = std::conditional_t<vla_simd_or_mask_type<A>, A, B>;
         using Mask = options::fetch_t<options::condition_key, Options>;
         constexpr auto isa = target_isa();
         if constexpr (vla_mask_type<T>) {

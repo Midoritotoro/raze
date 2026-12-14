@@ -39,14 +39,17 @@ raze_nodiscard raze_always_inline V left_shift_(riscv_tag, V x, std::integral_co
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V left_shift_(riscv_tag, V x, u32 shift, M mask, std::size_t vl) noexcept {
     if constexpr (vla_pred_type<M>)
-        return rvv_selectz_raw<T>(left_shift_<ISA, T>(riscv_tag{}, x, shift, static_cast<std::size_t>(mask.vl)), mask, vl);
+        return left_shift_<ISA, T>(riscv_tag{}, x, shift, static_cast<std::size_t>(mask.vl));
     else
         return rvv_selectz_raw<T>(left_shift_<ISA, T>(riscv_tag{}, x, shift, vl), mask, vl);
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V left_shift_(riscv_tag, V x, u32 shift, M mask) noexcept {
-    return left_shift_<ISA, T>(riscv_tag{}, x, shift, mask, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return left_shift_<ISA, T>(riscv_tag{}, x, shift, static_cast<std::size_t>(mask.vl));
+    else
+        return left_shift_<ISA, T>(riscv_tag{}, x, shift, mask, rvv_vl_for<V, T>());
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>

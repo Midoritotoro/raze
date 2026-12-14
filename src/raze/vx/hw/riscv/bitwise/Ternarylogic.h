@@ -73,7 +73,10 @@ raze_nodiscard raze_always_inline V ternarylogic_(riscv_tag, V x, V y, V z, std:
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, u8 Op, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V ternarylogic_(riscv_tag, V x, V y, V z, std::integral_constant<u8, Op> op, M mask) noexcept {
-    return ternarylogic_<ISA, T>(riscv_tag{}, x, y, z, op, mask, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return ternarylogic_<ISA, T>(riscv_tag{}, x, y, z, op, static_cast<std::size_t>(mask.vl));
+    else
+        return ternarylogic_<ISA, T>(riscv_tag{}, x, y, z, op, mask, rvv_vl_for<V, T>());
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, u8 Op, rvv_any_mask_type M>

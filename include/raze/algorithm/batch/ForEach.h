@@ -143,7 +143,7 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 			if constexpr (vx::vla_tag_type<Tag> &&
 						  !meta::is_lazy_callable<std::remove_cvref_t<F>> &&
 						  !meta::is_lazy_callable<std::remove_cvref_t<Proj>>) {
-				vx::vla_ref<decltype(loaded)> ref{ loaded };
+				vx::vla_ref<decltype(loaded)> ref{ loaded, pg };
 				auto&& projected = invoke_pred(_proj, ref);
 				invoke_pred(_f, projected);
 				if constexpr (std::is_lvalue_reference_v<decltype(projected)>)

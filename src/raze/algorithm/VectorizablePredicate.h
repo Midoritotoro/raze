@@ -184,6 +184,9 @@ struct is_std_equal<std::equal_to<T>, T> : std::true_type {};
 template <class T>
 struct is_std_equal<std::ranges::equal_to, T> : std::true_type {};
 
+template <class T>
+struct is_std_equal<meta::target_equal_to, T> : std::true_type {};
+
 template <class Comp, class T = void>
 concept is_equal_comparator = is_std_equal<std::remove_cvref_t<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Comp>>>, T>::value;
 
@@ -202,6 +205,9 @@ struct is_std_less<std::less<T>, T> : std::true_type {};
 template <class T>
 struct is_std_less<std::ranges::less, T> : std::true_type {};
 
+template <class T>
+struct is_std_less<meta::target_less, T> : std::true_type {};
+
 template <class Comp, class T = void>
 struct is_std_greater : std::false_type {};
 
@@ -216,6 +222,9 @@ struct is_std_greater<std::greater<T>, T> : std::true_type {};
 
 template <class T>
 struct is_std_greater<std::ranges::greater, T> : std::true_type {};
+
+template <class T>
+struct is_std_greater<meta::target_greater, T> : std::true_type {};
 
 template <class Comp, class T = void>
 concept is_less_comparator = is_std_less<std::remove_cvref_t<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Comp>>>, T>::value;

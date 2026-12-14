@@ -37,27 +37,39 @@ raze_nodiscard raze_always_inline V abs_(riscv_tag, V x) noexcept {
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V abs_(riscv_tag, V x, M mask, std::size_t vl) noexcept {
     if constexpr (vla_pred_type<M>)
-        return rvv_selectz_raw<T>(abs_<ISA, T>(riscv_tag{}, x, static_cast<std::size_t>(mask.vl)), mask, vl);
+        return abs_<ISA, T>(riscv_tag{}, x, static_cast<std::size_t>(mask.vl));
     else
         return rvv_selectz_raw<T>(abs_<ISA, T>(riscv_tag{}, x, vl), mask, vl);
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V abs_(riscv_tag, V x, M mask) noexcept {
-    return abs_<ISA, T>(riscv_tag{}, x, mask, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return abs_<ISA, T>(riscv_tag{}, x, static_cast<std::size_t>(mask.vl));
+    else
+        return abs_<ISA, T>(riscv_tag{}, x, mask, rvv_vl_for<V, T>());
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V abs_(riscv_tag, V x, M mask, V src, std::size_t vl) noexcept {
-    if constexpr (vla_pred_type<M>)
-        return rvv_select_raw<T>(abs_<ISA, T>(riscv_tag{}, x, static_cast<std::size_t>(mask.vl)), src, mask, vl);
-    else
+    if constexpr (vla_pred_type<M>) {
+        (void)vl;
+        const std::size_t mvl = static_cast<std::size_t>(mask.vl);
+        if constexpr (std::is_same_v<T, f32>)      return rvv_ret<V>(__riscv_vfabs_v_f32m1_tu(rvv_f32(src), rvv_f32(x), mvl));
+        else if constexpr (std::is_same_v<T, f64>) return rvv_ret<V>(__riscv_vfabs_v_f64m1_tu(rvv_f64(src), rvv_f64(x), mvl));
+        else return rvv_select_raw<T>(abs_<ISA, T>(riscv_tag{}, x, mvl), src, mask, mvl);
+    }
+    else {
         return rvv_select_raw<T>(abs_<ISA, T>(riscv_tag{}, x, vl), src, mask, vl);
+    }
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V abs_(riscv_tag, V x, M mask, V src) noexcept {
-    return abs_<ISA, T>(riscv_tag{}, x, mask, src, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return abs_<ISA, T>(riscv_tag{}, x, mask, src, static_cast<std::size_t>(mask.vl));
+    else
+        return abs_<ISA, T>(riscv_tag{}, x, mask, src, rvv_vl_for<V, T>());
 }
 
 __RAZE_VX_NAMESPACE_END

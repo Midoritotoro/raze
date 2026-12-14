@@ -52,22 +52,34 @@ raze_nodiscard raze_always_inline rvv_mask_return_t<V, T> not_equal_(riscv_tag, 
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline rvv_mask_return_t<V, T> not_equal_(riscv_tag, V x, V y, M mask, std::size_t vl) noexcept {
-    return rvv_mask_and<T>(not_equal_<ISA, T>(riscv_tag{}, x, y, vl), mask, vl);
+    if constexpr (vla_pred_type<M>)
+        return not_equal_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return rvv_mask_and<T>(not_equal_<ISA, T>(riscv_tag{}, x, y, vl), mask, vl);
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline rvv_mask_return_t<V, T> not_equal_(riscv_tag, V x, V y, M mask) noexcept {
-    return not_equal_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return not_equal_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return not_equal_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline rvv_mask_return_t<V, T> not_equal_(riscv_tag, V x, T y, M mask, std::size_t vl) noexcept {
-    return rvv_mask_and<T>(not_equal_<ISA, T>(riscv_tag{}, x, y, vl), mask, vl);
+    if constexpr (vla_pred_type<M>)
+        return not_equal_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return rvv_mask_and<T>(not_equal_<ISA, T>(riscv_tag{}, x, y, vl), mask, vl);
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline rvv_mask_return_t<V, T> not_equal_(riscv_tag, V x, T y, M mask) noexcept {
-    return not_equal_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return not_equal_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return not_equal_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
@@ -77,7 +89,7 @@ raze_nodiscard raze_always_inline rvv_mask_return_t<V, T> not_equal_(riscv_tag, 
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline rvv_mask_return_t<V, T> not_equal_(riscv_tag, T x, V y, M mask) noexcept {
-    return not_equal_<ISA, T>(riscv_tag{}, y, x, mask, rvv_vl_for<V, T>());
+    return not_equal_<ISA, T>(riscv_tag{}, y, x, mask);
 }
 
 __RAZE_VX_NAMESPACE_END

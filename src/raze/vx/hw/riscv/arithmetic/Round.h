@@ -20,27 +20,33 @@ raze_nodiscard raze_always_inline V round_(riscv_tag, V x) noexcept {
 template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V round_(riscv_tag, V x, M mask, std::size_t vl) noexcept {
     if constexpr (vla_pred_type<M>)
-        return rvv_selectz_raw<T>(round_<ISA, T>(riscv_tag{}, x, static_cast<std::size_t>(mask.vl)), mask, vl);
+        return round_<ISA, T>(riscv_tag{}, x, static_cast<std::size_t>(mask.vl));
     else
         return rvv_selectz_raw<T>(round_<ISA, T>(riscv_tag{}, x, vl), mask, vl);
 }
 
 template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V round_(riscv_tag, V x, M mask) noexcept {
-    return round_<ISA, T>(riscv_tag{}, x, mask, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return round_<ISA, T>(riscv_tag{}, x, static_cast<std::size_t>(mask.vl));
+    else
+        return round_<ISA, T>(riscv_tag{}, x, mask, rvv_vl_for<V, T>());
 }
 
 template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V round_(riscv_tag, V x, M mask, V src, std::size_t vl) noexcept {
     if constexpr (vla_pred_type<M>)
-        return rvv_select_raw<T>(round_<ISA, T>(riscv_tag{}, x, static_cast<std::size_t>(mask.vl)), src, mask, vl);
+        return rvv_select_raw<T>(round_<ISA, T>(riscv_tag{}, x, static_cast<std::size_t>(mask.vl)), src, mask, static_cast<std::size_t>(mask.vl));
     else
         return rvv_select_raw<T>(round_<ISA, T>(riscv_tag{}, x, vl), src, mask, vl);
 }
 
 template <arch::ISA ISA, std::floating_point T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V round_(riscv_tag, V x, M mask, V src) noexcept {
-    return round_<ISA, T>(riscv_tag{}, x, mask, src, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return round_<ISA, T>(riscv_tag{}, x, mask, src, static_cast<std::size_t>(mask.vl));
+    else
+        return round_<ISA, T>(riscv_tag{}, x, mask, src, rvv_vl_for<V, T>());
 }
 
 __RAZE_VX_NAMESPACE_END

@@ -176,6 +176,24 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) vla_unwrap(T&& x) noe
     else return std::forward<T>(x);
 }
 
+#if __RAZE_RVV_VLA_ACTIVE
+constexpr inline bool is_rvv_vla_active_v = true;
+#else
+constexpr inline bool is_rvv_vla_active_v = false;
+#endif
+
+template <class First, class... Rest>
+raze_nodiscard raze_always_inline constexpr auto vla_extract_pg(const First& first, const Rest&... rest) noexcept {
+    if constexpr (is_rvv_vla_active_v) {
+        if constexpr (vla_ref_type<First>) return first._pg;
+        else if constexpr (sizeof...(Rest) > 0) return vla_extract_pg(rest...);
+        else return 0;
+    }
+    else {
+        return 0;
+    }
+}
+
 template <class Tag>
 using tag_value_type_t = typename std::remove_cvref_t<Tag>::value_type;
 

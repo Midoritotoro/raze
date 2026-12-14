@@ -361,7 +361,10 @@ raze_nodiscard raze_always_inline vla_raw_simd_t<To> convert_(riscv_tag, V x, st
 template <arch::ISA ISA, bool Saturated, arithmetic_type From, arithmetic_type To, rvv_sizeless_type V>
     requires (sizeof(From) == sizeof(To))
 raze_nodiscard raze_always_inline vla_raw_simd_t<To> convert_(riscv_tag, V x) noexcept {
-    return convert_<ISA, Saturated, From, To>(riscv_tag{}, x, rvv_vlmax<From>());
+    if constexpr (std::same_as<From, To>)
+        return rvv_ret<vla_raw_simd_t<To>>(x);
+    else
+        return convert_<ISA, Saturated, From, To>(riscv_tag{}, x, rvv_vlmax<From>());
 }
 
 __RAZE_VX_NAMESPACE_END

@@ -25,7 +25,7 @@ raze_always_inline void store_mask_(wasm_tag, bool* mem, M mask, Policy = Policy
     else if constexpr (sizeof(T) == 2) {
         const auto b16 = wasm_v128_and(wasm_i16x8_ne(mask, wasm_zero()), wasm_u16x8_splat(1));
         alignas(16) u8 buf[16];
-        storea_(wasm_tag{}, buf, wasm_i8x16_shuffle(b16, b16, 0, 2, 4, 6, 8, 10, 12, 14, 0, 2, 4, 6, 8, 10, 12, 14);
+        storea_(wasm_tag{}, buf, wasm_i8x16_shuffle(b16, b16, 0, 2, 4, 6, 8, 10, 12, 14, 0, 2, 4, 6, 8, 10, 12, 14));
         std::memcpy(mem, buf, N < 8 ? N : 8);
     }
     else if constexpr (sizeof(T) == 4) {

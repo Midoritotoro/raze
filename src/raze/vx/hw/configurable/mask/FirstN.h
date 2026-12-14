@@ -20,6 +20,36 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_first_n_t : options::conditional_callable<configurable_first_n_t, Options> {
+    template <std::integral Int, class Target>
+        requires ((vla_mask_type<Target> && !std::is_void_v<vla_value_type_t<Target>>) || vla_tag_type<Target>)
+    raze_nodiscard raze_always_inline auto operator()(Int n, const options::as<Target>& type) const noexcept {
+        return options::dispatch_call(*this, n, type);
+    }
+
+    template <std::integral Int, class Target>
+        requires ((vla_mask_type<Target> && !std::is_void_v<vla_value_type_t<Target>>) || vla_tag_type<Target>)
+    static raze_always_inline auto deferred_call(auto, Int n, const options::as<Target>&) noexcept {
+        using Mask = options::fetch_t<options::condition_key, Options>;
+        static_assert(!options::complete_mask<Mask>, "Not supported. ");
+
+        u64 clamped = 0;
+        if constexpr (std::is_signed_v<Int>)
+            clamped = (n <= 0) ? u64(0) : static_cast<u64>(n);
+        else
+            clamped = static_cast<u64>(n);
+
+        constexpr auto isa = target_isa();
+        if constexpr (vla_tag_type<Target>) {
+            using Elem = tag_value_type_t<Target>;
+            using RawM = vla_raw_mask_t<Elem>;
+            return first_n_<isa, 0, RawM, Elem>(arch_tag<isa>, clamped);
+        }
+        else {
+            using Elem = vla_value_type_t<Target>;
+            return first_n_<isa, 0, Target, Elem>(arch_tag<isa>, clamped);
+        }
+    }
+
     template <std::integral Int, simd_mask_type M>
     raze_nodiscard raze_always_inline M operator()(Int n, const options::as<M>& type) const noexcept {
         return options::dispatch_call(*this, n, type);

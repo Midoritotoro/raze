@@ -67,7 +67,7 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> generic_shuffle_(was
 
 template <simd_type V, index_simd_type Index>
     requires (native<V> && sizeof(V) == 16 && index_type_for<Index, V>)
-raze_nodiscard raaze_always_inline V generic_shuffle_(wasm_tag, const V& x, const Index& idx) noexcept {
+raze_nodiscard raze_always_inline V generic_shuffle_(wasm_tag, const V& x, const Index& idx) noexcept {
     using T = typename V::value_type;
     const auto sx = ustorage(meta::get<0>(x));
     const auto sidx = ustorage(meta::get<0>(idx));

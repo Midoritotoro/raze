@@ -105,14 +105,23 @@ struct lazy_unary_callable {
     raze_no_unique_address Ast    _ast;
 
     template <class V>
-        requires (vx::simd_or_mask_type<V> || vx::vla_simd_or_mask_type<V>)
+        requires (vx::simd_or_mask_type<V> || vx::vla_simd_or_mask_type<V> || vx::vla_ref_type<V>)
     raze_always_inline constexpr auto operator()(const V& v) const noexcept {
-        return __RAZE_META_NS::eval_expr(_ast, v);
+        if constexpr (vx::vla_ref_type<V>) {
+            if constexpr (vx::is_rvv_vla_active_v)
+                return __RAZE_META_NS::eval_expr_pred(v._pg, _ast, v._raw);
+            else
+                return __RAZE_META_NS::eval_expr(_ast, v._raw);
+        }
+        else {
+            return __RAZE_META_NS::eval_expr(_ast, v);
+        }
     }
 
     template <class X>
         requires (!vx::simd_or_mask_type<std::remove_cvref_t<X>> &&
                   !vx::vla_simd_or_mask_type<std::remove_cvref_t<X>> &&
+                  !vx::vla_ref_type<std::remove_cvref_t<X>> &&
                   !expr_node<std::remove_cvref_t<X>>)
     constexpr decltype(auto) operator()(X&& x) const {
         return _orig(std::forward<X>(x));
@@ -128,9 +137,19 @@ struct lazy_binary_callable {
         requires (vx::simd_or_mask_type<std::remove_cvref_t<V1>> ||
                   vx::simd_or_mask_type<std::remove_cvref_t<V2>> ||
                   vx::vla_simd_or_mask_type<std::remove_cvref_t<V1>> ||
-                  vx::vla_simd_or_mask_type<std::remove_cvref_t<V2>>)
+                  vx::vla_simd_or_mask_type<std::remove_cvref_t<V2>> ||
+                  vx::vla_ref_type<std::remove_cvref_t<V1>> ||
+                  vx::vla_ref_type<std::remove_cvref_t<V2>>)
     raze_always_inline constexpr auto operator()(const V1& v1, const V2& v2) const noexcept {
-        return __RAZE_META_NS::eval_expr(_ast, v1, v2);
+        if constexpr (vx::vla_ref_type<V1> || vx::vla_ref_type<V2>) {
+            if constexpr (vx::is_rvv_vla_active_v)
+                return __RAZE_META_NS::eval_expr_pred(vx::vla_extract_pg(v1, v2), _ast, vx::vla_unwrap(v1), vx::vla_unwrap(v2));
+            else
+                return __RAZE_META_NS::eval_expr(_ast, vx::vla_unwrap(v1), vx::vla_unwrap(v2));
+        }
+        else {
+            return __RAZE_META_NS::eval_expr(_ast, v1, v2);
+        }
     }
 
     template <class X, class Y>
@@ -138,6 +157,8 @@ struct lazy_binary_callable {
                   !vx::simd_or_mask_type<std::remove_cvref_t<Y>> &&
                   !vx::vla_simd_or_mask_type<std::remove_cvref_t<X>> &&
                   !vx::vla_simd_or_mask_type<std::remove_cvref_t<Y>> &&
+                  !vx::vla_ref_type<std::remove_cvref_t<X>> &&
+                  !vx::vla_ref_type<std::remove_cvref_t<Y>> &&
                   !expr_node<std::remove_cvref_t<X>> &&
                   !expr_node<std::remove_cvref_t<Y>>)
     constexpr decltype(auto) operator()(X&& x, Y&& y) const {
@@ -152,23 +173,42 @@ struct lazy_dual_callable {
     raze_no_unique_address Ast2   _ast2;
 
     template <class V>
-        requires (vx::simd_or_mask_type<V> || vx::vla_simd_or_mask_type<V>)
+        requires (vx::simd_or_mask_type<V> || vx::vla_simd_or_mask_type<V> || vx::vla_ref_type<V>)
     raze_always_inline constexpr auto operator()(const V& v) const noexcept {
-        return __RAZE_META_NS::eval_expr(_ast1, v);
+        if constexpr (vx::vla_ref_type<V>) {
+            if constexpr (vx::is_rvv_vla_active_v)
+                return __RAZE_META_NS::eval_expr_pred(v._pg, _ast1, v._raw);
+            else
+                return __RAZE_META_NS::eval_expr(_ast1, v._raw);
+        }
+        else {
+            return __RAZE_META_NS::eval_expr(_ast1, v);
+        }
     }
 
     template <class V1, class V2>
         requires (vx::simd_or_mask_type<std::remove_cvref_t<V1>> ||
                   vx::simd_or_mask_type<std::remove_cvref_t<V2>> ||
                   vx::vla_simd_or_mask_type<std::remove_cvref_t<V1>> ||
-                  vx::vla_simd_or_mask_type<std::remove_cvref_t<V2>>)
+                  vx::vla_simd_or_mask_type<std::remove_cvref_t<V2>> ||
+                  vx::vla_ref_type<std::remove_cvref_t<V1>> ||
+                  vx::vla_ref_type<std::remove_cvref_t<V2>>)
     raze_always_inline constexpr auto operator()(const V1& v1, const V2& v2) const noexcept {
-        return __RAZE_META_NS::eval_expr(_ast2, v1, v2);
+        if constexpr (vx::vla_ref_type<V1> || vx::vla_ref_type<V2>) {
+            if constexpr (vx::is_rvv_vla_active_v)
+                return __RAZE_META_NS::eval_expr_pred(vx::vla_extract_pg(v1, v2), _ast2, vx::vla_unwrap(v1), vx::vla_unwrap(v2));
+            else
+                return __RAZE_META_NS::eval_expr(_ast2, vx::vla_unwrap(v1), vx::vla_unwrap(v2));
+        }
+        else {
+            return __RAZE_META_NS::eval_expr(_ast2, v1, v2);
+        }
     }
 
     template <class... Xs>
         requires (!(vx::simd_or_mask_type<std::remove_cvref_t<Xs>> || ...) &&
                   !(vx::vla_simd_or_mask_type<std::remove_cvref_t<Xs>> || ...) &&
+                  !(vx::vla_ref_type<std::remove_cvref_t<Xs>> || ...) &&
                   !(expr_node<std::remove_cvref_t<Xs>> || ...))
     constexpr decltype(auto) operator()(Xs&&... xs) const {
         return _orig(std::forward<Xs>(xs)...);

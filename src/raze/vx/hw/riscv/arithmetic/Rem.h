@@ -71,14 +71,17 @@ raze_nodiscard raze_always_inline V rem_(riscv_tag, V x, T y) noexcept {
 template <arch::ISA ISA, std::integral T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V rem_(riscv_tag, V x, V y, M mask, std::size_t vl) noexcept {
     if constexpr (vla_pred_type<M>)
-        return rvv_selectz_raw<T>(rem_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl)), mask, vl);
+        return rem_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
     else
         return rvv_selectz_raw<T>(rem_<ISA, T>(riscv_tag{}, x, y, vl), mask, vl);
 }
 
 template <arch::ISA ISA, std::integral T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V rem_(riscv_tag, V x, V y, M mask) noexcept {
-    return rem_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return rem_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return rem_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
 }
 
 template <arch::ISA ISA, std::integral T, rvv_any_vec_type V, rvv_any_mask_type M>
@@ -97,14 +100,17 @@ raze_nodiscard raze_always_inline V rem_(riscv_tag, V x, V y, M mask, V src) noe
 template <arch::ISA ISA, std::integral T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V rem_(riscv_tag, V x, T y, M mask, std::size_t vl) noexcept {
     if constexpr (vla_pred_type<M>)
-        return rvv_selectz_raw<T>(rem_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl)), mask, vl);
+        return rem_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
     else
         return rvv_selectz_raw<T>(rem_<ISA, T>(riscv_tag{}, x, y, vl), mask, vl);
 }
 
 template <arch::ISA ISA, std::integral T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V rem_(riscv_tag, V x, T y, M mask) noexcept {
-    return rem_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return rem_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return rem_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
 }
 
 template <arch::ISA ISA, std::integral T, rvv_any_vec_type V, rvv_any_mask_type M>

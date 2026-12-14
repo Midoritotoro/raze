@@ -99,9 +99,17 @@ struct any_of_t : Traits, dispatchable<any_of_t<Traits>> {
             requires(vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
         {
             auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator) + offset;
-            const auto mask = vx::convert<vector_value_type>(
-                __RAZE_ALGORITHM_NS::invoke_pred(_predicate,
-                    __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](ptr))));
+            const auto loaded = vx::load<Tag>[vx::safe][pg](ptr);
+            const auto pred_mask = [&]() raze_always_inline_lambda {
+                if constexpr (vx::vla_tag_type<Tag>) {
+                    vx::vla_ref<const decltype(loaded)> ref{ loaded, pg };
+                    return __RAZE_ALGORITHM_NS::invoke_pred(_predicate, __RAZE_ALGORITHM_NS::invoke_pred(_proj, ref));
+                }
+                else {
+                    return __RAZE_ALGORITHM_NS::invoke_pred(_predicate, __RAZE_ALGORITHM_NS::invoke_pred(_proj, loaded));
+                }
+            }();
+            const auto mask = vx::convert<vector_value_type>(pred_mask);
 
             if (vx::any_of[pg](mask)) {
                 _result = true;

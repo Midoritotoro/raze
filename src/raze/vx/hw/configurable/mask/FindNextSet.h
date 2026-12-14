@@ -28,12 +28,12 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
 struct configurable_find_next_set_t : options::conditional_callable<configurable_find_next_set_t, Options, not_null_option> {
-    template <vla_mask_type M>
+    template <vla_mask_or_pred_type M>
     raze_nodiscard raze_always_inline i32 operator()(const M& x, i32 from) const noexcept {
         return options::dispatch_call(*this, x, from);
     }
 
-    template <vla_mask_type M>
+    template <vla_mask_or_pred_type M>
     static raze_always_inline i32 deferred_call([[maybe_unused]] const auto& opts, const M& x, i32 from) noexcept {
         using Mask = options::fetch_t<options::condition_key, Options>;
         constexpr auto isa = target_isa();

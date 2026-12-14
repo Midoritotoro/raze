@@ -9,7 +9,7 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Pattern>
-raze_nodiscard raze_always_inline pattern_vector_t<Pattern> rotate_right_(wasm_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept ]
+raze_nodiscard raze_always_inline pattern_vector_t<Pattern> rotate_right_(wasm_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept
     requires (native<pattern_vector_t<Pattern>> && sizeof(pattern_vector_t<Pattern>) == 16)
 {
     using V = pattern_vector_t<Pattern>;

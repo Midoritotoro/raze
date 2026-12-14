@@ -160,9 +160,8 @@ struct minmax_t : Traits, dispatchable<minmax_t<Traits>> {
         raze_always_inline void operator()(Tag, sizetype aligned_size) {
             constexpr auto alignment = align::template policy_for<0, Tag>;
             // Returning unprojected elements preserves original values; only identity projections can accumulate in vertical_min/max.
-            constexpr bool identity_proj = std::same_as<
-                std::remove_cvref_t<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Projection>>>,
-                std::identity>;
+            constexpr bool identity_proj = meta::target_identity_like<
+                traits::function_unwrapped<meta::unwrap_lazy_callable_t<Projection>>>;
             auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
             const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
 
@@ -236,9 +235,8 @@ struct minmax_t : Traits, dispatchable<minmax_t<Traits>> {
             requires(vla_same_width_tag<Tag, Projection, iterator_type, value_type>)
         {
             constexpr auto alignment = align::template policy_for<0, Tag>;
-            constexpr bool identity_proj = std::same_as<
-                std::remove_cvref_t<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Projection>>>,
-                std::identity>;
+            constexpr bool identity_proj = meta::target_identity_like<
+                traits::function_unwrapped<meta::unwrap_lazy_callable_t<Projection>>>;
             auto* const ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
             const sizetype count = _source.size() / sizeof(value_type);
 
@@ -248,8 +246,8 @@ struct minmax_t : Traits, dispatchable<minmax_t<Traits>> {
             if constexpr (is_less_comparator<Comp, value_type> && identity_proj) {
                 __RAZE_ALGORITHM_NS::for_each_predicated<Tag>(count, [&](sizetype offset, const typename Tag::mask_type& pg) raze_always_inline_lambda {
                     const auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr + offset);
-                    vmin = vx::select(pg, vx::vertical_min(loaded, vmin), vmin);
-                    vmax = vx::select(pg, vx::vertical_max(vmax, loaded), vmax);
+                    vmin = vx::vertical_min[pg, vmin](vmin, loaded);
+                    vmax = vx::vertical_max[pg, vmax](vmax, loaded);
                 });
 
                 merge_value({ vx::horizontal_min(vmin), vx::horizontal_max(vmax) });
@@ -257,8 +255,8 @@ struct minmax_t : Traits, dispatchable<minmax_t<Traits>> {
             else if constexpr (is_greater_comparator<Comp, value_type> && identity_proj) {
                 __RAZE_ALGORITHM_NS::for_each_predicated<Tag>(count, [&](sizetype offset, const typename Tag::mask_type& pg) raze_always_inline_lambda {
                     const auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr + offset);
-                    vmin = vx::select(pg, vx::vertical_max(loaded, vmin), vmin);
-                    vmax = vx::select(pg, vx::vertical_min(vmax, loaded), vmax);
+                    vmin = vx::vertical_max[pg, vmin](vmin, loaded);
+                    vmax = vx::vertical_min[pg, vmax](vmax, loaded);
                 });
 
                 merge_value({ vx::horizontal_max(vmin), vx::horizontal_min(vmax) });

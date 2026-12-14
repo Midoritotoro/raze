@@ -36,12 +36,12 @@ struct unsafe_option : options::exact_option<unsafe> {};
 
 template <class Options>
 struct configurable_compress_store_t : options::conditional_callable<configurable_compress_store_t, Options, aligned_option, unsafe_option> {
-    template <any_iterator_or_pointer Mem, vla_simd_type T, vla_mask_type M>
+    template <any_iterator_or_pointer Mem, vla_simd_type T, vla_mask_or_pred_type M>
     raze_always_inline Mem operator()(Mem it, const T& x, const M& mask) const noexcept {
         return options::dispatch_call(*this, it, x, mask);
     }
 
-    template <any_iterator_or_pointer Mem, vla_simd_type T, vla_mask_type M>
+    template <any_iterator_or_pointer Mem, vla_simd_type T, vla_mask_or_pred_type M>
     static raze_always_inline Mem deferred_call([[maybe_unused]] auto opts, Mem it, const T& x, const M& mask) noexcept {
         using Mask = options::fetch_t<options::condition_key, Options>;
         static_assert(!options::complete_mask<Mask>,

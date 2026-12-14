@@ -30,16 +30,25 @@ __RAZE_ALGORITHM_NAMESPACE_BEGIN
                                                                                     \
         template <class Other>                                                      \
             requires((!vx::simd_type<std::remove_cvref_t<Other>> &&                 \
-                      !vx::vla_simd_type<std::remove_cvref_t<Other>>) ||            \
+                      !vx::vla_simd_type<std::remove_cvref_t<Other>> &&             \
+                      !vx::vla_ref_type<std::remove_cvref_t<Other>>) ||             \
                 (vx::simd_type<std::remove_cvref_t<Other>> &&                       \
                  std::same_as<typename std::remove_cvref_t<Other>::value_type, T>) || \
                 (vx::vla_simd_type<std::remove_cvref_t<Other>> &&                   \
-                 std::same_as<vx::vla_value_type_t<std::remove_cvref_t<Other>>, vx::vla_norm_t<T>>)) \
+                 std::same_as<vx::vla_value_type_t<std::remove_cvref_t<Other>>, vx::vla_norm_t<T>>) || \
+                (vx::vla_ref_type<std::remove_cvref_t<Other>> &&                    \
+                 std::same_as<typename std::remove_cvref_t<Other>::value_type, vx::vla_norm_t<T>>)) \
         raze_always_inline constexpr auto operator()(                               \
             const Other& x) const                                                   \
-            noexcept(vx::vla_simd_type<std::remove_cvref_t<Other>> || noexcept(x op _v)) \
+            noexcept(vx::vla_simd_type<std::remove_cvref_t<Other>> || vx::vla_ref_type<std::remove_cvref_t<Other>> || noexcept(x op _v)) \
         {                                                                           \
-            if constexpr (vx::vla_simd_type<std::remove_cvref_t<Other>>)            \
+            if constexpr (vx::vla_ref_type<std::remove_cvref_t<Other>>) {           \
+                if constexpr (vx::is_rvv_vla_active_v)                              \
+                    return vx_cmp[x._pg](x._raw, static_cast<vx::vla_norm_t<T>>(_v)); \
+                else                                                                \
+                    return vx_cmp(x._raw, static_cast<vx::vla_norm_t<T>>(_v));      \
+            }                                                                       \
+            else if constexpr (vx::vla_simd_type<std::remove_cvref_t<Other>>)       \
                 return vx_cmp(x, static_cast<vx::vla_norm_t<T>>(_v));               \
             else                                                                    \
                 return x op _v;                                                     \

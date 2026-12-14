@@ -53,20 +53,26 @@ raze_nodiscard raze_always_inline V bit_or_(riscv_tag, V x, V y, M mask, std::si
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V bit_or_(riscv_tag, V x, V y, M mask) noexcept {
-    return bit_or_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return bit_or_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return bit_or_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V bit_or_(riscv_tag, V x, T y, M mask, std::size_t vl) noexcept {
     if constexpr (vla_pred_type<M>)
-        return rvv_selectz_raw<T>(bit_or_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl)), mask, vl);
+        return bit_or_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
     else
         return rvv_selectz_raw<T>(bit_or_<ISA, T>(riscv_tag{}, x, y, vl), mask, vl);
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V bit_or_(riscv_tag, V x, T y, M mask) noexcept {
-    return bit_or_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
+    if constexpr (vla_pred_type<M>)
+        return bit_or_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return bit_or_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<V, T>());
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
@@ -76,7 +82,7 @@ raze_nodiscard raze_always_inline V bit_or_(riscv_tag, T x, V y, M mask, std::si
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V bit_or_(riscv_tag, T x, V y, M mask) noexcept {
-    return bit_or_<ISA, T>(riscv_tag{}, y, x, mask, rvv_vl_for<V, T>());
+    return bit_or_<ISA, T>(riscv_tag{}, y, x, mask);
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>

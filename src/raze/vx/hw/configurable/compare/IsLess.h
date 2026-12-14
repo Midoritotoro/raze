@@ -28,22 +28,18 @@ struct configurable_is_less_t: options::conditional_callable<configurable_is_les
 
     template <vla_simd_type V>
     raze_nodiscard raze_always_inline auto operator()(const V& x, vla_value_type_t<V> y) const noexcept {
-        if constexpr (!options::complete_mask<options::fetch_t<options::condition_key, Options>>)
-            return less_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, x, y);
-        else
-            return options::dispatch_call(*this, x, broadcast_<target_isa(), V>(arch_tag<target_isa()>, y));
+        return options::dispatch_call(*this, x, y);
     }
 
     template <vla_simd_type V>
     raze_nodiscard raze_always_inline auto operator()(vla_value_type_t<V> x, const V& y) const noexcept {
-        if constexpr (!options::complete_mask<options::fetch_t<options::condition_key, Options>>)
-            return less_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, x, y);
-        else
-            return options::dispatch_call(*this, broadcast_<target_isa(), V>(arch_tag<target_isa()>, x), y);
+        return options::dispatch_call(*this, x, y);
     }
 
-    template <vla_simd_type V>
-    static raze_always_inline auto deferred_call(auto opts, const V& x, const V& y) noexcept {
+    template <class A, class B>
+        requires (vla_simd_type<A> || vla_simd_type<B>)
+    static raze_always_inline auto deferred_call(auto opts, const A& x, const B& y) noexcept {
+        using V = std::conditional_t<vla_simd_type<A>, A, B>;
         using Mask = options::fetch_t<options::condition_key, Options>;
         using Elem = vla_value_type_t<V>;
         constexpr auto isa = target_isa();

@@ -79,6 +79,12 @@ raze_nodiscard raze_always_inline To sve_reinterpret(From v) noexcept {
     }
 }
 
+template <arithmetic_type To, sve_sizeless_type From>
+    requires sve_sizeless_type<vla_raw_simd_t<To>>
+raze_nodiscard raze_always_inline vla_raw_simd_t<To> sve_reinterpret(From v) noexcept {
+    return sve_reinterpret<vla_raw_simd_t<To>>(v);
+}
+
 template <arithmetic_type T>
 using sve_mask_vec_t = std::conditional_t<sizeof(T) == 1, traits::sve_u8_t,
     std::conditional_t<sizeof(T) == 2, traits::sve_u16_t,

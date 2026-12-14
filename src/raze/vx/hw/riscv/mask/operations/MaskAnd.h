@@ -14,6 +14,15 @@ raze_nodiscard raze_always_inline auto mask_and_(riscv_tag, M1 x, M2 y, std::siz
         return M1{ (x.vl < y.vl) ? x.vl : y.vl };
     }
     else if constexpr (rvv_bool_type<M1> || rvv_bool_type<M2> || vla_pred_type<M1> || vla_pred_type<M2>) {
+        if constexpr (vla_pred_type<M1> && (rvv_bool_type<M2> || rvv_mask_type<M2>)) {
+            if (static_cast<std::size_t>(x.vl) >= vl)
+                return rvv_to_pred<T>(y, vl);
+        }
+        else if constexpr (vla_pred_type<M2> && (rvv_bool_type<M1> || rvv_mask_type<M1>)) {
+            if (static_cast<std::size_t>(y.vl) >= vl)
+                return rvv_to_pred<T>(x, vl);
+        }
+
         const auto px = rvv_to_pred<T>(x, vl);
         const auto py = rvv_to_pred<T>(y, vl);
 
@@ -29,17 +38,26 @@ raze_nodiscard raze_always_inline auto mask_and_(riscv_tag, M1 x, M2 y, std::siz
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_mask_type M1, rvv_any_mask_type M2>
 raze_nodiscard raze_always_inline auto mask_and_(riscv_tag, M1 x, M2 y) noexcept {
-    return mask_and_<ISA, T>(riscv_tag{}, x, y, rvv_vl_for<M1, T>());
+    if constexpr (vla_pred_type<M1> && vla_pred_type<M2>)
+        return M1{ (x.vl < y.vl) ? x.vl : y.vl };
+    else
+        return mask_and_<ISA, T>(riscv_tag{}, x, y, rvv_vl_for<M1, T>());
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_mask_type M1, rvv_any_mask_type M2, rvv_any_mask_type ControlMask>
 raze_nodiscard raze_always_inline auto mask_and_(riscv_tag, M1 x, M2 y, ControlMask mask, std::size_t vl) noexcept {
-    return rvv_mask_and<T>(mask_and_<ISA, T>(riscv_tag{}, x, y, vl), mask, vl);
+    if constexpr (vla_pred_type<ControlMask>)
+        return mask_and_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return rvv_mask_and<T>(mask_and_<ISA, T>(riscv_tag{}, x, y, vl), mask, vl);
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_mask_type M1, rvv_any_mask_type M2, rvv_any_mask_type ControlMask>
 raze_nodiscard raze_always_inline auto mask_and_(riscv_tag, M1 x, M2 y, ControlMask mask) noexcept {
-    return mask_and_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<M1, T>());
+    if constexpr (vla_pred_type<ControlMask>)
+        return mask_and_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl));
+    else
+        return mask_and_<ISA, T>(riscv_tag{}, x, y, mask, rvv_vl_for<M1, T>());
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_any_mask_type M1, rvv_any_mask_type M2, rvv_any_mask_type ControlMask, rvv_any_mask_type S>

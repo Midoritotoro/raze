@@ -186,6 +186,30 @@ raze_always_inline auto dispatch_eval(Op, const Args&... args) noexcept {
     }
 }
 
+template <class Op>
+consteval bool is_pred_maskable_op() noexcept {
+    return !std::same_as<Op, expr_ops::logical_not_op> &&
+           !std::same_as<Op, expr_ops::logical_and_op> &&
+           !std::same_as<Op, expr_ops::logical_or_op> &&
+           !std::same_as<Op, expr_ops::slide_left_merge_op> &&
+           !std::same_as<Op, expr_ops::slide_right_merge_op> &&
+           !std::same_as<Op, expr_ops::select_op> &&
+           !std::same_as<Op, expr_ops::selectz_op>;
+}
+
+template <class Pg, class Op, class... Args>
+raze_always_inline auto dispatch_eval_pred(const Pg& pg, Op, const Args&... args) noexcept {
+    if constexpr (is_masked_op<Op>::value) {
+        return dispatch_eval(Op{}, args...);
+    }
+    else if constexpr (is_pred_maskable_op<Op>() && requires { invoke_masked_z<Op>(pg, args...); }) {
+        return invoke_masked_z<Op>(pg, args...);
+    }
+    else {
+        return invoke_unmasked(Op{}, args...);
+    }
+}
+
 } // namespace expr_detail
 
 __RAZE_META_NAMESPACE_END

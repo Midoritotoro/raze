@@ -100,10 +100,22 @@ struct mismatch_t : Traits, dispatchable<mismatch_t<Traits>> {
         {
             auto* ptr1 = __RAZE_ALGORITHM_NS::to_address(_iterator1) + offset;
             auto* ptr2 = __RAZE_ALGORITHM_NS::to_address(_iterator2) + offset;
-            const auto mask = vx::convert<vector_value_type>(
-                __RAZE_ALGORITHM_NS::invoke_pred(_predicate,
-                    __RAZE_ALGORITHM_NS::invoke_pred(_proj1, vx::load<Tag>[vx::safe][pg](ptr1)),
-                    __RAZE_ALGORITHM_NS::invoke_pred(_proj2, vx::load<Tag>[vx::safe][pg](ptr2))));
+            const auto d1 = vx::load<Tag>[vx::safe][pg](ptr1);
+            const auto d2 = vx::load<Tag>[vx::safe][pg](ptr2);
+            const auto mask = [&]() raze_always_inline_lambda {
+                if constexpr (vx::vla_tag_type<Tag>) {
+                    const auto p1 = vx::vla_unwrap(__RAZE_ALGORITHM_NS::invoke_pred(_proj1, vx::vla_ref<const decltype(d1)>{ d1, pg }));
+                    const auto p2 = vx::vla_unwrap(__RAZE_ALGORITHM_NS::invoke_pred(_proj2, vx::vla_ref<const decltype(d2)>{ d2, pg }));
+                    return vx::convert<vector_value_type>(__RAZE_ALGORITHM_NS::invoke_pred(_predicate,
+                        vx::vla_ref<const decltype(p1)>{ p1, pg },
+                        vx::vla_ref<const decltype(p2)>{ p2, pg }));
+                }
+                else {
+                    return vx::convert<vector_value_type>(__RAZE_ALGORITHM_NS::invoke_pred(_predicate,
+                        __RAZE_ALGORITHM_NS::invoke_pred(_proj1, d1),
+                        __RAZE_ALGORITHM_NS::invoke_pred(_proj2, d2)));
+                }
+            }();
 
             if (!vx::all_of[pg](mask)) {
                 const auto idx = vx::find_first_not_set[pg](mask);
