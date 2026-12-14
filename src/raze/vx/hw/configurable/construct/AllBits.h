@@ -81,31 +81,62 @@ struct configurable_all_bits_t {
  * @hideinitializer
  * @brief Produces a SIMD vector with every bit set to `1`.
  *
- * Returns a vector of type `V` where every bit of every lane is `1`.  
+ * Returns a vector of type `V` where every bit of every lane is `1`.
  *
  * ### Declarations
  * ```cpp
- * template <simd_type V>
+ * template <class V>
+ *     requires (simd_type<V> || vla_tag_type<V>)
  * constexpr inline *unspecified* all_bits;
+ *
+ * // Call operator
+ * V operator()() const noexcept;
  * ```
  *
- * ### Template Parameters
- * - `V` — The target SIMD type. Defines the lane count, element type, and ABI.
+ * ### Template parameters
+ * - `V` — The target SIMD type (or VLA tag type). Defines the lane count, element type, and ABI.
  *
  * ### Mask semantics
- * Supports the standard forms described in @ref mask_semantics
+ * Supports the standard forms described in @ref mask_semantics.
  *
  * ### Return value
- * A vector of type `V` with `r[i] == ~T(0)` for every selected lane 
+ * A vector of type `V` with all bits set to `1` in every selected lane.
  *
  * ### Example
  * ```cpp
- * using V = raze::vx::simd<int>;
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
  *
- * auto ones = raze::vx::all_bits<V>();           // [~0, ~0, ...]
- * auto z    = raze::vx::all_bits<V>[m]();        // [~0 or 0]
- * auto r    = raze::vx::all_bits<V>[m, src]();   // [~0 or src[i]]
+ * void print_vec(const char* label, const auto& v) {
+ *     std::cout << label << ": ";
+ *     for (int i = 0; i < v.size(); ++i) std::cout << v[i] << (i + 1 < v.size() ? ' ' : '\n');
+ * }
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> src_arr{10, 20, 30, 40};
+ *     const auto src = raze::vx::load<V>(src_arr.data());
+ *     const auto m = (src > 20); // [false, false, true, true]
+ *
+ *     print_vec("all_bits", raze::vx::all_bits<V>());
+ *     print_vec("maskz   ", raze::vx::all_bits<V>[m]());
+ *     print_vec("merged  ", raze::vx::all_bits<V>[m, src]());
+ * }
  * ```
+ *
+ * Possible output:
+ * ```text
+ * all_bits: -1 -1 -1 -1
+ * maskz   : 0 0 -1 -1
+ * merged  : 10 20 -1 -1
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::zero`
+ * - `raze::vx::broadcast`
+ * - @ref mask_semantics
 */
 template <class V>
     requires (simd_type<V> || vla_tag_type<V>)

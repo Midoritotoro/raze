@@ -148,6 +148,11 @@ struct reduce_t : Traits, dispatchable<reduce_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 15
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

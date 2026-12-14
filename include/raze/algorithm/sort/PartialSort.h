@@ -149,6 +149,11 @@ struct partial_sort_t : Traits, dispatchable<partial_sort_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 1 2 4
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

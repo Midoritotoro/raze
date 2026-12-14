@@ -83,6 +83,11 @@ struct is_heap_t : Traits {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * true
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

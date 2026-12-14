@@ -139,6 +139,11 @@ struct move_backward_t : Traits, dispatchable<move_backward_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * [] [] [a] [b] [c]
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

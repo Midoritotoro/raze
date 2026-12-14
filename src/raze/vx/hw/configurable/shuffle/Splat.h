@@ -63,8 +63,8 @@ struct configurable_splat_t {
  * constexpr inline *unspecified* splat;
  * ```
  *
- * ### Template Parameters
- * - `Index` — The compile-time index of the source element to broadcast.
+ * ### Template parameters
+ * - `Index` — The compile-time index of the source element to broadcast (`Index < V::size()`).
  *
  * ### Parameters
  * - `x` — The input vector. The type `V` is deduced.
@@ -74,6 +74,34 @@ struct configurable_splat_t {
  *
  * ### Return value
  * A vector of type `V` with `r[i] == x[Index]` for every lane `i`.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{10, 20, 30, 40};
+ *     const auto x = raze::vx::load<V>(a.data());
+ *     const auto r = raze::vx::splat<2>(x);
+ *
+ *     std::cout << "splat<2>:";
+ *     for (int i = 0; i < r.size(); ++i) std::cout << ' ' << r[i];
+ *     std::cout << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * splat<2>: 30 30 30 30
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::broadcast`
+ * - `raze::vx::shuffle`
 */
 template <sizetype Index> 
 constexpr inline auto splat = options::functor<configurable_splat_t<Index>::template impl>;

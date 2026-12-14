@@ -143,6 +143,11 @@ struct adjacent_difference_t : Traits, dispatchable<adjacent_difference_t<Traits
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 2 2 2 2 2 
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

@@ -195,6 +195,11 @@ struct set_union_t : Traits, dispatchable<set_union_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 1 2 3 4
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

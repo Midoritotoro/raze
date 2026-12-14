@@ -40,7 +40,7 @@ struct configurable_split_t : options::conditional_callable<configurable_split_t
  * @brief Splits a SIMD vector into two smaller SIMD vectors.
  *
  * Divides the input vector `x` into two halves and returns them as a `std::pair`.
- * If `V::size()` is odd, the first vector contains exactly `V::size() / 2` elements,
+ * If `V::size()` is odd, the first vector contains `V::size() / 2` elements,
  * and the second vector contains the remaining `V::size() - (V::size() / 2)` elements.
  *
  * ### Declarations
@@ -49,7 +49,7 @@ struct configurable_split_t : options::conditional_callable<configurable_split_t
  * pair_type<V> operator()(const V& x) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `V` — The source SIMD type. Defines the lane count, element type, and ABI.
  *
  * ### Parameters
@@ -62,7 +62,41 @@ struct configurable_split_t : options::conditional_callable<configurable_split_t
  * **Not supported.**
  *
  * ### Return value
- * A `std::pair` containing two SIMD vectors. The sum of their lane counts equals the lane count of `V`.
+ * A `std::pair` containing two SIMD vectors (`pair_type<V>`). The sum of their lane counts equals `V::size()`.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * void print_vec(const char* label, const auto& v) {
+ *     std::cout << label << ':';
+ *     for (int i = 0; i < v.size(); ++i) std::cout << ' ' << v[i];
+ *     std::cout << '\n';
+ * }
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{10, 20, 30, 40};
+ *     const auto x = raze::vx::load<V>(a.data());
+ *     const auto [lo, hi] = raze::vx::split(x);
+ *
+ *     print_vec("lo", lo);
+ *     print_vec("hi", hi);
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * lo: 10 20
+ * hi: 30 40
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::split_by`
+ * - `raze::vx::concat`
 */
 constexpr inline auto split = options::functor<configurable_split_t>;
 

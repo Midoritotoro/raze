@@ -191,6 +191,11 @@ struct merge_t : Traits, dispatchable<merge_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 1 2 3 3 5 6
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

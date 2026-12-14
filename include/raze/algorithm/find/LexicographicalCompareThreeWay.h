@@ -166,6 +166,11 @@ struct lexicographical_compare_three_way_t : Traits, dispatchable<lexicographica
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 1
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

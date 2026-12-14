@@ -142,6 +142,11 @@ struct exclusive_scan_t : Traits, dispatchable<exclusive_scan_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 0 3 4 8 9 
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

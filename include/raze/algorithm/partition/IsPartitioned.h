@@ -133,6 +133,11 @@ struct is_partitioned_t : Traits, dispatchable<is_partitioned_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * true
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

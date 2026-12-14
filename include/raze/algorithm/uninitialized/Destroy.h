@@ -97,6 +97,34 @@ struct destroy_t : Traits, dispatchable<destroy_t<Traits>> {
  * ### Options
  * Accepts standard modifiers from @ref raze_options.
  *
+ * ### Example
+ * ```cpp
+ * #include <iostream>
+ * #include <memory>
+ * #include <raze/algorithm/uninitialized/Destroy.h>
+ *
+ * struct Item {
+ *     int id;
+ *     ~Item() { std::cout << "~Item(" << id << ") "; }
+ * };
+ *
+ * int main() {
+ *     std::allocator<Item> alloc;
+ *     auto* p = alloc.allocate(3);
+ *     for (int i = 0; i < 3; ++i)
+ *         std::construct_at(p + i, Item{i + 1});
+ *
+ *     raze::algorithm::destroy(p, p + 3);
+ *     std::cout << '\n';
+ *     alloc.deallocate(p, 3);
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * ~Item(1) ~Item(2) ~Item(3)
+ * ```
+ *
  * ### See also
  * - `raze::algorithm::destroy_n`
  * - `raze::algorithm::destroy_at`

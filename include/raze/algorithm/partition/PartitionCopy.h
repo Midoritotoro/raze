@@ -138,7 +138,9 @@ struct partition_copy_t : Traits, dispatchable<partition_copy_t<Traits>> {
  * template< std::ranges::input_range R,
  *           std::weakly_incrementable Out1, std::weakly_incrementable Out2,
  *           class Predicate, class Proj = std::identity >
- *   requires(...)
+ *   requires(std::indirectly_copyable<std::ranges::iterator_t<R>, Out1> &&
+ *            std::indirectly_copyable<std::ranges::iterator_t<R>, Out2> &&
+ *            std::indirect_unary_predicate<Predicate, std::projected<std::ranges::iterator_t<R>, Proj>>)
  * constexpr std::ranges::partition_copy_result<std::ranges::borrowed_iterator_t<R>, Out1, Out2>
  * partition_copy( R&& r, Out1 out_true, Out2 out_false,
  *                 Predicate pred, Proj proj = {} );
@@ -176,6 +178,11 @@ struct partition_copy_t : Traits, dispatchable<partition_copy_t<Traits>> {
  *         [](int x) { return x % 2 == 0; });
  *     std::cout << evens.size() << ' ' << odds.size() << '\n';
  * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * 3 3
  * ```
  *
  * ### See also

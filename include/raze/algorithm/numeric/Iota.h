@@ -145,6 +145,11 @@ struct iota_t : Traits, dispatchable<iota_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 10 11 12 13 14 
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

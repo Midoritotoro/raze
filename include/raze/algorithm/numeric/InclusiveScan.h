@@ -180,6 +180,11 @@ struct inclusive_scan_t : Traits, dispatchable<inclusive_scan_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 3 4 8 9 14 
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

@@ -51,6 +51,32 @@ struct uninitialized_copy_n_t : Traits {
  * ### Options
  * Accepts standard modifiers from @ref raze_options.
  *
+ * ### Example
+ * ```cpp
+ * #include <iostream>
+ * #include <memory>
+ * #include <vector>
+ * #include <raze/algorithm/uninitialized/UninitializedCopyN.h>
+ *
+ * int main() {
+ *     const std::vector<int> src{10, 20, 30, 40};
+ *     std::allocator<int> alloc;
+ *     auto* dst = alloc.allocate(3);
+ *
+ *     raze::algorithm::uninitialized_copy_n(src.begin(), 3, dst, dst + 3);
+ *     for (int i = 0; i < 3; ++i) std::cout << dst[i] << ' ';
+ *     std::cout << '\n';
+ *
+ *     std::destroy_n(dst, 3);
+ *     alloc.deallocate(dst, 3);
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * 10 20 30
+ * ```
+ *
  * ### See also
  * - `raze::algorithm::uninitialized_copy`
  * - `raze::algorithm::uninitialized_move_n`

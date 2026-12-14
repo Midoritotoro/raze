@@ -51,6 +51,33 @@ struct uninitialized_move_n_t : Traits {
  * ### Options
  * Accepts standard modifiers from @ref raze_options.
  *
+ * ### Example
+ * ```cpp
+ * #include <iostream>
+ * #include <memory>
+ * #include <string>
+ * #include <vector>
+ * #include <raze/algorithm/uninitialized/UninitializedMoveN.h>
+ *
+ * int main() {
+ *     std::vector<std::string> src{"alpha", "beta", "gamma"};
+ *     std::allocator<std::string> alloc;
+ *     auto* dst = alloc.allocate(2);
+ *
+ *     raze::algorithm::uninitialized_move_n(src.begin(), 2, dst, dst + 2);
+ *     for (int i = 0; i < 2; ++i) std::cout << dst[i] << ' ';
+ *     std::cout << '\n';
+ *
+ *     std::destroy_n(dst, 2);
+ *     alloc.deallocate(dst, 2);
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * alpha beta
+ * ```
+ *
  * ### See also
  * - `raze::algorithm::uninitialized_move`
  * - `raze::algorithm::uninitialized_copy_n`

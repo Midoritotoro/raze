@@ -43,6 +43,30 @@ struct construct_at_t : Traits {
  * ### Options
  * Accepts standard modifiers from @ref raze_options.
  *
+ * ### Example
+ * ```cpp
+ * #include <iostream>
+ * #include <memory>
+ * #include <string>
+ * #include <raze/algorithm/uninitialized/ConstructAt.h>
+ *
+ * int main() {
+ *     std::allocator<std::string> alloc;
+ *     auto* p = alloc.allocate(1);
+ *
+ *     raze::algorithm::construct_at(p, 4, '*');
+ *     std::cout << *p << '\n';
+ *
+ *     std::destroy_at(p);
+ *     alloc.deallocate(p, 1);
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * ****
+ * ```
+ *
  * ### See also
  * - `raze::algorithm::destroy_at`
  * - `raze::algorithm::uninitialized_value_construct`

@@ -160,6 +160,16 @@ struct prev_permutation_t : Traits, dispatchable<prev_permutation_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * cba
+ * cab
+ * bca
+ * bac
+ * acb
+ * abc
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

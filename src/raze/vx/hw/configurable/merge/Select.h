@@ -127,28 +127,87 @@ struct configurable_select_t: options::conditional_callable<configurable_select_
  * @ingroup raze_vx_merge
  * @memberof raze::vx
  * @hideinitializer
- * @brief Selects elements from a SIMD vector based on a mask.
+ * @brief Selects elements from SIMD vectors based on a mask.
  *
- * Returns a vector of type `V` where each lane is preserved from `x` if the mask is `true`,
- * and replaced with zero or an alternative source `src[i]` if `false`.
+ * Returns a vector of type `V` where each lane `i` is taken from the true-source (`x` or `if_true`)
+ * if the corresponding mask lane is `true`, and from `0` or an alternative vector (`src` / `if_false`)
+ * if the mask lane is `false`.
  *
  * ### Declarations
  * ```cpp
- * template <simd_type V>
+ * // (1) Conditional-callable form: select[m](x) or select[m, src](x)
+ * template <class V>
+ *     requires (simd_type<V> || vla_simd_type<V>)
  * V operator()(const V& x) const noexcept;
- * ```
  *
- * ### Template Parameters
+ * // (2) Direct 3-argument merge form (requires unconfigured `select`)
+ * template <simd_mask_type M, simd_type V>
+ * V operator()(const M& mask, const V& if_true, const V& if_false) const noexcept;
+ *
+ * // (3) Direct 2-argument zero-mask form (requires unconfigured `select`)
+ * template <simd_mask_type M, simd_type V>
+ * V operator()(const M& mask, const V& if_true) const noexcept;
+ * ```
+ * (Overloads (2) and (3) also accept VLA mask/vector types and lazy expression nodes.)
+ *
+ * ### Template parameters
  * - `V` — The target SIMD type. Defines the lane count, element type, and ABI.
+ * - `M` — The SIMD mask type matching `V::mask_type`.
  *
  * ### Parameters
- * - `x` — The source vector.
+ * - `x` — The source vector for overload (1).
+ * - `mask` — The selection mask for overloads (2) and (3).
+ * - `if_true` — Values selected where `mask[i]` is `true`.
+ * - `if_false` — Values selected where `mask[i]` is `false`.
  *
  * ### Mask semantics
- * Supports the standard forms described in @ref mask_semantics  
+ * - Overload (1) supports the vector mask forms described in @ref mask_semantics (`[m]`, `[m][src]`, `[m, src]`).
+ * - Overloads (2) and (3) take `mask` as the first function argument and require `Options::size() == 0`
+ *   (cannot be combined with `operator[]`).
  *
  * ### Return value
- * A vector of type `V` containing the selected elements.
+ * A vector of type `V` containing `if_true[i]` (or `x[i]`) where the mask lane is `true`,
+ * and `if_false[i]` (or `src[i]`, or `0` in zero-masked forms) where the mask lane is `false`.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * void print_vec(const char* label, const auto& v) {
+ *     std::cout << label << ": ";
+ *     for (int i = 0; i < v.size(); ++i) std::cout << v[i] << (i + 1 < v.size() ? ' ' : '\n');
+ * }
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a_arr{1, 2, 3, 4};
+ *     const std::array<int, 4> b_arr{10, 20, 30, 40};
+ *     const auto a = raze::vx::load<V>(a_arr.data());
+ *     const auto b = raze::vx::load<V>(b_arr.data());
+ *     const auto m = (a > 2); // [false, false, true, true]
+ *
+ *     print_vec("direct 3-arg", raze::vx::select(m, a, b));
+ *     print_vec("direct 2-arg", raze::vx::select(m, a));
+ *     print_vec("maskz       ", raze::vx::select[m](a));
+ *     print_vec("merged      ", raze::vx::select[m, b](a));
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * direct 3-arg: 10 20 3 4
+ * direct 2-arg: 0 0 3 4
+ * maskz       : 0 0 3 4
+ * merged      : 10 20 3 4
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::load`
+ * - `raze::vx::store`
+ * - @ref mask_semantics
 */
 constexpr inline auto select = options::functor<configurable_select_t>;
 

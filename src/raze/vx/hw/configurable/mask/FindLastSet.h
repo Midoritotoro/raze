@@ -112,35 +112,77 @@ struct configurable_find_last_set_t: options::conditional_callable<configurable_
  * @brief Finds the reverse index of the highest set lane in a SIMD mask.
  *
  * Scans the input mask `x` from the highest lane downwards and returns the reverse index
- * (where `0` corresponds to the highest lane, `1` to the next, and so on) of the first lane
- * that is `true`. If all lanes are `false`, returns `M::size()`.
+ * (where `0` corresponds to the highest lane `M::size() - 1`, `1` to `M::size() - 2`, and so on)
+ * of the first lane that is `true`. If all active lanes are `false`, returns `M::size()`.
  * Also accepts `algorithm::tail_mask_type` by delegating to its underlying mask.
  *
  * ### Declarations
  * ```cpp
+ * // (1) Standard mask
  * template <simd_mask_type M>
  * i32 operator()(const M& x) const noexcept;
+ *
+ * // (2) Tail mask
+ * auto operator()(algorithm::tail_mask_type auto const& x) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `M` — The source SIMD mask type. Defines the lane count, element type, and ABI.
  *
  * ### Parameters
  * - `x` — The input mask to inspect.
  *
  * ### Options
- * - `raze::vx::not_null` — Assumes there is at least one set lane.
+ * - `raze::vx::not_null` — Assumes there is at least one active set lane.
  *   This skips the internal emptiness check and uses a faster, unsafe implementation.
- *   If applied to a mask where all lanes are `false`, behavior is undefined.
+ *   If applied to a mask where all active lanes are `false`, behavior is undefined.
  *
  * ### Mask semantics
  * Supports **only** the maskz form (`[m]`). If a control mask is provided, only lanes where `m[i]` is `true`
  * are considered during the search.
  *
- * **Merge semantics (`[m, src]`) are not supported** 
+ * **Merge semantics (`[m, src]` / `[m][src]`) are not supported** (triggers a `static_assert`).
  *
  * ### Return value
- * The reverse 0-based index of the highest active `true` lane, or `M::size()` if no such lane exists.
+ * The reverse 0-based index (`M::size() - 1 - lane`) of the highest active `true` lane,
+ * or `M::size()` if no such lane exists.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using Mask = raze::vx::simd_mask<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<bool, 4> mb{true, true, false, false};
+ *     const std::array<bool, 4> cb{true, false, true, true};
+ *     const Mask m(mb.data());
+ *     const Mask ctrl(cb.data());
+ *     const Mask empty(false);
+ *
+ *     std::cout << "find_last_set(m)          : " << raze::vx::find_last_set(m) << '\n'
+ *               << "find_last_set[not_null](m): " << raze::vx::find_last_set[raze::vx::not_null](m) << '\n'
+ *               << "find_last_set[ctrl](m)    : " << raze::vx::find_last_set[ctrl](m) << '\n'
+ *               << "find_last_set(empty)      : " << raze::vx::find_last_set(empty) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * find_last_set(m)          : 2
+ * find_last_set[not_null](m): 2
+ * find_last_set[ctrl](m)    : 3
+ * find_last_set(empty)      : 4
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::find_last_not_set`
+ * - `raze::vx::find_first_set`
+ * - `raze::vx::clear_last`
+ * - `raze::vx::not_null`
+ * - @ref mask_semantics
 */
 constexpr inline auto find_last_set = options::functor<configurable_find_last_set_t>;
 

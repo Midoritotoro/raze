@@ -13,39 +13,20 @@
 __RAZE_VX_NAMESPACE_BEGIN
 
 /**
- *  @brief  ABI descriptor enabling runtime‑dispatched SIMD execution on MSVC.
+ * @brief ABI descriptor enabling single-pass runtime ISA dispatch.
  *
- *  @tparam ISA     Maximum instruction set architecture that the dispatcher
- *                    is permitted to use.
- *  @tparam Width   SIMD register width in bits. Defaults to the natural width
- *                    of @p ISA.
+ * @tparam ISA       Maximum instruction set architecture that the dispatcher is permitted to use.
+ * @tparam Elements  Lane count for the maximum native register width of `ISA`.
  *
- *  This ABI model is intended **exclusively for MSVC compiler. 
- *	It does not perform instruction selection by itself. Instead,
- *  it is designed to be used together with an external runtime dispatcher that
- *  selects the most capable SIMD implementation available on the current CPU.
+ * `runtime_abi` is used primarily by `raze::vx::dsimd` / `raze::vx::dmask` and
+ * `SizedSimdDispatcher` when compiling with single-pass inline CPUID dispatch (most
+ * notably MSVC), allowing a single binary to select SSE2, AVX2, or AVX-512 code paths
+ * dynamically at runtime.
  *
- *  The purpose of this ABI is to allow MSVC builds to store **all SIMD
- *  implementations in a single binary** without incurring the performance
- *  penalties normally associated with dynamic dispatch. Since these compilers
- *  do not support compile‑time multiversioning (such as `target_clones`,
- *  `target` attributes), a dedicated runtime dispatcher
- *  is required to route SIMD operations to the appropriate ISA‑specific code
- *  path.
- *
- *  On GCC and Clang, this ABI model is **not applicable**. True runtime ISA
- *  dispatch on those compilers requires compiling multiple translation units
- *  with different simd flags and loading them dynamically (e.g., via
- *  `dlopen`). For GCC/Clang, use the regular `fixed_abi` with compile‑time ISA
- *  selection instead.
- *
- *  In summary:
- *    - Use `runtime_abi` on **MSVC** together with a runtime dispatcher.
- *    - Use `fixed_abi` on **GCC/Clang** for compile‑time ISA selection.
- *
- *  This ABI descriptor exposes basic architectural properties such as register
- *  width and register count, enabling the dispatcher to construct and manage
- *  ISA‑specific SIMD backends efficiently.
+ * On multi-target compilers (`GCC`, `Clang`, `Intel ICPX`, `Clang-CL`, `AOCC`), algorithms
+ * replay target-attributed passes automatically via `multitarget_dispatcher` using
+ * compile-time target ABIs per pass; explicit `runtime_abi` overrides are only needed for
+ * single-pass dispatchers. See @ref dynamic_dispatch and @ref dispatch_compiler_model.
 */
 template <arch::ISA	ISA, sizetype Elements>
 struct runtime_abi {

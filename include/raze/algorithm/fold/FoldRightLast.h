@@ -128,6 +128,11 @@ struct fold_right_last_t : Traits, dispatchable<fold_right_last_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 2
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

@@ -161,6 +161,11 @@ struct lexicographical_compare_t : Traits, dispatchable<lexicographical_compare_
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * true
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

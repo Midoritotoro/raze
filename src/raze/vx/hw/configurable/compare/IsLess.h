@@ -100,8 +100,9 @@ struct configurable_is_less_t: options::conditional_callable<configurable_is_les
  * @hideinitializer
  * @brief Computes the element-wise less-than comparison of two SIMD vectors.
  *
- * Returns a `simd_mask` where each lane is `true` if the corresponding lanes in `x` are less than in `y`,
- * and `false` otherwise.
+ * Returns a `simd_mask` where each lane is `true` if the corresponding lane in `x` is less than in `y`,
+ * and `false` otherwise. Scalar operands paired with a vector are automatically broadcast to the vector type.
+ * Also supports variable-length (VLA) SIMD vectors and lazy expression nodes.
  *
  * ### Declarations
  * ```cpp
@@ -116,24 +117,71 @@ struct configurable_is_less_t: options::conditional_callable<configurable_is_les
  * // (3) Scalar-Vector
  * template <simd_type V>
  * simd_mask<typename V::value_type, typename V::abi_type> operator()(typename V::value_type x, const V& y) const noexcept;
+ *
+ * // (4) VLA Vector-Vector / Vector-Scalar / Scalar-Vector
+ * template <vla_simd_type V>
+ * auto operator()(const V& x, const V& y) const noexcept;
+ * template <vla_simd_type V>
+ * auto operator()(const V& x, vla_value_type_t<V> y) const noexcept;
+ * template <vla_simd_type V>
+ * auto operator()(vla_value_type_t<V> x, const V& y) const noexcept;
  * ```
  *
- * ### Template Parameters
- * - `V` — The target SIMD type. Defines the lane count, element type, and ABI.
+ * ### Template parameters
+ * - `V` — The target SIMD (or VLA SIMD) type. Defines the lane count, element type, and ABI.
  *
  * ### Parameters
  * - `x` — The left operand (vector or scalar).
  * - `y` — The right operand (vector or scalar).
  *
  * ### Mask semantics
- * Supports **only** the maskz form (`[m]`). If the mask `m[i]` is `false`, the corresponding lane
- * in the resulting `simd_mask` is `false`.
+ * Supports **only** the zero-masked form (`[m]`, or scalar `[cond]`). If the mask lane `m[i]` is `false`,
+ * the corresponding lane in the resulting `simd_mask` is `false`.
  *
  * **Merge semantics (`[m, src]`) are not supported** because the result type is a mask, not a vector.
  *
  * ### Return value
- * A `simd_mask` of type `simd_mask<typename V::value_type, typename V::abi_type>` where
- * `r[i] == (x[i] < y[i])` for every selected lane.
+ * A `simd_mask` of type `simd_mask<typename V::value_type, typename V::abi_type>` (or VLA mask) where
+ * `r[i] == (x[i] < y[i])` for every selected lane, and `false` elsewhere.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{10, 20, 30, 40};
+ *     const std::array<int, 4> b{15, 20, 35, 10};
+ *
+ *     const auto vx = raze::vx::load<V>(a.data());
+ *     const auto vy = raze::vx::load<V>(b.data());
+ *     const auto mask = vx > 15;
+ *
+ *     const auto r1 = raze::vx::is_less(vx, vy);
+ *     const auto r2 = raze::vx::is_less[mask](vx, vy);
+ *
+ *     std::cout << std::boolalpha;
+ *     std::cout << "unmasked: ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << r1[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "maskz   : ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << r2[i] << (i + 1 < V::size() ? ' ' : '\n');
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * unmasked: true false true false
+ * maskz   : false false true false
+ * ```
+ *
+ * ### See also
+ * - @ref mask_semantics
+ * - `raze::vx::is_less_equal`
+ * - `raze::vx::is_greater`
+ * - `raze::vx::is_equal`
 */
 constexpr inline auto is_less = options::functor<configurable_is_less_t>;
 

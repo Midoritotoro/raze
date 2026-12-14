@@ -133,12 +133,18 @@ struct configurable_load_t {
  *
  * ### Declarations
  * ```cpp
- * template <simd_type V>
+ * template <class V>
+ *     requires (simd_type<V> || vla_tag_type<V> || vla_simd_type<V>)
  * constexpr inline *unspecified* load;
+ *
+ * // Call operator
+ * template <any_iterator_or_pointer Mem>
+ * auto operator()(Mem it) const noexcept;
  * ```
  *
- * ### Template Parameters
- * - `V` — The target SIMD type. Defines the lane count, element type, and ABI.
+ * ### Template parameters
+ * - `V` — The target SIMD type (or VLA tag/vector type). Defines the lane count, element type, and ABI.
+ * - `Mem` — Contiguous iterator or pointer type to the source elements.
  *
  * ### Parameters
  * - `it` — The source iterator or pointer to the first element to load.
@@ -146,14 +152,56 @@ struct configurable_load_t {
  * ### Options
  * - `raze::vx::aligned` — Uses aligned memory load instructions. The pointer must satisfy the alignment
  *   requirements of `V`.
- * - `raze::vx::safe` — Enables safe memory loading, preventing out-of-bounds reads at the end of mapped pages.
+ * - `raze::vx::safe` — Enables safe masked memory loading, avoiding out-of-bounds memory accesses on
+ *   unselected lanes near the end of mapped pages.
  *
  * ### Mask semantics
- * Supports the standard forms described in @ref mask_semantics :
+ * Supports the vector mask forms described in @ref mask_semantics :
+ * - `[m]` — Loads `it[i]` where `m[i]` is `true` and zero-fills unselected lanes.
+ * - `[m, src]` / `[m][src]` — Loads `it[i]` where `m[i]` is `true` and copies `src[i]` where `m[i]` is `false`.
  *
  * ### Return value
- * A vector of type `V` containing the loaded elements. In masked forms, unselected lanes are zero-filled
- * or copied from `src`.
+ * A vector of type `V` containing the loaded elements.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * void print_vec(const char* label, const auto& v) {
+ *     std::cout << label << ": ";
+ *     for (int i = 0; i < v.size(); ++i) std::cout << v[i] << (i + 1 < v.size() ? ' ' : '\n');
+ * }
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     alignas(alignof(V)) const std::array<int, 4> data{10, 20, 30, 40};
+ *     const std::array<int, 4> alt{99, 98, 97, 96};
+ *     const auto src = raze::vx::load<V>(alt.data());
+ *
+ *     const auto v = raze::vx::load<V>[raze::vx::aligned](data.data());
+ *     const auto m = (v > 20); // [false, false, true, true]
+ *
+ *     print_vec("aligned", v);
+ *     print_vec("maskz  ", raze::vx::load<V>[m][raze::vx::safe](data.data()));
+ *     print_vec("merged ", raze::vx::load<V>[m, src](data.data()));
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * aligned: 10 20 30 40
+ * maskz  : 0 0 30 40
+ * merged : 99 98 30 40
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::store`
+ * - `raze::vx::aligned`
+ * - `raze::vx::safe`
+ * - @ref mask_semantics
 */
 template <class V>
     requires (simd_type<V> || vla_tag_type<V> || vla_simd_type<V>)

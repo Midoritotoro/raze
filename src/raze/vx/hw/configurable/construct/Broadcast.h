@@ -81,34 +81,68 @@ struct configurable_broadcast_t {
  * @hideinitializer
  * @brief Broadcasts a scalar value to every lane of a SIMD vector.
  *
- * Returns a vector of type `V` where every element is set to the given scalar value `x`.
+ * Returns a vector of type `V` where every element is set to the given scalar value `x`
+ * (converted to the element type of `V`).
  *
  * ### Declarations
  * ```cpp
- * template <simd_type V>
+ * template <class V>
+ *     requires (simd_type<V> || vla_tag_type<V>)
  * constexpr inline *unspecified* broadcast;
+ *
+ * // Call operator
+ * template <arithmetic_type T>
+ * auto operator()(T x) const noexcept;
  * ```
  *
- * ### Template Parameters
- * - `V` — The target SIMD type. Defines the lane count, element type, and ABI.
+ * ### Template parameters
+ * - `V` — The target SIMD type (or VLA tag type). Defines the lane count, element type, and ABI.
+ * - `T` — Scalar arithmetic type convertible to `V::value_type`.
  *
  * ### Parameters
  * - `x` — The scalar value to broadcast into all selected lanes.
  *
  * ### Mask semantics
- * Supports the standard forms described in @ref mask_semantics
+ * Supports the standard forms described in @ref mask_semantics.
  *
  * ### Return value
- * A vector of type `V` with `r[i] == x` for every selected lane.
+ * A vector of type `V` with `r[i] == static_cast<typename V::value_type>(x)` for every selected lane.
  *
  * ### Example
  * ```cpp
- * using V = raze::vx::simd<int>;
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
  *
- * auto b1 = raze::vx::broadcast<V>(42);           // [42, 42, ...]
- * auto b2 = raze::vx::broadcast<V>[m](42);        // [42 or 0]
- * auto b3 = raze::vx::broadcast<V>[m, src](42);   // [42 or src[i]]
+ * void print_vec(const char* label, const auto& v) {
+ *     std::cout << label << ": ";
+ *     for (int i = 0; i < v.size(); ++i) std::cout << v[i] << (i + 1 < v.size() ? ' ' : '\n');
+ * }
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> src_arr{10, 20, 30, 40};
+ *     const auto src = raze::vx::load<V>(src_arr.data());
+ *     const auto m = (src > 20); // [false, false, true, true]
+ *
+ *     print_vec("unmasked", raze::vx::broadcast<V>(42));
+ *     print_vec("maskz   ", raze::vx::broadcast<V>[m](42));
+ *     print_vec("merged  ", raze::vx::broadcast<V>[m, src](42));
+ * }
  * ```
+ *
+ * Possible output:
+ * ```text
+ * unmasked: 42 42 42 42
+ * maskz   : 0 0 42 42
+ * merged  : 10 20 42 42
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::zero`
+ * - `raze::vx::all_bits`
+ * - @ref mask_semantics
 */
 template <class V>
     requires (simd_type<V> || vla_tag_type<V>)

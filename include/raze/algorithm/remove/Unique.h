@@ -160,6 +160,11 @@ struct unique_t : Traits, dispatchable<unique_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 1 2 3 2 1
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

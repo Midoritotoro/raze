@@ -153,38 +153,83 @@ struct configurable_fold_t : options::conditional_callable<configurable_fold_t, 
  * @brief Reduces the elements of a SIMD vector to a single scalar or a uniform vector.
  *
  * Applies a binary operation `f` to all lanes of `x` in a tree-like reduction pattern.
+ * When `f` is `raze::vx::add`, reduction delegates to `raze::vx::horizontal_sum`.
  * By default, returns a scalar. If the `uniform` option is provided, returns a vector
- * with the reduced result broadcast to all lanes.  
+ * with the reduced result broadcast to all lanes.
  *
  * ### Declarations
  * ```cpp
  * // (1) Uniform vector return
  * template <simd_type V, class F>
- * V operator()(const V& x, F f) const noexcept;
+ * V operator()(const V& x, F f) const noexcept; // requires uniform option
  *
  * // (2) Scalar return
  * template <simd_type V, class F>
  * typename V::value_type operator()(const V& x, F f) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `V` — The source SIMD type. Defines the lane count, element type, and ABI.
- * - `F` — A binary callable object (e.g., `raze::vx::add`, `std::plus`).
+ * - `F` — A binary callable object accepting two vectors of type `V` (e.g., `raze::vx::add`,
+ *   `raze::vx::mul`, `raze::vx::vertical_min`, `raze::vx::vertical_max`).
  *
  * ### Parameters
  * - `x` — The input vector to reduce.
  * - `f` — The binary reduction function.
  *
  * ### Options
- * - `raze::vx::uniform` — Returns the result as a SIMD vector with the scalar broadcast to all lanes,
- *   instead of a single scalar value.
+ * - `raze::vx::uniform` — Returns the result as a SIMD vector of type `V` with the reduced
+ *   scalar broadcast to all lanes, instead of a single scalar value.
  *
  * ### Mask semantics
- * Supports the standard forms described in @ref mask_semantics
- * Masking is applied to the input vector *before* the reduction.  
+ * Supports the standard forms described in @ref mask_semantics.
+ * Masking is applied to `x` via `select` *before* the reduction (unselected lanes become `0`
+ * for `[m]` or `src[i]` for `[m, src]`).
  *
  * ### Return value
  * A scalar of type `V::value_type` (default), or a vector of type `V` if the `uniform` option is used.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{3, 7, 2, 5};
+ *     const std::array<int, 4> alt{10, 10, 10, 10};
+ *     const auto x = raze::vx::load<V>(a.data());
+ *     const auto src = raze::vx::load<V>(alt.data());
+ *     const auto m = x > 3;
+ *
+ *     std::cout << "sum        : " << raze::vx::fold(x, raze::vx::add) << '\n';
+ *     std::cout << "min        : " << raze::vx::fold(x, raze::vx::vertical_min) << '\n';
+ *     std::cout << "masked max : " << raze::vx::fold[m](x, raze::vx::vertical_max) << '\n';
+ *     std::cout << "merged mul : " << raze::vx::fold[m, src](x, raze::vx::mul) << '\n';
+ *
+ *     const auto u = raze::vx::fold[raze::vx::uniform](x, raze::vx::add);
+ *     std::cout << "uniform    :";
+ *     for (int i = 0; i < u.size(); ++i) std::cout << ' ' << u[i];
+ *     std::cout << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * sum        : 17
+ * min        : 2
+ * masked max : 7
+ * merged mul : 3500
+ * uniform    : 17 17 17 17
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::uniform`
+ * - `raze::vx::horizontal_sum`
+ * - `raze::vx::horizontal_min`
+ * - `raze::vx::horizontal_max`
 */
 constexpr inline auto fold = options::functor<configurable_fold_t>;
 

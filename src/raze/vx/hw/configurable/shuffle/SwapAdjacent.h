@@ -58,7 +58,7 @@ struct configurable_swap_adjacent_t : options::conditional_callable<configurable
  *
  * Partitions the input vector `x` into contiguous blocks of size `2 * GroupSize` and swaps
  * the two halves within each block. If the vector size is not a multiple of `2 * GroupSize`,
- * the last block is truncated, but the swap logic is applied as if the pattern wraps around.
+ * the source index wraps around modulo `V::size()`.
  *
  * ### Declarations
  * ```cpp
@@ -66,7 +66,7 @@ struct configurable_swap_adjacent_t : options::conditional_callable<configurable
  * V operator()(const V& x, std::integral_constant<sizetype, GroupSize> i) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `V` — The target SIMD type. Defines the lane count, element type, and ABI.
  * - `GroupSize` — The size of each sub-block to swap. Must be greater than `0`.
  *
@@ -74,11 +74,48 @@ struct configurable_swap_adjacent_t : options::conditional_callable<configurable
  * - `x` — The input vector.
  * - `i` — A compile-time tag providing the `GroupSize`.
  *
+ * ### Constraints
+ * - `GroupSize > 0`
+ *
  * ### Mask semantics
  * **Not supported.**
  *
  * ### Return value
  * A vector of type `V` with adjacent blocks of size `GroupSize` swapped.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <type_traits>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * void print_vec(const char* label, const auto& v) {
+ *     std::cout << label << ':';
+ *     for (int i = 0; i < v.size(); ++i) std::cout << ' ' << v[i];
+ *     std::cout << '\n';
+ * }
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{1, 2, 3, 4};
+ *     const auto x = raze::vx::load<V>(a.data());
+ *
+ *     print_vec("group 1", raze::vx::swap_adjacent(x, std::integral_constant<raze::sizetype, 1>{}));
+ *     print_vec("group 2", raze::vx::swap_adjacent(x, std::integral_constant<raze::sizetype, 2>{}));
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * group 1: 2 1 4 3
+ * group 2: 3 4 1 2
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::shuffle`
+ * - `raze::vx::reverse`
 */
 constexpr inline auto swap_adjacent = options::functor<configurable_swap_adjacent_t>;
 

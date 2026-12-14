@@ -68,8 +68,17 @@ struct clamp_t : Traits {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 10
+ * 0
+ * 5
+ * ```
+ *
  * ### See also
  * - @ref raze_options
+ * - @ref dynamic_dispatch
+ * - @ref vectorization_semantics
  * - `raze::algorithm::min`
  * - `raze::algorithm::max`
  * - `raze::algorithm::minmax`

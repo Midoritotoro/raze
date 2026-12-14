@@ -79,7 +79,7 @@ struct configurable_all_of_t: options::conditional_callable<configurable_all_of_
  * @brief Checks if all active lanes of a SIMD mask are `true`.
  *
  * Returns `true` if every active lane in the input mask `x` evaluates to `true`.
- * If the mask is entirely `false`, the result is `true`.
+ * If no lanes are active, the result is `true`.
  * Also accepts `algorithm::tail_mask_type` by delegating to its underlying mask.
  *
  * ### Declarations
@@ -92,20 +92,55 @@ struct configurable_all_of_t: options::conditional_callable<configurable_all_of_
  * auto operator()(algorithm::tail_mask_type auto const& x) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `V` — The source SIMD mask type. Defines the lane count, element type, and ABI.
  *
  * ### Parameters
  * - `x` — The input mask to inspect.
  *
  * ### Mask semantics
- * Supports **only** the maskz form (`[m]`). If a mask is provided, only the lanes where `m[i]` is `true`
- * are checked against the input mask.
+ * Supports **only** the maskz form (`[m]`). If a control mask is provided, only lanes where `m[i]` is `true`
+ * are checked against `x`.
  *
- * **Merge semantics (`[m, src]`) are not supported** (a `static_assert` will trigger).
+ * **Merge semantics (`[m, src]` / `[m][src]`) are not supported** (triggers a `static_assert`).
  *
  * ### Return value
  * `true` if all active lanes are `true`, `false` otherwise.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using Mask = raze::vx::simd_mask<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<bool, 4> b1{true, true, true, true};
+ *     const std::array<bool, 4> b2{true, false, true, false};
+ *     const Mask m1(b1.data());
+ *     const Mask m2(b2.data());
+ *     const Mask ctrl(b2.data());
+ *
+ *     std::cout << std::boolalpha
+ *               << "all_of(m1)      : " << raze::vx::all_of(m1) << '\n'
+ *               << "all_of(m2)      : " << raze::vx::all_of(m2) << '\n'
+ *               << "all_of[ctrl](m2): " << raze::vx::all_of[ctrl](m2) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * all_of(m1)      : true
+ * all_of(m2)      : false
+ * all_of[ctrl](m2): true
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::any_of`
+ * - `raze::vx::none_of`
+ * - `raze::vx::count_set`
+ * - @ref mask_semantics
 */
 constexpr inline auto all_of = options::functor<configurable_all_of_t>;
 

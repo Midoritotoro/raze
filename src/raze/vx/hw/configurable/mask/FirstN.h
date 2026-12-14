@@ -114,22 +114,55 @@ struct configurable_first_n_t : options::conditional_callable<configurable_first
  *
  * ### Declarations
  * ```cpp
- * template <simd_mask_type M>
- * M operator()(i32 n, const options::as<M>& type) const noexcept;
+ * template <std::integral Int, simd_mask_type M>
+ * M operator()(Int n, const options::as<M>& type) const noexcept;
  * ```
+ * (Also accepts VLA mask or VLA tag types as `Target` in `options::as<Target>`.)
  *
- * ### Template Parameters
+ * ### Template parameters
+ * - `Int` — An integral type specifying the lane count `n`.
  * - `M` — The target SIMD mask type. Defines the lane count, element type, and ABI.
  *
  * ### Parameters
  * - `n` — The number of leading lanes to set to `true`.
- * - `type` — A type tag (`raze::options::as<M>{}`) specifying the return mask type.
+ * - `type` — A type tag (`raze::options::as<M>{}` or `raze::options::as(M{})`) specifying the return mask type.
  *
  * ### Mask semantics
- * **Not supported.**
+ * **Not supported.** Applying conditional masks via `operator[]` triggers a `static_assert`.
  *
  * ### Return value
  * A mask of type `M` with `m[i] == (i < n)`.
+ *
+ * ### Example
+ * ```cpp
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * void print_mask(const char* label, const auto& m) {
+ *     std::cout << label << ": ";
+ *     for (int i = 0; i < m.size(); ++i) std::cout << m[i] << (i + 1 < m.size() ? ' ' : '\n');
+ * }
+ *
+ * int main() {
+ *     using Mask = raze::vx::simd_mask<int, raze::vx::fixed_abi<4>>;
+ *
+ *     std::cout << std::boolalpha;
+ *     print_mask("first_n(0)", raze::vx::first_n(0, raze::options::as<Mask>{}));
+ *     print_mask("first_n(2)", raze::vx::first_n(2, raze::options::as<Mask>{}));
+ *     print_mask("first_n(5)", raze::vx::first_n(5, raze::options::as<Mask>{}));
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * first_n(0): false false false false
+ * first_n(2): true true false false
+ * first_n(5): true true true true
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::is_contiguous`
+ * - `raze::vx::count_set`
 */
 constexpr inline auto first_n = options::functor<configurable_first_n_t>;
 

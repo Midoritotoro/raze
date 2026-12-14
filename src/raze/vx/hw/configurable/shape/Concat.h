@@ -58,8 +58,8 @@ struct configurable_concat_t: options::conditional_callable<configurable_concat_
  * @brief Concatenates multiple SIMD vectors into a single larger SIMD vector.
  *
  * Combines the elements of two or more SIMD vectors end-to-end. All input vectors
- * must share the same ABI ISA. The resulting vector
- * has a width equal to the sum of the input widths.
+ * must share the same element type and ABI ISA. The resulting vector
+ * has a width equal to the sum of the input lane counts.
  *
  * ### Declarations
  * ```cpp
@@ -67,7 +67,7 @@ struct configurable_concat_t: options::conditional_callable<configurable_concat_
  * concatenated_simd<T, Ts...> operator()(const T& x, const Ts& ... xs) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `T` — The first SIMD type.
  * - `Ts...` — The remaining SIMD types.
  *
@@ -77,7 +77,9 @@ struct configurable_concat_t: options::conditional_callable<configurable_concat_
  *
  * ### Constraints
  * - `sizeof...(Ts) > 0` — At least two vectors must be provided.
- * - All input types must share the same ABI ISA (`same_abi_isa<T, Ts...>`).
+ * - `(simd_type<Ts> && ...)` — All remaining arguments must satisfy `simd_type`.
+ * - `same_abi_isa<T, Ts...>` — All input types must share the same ABI ISA.
+ * - `(std::same_as<typename T::value_type, typename Ts::value_type> && ...)` — All input vectors must have the same element type.
  *
  * ### Mask semantics
  * **Not supported.**
@@ -85,6 +87,36 @@ struct configurable_concat_t: options::conditional_callable<configurable_concat_
  * ### Return value
  * A SIMD vector of type `concatenated_simd<T, Ts...>` containing the elements of the inputs
  * in the order they were passed.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{1, 2, 3, 4};
+ *     const std::array<int, 4> b{5, 6, 7, 8};
+ *     const auto x = raze::vx::load<V>(a.data());
+ *     const auto y = raze::vx::load<V>(b.data());
+ *
+ *     const auto r = raze::vx::concat(x, y);
+ *     std::cout << "concat:";
+ *     for (int i = 0; i < r.size(); ++i) std::cout << ' ' << r[i];
+ *     std::cout << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * concat: 1 2 3 4 5 6 7 8
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::split`
+ * - `raze::vx::split_by`
 */
 constexpr inline auto concat = options::functor<configurable_concat_t>;
 

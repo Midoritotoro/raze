@@ -186,6 +186,11 @@ struct set_difference_t : Traits, dispatchable<set_difference_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 1 3
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

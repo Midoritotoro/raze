@@ -122,29 +122,88 @@ struct configurable_not_t: options::conditional_callable<configurable_not_t, Opt
  * @ingroup raze_vx_bitwise
  * @memberof raze::vx
  * @hideinitializer
- * @brief Computes the element-wise bitwise NOT of a SIMD vector or mask.
+ * @brief Computes the element-wise bitwise NOT of a SIMD vector, mask, or scalar.
  *
- * Returns a value of type `T` where each lane is the bitwise NOT
- * of the corresponding lane in `x`.
- * This operation is overloaded for both standard SIMD vectors (`simd`) and masks (`simd_mask`).
+ * Returns a value of type `T` where each lane is the bitwise NOT of the corresponding lane in `x`.
+ * Overloaded for fixed-size SIMD vectors (`simd`), SIMD masks (`simd_mask`), variable-length (VLA)
+ * vectors and predicates, scalar bitwise operands (including `bool`, returning `!x`), and lazy expression nodes.
  *
  * ### Declarations
  * ```cpp
+ * // (1) Vector or Mask
  * template <simd_or_mask_type T>
  * T operator()(const T& x) const noexcept;
+ *
+ * // (2) VLA Vector, Mask, or Predicate
+ * template <vla_simd_or_mask_type T>
+ * T operator()(const T& x) const noexcept;
+ * template <vla_pred_type P>
+ * auto operator()(const P& x) const noexcept;
+ *
+ * // (3) Scalar
+ * template <scalar_bitwise_type T>
+ * constexpr T operator()(const T& x) const noexcept;
  * ```
  *
- * ### Template Parameters
- * - `T` — The target SIMD vector or mask type. Defines the lane count, element type, and ABI.
+ * ### Template parameters
+ * - `T` — The target SIMD vector, mask, VLA, or scalar bitwise type.
+ * - `P` — Variable-length predicate type.
  *
  * ### Parameters
- * - `x` — The input vector or mask.
+ * - `x` — The input vector, mask, or scalar.
  *
  * ### Mask semantics
- * Supports the standard forms described in @ref mask_semantics
+ * Supports the standard forms described in @ref mask_semantics (`[m]`, `[m, src]` for vectors, masks, and VLA;
+ * `[cond]`, `[cond, alt]` for scalars).
  *
  * ### Return value
- * A value of type `T` with `r[i] == ~x[i]` for every selected lane.
+ * A value of type `T` with `r[i] == ~x[i]` (or `!x` for `bool`) for every selected lane.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <cstdint>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<std::uint32_t, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<std::uint32_t, 4> a{0u, 0x0Fu, 0xFFFFFF00u, 0xFFFFFFFFu};
+ *     const std::array<std::uint32_t, 4> c{1u, 2u, 3u, 4u};
+ *
+ *     const auto vx = raze::vx::load<V>(a.data());
+ *     const auto alt = raze::vx::load<V>(c.data());
+ *     const auto mask = vx > 0xFFu;
+ *
+ *     const auto r1 = raze::vx::bit_not(vx);
+ *     const auto r2 = raze::vx::bit_not[mask](vx);
+ *     const auto r3 = raze::vx::bit_not[mask, alt](vx);
+ *
+ *     std::cout << std::hex;
+ *     std::cout << "unmasked: ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << r1[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "maskz   : ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << r2[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "merged  : ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << r3[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "scalar  : " << raze::vx::bit_not[true, 0u](0xFFFFFF00u)
+ *               << ", " << raze::vx::bit_not[false, 0x77u](0xFFFFFF00u) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * unmasked: ffffffff fffffff0 ff 0
+ * maskz   : 0 0 ff 0
+ * merged  : 1 2 ff 0
+ * scalar  : ff, 77
+ * ```
+ *
+ * ### See also
+ * - @ref mask_semantics
+ * - `raze::vx::bit_andnot`
+ * - `raze::vx::bit_notand`
 */
 constexpr inline auto bit_not = options::functor<configurable_not_t>;
 

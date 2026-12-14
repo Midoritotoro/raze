@@ -79,29 +79,65 @@ struct configurable_none_of_t: options::conditional_callable<configurable_none_o
  * @brief Checks if all active lanes of a SIMD mask are `false`.
  *
  * Returns `true` if every active lane in the input mask `x` evaluates to `false`.
- * If the mask is entirely `true`, the result is `false`.
+ * If no active lane is `true`, the result is `true`.
  * Also accepts `algorithm::tail_mask_type` by delegating to its underlying mask.
  *
  * ### Declarations
  * ```cpp
+ * // (1) Standard mask
  * template <simd_mask_type V>
  * bool operator()(const V& x) const noexcept;
+ *
+ * // (2) Tail mask
+ * auto operator()(algorithm::tail_mask_type auto const& x) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `V` — The source SIMD mask type. Defines the lane count, element type, and ABI.
  *
  * ### Parameters
  * - `x` — The input mask to inspect.
  *
  * ### Mask semantics
- * Supports **only** the maskz form (`[m]`). If a mask is provided, only the lanes where `m[i]` is `true`
- * are checked against the input mask.
+ * Supports **only** the maskz form (`[m]`). If a control mask is provided, only lanes where `m[i]` is `true`
+ * are checked against `x`.
  *
- * **Merge semantics (`[m, src]`) are not supported**  
+ * **Merge semantics (`[m, src]` / `[m][src]`) are not supported** (triggers a `static_assert`).
  *
  * ### Return value
  * `true` if all active lanes are `false`, `false` otherwise.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using Mask = raze::vx::simd_mask<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<bool, 4> mb{false, true, false, false};
+ *     const std::array<bool, 4> cb{true, false, true, true};
+ *     const Mask m(mb.data());
+ *     const Mask ctrl(cb.data());
+ *
+ *     std::cout << std::boolalpha
+ *               << "none_of(m)      : " << raze::vx::none_of(m) << '\n'
+ *               << "none_of[ctrl](m): " << raze::vx::none_of[ctrl](m) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * none_of(m)      : false
+ * none_of[ctrl](m): true
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::all_of`
+ * - `raze::vx::any_of`
+ * - `raze::vx::count_set`
+ * - @ref mask_semantics
 */
 constexpr inline auto none_of = options::functor<configurable_none_of_t>;
 

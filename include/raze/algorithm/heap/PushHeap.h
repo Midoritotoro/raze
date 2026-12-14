@@ -186,6 +186,11 @@ struct push_heap_t : Traits, dispatchable<push_heap_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * Top: 9
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

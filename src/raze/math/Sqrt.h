@@ -43,8 +43,52 @@ struct sqrt_kernel {
  * constexpr T operator()(const T& x) const noexcept;
  * ```
  *
+ * ### Parameters
+ * - `x` — Floating-point scalar or SIMD vector.
+ *
  * ### Mask semantics
  * Supports vector masks (`[m]`, `[m, src]`) and scalar boolean conditions (`[cond]`, `[cond, fallback]`).
+ * See @ref mask_semantics.
+ *
+ * ### Return value
+ * Element-wise `sqrt(x)`. Unselected lanes are zero-filled (`[m]`, `[cond]`) or filled from
+ * `src` / `fallback` (`[m, src]`, `[cond, fallback]`).
+ *
+ * ### Notes
+ * Follows IEEE-754 semantics: `sqrt(+0.0) == +0.0`, `sqrt(-0.0) == -0.0`, `sqrt(+Inf) == +Inf`,
+ * and negative finite operands or `NaN` return `NaN`.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/math/Math.h>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
+ *     const std::array<float, 4> in{1.0f, 4.0f, -9.0f, 16.0f};
+ *     const std::array<float, 4> fb{0.0f, 0.0f, -1.0f, 0.0f};
+ *     const V x = raze::vx::load<V>(in.data());
+ *     const V alt = raze::vx::load<V>(fb.data());
+ *     const auto m = (x > 0.0f);
+ *
+ *     const V r1 = raze::math::sqrt(raze::math::abs(x));
+ *     const V r2 = raze::math::sqrt[m, alt](x);
+ *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
+ *     std::cout << "| ";
+ *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
+ *     std::cout << "| " << raze::math::sqrt(9.0f)
+ *               << ' ' << raze::math::sqrt[false, -1.0f](-4.0f) << '\n';
+ * }
+ * ```
+ * Possible output:
+ * ```text
+ * 1 2 3 4 | 1 2 -1 4 | 3 -1
+ * ```
+ *
+ * ### See also
+ * `raze::math::rsqrt`, `raze::math::abs`
 */
 constexpr inline auto sqrt = options::functor<unary_fp_value_factory<sqrt_kernel>::template callable>;
 

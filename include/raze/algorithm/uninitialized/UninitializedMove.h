@@ -120,6 +120,34 @@ struct uninitialized_move_t : Traits, dispatchable<uninitialized_move_t<Traits>>
  * ### Options
  * Accepts standard modifiers from @ref raze_options.
  *
+ * ### Example
+ * ```cpp
+ * #include <iostream>
+ * #include <memory>
+ * #include <span>
+ * #include <string>
+ * #include <vector>
+ * #include <raze/algorithm/uninitialized/UninitializedMove.h>
+ *
+ * int main() {
+ *     std::vector<std::string> src{"alpha", "beta", "gamma"};
+ *     std::allocator<std::string> alloc;
+ *     auto* dst = alloc.allocate(src.size());
+ *
+ *     raze::algorithm::uninitialized_move(src, std::span(dst, src.size()));
+ *     for (std::size_t i = 0; i < src.size(); ++i) std::cout << dst[i] << ' ';
+ *     std::cout << '\n';
+ *
+ *     std::destroy_n(dst, src.size());
+ *     alloc.deallocate(dst, src.size());
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * alpha beta gamma
+ * ```
+ *
  * ### See also
  * - `raze::algorithm::uninitialized_move_n`
  * - `raze::algorithm::uninitialized_copy`

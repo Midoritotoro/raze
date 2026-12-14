@@ -108,39 +108,82 @@ struct configurable_compress_store_t : options::conditional_callable<configurabl
  * @ingroup raze_vx_memory
  * @memberof raze::vx
  * @hideinitializer
- * @brief Compresses elements from a SIMD vector into contiguous memory according to a mask.
+ * @brief Compresses elements from a SIMD vector into contiguous memory according to an inverse mask.
  *
- * Writes elements of `x` to the memory location starting at `it` for every lane where `mask[i]` 
- * evaluates to `false`. The target memory must be large enough to hold the compressed elements.
- *
- * ### Options
- * - `raze::vx::unsafe` — Enables a faster store operation. When provided, the trailing memory 
- *   region `[it + count_set(!mask), it + V::size())` is filled with garbage. 
- *   By default, these trailing elements are left unchanged.
- * - `raze::vx::aligned` — Uses aligned memory stores.
+ * Writes elements of `x` contiguously starting at `it` for every lane where `mask[i]`
+ * evaluates to **`false`** (skipping lanes where `mask[i]` is `true`).
+ * Supports both fixed-size SIMD vectors (`simd` / `simd_mask`) and variable-length (VLA)
+ * vectors and predicates (`vla_simd_type` / `vla_mask_or_pred_type`).
  *
  * ### Declarations
  * ```cpp
+ * // (1) Fixed-size SIMD vector
  * template <any_iterator_or_pointer Mem, simd_type T, simd_mask_type M>
+ * Mem operator()(Mem it, const T& x, const M& mask) const noexcept;
+ *
+ * // (2) VLA SIMD vector
+ * template <any_iterator_or_pointer Mem, vla_simd_type T, vla_mask_or_pred_type M>
  * Mem operator()(Mem it, const T& x, const M& mask) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `Mem` — The output iterator or pointer type.
- * - `T` — The source SIMD type. Defines the lane count, element type, and ABI.
- * - `M` — The mask type corresponding to `T`.
+ * - `T` — The source SIMD (or VLA SIMD) type. Defines the lane count, element type, and ABI.
+ * - `M` — The mask (or VLA predicate) type corresponding to `T`.
  *
  * ### Parameters
- * - `it` — The output iterator/pointer to the start of the destination buffer.
- * - `x` — The source SIMD vector.
- * - `mask` — The mask determining which elements to write. Elements where `mask[i]` is `false` are written.
+ * - `it` — Output iterator/pointer to the start of the destination buffer.
+ * - `x` — Source SIMD vector.
+ * - `mask` — Selection mask: lanes where `mask[i]` is `false` are written; lanes where `mask[i]` is `true` are skipped.
+ *
+ * ### Options
+ * - `raze::vx::aligned` — Uses aligned memory stores (requires `it` to satisfy vector alignment).
+ * - `raze::vx::unsafe` — Enables a faster full-width store. When provided, trailing elements in
+ *   `[it + count_set(!mask), it + T::size())` may be overwritten with unspecified values (the destination
+ *   buffer must hold at least `T::size()` writable elements). By default, trailing elements are left unchanged.
  *
  * ### Mask semantics
- * **Not supported.** The mask is passed as a regular function argument. Modifiers 
- * (`[m]`, `[m, src]`) cannot be applied to `compress_store` via `operator[]`.
+ * **Not supported via `operator[]`.** Supplying a mask option (`[m]`, `[m, src]`) triggers a compile-time
+ * `static_assert`; pass the mask as the third function argument instead.
  *
  * ### Return value
- * An iterator/pointer pointing past the last written element (`it + count_set(!mask)`).
+ * An iterator/pointer pointing just past the last written element (`it + count_set(!mask)`).
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <cstddef>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{10, 20, 30, 40};
+ *     const auto vx = raze::vx::load<V>(a.data());
+ *     const auto skip = (vx == 20) || (vx == 40); // [false, true, false, true]
+ *
+ *     std::array<int, 4> out{-1, -1, -1, -1};
+ *     const auto* end = raze::vx::compress_store(out.data(), vx, skip);
+ *
+ *     std::cout << "written: " << (end - out.data()) << '\n';
+ *     std::cout << "buffer : ";
+ *     for (std::size_t i = 0; i < out.size(); ++i)
+ *         std::cout << out[i] << (i + 1 < out.size() ? ' ' : '\n');
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * written: 2
+ * buffer : 10 30 -1 -1
+ * ```
+ *
+ * ### See also
+ * - @ref raze_vx_options
+ * - `raze::vx::unsafe`
+ * - `raze::vx::aligned`
+ * - `raze::vx::store`
 */
 constexpr inline auto compress_store = options::functor<configurable_compress_store_t>;
 

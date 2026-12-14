@@ -85,27 +85,60 @@ struct configurable_zero_t {
  *
  * ### Declarations
  * ```cpp
- * template <simd_type V>
+ * template <class V>
+ *     requires (simd_type<V> || vla_tag_type<V>)
  * constexpr inline *unspecified* zero;
+ *
+ * // Call operator
+ * V operator()() const noexcept;
  * ```
  *
- * ### Template Parameters
- * - `V` — The target SIMD type. Defines the lane count, element type, and ABI.
+ * ### Template parameters
+ * - `V` — The target SIMD type (or VLA tag type). Defines the lane count, element type, and ABI.
  *
  * ### Mask semantics
- * Supports the standard forms described in @ref mask_semantics :
+ * Supports the standard forms described in @ref mask_semantics.
+ * - `[m]` — Sets selected lanes to `0` and zero-fills unselected lanes (identical to unmasked `zero<V>()`).
+ * - `[m, src]` / `[m][src]` — Sets selected lanes to `0` and preserves `src[i]` where `m[i]` is `false`.
  *
  * ### Return value
  * A vector of type `V` with `r[i] == 0` for every selected lane.
  *
  * ### Example
  * ```cpp
- * using V = raze::vx::simd<int>;
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
  *
- * auto z1 = raze::vx::zero<V>();           // [0, 0, ...]
- * auto z2 = raze::vx::zero<V>[m]();        // [0, 0, ...] (same as unmasked)
- * auto z3 = raze::vx::zero<V>[m, src]();   // [0 or src[i]]
+ * void print_vec(const char* label, const auto& v) {
+ *     std::cout << label << ": ";
+ *     for (int i = 0; i < v.size(); ++i) std::cout << v[i] << (i + 1 < v.size() ? ' ' : '\n');
+ * }
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> src_arr{10, 20, 30, 40};
+ *     const auto src = raze::vx::load<V>(src_arr.data());
+ *     const auto m = (src > 20); // [false, false, true, true]
+ *
+ *     print_vec("zero  ", raze::vx::zero<V>());
+ *     print_vec("maskz ", raze::vx::zero<V>[m]());
+ *     print_vec("merged", raze::vx::zero<V>[m, src]());
+ * }
  * ```
+ *
+ * Possible output:
+ * ```text
+ * zero  : 0 0 0 0
+ * maskz : 0 0 0 0
+ * merged: 10 20 0 0
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::all_bits`
+ * - `raze::vx::broadcast`
+ * - @ref mask_semantics
 */
 template <class V>
     requires (simd_type<V> || vla_tag_type<V>)

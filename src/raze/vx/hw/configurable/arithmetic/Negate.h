@@ -91,28 +91,84 @@ struct configurable_neg_t: options::conditional_callable<configurable_neg_t, Opt
  * @ingroup raze_vx_arith
  * @memberof raze::vx
  * @hideinitializer
- * @brief Computes the element-wise negation of a SIMD vector.
+ * @brief Computes the element-wise arithmetic negation of a SIMD vector or scalar.
  *
- * Returns a vector of type `V` where each lane is the arithmetic negation
- * of the corresponding lane in `x`.
+ * Returns a vector of type `V` where each lane is the arithmetic negation of the corresponding lane in `x`.
+ * Also supports variable-length (VLA) SIMD vectors, scalar arithmetic operands (excluding `bool`,
+ * using two's-complement unsigned negation for integral types), and lazy expression nodes.
  *
  * ### Declarations
  * ```cpp
+ * // (1) Vector
  * template <simd_type V>
  * V operator()(const V& x) const noexcept;
+ *
+ * // (2) VLA Vector
+ * template <vla_simd_type V>
+ * V operator()(const V& x) const noexcept;
+ *
+ * // (3) Scalar
+ * template <scalar_arithmetic_type T>
+ * constexpr T operator()(const T& x) const noexcept;
  * ```
  *
- * ### Template Parameters
- * - `V` — The target SIMD type. Defines the lane count, element type, and ABI.
+ * ### Template parameters
+ * - `V` — The target SIMD (or VLA SIMD) type. Defines the lane count, element type, and ABI.
+ * - `T` — Scalar arithmetic operand type (excluding `bool`).
  *
  * ### Parameters
- * - `x` — The input vector.
+ * - `x` — The input vector or scalar.
  *
  * ### Mask semantics
- * Supports the standard forms described in @ref mask_semantics
+ * Supports the standard forms described in @ref mask_semantics (`[m]`, `[m, src]` for vectors and VLA;
+ * `[cond]`, `[cond, alt]` for scalars).
  *
  * ### Return value
- * A vector of type `V` with `r[i] == -x[i]` for every selected lane.
+ * A vector of type `V` (or `T` for scalar calls) with `r[i] == -x[i]` for every selected lane.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{10, -20, 30, -40};
+ *     const std::array<int, 4> c{99, 98, 97, 96};
+ *
+ *     const auto vx = raze::vx::load<V>(a.data());
+ *     const auto alt = raze::vx::load<V>(c.data());
+ *     const auto mask = vx > 0;
+ *
+ *     const auto r1 = raze::vx::neg(vx);
+ *     const auto r2 = raze::vx::neg[mask](vx);
+ *     const auto r3 = raze::vx::neg[mask, alt](vx);
+ *
+ *     std::cout << "unmasked: ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << r1[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "maskz   : ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << r2[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "merged  : ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << r3[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "scalar  : " << raze::vx::neg[true, 99](7)
+ *               << ", " << raze::vx::neg[false, 99](7) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * unmasked: -10 20 -30 40
+ * maskz   : -10 0 -30 0
+ * merged  : -10 98 -30 96
+ * scalar  : -7, 99
+ * ```
+ *
+ * ### See also
+ * - @ref mask_semantics
+ * - `raze::vx::sub`
+ * - `raze::vx::add`
 */
 constexpr inline auto neg = options::functor<configurable_neg_t>;
 

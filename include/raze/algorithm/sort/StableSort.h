@@ -150,6 +150,11 @@ struct stable_sort_t : Traits, dispatchable<stable_sort_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 1b 1d 2a 2c
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

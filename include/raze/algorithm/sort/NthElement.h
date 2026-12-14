@@ -149,6 +149,11 @@ struct nth_element_t : Traits, dispatchable<nth_element_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * Median: 5
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

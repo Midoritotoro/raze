@@ -56,7 +56,7 @@ struct configurable_reverse_t: options::conditional_callable<configurable_revers
  * V operator()(const V& x) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `V` — The target SIMD type. Defines the lane count, element type, and ABI.
  *
  * ### Parameters
@@ -67,6 +67,36 @@ struct configurable_reverse_t: options::conditional_callable<configurable_revers
  *
  * ### Return value
  * A vector of type `V` with the elements in reverse order.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{10, 20, 30, 40};
+ *     const auto x = raze::vx::load<V>(a.data());
+ *     const auto r = raze::vx::reverse(x);
+ *
+ *     std::cout << "reverse:";
+ *     for (int i = 0; i < r.size(); ++i) std::cout << ' ' << r[i];
+ *     std::cout << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * reverse: 40 30 20 10
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::shuffle`
+ * - `raze::vx::swap_adjacent`
+ * - `raze::vx::rotate_left`
+ * - `raze::vx::rotate_right`
 */
 constexpr inline auto reverse = options::functor<configurable_reverse_t>;
 

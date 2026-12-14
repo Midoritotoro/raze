@@ -128,6 +128,11 @@ struct make_heap_t : Traits, dispatchable<make_heap_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * Max element: 9
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

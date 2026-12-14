@@ -137,6 +137,11 @@ struct partition_point_t : Traits, dispatchable<partition_point_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * First odd: 1
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

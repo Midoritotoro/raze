@@ -107,6 +107,77 @@ struct configurable_fms_t : options::conditional_callable<configurable_fms_t, Op
     }
 };
 
+/**
+ * @ingroup raze_math
+ * @memberof raze::math
+ * @hideinitializer
+ * @brief Computes the element-wise fused multiply-subtract `(x * y) - z`.
+ *
+ * ### Declarations
+ * ```cpp
+ * template <class A, class B, class C>
+ *     requires (vx::simd_type<A> || vx::simd_type<B> || vx::simd_type<C>)
+ * auto operator()(const A& x, const B& y, const C& z) const noexcept;
+ *
+ * template <vx::scalar_arithmetic_type T1, vx::scalar_arithmetic_type T2, vx::scalar_arithmetic_type T3>
+ * constexpr auto operator()(const T1& x, const T2& y, const T3& z) const noexcept;
+ * ```
+ *
+ * ### Parameters
+ * - `x` — First multiplicand (SIMD vector or scalar arithmetic value).
+ * - `y` — Second multiplicand (SIMD vector or scalar arithmetic value).
+ * - `z` — Subtrahend (SIMD vector or scalar arithmetic value).
+ *
+ * ### Mask semantics
+ * Supports vector masks (`[m]`, `[m, src]`) and scalar boolean conditions (`[cond]`, `[cond, fallback]`).
+ * See @ref mask_semantics.
+ *
+ * ### Return value
+ * Element-wise `(x * y) - z`. Unselected lanes are zero-filled (`[m]`, `[cond]`) or filled from
+ * `src` / `fallback` (`[m, src]`, `[cond, fallback]`).
+ *
+ * ### Notes
+ * Supports both floating-point and integral arithmetic types (excluding `bool`), as well as mixed
+ * vector/scalar combinations. Uses hardware fused multiply-subtract (`fmsub`, single rounding) on
+ * FMA-capable SIMD targets and `std::fma(x, y, -z)` for runtime scalar floating-point values;
+ * integral arithmetic wraps modulo `2^N`.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/math/Math.h>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
+ *     const std::array<float, 4> ax{2.0f, -3.0f, 4.0f, 0.5f};
+ *     const std::array<float, 4> ay{3.0f, 2.0f, 1.5f, 8.0f};
+ *     const std::array<float, 4> az{1.0f, 10.0f, -2.0f, 1.0f};
+ *     const std::array<float, 4> fb{-1.0f, -1.0f, -1.0f, -1.0f};
+ *     const V x = raze::vx::load<V>(ax.data());
+ *     const V y = raze::vx::load<V>(ay.data());
+ *     const V z = raze::vx::load<V>(az.data());
+ *     const V alt = raze::vx::load<V>(fb.data());
+ *     const auto m = (x > 1.0f);
+ *
+ *     const V r1 = raze::math::fms(x, y, z);
+ *     const V r2 = raze::math::fms[m, alt](x, y, z);
+ *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
+ *     std::cout << "| ";
+ *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
+ *     std::cout << "| " << raze::math::fms(2.0f, 3.0f, 1.0f)
+ *               << ' ' << raze::math::fms[false, 99.0f](2.0f, 3.0f, 1.0f) << '\n';
+ * }
+ * ```
+ * Possible output:
+ * ```text
+ * 5 -16 8 3 | 5 -1 8 -1 | 5 99
+ * ```
+ *
+ * ### See also
+ * `raze::math::fma`, `raze::math::fnma`, `raze::math::fnms`
+*/
 constexpr inline auto fms = options::functor<configurable_fms_t>;
 
 __RAZE_MATH_NAMESPACE_END

@@ -4,7 +4,7 @@
  * `raze` relies on C++20 Concepts, `constexpr` intrinsics, and target-attribute
  * code generation. A compiler supporting `-std=c++20` (or `/std:c++20`) or newer is required.
  *
- * ## Compiler Support Matrix
+ * ### Compiler support matrix
  *
  * | Compiler | Minimum Version | Tested Versions | Standard Library Support | Notes |
  * | :--- | :--- | :--- | :--- | :--- |
@@ -19,7 +19,7 @@
  *
  * ---
  *
- * ## Syntax Notes (C++20 vs C++23)
+ * ### Syntax notes (C++20 vs C++23)
  *
  * `raze` options use bracket syntax (`func[opt1][opt2](args...)` or multi-argument
  * `operator[...]` where supported):
@@ -31,7 +31,7 @@
  *
  * ---
  *
- * ## Target Dispatch & Build Flags
+ * ### Target dispatch & build flags
  *
  * Compiler behavior for multi-target dynamic dispatch (`multitarget_dispatcher` vs
  * single-pass CPUID vs static VLA) and per-ISA `fautovec` generation is documented in full

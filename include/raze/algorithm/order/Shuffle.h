@@ -164,6 +164,11 @@ struct shuffle_t : Traits, dispatchable<shuffle_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 5 1 3 4 2 
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

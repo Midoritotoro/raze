@@ -182,6 +182,11 @@ struct sample_t : Traits, dispatchable<sample_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 1 4 8 9 
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

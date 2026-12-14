@@ -101,7 +101,8 @@ struct configurable_split_by_t {
  * @brief Splits a SIMD vector into a tuple of smaller SIMD vectors.
  *
  * Divides the input vector `x` into `Chunks` contiguous sub-vectors. The sizes of the
- * resulting vectors are as balanced as possible.  
+ * resulting vectors are as balanced as possible: the first `V::size() % Chunks` chunks
+ * have `V::size() / Chunks + 1` elements, and the remaining chunks have `V::size() / Chunks` elements.
  *
  * ### Declarations
  * ```cpp
@@ -109,21 +110,57 @@ struct configurable_split_by_t {
  * constexpr inline *unspecified* split_by;
  * ```
  *
- * ### Template Parameters
- * - `Chunks` — The number of parts to split the vector into. Must be greater than `0`.
+ * ### Template parameters
+ * - `Chunks` — The number of parts to split the vector into.
  *
  * ### Parameters
  * - `x` — The input vector to split. The type `V` is deduced.
  *
  * ### Constraints
- * - `Chunks > 0`
+ * - `Chunks > 0 && Chunks <= V::size()`
  *
  * ### Mask semantics
- * **Not supported.** Mask modifiers (`[m]`, `[m, src]`) cannot be applied to `split_by`.
+ * **Not supported.**
  *
  * ### Return value
- * A `std::tuple` of SIMD vectors (of type `split_by_return_type<Chunks, V>`).
- * The sum of their lane counts equals the lane count of `V`.
+ * A `std::tuple` of SIMD vectors of type `split_by_return_type<Chunks, V>`.
+ * The sum of their lane counts equals `V::size()`.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * void print_vec(const char* label, const auto& v) {
+ *     std::cout << label << ':';
+ *     for (int i = 0; i < v.size(); ++i) std::cout << ' ' << v[i];
+ *     std::cout << '\n';
+ * }
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<8>>;
+ *
+ *     const std::array<int, 8> a{1, 2, 3, 4, 5, 6, 7, 8};
+ *     const auto x = raze::vx::load<V>(a.data());
+ *     const auto [c0, c1, c2] = raze::vx::split_by<3>(x);
+ *
+ *     print_vec("chunk 0", c0);
+ *     print_vec("chunk 1", c1);
+ *     print_vec("chunk 2", c2);
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * chunk 0: 1 2 3
+ * chunk 1: 4 5 6
+ * chunk 2: 7 8
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::split`
+ * - `raze::vx::concat`
 */
 template <sizetype Chunks> 
 constexpr inline auto split_by = options::functor<configurable_split_by_t<Chunks>::template impl>;

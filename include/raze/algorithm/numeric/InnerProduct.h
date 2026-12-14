@@ -113,6 +113,11 @@ struct inner_product_t : Traits {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 32
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

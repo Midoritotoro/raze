@@ -63,6 +63,11 @@ struct generate_n_t : Traits {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 20 30 40 0 0
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

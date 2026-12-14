@@ -114,9 +114,12 @@ struct configurable_vmax_t: options::conditional_callable<configurable_vmax_t, O
  * @ingroup raze_vx_arith
  * @memberof raze::vx
  * @hideinitializer
- * @brief Computes the element-wise maximum of two SIMD vectors.
+ * @brief Computes the element-wise maximum of two SIMD vectors or scalars.
  *
  * Returns a vector of type `V` where each lane is the maximum of the corresponding lanes in `x` and `y`.
+ * Scalar operands paired with a vector are automatically broadcast to the vector type.
+ * Also supports variable-length (VLA) SIMD vectors, pure scalar arithmetic operands (excluding `bool`),
+ * and lazy expression nodes.
  *
  * ### Declarations
  * ```cpp
@@ -131,20 +134,81 @@ struct configurable_vmax_t: options::conditional_callable<configurable_vmax_t, O
  * // (3) Scalar-Vector
  * template <simd_type V>
  * V operator()(typename V::value_type x, const V& y) const noexcept;
+ *
+ * // (4) VLA Vector-Vector / Vector-Scalar / Scalar-Vector
+ * template <vla_simd_type V>
+ * V operator()(const V& x, const V& y) const noexcept;
+ * template <vla_simd_type V>
+ * V operator()(const V& x, vla_value_type_t<V> y) const noexcept;
+ * template <vla_simd_type V>
+ * V operator()(vla_value_type_t<V> x, const V& y) const noexcept;
+ *
+ * // (5) Scalar-Scalar
+ * template <scalar_arithmetic_type A, scalar_arithmetic_type B>
+ * constexpr std::common_type_t<A, B> operator()(const A& x, const B& y) const noexcept;
  * ```
  *
- * ### Template Parameters
- * - `V` — The target SIMD type. Defines the lane count, element type, and ABI.
+ * ### Template parameters
+ * - `V` — The target SIMD (or VLA SIMD) type. Defines the lane count, element type, and ABI.
+ * - `A`, `B` — Scalar arithmetic operand types (excluding `bool`).
  *
  * ### Parameters
  * - `x` — The left operand (vector or scalar).
  * - `y` — The right operand (vector or scalar).
  *
  * ### Mask semantics
- * Supports the standard forms described in @ref mask_semantics
+ * Supports the standard forms described in @ref mask_semantics (`[m]`, `[m, src]` for vectors and VLA;
+ * `[cond]`, `[cond, alt]` for scalars).
  *
  * ### Return value
- * A vector of type `V` with `r[i] == max(x[i], y[i])` for every selected lane.
+ * A vector of type `V` (or `std::common_type_t<A, B>` for scalar calls) with `r[i] == max(x[i], y[i])`
+ * for every selected lane.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{10, 50, 20, 40};
+ *     const std::array<int, 4> b{30, 20, 25, 10};
+ *     const std::array<int, 4> c{-1, -2, -3, -4};
+ *
+ *     const auto vx = raze::vx::load<V>(a.data());
+ *     const auto vy = raze::vx::load<V>(b.data());
+ *     const auto alt = raze::vx::load<V>(c.data());
+ *     const auto mask = vx > 25;
+ *
+ *     const auto r1 = raze::vx::vertical_max(vx, vy);
+ *     const auto r2 = raze::vx::vertical_max[mask](vx, vy);
+ *     const auto r3 = raze::vx::vertical_max[mask, alt](vx, vy);
+ *
+ *     std::cout << "unmasked: ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << r1[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "maskz   : ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << r2[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "merged  : ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << r3[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "scalar  : " << raze::vx::vertical_max[true, -1](12, 19)
+ *               << ", " << raze::vx::vertical_max[false, -1](12, 19) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * unmasked: 30 50 25 40
+ * maskz   : 0 50 0 40
+ * merged  : -1 50 -3 40
+ * scalar  : 19, -1
+ * ```
+ *
+ * ### See also
+ * - @ref mask_semantics
+ * - `raze::vx::vertical_min`
+ * - `raze::vx::vmax`
  */
 constexpr inline auto vertical_max = options::functor<configurable_vmax_t>;
 

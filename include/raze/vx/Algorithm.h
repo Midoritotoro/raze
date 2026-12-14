@@ -24,7 +24,7 @@ __RAZE_VX_NAMESPACE_BEGIN
  *
  * Folds a sequence of masks into a running total reported by `result()`.
  *
- * ## Overflow
+ * ### Overflow
  *
  * `count()` performs no overflow check. The maximum number of
  * `count()` calls a single instance absorbs without wrap is
@@ -33,16 +33,16 @@ __RAZE_VX_NAMESPACE_BEGIN
  * masks, construct a fresh `counter<V>` per portion and accumulate
  * `result()` into a wider scalar.
  *
- * ## State
+ * ### State
  *
  * No reset operation. `result()` does not modify state.
  *
- * ## Template Parameters
+ * ### Template parameters
  *
  * @tparam V  Vector type providing `mask_type` and `value_type`.
  *            Constraint: `trivially_chunk_swappable`.
  *
- * ## Type aliases
+ * ### Type aliases
  *
  * - `value_type` — `V::value_type`.
  * - `mask_type`  — `V::mask_type`.

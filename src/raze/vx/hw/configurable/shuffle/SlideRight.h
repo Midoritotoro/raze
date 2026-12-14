@@ -96,7 +96,7 @@ struct configurable_slide_right_t : options::conditional_callable<configurable_s
  * V operator()(const V& x, i32 i) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `V` — The target SIMD type. Defines the lane count, element type, and ABI.
  * - `Elements` — The compile-time shift amount.
  *
@@ -109,6 +109,41 @@ struct configurable_slide_right_t : options::conditional_callable<configurable_s
  *
  * ### Return value
  * A vector of type `V` with `r[j] == x[j - i]` if `j >= i`, and `0` otherwise.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <type_traits>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * void print_vec(const char* label, const auto& v) {
+ *     std::cout << label << ':';
+ *     for (int i = 0; i < v.size(); ++i) std::cout << ' ' << v[i];
+ *     std::cout << '\n';
+ * }
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{10, 20, 30, 40};
+ *     const auto x = raze::vx::load<V>(a.data());
+ *
+ *     print_vec("compile-time 1", raze::vx::slide_right(x, std::integral_constant<raze::sizetype, 1>{}));
+ *     print_vec("runtime 2     ", raze::vx::slide_right(x, 2));
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * compile-time 1: 0 10 20 30
+ * runtime 2     : 0 0 10 20
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::slide_right_merge`
+ * - `raze::vx::slide_left`
+ * - `raze::vx::rotate_right`
 */
 constexpr inline auto slide_right = options::functor<configurable_slide_right_t>;
 

@@ -200,6 +200,11 @@ struct unique_copy_t : Traits, dispatchable<unique_copy_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 1 2 3 1
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

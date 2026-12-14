@@ -263,6 +263,11 @@ struct transform_inclusive_scan_t : Traits, dispatchable<transform_inclusive_sca
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 10 30 60 100 
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

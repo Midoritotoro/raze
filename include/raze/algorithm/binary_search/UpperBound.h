@@ -146,6 +146,11 @@ struct upper_bound_t : Traits, dispatchable<upper_bound_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * Index: 4
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

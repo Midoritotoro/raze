@@ -150,6 +150,11 @@ struct transform_exclusive_scan_t : Traits, dispatchable<transform_exclusive_sca
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 0 10 30 60 
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

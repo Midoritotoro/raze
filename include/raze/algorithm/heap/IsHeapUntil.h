@@ -143,6 +143,11 @@ struct is_heap_until_t : Traits, dispatchable<is_heap_until_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * Heap prefix length: 7
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

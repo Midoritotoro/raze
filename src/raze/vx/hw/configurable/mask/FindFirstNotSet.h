@@ -112,7 +112,7 @@ struct configurable_find_first_not_set_t: options::conditional_callable<configur
  * @brief Finds the index of the first unset lane in a SIMD mask.
  *
  * Scans the input mask `x` from lane `0` upwards and returns the index of the first lane that is `false`.
- * If all lanes are `true`, returns `M::size()`. Also accepts `algorithm::tail_mask_type` by delegating
+ * If all active lanes are `true`, returns `M::size()`. Also accepts `algorithm::tail_mask_type` by delegating
  * to its underlying mask.
  *
  * ### Declarations
@@ -125,14 +125,14 @@ struct configurable_find_first_not_set_t: options::conditional_callable<configur
  * auto operator()(algorithm::tail_mask_type auto const& x) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `M` — The source SIMD mask type. Defines the lane count, element type, and ABI.
  *
  * ### Parameters
  * - `x` — The input mask to inspect.
  *
  * ### Options
- * - `raze::vx::not_null` — Assumes there is at least one unset lane.
+ * - `raze::vx::not_null` — Assumes there is at least one active unset lane.
  *   This skips the internal emptiness check and uses a faster, unsafe implementation.
  *   If applied to a mask where all active lanes are `true`, behavior is undefined.
  *
@@ -140,10 +140,46 @@ struct configurable_find_first_not_set_t: options::conditional_callable<configur
  * Supports **only** the maskz form (`[m]`). If a control mask is provided, only lanes where `m[i]` is `true`
  * are considered during the search.
  *
- * **Merge semantics (`[m, src]`) are not supported**  
+ * **Merge semantics (`[m, src]` / `[m][src]`) are not supported** (triggers a `static_assert`).
  *
  * ### Return value
  * The 0-based index of the first active unset lane, or `M::size()` if no such lane exists.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using Mask = raze::vx::simd_mask<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<bool, 4> mb{true, false, true, false};
+ *     const std::array<bool, 4> cb{false, false, true, true};
+ *     const Mask m(mb.data());
+ *     const Mask ctrl(cb.data());
+ *     const Mask all(true);
+ *
+ *     std::cout << "find_first_not_set(m)          : " << raze::vx::find_first_not_set(m) << '\n'
+ *               << "find_first_not_set[not_null](m): " << raze::vx::find_first_not_set[raze::vx::not_null](m) << '\n'
+ *               << "find_first_not_set[ctrl](m)    : " << raze::vx::find_first_not_set[ctrl](m) << '\n'
+ *               << "find_first_not_set(all)        : " << raze::vx::find_first_not_set(all) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * find_first_not_set(m)          : 1
+ * find_first_not_set[not_null](m): 1
+ * find_first_not_set[ctrl](m)    : 3
+ * find_first_not_set(all)        : 4
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::find_first_set`
+ * - `raze::vx::find_last_not_set`
+ * - `raze::vx::not_null`
+ * - @ref mask_semantics
 */
 constexpr inline auto find_first_not_set = options::functor<configurable_find_first_not_set_t>;
 

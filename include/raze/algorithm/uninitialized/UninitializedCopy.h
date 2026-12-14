@@ -120,6 +120,33 @@ struct uninitialized_copy_t : Traits, dispatchable<uninitialized_copy_t<Traits>>
  * ### Options
  * Accepts standard modifiers from @ref raze_options.
  *
+ * ### Example
+ * ```cpp
+ * #include <iostream>
+ * #include <memory>
+ * #include <span>
+ * #include <vector>
+ * #include <raze/algorithm/uninitialized/UninitializedCopy.h>
+ *
+ * int main() {
+ *     const std::vector<int> src{1, 2, 3, 4};
+ *     std::allocator<int> alloc;
+ *     auto* dst = alloc.allocate(src.size());
+ *
+ *     raze::algorithm::uninitialized_copy(src, std::span(dst, src.size()));
+ *     for (std::size_t i = 0; i < src.size(); ++i) std::cout << dst[i] << ' ';
+ *     std::cout << '\n';
+ *
+ *     std::destroy_n(dst, src.size());
+ *     alloc.deallocate(dst, src.size());
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * 1 2 3 4
+ * ```
+ *
  * ### See also
  * - `raze::algorithm::uninitialized_copy_n`
  * - `raze::algorithm::uninitialized_move`

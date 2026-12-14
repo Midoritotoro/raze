@@ -46,6 +46,30 @@ struct uninitialized_fill_n_t : Traits {
  * ### Options
  * Accepts standard modifiers from @ref raze_options.
  *
+ * ### Example
+ * ```cpp
+ * #include <iostream>
+ * #include <memory>
+ * #include <raze/algorithm/uninitialized/UninitializedFillN.h>
+ *
+ * int main() {
+ *     std::allocator<int> alloc;
+ *     auto* p = alloc.allocate(4);
+ *
+ *     raze::algorithm::uninitialized_fill_n(p, 4, 42);
+ *     for (int i = 0; i < 4; ++i) std::cout << p[i] << ' ';
+ *     std::cout << '\n';
+ *
+ *     std::destroy_n(p, 4);
+ *     alloc.deallocate(p, 4);
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * 42 42 42 42
+ * ```
+ *
  * ### See also
  * - `raze::algorithm::uninitialized_fill`
  * - `raze::algorithm::fill_n`

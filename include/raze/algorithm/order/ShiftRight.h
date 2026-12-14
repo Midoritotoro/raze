@@ -167,6 +167,11 @@ struct shift_right_t : Traits, dispatchable<shift_right_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 1 2 3 
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

@@ -282,6 +282,11 @@ struct generate_random_t : Traits, dispatchable<generate_random_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 38 80 96 19 74 78 60 60
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

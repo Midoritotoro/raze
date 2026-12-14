@@ -79,6 +79,11 @@ struct fold_left_first_t : Traits {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 5
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

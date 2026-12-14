@@ -161,6 +161,11 @@ struct find_first_of_t : Traits, dispatchable<find_first_of_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * Found: 2
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

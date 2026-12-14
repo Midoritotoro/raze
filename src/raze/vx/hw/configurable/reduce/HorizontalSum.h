@@ -87,7 +87,7 @@ struct configurable_hsum_t: options::conditional_callable<configurable_hsum_t, O
  * reduce_type<typename V::value_type> operator()(const V& x) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `V` — The source SIMD type. Defines the lane count, element type, and ABI.
  *
  * ### Parameters
@@ -99,7 +99,41 @@ struct configurable_hsum_t: options::conditional_callable<configurable_hsum_t, O
  * - **Merge (`[m, src]`)**: Unselected lanes are evaluated as `src[i]` during the reduction.
  *
  * ### Return value
- * The sum of type `reduce_type<typename V::value_type>` across all (selected) lanes.
+ * The sum of type `reduce_type<typename V::value_type>` (`i64`, `u64`, or `f64`) across all (selected) lanes.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{10, 20, 30, 40};
+ *     const std::array<int, 4> alt{1, 2, 3, 4};
+ *     const auto x = raze::vx::load<V>(a.data());
+ *     const auto src = raze::vx::load<V>(alt.data());
+ *     const auto m = x > 20;
+ *
+ *     std::cout << "unmasked : " << raze::vx::horizontal_sum(x) << '\n';
+ *     std::cout << "maskz    : " << raze::vx::hsum[m](x) << '\n';
+ *     std::cout << "merged   : " << raze::vx::horizontal_sum[m, src](x) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * unmasked : 100
+ * maskz    : 70
+ * merged   : 73
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::hsum`
+ * - `raze::vx::horizontal_min`
+ * - `raze::vx::horizontal_max`
+ * - `raze::vx::fold`
 */
 constexpr inline auto horizontal_sum = options::functor<configurable_hsum_t>;
 

@@ -280,24 +280,24 @@ struct configurable_convert_t {
  * @ingroup raze_vx_arith
  * @memberof raze::vx
  * @hideinitializer
- * @brief Converts every lane of a SIMD vector to a different arithmetic type, with conditional pass-through for unsupported types.
+ * @brief Converts every lane of a SIMD vector, mask, or scalar to a different type, with optional saturation and pass-through.
  *
- * Returns a SIMD vector of type `simd<T, V::abi_type>` where each lane is converted from the
- * source element type to the destination type `T`.
+ * Returns a SIMD vector of type `simd<T, typename V::abi_type>` (or `simd_mask<T, typename M::abi_type>` for masks)
+ * where each lane is converted from the source element type to the destination type `T`.
+ * Also supports variable-length (VLA) SIMD vectors and masks, scalar arithmetic operands, and lazy expression nodes.
  *
  * By default, standard C++ `static_cast` semantics are used (truncation). If the
  * `raze::vx::saturated` option is attached, conversions are clamped to the destination
  * type's limits.
  *
- * If the `raze::vx::ignore_unsupported` option is attached and the types are **not** arithmetic
- * (i.e., unsupported by standard conversion), the function acts as an identity function,
- * returning the input vector `x` unchanged (bit-wise).
- * However, if `[raze::vx::ignore_unsupported]` is provided but the types *are* arithmetic, the normal
- * conversion (or saturated conversion) is still performed. This allows generic algorithms
+ * If the `raze::vx::ignore_unsupported` option is attached and `T` is **not** arithmetic,
+ * the function acts as an identity operation and returns the input `x` unchanged.
+ * If `[raze::vx::ignore_unsupported]` is provided and `T` *is* arithmetic, the normal
+ * (or saturated) conversion is still performed. This allows generic algorithms
  * to use a unified code path for both arithmetic types and raw `trivially_copyable` types.
  *
  * ### Saturation semantics
- * When `[raze::vx::saturated]` is used (and types are arithmetic), the conversion follows these rules:
+ * When `[raze::vx::saturated]` is used (and `T` is arithmetic), the conversion follows these rules:
  * - **Float to Integer**: `NaN` becomes `0`. Values out of bounds are clamped to `min`/`max`.
  * - **Float to Float (narrowing)**: `NaN` remains `NaN`. Out-of-bounds values are clamped.
  * - **Integer to Integer (narrowing)**: Out-of-bounds values are clamped to `min`/`max`.
@@ -306,22 +306,81 @@ struct configurable_convert_t {
  *
  * ### Declarations
  * ```cpp
- * template <typename T>
- * constexpr inline *unspecified* convert;
+ * // (1) Fixed-size SIMD vector
+ * template <traits::trivially_copyable T, simd_type V>
+ * auto convert(const V& x) noexcept;
+ *
+ * // (2) SIMD mask / VLA mask
+ * template <traits::trivially_copyable T, class M>
+ *     requires (simd_mask_type<M> || vla_mask_or_pred_type<M>)
+ * auto convert(const M& x) noexcept;
+ *
+ * // (3) VLA SIMD vector
+ * template <traits::trivially_copyable T, vla_simd_type V>
+ * auto convert(const V& x) noexcept;
+ *
+ * // (4) Scalar
+ * template <traits::trivially_copyable T, arithmetic_type From>
+ * constexpr auto convert(const From& x) noexcept;
  * ```
  *
- * ### Template Parameters
- * - `T` — The destination type (e.g., `int8_t`, `float`, or a `trivially_copyable` struct when `[raze::vx::ignore_unsupported]` is used).
+ * ### Template parameters
+ * - `T` — The destination type (e.g., `std::uint8_t`, `float`, or a `trivially_copyable` struct when `[raze::vx::ignore_unsupported]` is used).
+ * - `V`, `M`, `From` — Deduced source vector, mask, or scalar arithmetic type.
  *
  * ### Parameters
- * - `x` — The source SIMD vector.
+ * - `x` — The source SIMD vector, mask, or scalar value.
+ *
+ * ### Options
+ * - `raze::vx::saturated` — Clamps out-of-range values to `T`'s representable range (and converts `NaN` to `0` for integral targets).
+ * - `raze::vx::ignore_unsupported` — Passes `x` through unchanged when `T` is not an arithmetic type.
  *
  * ### Mask semantics
- * **Not supported.**
+ * - Fixed-size `simd` and `simd_mask` overloads do **not** apply `[m]` / `[m, src]` mask modifiers.
+ * - Scalar and VLA vector overloads support @ref mask_semantics (`[cond]` / `[cond, alt]` on scalars, `[m]` / `[m, src]` on VLA vectors).
  *
  * ### Return value
- * - For arithmetic types: A vector of type `simd<T, V::abi_type>` containing the converted lanes.
- * - For unsupported types with `[raze::vx::ignore_unsupported]`: The original source vector `x` returned unchanged.
+ * - For arithmetic `T`: a converted vector (`simd<T, typename V::abi_type>`), mask (`simd_mask<T, typename M::abi_type>`), VLA vector, or scalar `T`.
+ * - For non-arithmetic `T` with `[raze::vx::ignore_unsupported]`: the original input `x` unchanged.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <cstdint>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{-5, 42, 255, 300};
+ *     const auto vx = raze::vx::load<V>(a.data());
+ *
+ *     const auto vf = raze::vx::convert<float>(vx);
+ *     const auto vu = raze::vx::convert<std::uint8_t>[raze::vx::saturated](vx);
+ *
+ *     std::cout << "float    : ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << vf[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "saturated: ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << static_cast<int>(vu[i]) << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "scalar   : " << raze::vx::convert<int>[true, -1](3.75)
+ *               << ", " << raze::vx::convert<int>[false, -1](3.75) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * float    : -5 42 255 300
+ * saturated: 0 42 255 255
+ * scalar   : 3, -1
+ * ```
+ *
+ * ### See also
+ * - @ref raze_vx_options
+ * - @ref mask_semantics
+ * - `raze::vx::saturated`
+ * - `raze::vx::ignore_unsupported`
+ * - `raze::vx::supports_fast_conversion`
 */
 template <traits::trivially_copyable T>
 constexpr inline auto convert = options::functor<configurable_convert_t<T>::template convert>;

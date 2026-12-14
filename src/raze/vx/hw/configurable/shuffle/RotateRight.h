@@ -96,7 +96,7 @@ struct configurable_rotate_right_t : options::conditional_callable<configurable_
  * V operator()(const V& x, i32 i) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `V` — The target SIMD type. Defines the lane count, element type, and ABI.
  * - `Elements` — The compile-time rotation amount.
  *
@@ -108,7 +108,43 @@ struct configurable_rotate_right_t : options::conditional_callable<configurable_
  * **Not supported.**
  *
  * ### Return value
- * A vector of type `V` with `r[j] == x[(j - i + V::size()) % V::size()]`.
+ * A vector of type `V` with `r[j] == x[(j + V::size() - (i % V::size())) % V::size()]`.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <type_traits>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * void print_vec(const char* label, const auto& v) {
+ *     std::cout << label << ':';
+ *     for (int i = 0; i < v.size(); ++i) std::cout << ' ' << v[i];
+ *     std::cout << '\n';
+ * }
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{10, 20, 30, 40};
+ *     const auto x = raze::vx::load<V>(a.data());
+ *
+ *     print_vec("compile-time 1", raze::vx::rotate_right(x, std::integral_constant<raze::sizetype, 1>{}));
+ *     print_vec("runtime 2     ", raze::vx::rotate_right(x, 2));
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * compile-time 1: 40 10 20 30
+ * runtime 2     : 30 40 10 20
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::rotate_left`
+ * - `raze::vx::slide_right`
+ * - `raze::vx::slide_right_merge`
+ * - `raze::vx::shuffle`
 */
 constexpr inline auto rotate_right = options::functor<configurable_rotate_right_t>;
 

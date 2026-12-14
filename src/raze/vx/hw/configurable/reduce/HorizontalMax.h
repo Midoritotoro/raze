@@ -110,7 +110,7 @@ struct configurable_hmax_t: options::conditional_callable<configurable_hmax_t, O
  * typename V::value_type operator()(const V& x) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `V` — The source SIMD type. Defines the lane count, element type, and ABI.
  *
  * ### Parameters
@@ -123,6 +123,40 @@ struct configurable_hmax_t: options::conditional_callable<configurable_hmax_t, O
  *
  * ### Return value
  * The maximum element of type `V::value_type` across all (selected) lanes.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{-5, 3, -2, 4};
+ *     const std::array<int, 4> alt{1, 10, 1, 1};
+ *     const auto x = raze::vx::load<V>(a.data());
+ *     const auto src = raze::vx::load<V>(alt.data());
+ *     const auto m = x < 0;
+ *
+ *     std::cout << "unmasked : " << raze::vx::horizontal_max(x) << '\n';
+ *     std::cout << "maskz    : " << raze::vx::hmax[m](x) << '\n';
+ *     std::cout << "merged   : " << raze::vx::horizontal_max[m, src](x) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * unmasked : 4
+ * maskz    : 0
+ * merged   : 10
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::hmax`
+ * - `raze::vx::horizontal_min`
+ * - `raze::vx::horizontal_sum`
+ * - `raze::vx::fold`
 */
 constexpr inline auto horizontal_max = options::functor<configurable_hmax_t>;
 

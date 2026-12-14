@@ -57,7 +57,7 @@ struct configurable_shuffle_t: options::conditional_callable<configurable_shuffl
  * @brief Permutes the elements of a SIMD vector.
  *
  * Rearranges the lanes of `x` according to a compile-time `shuffle_pattern` or a runtime
- * index vector.
+ * unsigned index vector.
  *
  * ### Declarations
  * ```cpp
@@ -70,21 +70,64 @@ struct configurable_shuffle_t: options::conditional_callable<configurable_shuffl
  * V operator()(const V& x, const Index& idx) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `Pattern` — A `shuffle_pattern` type defining the permutation.
  * - `V` — The target SIMD type (for runtime indices).
- * - `Index` — The SIMD type containing the runtime indices.
+ * - `Index` — An unsigned integer SIMD type containing the runtime indices.
  *
  * ### Parameters
  * - `x` — The input vector to permute.
  * - `p` — The compile-time pattern object.
  * - `idx` — The runtime index vector. Each lane must contain a valid index within `[0, V::size())`.
  *
+ * ### Constraints
+ * - For overload (2): `index_type_for<Index, V>` (`Index::value_type` is unsigned, `Index::size() == V::size()`,
+ *   and `sizeof(typename Index::value_type) == sizeof(typename V::value_type)`).
+ *
  * ### Mask semantics
  * **Not supported.**
  *
  * ### Return value
- * A vector of type `V` containing the permuted elements.
+ * A vector of type `pattern_vector_t<Pattern>` (overload 1) or `V` (overload 2) containing the permuted elements.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * void print_vec(const char* label, const auto& v) {
+ *     std::cout << label << ':';
+ *     for (int i = 0; i < v.size(); ++i) std::cout << ' ' << v[i];
+ *     std::cout << '\n';
+ * }
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *     using Index = raze::vx::simd<raze::u32, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{10, 20, 30, 40};
+ *     const std::array<raze::u32, 4> idxs{2, 2, 0, 3};
+ *     const auto x = raze::vx::load<V>(a.data());
+ *     const auto idx = raze::vx::load<Index>(idxs.data());
+ *
+ *     print_vec("pattern", raze::vx::shuffle(x, raze::vx::make_pattern<V, 3, 1, 2, 0>{}));
+ *     print_vec("runtime", raze::vx::shuffle(x, idx));
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * pattern: 40 20 30 10
+ * runtime: 30 30 10 40
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::shuffle_pattern`
+ * - `raze::vx::make_pattern`
+ * - `raze::vx::reverse`
+ * - `raze::vx::splat`
+ * - `raze::vx::swap_adjacent`
 */
 constexpr inline auto shuffle = options::functor<configurable_shuffle_t>;
 

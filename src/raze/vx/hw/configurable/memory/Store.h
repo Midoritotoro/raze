@@ -120,13 +120,14 @@ struct configurable_store_t : options::conditional_callable<configurable_store_t
  *
  * ### Declarations
  * ```cpp
- * template <any_iterator_or_pointer Mem, simd_type V>
+ * template <any_iterator_or_pointer Mem, class V>
+ *     requires (simd_type<V> || vla_simd_type<V>)
  * void operator()(Mem it, const V& x) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `Mem` — The output iterator or pointer type.
- * - `V` — The source SIMD type. Defines the lane count, element type, and ABI.
+ * - `V` — The source SIMD type (or VLA vector type). Defines the lane count, element type, and ABI.
  *
  * ### Parameters
  * - `it` — The destination iterator or pointer.
@@ -140,12 +141,60 @@ struct configurable_store_t : options::conditional_callable<configurable_store_t
  *   (touched), which can cause faults if the memory is unmapped.
  *
  * ### Mask semantics
- * Supports the standard forms described in @ref mask_semantics :
- * - **Maskz (`[m]`)**: Writes `x[i]` to memory only if `m[i]` is `true`. Unselected elements in memory remain value-unchanged.
- * - **Merge (`[m, src]`)**: Writes `x[i]` to memory if `m[i]` is `true`, otherwise writes `src[i]`.
+ * Supports the vector mask forms described in @ref mask_semantics :
+ * - `[m]` — Writes `x[i]` to memory only if `m[i]` is `true`. Unselected elements in memory remain value-unchanged.
+ * - `[m, src]` / `[m][src]` — Writes `x[i]` to memory if `m[i]` is `true`, otherwise writes `src[i]`.
  *
  * ### Return value
  * (none)
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * void print_arr(const char* label, const std::array<int, 4>& a) {
+ *     std::cout << label << ": ";
+ *     for (std::size_t i = 0; i < a.size(); ++i) std::cout << a[i] << (i + 1 < a.size() ? ' ' : '\n');
+ * }
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> val_arr{1, 2, 3, 4};
+ *     const std::array<int, 4> src_arr{10, 20, 30, 40};
+ *     const auto val = raze::vx::load<V>(val_arr.data());
+ *     const auto src = raze::vx::load<V>(src_arr.data());
+ *     const auto m = (val > 2); // [false, false, true, true]
+ *
+ *     alignas(alignof(V)) std::array<int, 4> dst{};
+ *     raze::vx::store[raze::vx::aligned](dst.data(), val);
+ *     print_arr("aligned", dst);
+ *
+ *     std::array<int, 4> masked_dst{99, 99, 99, 99};
+ *     raze::vx::store[m][raze::vx::safe](masked_dst.data(), val);
+ *     print_arr("maskz  ", masked_dst);
+ *
+ *     std::array<int, 4> merged_dst{};
+ *     raze::vx::store[m, src](merged_dst.data(), val);
+ *     print_arr("merged ", merged_dst);
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * aligned: 1 2 3 4
+ * maskz  : 99 99 3 4
+ * merged : 10 20 3 4
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::load`
+ * - `raze::vx::compress_store`
+ * - `raze::vx::aligned`
+ * - `raze::vx::safe`
+ * - @ref mask_semantics
 */
 constexpr inline auto store = options::functor<configurable_store_t>;
 

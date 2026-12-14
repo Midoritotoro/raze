@@ -220,6 +220,11 @@ struct sort_t : Traits, dispatchable<sort_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 1 2 5 5 6 9
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

@@ -45,6 +45,34 @@ struct uninitialized_default_construct_n_t : Traits {
  * ### Options
  * Accepts standard modifiers from @ref raze_options.
  *
+ * ### Example
+ * ```cpp
+ * #include <iostream>
+ * #include <memory>
+ * #include <raze/algorithm/uninitialized/UninitializedDefaultConstructN.h>
+ *
+ * struct S {
+ *     int value = 7;
+ * };
+ *
+ * int main() {
+ *     std::allocator<S> alloc;
+ *     auto* p = alloc.allocate(4);
+ *
+ *     raze::algorithm::uninitialized_default_construct_n(p, 4);
+ *     for (int i = 0; i < 4; ++i) std::cout << p[i].value << ' ';
+ *     std::cout << '\n';
+ *
+ *     std::destroy_n(p, 4);
+ *     alloc.deallocate(p, 4);
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * 7 7 7 7
+ * ```
+ *
  * ### See also
  * - `raze::algorithm::uninitialized_default_construct`
  * - `raze::algorithm::uninitialized_value_construct_n`

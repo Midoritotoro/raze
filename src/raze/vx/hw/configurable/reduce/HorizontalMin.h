@@ -110,7 +110,7 @@ struct configurable_hmin_t: options::conditional_callable<configurable_hmin_t, O
  * typename V::value_type operator()(const V& x) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `V` — The source SIMD type. Defines the lane count, element type, and ABI.
  *
  * ### Parameters
@@ -123,6 +123,40 @@ struct configurable_hmin_t: options::conditional_callable<configurable_hmin_t, O
  *
  * ### Return value
  * The minimum element of type `V::value_type` across all (selected) lanes.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{5, 2, 9, 4};
+ *     const std::array<int, 4> alt{10, 10, 1, 10};
+ *     const auto x = raze::vx::load<V>(a.data());
+ *     const auto src = raze::vx::load<V>(alt.data());
+ *     const auto m = x <= 5;
+ *
+ *     std::cout << "unmasked : " << raze::vx::horizontal_min(x) << '\n';
+ *     std::cout << "maskz    : " << raze::vx::hmin[m](x) << '\n';
+ *     std::cout << "merged   : " << raze::vx::horizontal_min[m, src](x) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * unmasked : 2
+ * maskz    : 0
+ * merged   : 1
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::hmin`
+ * - `raze::vx::horizontal_max`
+ * - `raze::vx::horizontal_sum`
+ * - `raze::vx::fold`
 */
 constexpr inline auto horizontal_min = options::functor<configurable_hmin_t>;
 

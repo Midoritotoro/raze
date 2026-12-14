@@ -8,7 +8,7 @@
  * @see @ref dynamic_dispatch for runtime selection across ISA tiers.
  * @see @ref codegen_examples for emitted assembly across x86-64, ARM64, and RISC-V.
  *
- * ## Architecture & ISA Matrix
+ * ### Architecture & ISA matrix
  *
  * | Architecture | Instruction Sets | Register Width | Dispatch Support |
  * | :--- | :--- | :--- | :--- |
@@ -20,7 +20,7 @@
  *
  * ---
  *
- * ## Fixed-Width vs. Variable-Length Array (VLA) Execution
+ * ### Fixed-width vs. Variable-Length Array (VLA) execution
  *
  * `raze` bridges fixed-width and scalable vector ISAs seamlessly behind `vx::dsimd<T>`
  * and `vx::dmask<T>`:

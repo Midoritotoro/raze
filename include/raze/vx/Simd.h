@@ -46,13 +46,13 @@ concept correct_simd_binary_op = simd_type<V> &&
  * It wraps architecture-specific intrinsic types and exposes a uniform API
  * that behaves consistently across all supported ABIs.
  *
- * ## Key Characteristics
+ * ### Key characteristics
  * - Represents a vector of `value_type` elements stored in a native SIMD register.
  * - All operations are performed element-wise.
  *
- * ## Template Parameters
- * @tparam T  The scalar element type (e.g., i32, f32, f64).
- * @tparam Abi   ABI descriptor specifying ISA and register width.
+ * ### Template parameters
+ * @tparam T    Scalar element type (e.g., `i32`, `f32`, `f64`).
+ * @tparam Abi  ABI descriptor specifying ISA and register width (`fixed_abi`, `runtime_abi`, or `native_abi`).
 */
 
 template <class T, class Abi>

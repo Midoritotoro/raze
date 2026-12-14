@@ -191,6 +191,11 @@ struct set_intersection_t : Traits, dispatchable<set_intersection_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 2 4
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

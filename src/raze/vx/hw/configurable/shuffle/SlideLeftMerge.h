@@ -105,7 +105,7 @@ struct configurable_slide_left_merge_t : options::conditional_callable<configura
  * V operator()(const V& x, const V& y, i32 i) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `V` — The target SIMD type. Defines the lane count, element type, and ABI.
  * - `Elements` — The compile-time shift amount.
  *
@@ -119,6 +119,43 @@ struct configurable_slide_left_merge_t : options::conditional_callable<configura
  *
  * ### Return value
  * A vector of type `V` with `r[j] == x[j + i]` if `j + i < V::size()`, and `r[j] == y[j + i - V::size()]` otherwise.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <type_traits>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * void print_vec(const char* label, const auto& v) {
+ *     std::cout << label << ':';
+ *     for (int i = 0; i < v.size(); ++i) std::cout << ' ' << v[i];
+ *     std::cout << '\n';
+ * }
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{10, 20, 30, 40};
+ *     const std::array<int, 4> b{50, 60, 70, 80};
+ *     const auto x = raze::vx::load<V>(a.data());
+ *     const auto y = raze::vx::load<V>(b.data());
+ *
+ *     print_vec("compile-time 1", raze::vx::slide_left_merge(x, y, std::integral_constant<raze::sizetype, 1>{}));
+ *     print_vec("runtime 2     ", raze::vx::slide_left_merge(x, y, 2));
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * compile-time 1: 20 30 40 50
+ * runtime 2     : 30 40 50 60
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::slide_left`
+ * - `raze::vx::slide_right_merge`
+ * - `raze::vx::rotate_left`
 */
 constexpr inline auto slide_left_merge = options::functor<configurable_slide_left_merge_t>;
 

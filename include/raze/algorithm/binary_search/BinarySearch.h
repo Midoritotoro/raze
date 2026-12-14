@@ -90,6 +90,11 @@ struct binary_search_t : Traits {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * true
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

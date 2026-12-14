@@ -40,8 +40,64 @@ struct is_inf_kernel {
  * @hideinitializer
  * @brief Checks element-wise whether a floating-point scalar or SIMD lane is positive or negative infinity.
  *
+ * ### Declarations
+ * ```cpp
+ * template <vx::floating_point_simd V>
+ * vx::simd_mask<typename V::value_type, vx::abi_t<V>> operator()(const V& x) const noexcept;
+ *
+ * template <std::floating_point T>
+ * constexpr bool operator()(const T& x) const noexcept;
+ * ```
+ *
+ * ### Parameters
+ * - `x` — Floating-point scalar or SIMD vector.
+ *
  * ### Mask semantics
- * Supports **only** maskz forms (`[m]` for vectors, `[cond]` for scalars).
+ * Supports **only** zero-masking forms (`[m]` for vectors, `[cond]` for scalars). Unselected
+ * vector lanes become `false`; when `cond == false`, scalar calls return `false`. Merge/alternative
+ * forms (`[m, src]`, `[cond, fallback]`) are **not** supported. See @ref mask_semantics.
+ *
+ * ### Return value
+ * A `vx::simd_mask<typename V::value_type, vx::abi_t<V>>` (or `bool` for scalars) whose active
+ * lanes are `true` where `x` is `+Inf` or `-Inf`, and `false` otherwise.
+ *
+ * ### Notes
+ * Finite values and `NaN` yield `false`.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <limits>
+ * #include <raze/math/Math.h>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
+ *     const float inf = std::numeric_limits<float>::infinity();
+ *     const float qnan = std::numeric_limits<float>::quiet_NaN();
+ *     const std::array<float, 4> in{1.0f, inf, -inf, qnan};
+ *     const std::array<bool, 4> mask_arr{true, true, false, true};
+ *     const V x = raze::vx::load<V>(in.data());
+ *     const typename V::mask_type m(mask_arr.data());
+ *
+ *     const auto r1 = raze::math::is_inf(x);
+ *     const auto r2 = raze::math::is_inf[m](x);
+ *     std::cout << std::boolalpha;
+ *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
+ *     std::cout << "| ";
+ *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
+ *     std::cout << "| " << raze::math::is_inf(inf)
+ *               << ' ' << raze::math::is_inf[false](inf) << '\n';
+ * }
+ * ```
+ * Possible output:
+ * ```text
+ * false true true false | false true false false | true false
+ * ```
+ *
+ * ### See also
+ * `raze::math::is_nan`, `raze::math::is_finite`, `raze::math::is_not_finite`
 */
 constexpr inline auto is_inf = options::functor<unary_fp_predicate_factory<is_inf_kernel>::template callable>;
 

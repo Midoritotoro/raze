@@ -103,6 +103,31 @@ struct uninitialized_fill_t : Traits, dispatchable<uninitialized_fill_t<Traits>>
  * ### Options
  * Accepts standard modifiers from @ref raze_options.
  *
+ * ### Example
+ * ```cpp
+ * #include <iostream>
+ * #include <memory>
+ * #include <span>
+ * #include <raze/algorithm/uninitialized/UninitializedFill.h>
+ *
+ * int main() {
+ *     std::allocator<int> alloc;
+ *     auto* p = alloc.allocate(4);
+ *
+ *     raze::algorithm::uninitialized_fill(std::span(p, 4), 42);
+ *     for (int i = 0; i < 4; ++i) std::cout << p[i] << ' ';
+ *     std::cout << '\n';
+ *
+ *     std::destroy_n(p, 4);
+ *     alloc.deallocate(p, 4);
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * 42 42 42 42
+ * ```
+ *
  * ### See also
  * - `raze::algorithm::uninitialized_fill_n`
  * - `raze::algorithm::fill`

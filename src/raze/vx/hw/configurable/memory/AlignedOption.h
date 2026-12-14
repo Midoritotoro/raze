@@ -15,6 +15,12 @@ struct aligned_mode {};
  * @brief Memory access option instructing `load` / `store` / `compress_store` to use aligned SIMD instructions.
  *
  * The target pointer must be aligned to at least `alignof(V)`.
+ *
+ * ### See also
+ * - `raze::vx::safe`
+ * - `raze::vx::load`
+ * - `raze::vx::store`
+ * - `raze::vx::compress_store`
 */
 constexpr inline auto aligned = options::flag(aligned_mode{});
 struct aligned_option : options::exact_option<aligned> {};
@@ -29,6 +35,11 @@ struct safe_mode {};
  *
  * Prevents speculative or full-vector memory reads/writes on unselected lanes, avoiding
  * page faults near unmapped memory boundaries on architectures without hardware masked instructions.
+ *
+ * ### See also
+ * - `raze::vx::aligned`
+ * - `raze::vx::load`
+ * - `raze::vx::store`
 */
 constexpr inline auto safe = options::flag(safe_mode{});
 struct safe_option : options::exact_option<safe> {};

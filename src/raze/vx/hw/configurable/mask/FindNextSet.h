@@ -119,11 +119,15 @@ struct configurable_find_next_set_t : options::conditional_callable<configurable
  *
  * ### Declarations
  * ```cpp
+ * // (1) Standard mask
  * template <simd_mask_type M>
  * i32 operator()(const M& x, i32 from) const noexcept;
+ *
+ * // (2) Tail mask
+ * auto operator()(algorithm::tail_mask_type auto const& x, i32 from) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `M` — The source SIMD mask type. Defines the lane count, element type, and ABI.
  *
  * ### Parameters
@@ -136,10 +140,42 @@ struct configurable_find_next_set_t : options::conditional_callable<configurable
  *   If no such lane exists, behavior is undefined.
  *
  * ### Mask semantics
- * **Not supported.** 
+ * **Not supported** for `simd_mask`.
  *
  * ### Return value
  * The 0-based index of the first `true` lane after `from`, or `M::size()` if no such lane exists.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using Mask = raze::vx::simd_mask<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<bool, 4> bits{true, false, true, false};
+ *     const Mask m(bits.data());
+ *
+ *     std::cout << "after -1          : " << raze::vx::find_next_set(m, -1) << '\n'
+ *               << "after 0           : " << raze::vx::find_next_set(m, 0) << '\n'
+ *               << "after 0 (not_null): " << raze::vx::find_next_set[raze::vx::not_null](m, 0) << '\n'
+ *               << "after 2           : " << raze::vx::find_next_set(m, 2) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * after -1          : 0
+ * after 0           : 2
+ * after 0 (not_null): 2
+ * after 2           : 4
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::find_first_set`
+ * - `raze::vx::find_last_set`
+ * - `raze::vx::not_null`
 */
 constexpr inline auto find_next_set = options::functor<configurable_find_next_set_t>;
 

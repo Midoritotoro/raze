@@ -124,11 +124,15 @@ struct configurable_is_contiguous_t: options::conditional_callable<configurable_
  *
  * ### Declarations
  * ```cpp
+ * // (1) Standard mask
  * template <simd_mask_type M>
  * bool operator()(const M& x, i32 n, i32 k) const noexcept;
+ *
+ * // (2) Tail mask
+ * auto operator()(algorithm::tail_mask_type auto const& x, i32 n, i32 k) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `M` — The source SIMD mask type. Defines the lane count, element type, and ABI.
  *
  * ### Parameters
@@ -137,13 +141,43 @@ struct configurable_is_contiguous_t: options::conditional_callable<configurable_
  * - `k` — The end index of the range (exclusive).
  *
  * ### Constraints
- * In debug builds, asserts that `n < M::size()`, `k <= M::size()`, and `n <= k`.
+ * In debug builds, asserts that `0 <= n && n <= k && k <= M::size()`.
  *
  * ### Mask semantics
- * **Not supported.** 
- * 
+ * **Not supported.** Applying conditional masks via `operator[]` triggers a `static_assert`.
+ *
  * ### Return value
  * `true` if all lanes in `[n, k)` are `true`, `false` otherwise.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using Mask = raze::vx::simd_mask<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<bool, 4> bits{false, true, true, false};
+ *     const Mask m(bits.data());
+ *
+ *     std::cout << std::boolalpha
+ *               << "[1, 3): " << raze::vx::is_contiguous(m, 1, 3) << '\n'
+ *               << "[1, 4): " << raze::vx::is_contiguous(m, 1, 4) << '\n'
+ *               << "[2, 2): " << raze::vx::is_contiguous(m, 2, 2) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * [1, 3): true
+ * [1, 4): false
+ * [2, 2): true
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::first_n`
+ * - `raze::vx::all_of`
 */
 constexpr inline auto is_contiguous = options::functor<configurable_is_contiguous_t>;
 

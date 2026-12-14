@@ -86,27 +86,59 @@ struct configurable_count_set_t: options::conditional_callable<configurable_coun
  * ### Declarations
  * ```cpp
  * // (1) Standard mask
- * template <simd_mask_type M>
+ * template <class M>
+ *     requires (simd_mask_type<M> || vla_mask_or_pred_type<M>)
  * i32 operator()(const M& x) const noexcept;
  *
  * // (2) Tail mask
  * auto operator()(algorithm::tail_mask_type auto const& x) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `M` — The source SIMD mask type. Defines the lane count, element type, and ABI.
  *
  * ### Parameters
  * - `x` — The input mask to inspect.
  *
  * ### Mask semantics
- * Supports **only** the maskz form (`[m]`). If a mask is provided, only the lanes where `m[i]` is `true`
- * are considered.
+ * Supports **only** the maskz form (`[m]`). If a control mask is provided, only lanes where `m[i]` is `true`
+ * are counted.
  *
- * **Merge semantics (`[m, src]`) are not supported**  
+ * **Merge semantics (`[m, src]` / `[m][src]`) are not supported** (triggers a `static_assert`).
  *
  * ### Return value
  * An `i32` representing the number of active lanes that are `true`.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using Mask = raze::vx::simd_mask<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<bool, 4> mb{true, false, true, true};
+ *     const std::array<bool, 4> cb{true, true, false, false};
+ *     const Mask m(mb.data());
+ *     const Mask ctrl(cb.data());
+ *
+ *     std::cout << "count_set(m)      : " << raze::vx::count_set(m) << '\n'
+ *               << "count_set[ctrl](m): " << raze::vx::count_set[ctrl](m) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * count_set(m)      : 3
+ * count_set[ctrl](m): 1
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::all_of`
+ * - `raze::vx::any_of`
+ * - `raze::vx::none_of`
+ * - @ref mask_semantics
 */
 constexpr inline auto count_set = options::functor<configurable_count_set_t>;
 

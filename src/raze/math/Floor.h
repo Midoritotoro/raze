@@ -32,7 +32,7 @@ struct floor_kernel {
  * @ingroup raze_math
  * @memberof raze::math
  * @hideinitializer
- * @brief Computes the element-wise floor (largest integer <= x) of a floating-point scalar or SIMD vector.
+ * @brief Computes the element-wise floor (largest integer value `<= x`) of a floating-point scalar or SIMD vector.
  *
  * ### Declarations
  * ```cpp
@@ -43,8 +43,51 @@ struct floor_kernel {
  * constexpr T operator()(const T& x) const noexcept;
  * ```
  *
+ * ### Parameters
+ * - `x` — Floating-point scalar or SIMD vector.
+ *
  * ### Mask semantics
  * Supports vector masks (`[m]`, `[m, src]`) and scalar boolean conditions (`[cond]`, `[cond, fallback]`).
+ * See @ref mask_semantics.
+ *
+ * ### Return value
+ * Element-wise `floor(x)`. Unselected lanes are zero-filled (`[m]`, `[cond]`) or filled from
+ * `src` / `fallback` (`[m, src]`, `[cond, fallback]`).
+ *
+ * ### Notes
+ * Preserves `±0.0`, `±Inf`, and `NaN` per IEEE-754.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/math/Math.h>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
+ *     const std::array<float, 4> in{-2.5f, -1.25f, 1.25f, 2.75f};
+ *     const std::array<float, 4> fb{0.0f, 0.0f, 99.0f, 99.0f};
+ *     const V x = raze::vx::load<V>(in.data());
+ *     const V alt = raze::vx::load<V>(fb.data());
+ *     const auto m = (x > 0.0f);
+ *
+ *     const V r1 = raze::math::floor(x);
+ *     const V r2 = raze::math::floor[m, alt](x);
+ *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
+ *     std::cout << "| ";
+ *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
+ *     std::cout << "| " << raze::math::floor(-1.25f)
+ *               << ' ' << raze::math::floor[false, 42.0f](-1.25f) << '\n';
+ * }
+ * ```
+ * Possible output:
+ * ```text
+ * -3 -2 1 2 | 0 0 1 2 | -2 42
+ * ```
+ *
+ * ### See also
+ * `raze::math::ceil`, `raze::math::trunc`, `raze::math::round`, `raze::math::nearest`
 */
 constexpr inline auto floor = options::functor<unary_fp_value_factory<floor_kernel>::template callable>;
 

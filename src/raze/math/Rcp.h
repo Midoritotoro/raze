@@ -35,9 +35,6 @@ struct rcp_kernel {
  * @hideinitializer
  * @brief Computes the element-wise reciprocal (`1 / x`) of a floating-point scalar or SIMD vector.
  *
- * By default computes full-precision `1 / x`. Attach `[raze::math::raw]` to use the fast hardware
- * approximation (`rcpps` / `rcp14ps` / `rcp14pd`) on SIMD vectors.
- *
  * ### Declarations
  * ```cpp
  * template <vx::floating_point_simd V>
@@ -47,8 +44,58 @@ struct rcp_kernel {
  * constexpr T operator()(const T& x) const noexcept;
  * ```
  *
+ * ### Parameters
+ * - `x` — Floating-point scalar or SIMD vector.
+ *
+ * ### Options
+ * - `raze::math::raw` — Uses fast hardware reciprocal approximations
+ *   (`rcpps` / `rcp14ps` / `rcp14pd`) on SIMD vectors instead of full-precision `1 / x`.
+ *
  * ### Mask semantics
  * Supports vector masks (`[m]`, `[m, src]`) and scalar boolean conditions (`[cond]`, `[cond, fallback]`).
+ * See @ref mask_semantics.
+ *
+ * ### Return value
+ * Element-wise `1 / x`. Unselected lanes are zero-filled (`[m]`, `[cond]`) or filled from
+ * `src` / `fallback` (`[m, src]`, `[cond, fallback]`).
+ *
+ * ### Notes
+ * By default computes full-precision `1 / x`. Attaching `[raze::math::raw]` trades full IEEE-754
+ * precision for single-instruction hardware throughput on SIMD vectors (~12-bit precision on
+ * SSE/AVX, ~14-bit precision on AVX-512); scalar calls still evaluate `1 / x`.
+ * Follows IEEE-754 semantics: `rcp(±0.0) == ±Inf`, `rcp(±Inf) == ±0.0`, and `rcp(NaN)` is `NaN`.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/math/Math.h>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
+ *     const std::array<float, 4> in{1.0f, 2.0f, -4.0f, 0.5f};
+ *     const std::array<float, 4> fb{0.0f, 0.0f, -1.0f, 0.0f};
+ *     const V x = raze::vx::load<V>(in.data());
+ *     const V alt = raze::vx::load<V>(fb.data());
+ *     const auto m = (x > 0.0f);
+ *
+ *     const V r1 = raze::math::rcp(x);
+ *     const V r2 = raze::math::rcp[m, alt](x);
+ *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
+ *     std::cout << "| ";
+ *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
+ *     std::cout << "| " << raze::math::rcp(4.0f)
+ *               << ' ' << raze::math::rcp[false, -1.0f](0.0f) << '\n';
+ * }
+ * ```
+ * Possible output:
+ * ```text
+ * 1 0.5 -0.25 2 | 1 0.5 -1 2 | 0.25 -1
+ * ```
+ *
+ * ### See also
+ * `raze::math::rsqrt`, `raze::math::sqrt`, `raze::math::raw`
 */
 constexpr inline auto rcp = options::functor<unary_fp_value_factory<rcp_kernel, raw_option>::template callable>;
 

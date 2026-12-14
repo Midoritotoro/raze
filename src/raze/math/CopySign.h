@@ -114,10 +114,65 @@ struct configurable_copysign_t : options::conditional_callable<configurable_copy
  * @hideinitializer
  * @brief Composes floating-point values element-wise with the magnitude of `x` and the sign bit of `y`.
  *
- * Supports SIMD vectors, mixed vector/scalar arguments, and pure floating-point scalars.
+ * ### Declarations
+ * ```cpp
+ * template <class A, class B>
+ *     requires (vx::__valid_elementwise_args<false, vx::floating_element, A, B>)
+ * auto operator()(const A& x, const B& y) const noexcept;
+ *
+ * template <std::floating_point T1, std::floating_point T2>
+ * constexpr std::common_type_t<T1, T2> operator()(const T1& x, const T2& y) const noexcept;
+ * ```
+ *
+ * ### Parameters
+ * - `x` — Magnitude operand (floating-point scalar or SIMD vector).
+ * - `y` — Sign operand (floating-point scalar or SIMD vector; broadcast when paired with a vector).
  *
  * ### Mask semantics
  * Supports vector masks (`[m]`, `[m, src]`) and scalar boolean conditions (`[cond]`, `[cond, fallback]`).
+ * See @ref mask_semantics.
+ *
+ * ### Return value
+ * Element-wise value with magnitude `|x|` and the sign bit of `y`. Unselected lanes are zero-filled
+ * (`[m]`, `[cond]`) or filled from `src` / `fallback` (`[m, src]`, `[cond, fallback]`).
+ *
+ * ### Notes
+ * Operates directly on the IEEE-754 sign bit, so signed zeros (`+0.0` / `-0.0`), infinities, and
+ * `NaN` sign bits are copied faithfully.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/math/Math.h>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
+ *     const std::array<float, 4> mag{-1.5f, 2.5f, -3.5f, 4.5f};
+ *     const std::array<float, 4> sgn{1.0f, -1.0f, -1.0f, 1.0f};
+ *     const std::array<float, 4> fb{0.0f, 0.0f, 99.0f, 99.0f};
+ *     const V x = raze::vx::load<V>(mag.data());
+ *     const V y = raze::vx::load<V>(sgn.data());
+ *     const V alt = raze::vx::load<V>(fb.data());
+ *     const auto m = (x > 0.0f);
+ *
+ *     const V r1 = raze::math::copysign(x, y);
+ *     const V r2 = raze::math::copysign[m, alt](x, -1.0f);
+ *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
+ *     std::cout << "| ";
+ *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
+ *     std::cout << "| " << raze::math::copysign(3.5f, -1.0f)
+ *               << ' ' << raze::math::copysign[false, 7.0f](3.5f, -1.0f) << '\n';
+ * }
+ * ```
+ * Possible output:
+ * ```text
+ * 1.5 -2.5 -3.5 4.5 | 0 -2.5 99 -4.5 | -3.5 7
+ * ```
+ *
+ * ### See also
+ * `raze::math::abs`, `raze::math::signbit`
 */
 constexpr inline auto copysign = options::functor<configurable_copysign_t>;
 

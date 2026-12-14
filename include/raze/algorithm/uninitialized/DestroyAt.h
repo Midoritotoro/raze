@@ -86,6 +86,32 @@ struct destroy_at_t : Traits {
  * ### Options
  * Accepts standard modifiers from @ref raze_options.
  *
+ * ### Example
+ * ```cpp
+ * #include <iostream>
+ * #include <memory>
+ * #include <raze/algorithm/uninitialized/DestroyAt.h>
+ *
+ * struct Item {
+ *     int id;
+ *     ~Item() { std::cout << "~Item(" << id << ")\n"; }
+ * };
+ *
+ * int main() {
+ *     std::allocator<Item> alloc;
+ *     auto* p = alloc.allocate(1);
+ *     std::construct_at(p, Item{42});
+ *
+ *     raze::algorithm::destroy_at(p);
+ *     alloc.deallocate(p, 1);
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * ~Item(42)
+ * ```
+ *
  * ### See also
  * - `raze::algorithm::destroy`
  * - `raze::algorithm::destroy_n`

@@ -114,10 +114,12 @@ struct configurable_add_t: options::conditional_callable<configurable_add_t, Opt
  * @ingroup raze_vx_arith
  * @memberof raze::vx
  * @hideinitializer
- * @brief Computes the element-wise sum of two SIMD vectors.
+ * @brief Computes the element-wise sum of two SIMD vectors or scalars.
  *
  * Returns a vector of type `V` where each lane is the sum of the corresponding lanes in `x` and `y`.
- * Scalar operands are automatically broadcast to the vector type `V`.
+ * Scalar operands paired with a vector are automatically broadcast to the vector type.
+ * Also supports variable-length (VLA) SIMD vectors, pure scalar arithmetic operands (excluding `bool`,
+ * with wrapping two's-complement addition on integral types), and lazy expression nodes.
  *
  * ### Declarations
  * ```cpp
@@ -132,20 +134,82 @@ struct configurable_add_t: options::conditional_callable<configurable_add_t, Opt
  * // (3) Scalar-Vector
  * template <simd_type V>
  * V operator()(typename V::value_type x, const V& y) const noexcept;
+ *
+ * // (4) VLA Vector-Vector / Vector-Scalar / Scalar-Vector
+ * template <vla_simd_type V>
+ * V operator()(const V& x, const V& y) const noexcept;
+ * template <vla_simd_type V>
+ * V operator()(const V& x, vla_value_type_t<V> y) const noexcept;
+ * template <vla_simd_type V>
+ * V operator()(vla_value_type_t<V> x, const V& y) const noexcept;
+ *
+ * // (5) Scalar-Scalar
+ * template <scalar_arithmetic_type A, scalar_arithmetic_type B>
+ * constexpr std::common_type_t<A, B> operator()(const A& x, const B& y) const noexcept;
  * ```
  *
- * ### Template Parameters
- * - `V` — The target SIMD type. Defines the lane count, element type, and ABI.
+ * ### Template parameters
+ * - `V` — The target SIMD (or VLA SIMD) type. Defines the lane count, element type, and ABI.
+ * - `A`, `B` — Scalar arithmetic operand types (excluding `bool`).
  *
  * ### Parameters
  * - `x` — The left operand (vector or scalar).
  * - `y` — The right operand (vector or scalar).
  *
  * ### Mask semantics
- * Supports the standard forms described in @ref mask_semantics
+ * Supports the standard forms described in @ref mask_semantics (`[m]`, `[m, src]` for vectors and VLA;
+ * `[cond]`, `[cond, alt]` for scalars).
  *
  * ### Return value
- * A vector of type `V` with `r[i] == x[i] + y[i]` for every selected lane.
+ * A vector of type `V` (or `std::common_type_t<A, B>` for scalar calls) with `r[i] == x[i] + y[i]`
+ * for every selected lane.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{10, 20, 30, 40};
+ *     const std::array<int, 4> b{1, 2, 3, 4};
+ *     const std::array<int, 4> c{99, 98, 97, 96};
+ *
+ *     const auto vx = raze::vx::load<V>(a.data());
+ *     const auto vy = raze::vx::load<V>(b.data());
+ *     const auto alt = raze::vx::load<V>(c.data());
+ *     const auto mask = vx > 20;
+ *
+ *     const auto r1 = raze::vx::add(vx, vy);
+ *     const auto r2 = raze::vx::add[mask](vx, vy);
+ *     const auto r3 = raze::vx::add[mask, alt](vx, vy);
+ *
+ *     std::cout << "unmasked: ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << r1[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "maskz   : ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << r2[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "merged  : ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << r3[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "scalar  : " << raze::vx::add[true, -1](10, 5)
+ *               << ", " << raze::vx::add[false, -1](10, 5) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * unmasked: 11 22 33 44
+ * maskz   : 0 0 33 44
+ * merged  : 99 98 33 44
+ * scalar  : 15, -1
+ * ```
+ *
+ * ### See also
+ * - @ref mask_semantics
+ * - `raze::vx::sub`
+ * - `raze::vx::mul`
+ * - `raze::vx::neg`
 */
 constexpr inline auto add = options::functor<configurable_add_t>;
  

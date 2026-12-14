@@ -196,6 +196,11 @@ struct set_symmetric_difference_t : Traits, dispatchable<set_symmetric_differenc
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 1 3 6
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

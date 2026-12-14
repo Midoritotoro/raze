@@ -181,6 +181,11 @@ struct equal_range_t : Traits, dispatchable<equal_range_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * Count of 4: 3
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

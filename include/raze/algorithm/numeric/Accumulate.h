@@ -122,6 +122,11 @@ struct accumulate_t : Traits, dispatchable<accumulate_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 10
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

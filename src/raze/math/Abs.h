@@ -95,6 +95,69 @@ struct configurable_abs_t: options::conditional_callable<configurable_abs_t, Opt
     }
 };
 
+/**
+ * @ingroup raze_math
+ * @memberof raze::math
+ * @hideinitializer
+ * @brief Computes the element-wise absolute value of an arithmetic scalar or SIMD vector.
+ *
+ * ### Declarations
+ * ```cpp
+ * template <vx::simd_type V>
+ * V operator()(const V& x) const noexcept;
+ *
+ * template <vx::scalar_arithmetic_type T>
+ * constexpr T operator()(const T& x) const noexcept;
+ * ```
+ *
+ * ### Parameters
+ * - `x` — Arithmetic scalar (excluding `bool`) or SIMD vector.
+ *
+ * ### Mask semantics
+ * Supports vector masks (`[m]`, `[m, src]`) and scalar boolean conditions (`[cond]`, `[cond, fallback]`).
+ * See @ref mask_semantics.
+ *
+ * ### Return value
+ * The element-wise absolute value `|x|`. Unselected lanes are zero-filled (`[m]`, `[cond]`) or
+ * filled from `src` / `fallback` (`[m, src]`, `[cond, fallback]`).
+ *
+ * ### Notes
+ * Clears the IEEE-754 sign bit for floating-point types (including `-0.0`, `-Inf`, and `-NaN`).
+ * Unsigned integers are returned unchanged; for signed integers, the minimum representable
+ * value (such as `INT_MIN`) wraps to itself via unsigned negation without undefined behavior.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/math/Math.h>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
+ *     const std::array<float, 4> in{-3.5f, 2.0f, -0.5f, 4.0f};
+ *     const std::array<float, 4> fb{10.0f, 10.0f, 10.0f, 10.0f};
+ *     const V x = raze::vx::load<V>(in.data());
+ *     const V alt = raze::vx::load<V>(fb.data());
+ *     const auto m = (x < 0.0f);
+ *
+ *     const V r1 = raze::math::abs(x);
+ *     const V r2 = raze::math::abs[m, alt](x);
+ *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
+ *     std::cout << "| ";
+ *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
+ *     std::cout << "| " << raze::math::abs(-7)
+ *               << ' ' << raze::math::abs[false, 99](-7) << '\n';
+ * }
+ * ```
+ * Possible output:
+ * ```text
+ * 3.5 2 0.5 4 | 3.5 10 0.5 10 | 7 99
+ * ```
+ *
+ * ### See also
+ * `raze::math::copysign`, `raze::math::signbit`
+*/
 constexpr inline auto abs = options::functor<configurable_abs_t>;
 
 __RAZE_MATH_NAMESPACE_END

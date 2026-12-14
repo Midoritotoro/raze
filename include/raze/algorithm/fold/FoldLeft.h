@@ -80,6 +80,11 @@ struct fold_left_t : Traits {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 20
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

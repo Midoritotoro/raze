@@ -136,6 +136,11 @@ struct move_t : Traits, dispatchable<move_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 10 20
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

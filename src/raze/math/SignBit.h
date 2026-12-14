@@ -38,10 +38,66 @@ struct signbit_kernel {
  * @ingroup raze_math
  * @memberof raze::math
  * @hideinitializer
- * @brief Checks element-wise whether the sign bit of a floating-point scalar or SIMD lane is set (negative, `-0.0`, `-Inf`, or `-NaN`).
+ * @brief Checks element-wise whether the IEEE-754 sign bit of a floating-point scalar or SIMD lane is set.
+ *
+ * ### Declarations
+ * ```cpp
+ * template <vx::floating_point_simd V>
+ * vx::simd_mask<typename V::value_type, vx::abi_t<V>> operator()(const V& x) const noexcept;
+ *
+ * template <std::floating_point T>
+ * constexpr bool operator()(const T& x) const noexcept;
+ * ```
+ *
+ * ### Parameters
+ * - `x` — Floating-point scalar or SIMD vector.
  *
  * ### Mask semantics
- * Supports **only** maskz forms (`[m]` for vectors, `[cond]` for scalars).
+ * Supports **only** zero-masking forms (`[m]` for vectors, `[cond]` for scalars). Unselected
+ * vector lanes become `false`; when `cond == false`, scalar calls return `false`. Merge/alternative
+ * forms (`[m, src]`, `[cond, fallback]`) are **not** supported. See @ref mask_semantics.
+ *
+ * ### Return value
+ * A `vx::simd_mask<typename V::value_type, vx::abi_t<V>>` (or `bool` for scalars) whose active
+ * lanes are `true` when the sign bit of `x` is `1`, and `false` otherwise.
+ *
+ * ### Notes
+ * Inspects the raw IEEE-754 sign bit, so `-0.0`, negative subnormals/normals, `-Inf`, and
+ * negative-sign `NaN` all produce `true`.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <limits>
+ * #include <raze/math/Math.h>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
+ *     const float inf = std::numeric_limits<float>::infinity();
+ *     const std::array<float, 4> in{0.0f, -0.0f, 1.5f, -inf};
+ *     const std::array<bool, 4> mask_arr{true, true, true, false};
+ *     const V x = raze::vx::load<V>(in.data());
+ *     const typename V::mask_type m(mask_arr.data());
+ *
+ *     const auto r1 = raze::math::signbit(x);
+ *     const auto r2 = raze::math::signbit[m](x);
+ *     std::cout << std::boolalpha;
+ *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
+ *     std::cout << "| ";
+ *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
+ *     std::cout << "| " << raze::math::signbit(-0.0f)
+ *               << ' ' << raze::math::signbit[false](-0.0f) << '\n';
+ * }
+ * ```
+ * Possible output:
+ * ```text
+ * false true false true | false true false false | true false
+ * ```
+ *
+ * ### See also
+ * `raze::math::copysign`, `raze::math::abs`, `raze::math::is_zero`
 */
 constexpr inline auto signbit = options::functor<unary_fp_predicate_factory<signbit_kernel>::template callable>;
 

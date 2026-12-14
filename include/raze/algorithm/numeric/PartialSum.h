@@ -143,6 +143,11 @@ struct partial_sum_t : Traits, dispatchable<partial_sum_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 1 3 6 10 
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

@@ -126,6 +126,11 @@ struct fold_left_first_with_iter_t : Traits, dispatchable<fold_left_first_with_i
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 5
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

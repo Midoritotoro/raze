@@ -140,9 +140,11 @@ struct configurable_rem_t : options::conditional_callable<configurable_rem_t, Op
  * @ingroup raze_vx_arith
  * @memberof raze::vx
  * @hideinitializer
- * @brief Computes the element-wise remainder of integer division of two SIMD vectors.
+ * @brief Computes the element-wise remainder of integer division of two SIMD vectors or scalars.
  *
  * Returns a vector of type `V` where each lane is the remainder `x[i] % y[i]` of the corresponding lanes.
+ * Restricted to integral element types (`integral_simd`, `vla_integral_simd_type`, and `scalar_integral_type`,
+ * excluding `bool`). Also supports lazy expression nodes.
  *
  * ### Declarations
  * ```cpp
@@ -157,20 +159,83 @@ struct configurable_rem_t : options::conditional_callable<configurable_rem_t, Op
  * // (3) Scalar-Vector
  * template <integral_simd V>
  * V operator()(typename V::value_type x, const V& y) const noexcept;
+ *
+ * // (4) VLA Vector-Vector / Vector-Scalar / Scalar-Vector
+ * template <vla_integral_simd_type V>
+ * V operator()(const V& x, const V& y) const noexcept;
+ * template <vla_integral_simd_type V>
+ * V operator()(const V& x, vla_value_type_t<V> y) const noexcept;
+ * template <vla_integral_simd_type V>
+ * V operator()(vla_value_type_t<V> x, const V& y) const noexcept;
+ *
+ * // (5) Scalar-Scalar
+ * template <scalar_integral_type A, scalar_integral_type B>
+ * constexpr std::common_type_t<A, B> operator()(const A& x, const B& y) const noexcept;
  * ```
  *
- * ### Template Parameters
- * - `V` — The target integral SIMD type. Defines the lane count, element type, and ABI.
+ * ### Template parameters
+ * - `V` — The target integral SIMD (or VLA integral SIMD) type. Defines the lane count, element type, and ABI.
+ * - `A`, `B` — Scalar integral operand types (excluding `bool`).
  *
  * ### Parameters
  * - `x` — The dividend (vector or scalar).
  * - `y` — The divisor (vector or scalar).
  *
  * ### Mask semantics
- * Supports the standard forms described in @ref mask_semantics
+ * Supports the standard forms described in @ref mask_semantics (`[m]`, `[m, src]` for vectors and VLA;
+ * `[cond]`, `[cond, alt]` for scalars). Masked-out scalar calls short-circuit before computing the remainder.
  *
  * ### Return value
- * A vector of type `V` with `r[i] == x[i] % y[i]` for every selected lane.
+ * A vector of type `V` (or `std::common_type_t<A, B>` for scalar calls) with `r[i] == x[i] % y[i]`
+ * for every selected lane.
+ *
+ * ### Notes
+ * - Division by `0` and signed `min() % -1` evaluate to `0`.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{10, 23, 35, 42};
+ *     const std::array<int, 4> b{3, 5, 6, 8};
+ *     const std::array<int, 4> c{-1, -2, -3, -4};
+ *
+ *     const auto vx = raze::vx::load<V>(a.data());
+ *     const auto vy = raze::vx::load<V>(b.data());
+ *     const auto alt = raze::vx::load<V>(c.data());
+ *     const auto mask = vx > 25;
+ *
+ *     const auto r1 = raze::vx::rem(vx, vy);
+ *     const auto r2 = raze::vx::rem[mask](vx, vy);
+ *     const auto r3 = raze::vx::rem[mask, alt](vx, vy);
+ *
+ *     std::cout << "unmasked: ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << r1[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "maskz   : ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << r2[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "merged  : ";
+ *     for (int i = 0; i < V::size(); ++i) std::cout << r3[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "scalar  : " << raze::vx::rem[true, -1](17, 5)
+ *               << ", " << raze::vx::rem[false, -1](17, 0) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * unmasked: 1 3 5 2
+ * maskz   : 0 0 5 2
+ * merged  : -1 -2 5 2
+ * scalar  : 2, -1
+ * ```
+ *
+ * ### See also
+ * - @ref mask_semantics
+ * - `raze::vx::div`
 */
 constexpr inline auto rem = options::functor<configurable_rem_t>;
 

@@ -208,6 +208,11 @@ struct fold_left_with_iter_t : Traits, dispatchable<fold_left_with_iter_t<Traits
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 10
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

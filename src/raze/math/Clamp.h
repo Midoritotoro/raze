@@ -61,13 +61,66 @@ struct configurable_clamp_t : options::conditional_callable<configurable_clamp_t
  * @ingroup raze_math
  * @memberof raze::math
  * @hideinitializer
- * @brief Clamps a scalar or every lane of a SIMD vector between a lower and upper bound.
+ * @brief Clamps a scalar or every lane of a SIMD vector to `[low, high]`.
  *
- * Evaluates `min(max(v, low), high)` element-wise. Supports pure arithmetic scalars, SIMD vectors,
- * and mixed vector/scalar combinations.
+ * ### Declarations
+ * ```cpp
+ * template <class A, class B, class C>
+ *     requires (vx::__valid_elementwise_args<false, vx::any_element, A, B, C>)
+ * auto operator()(const A& v, const B& low, const C& high) const noexcept;
+ *
+ * template <vx::scalar_arithmetic_type T1, vx::scalar_arithmetic_type T2, vx::scalar_arithmetic_type T3>
+ * constexpr std::common_type_t<T1, T2, T3> operator()(const T1& v, const T2& low, const T3& high) const noexcept;
+ * ```
+ *
+ * ### Parameters
+ * - `v` — Input values to clamp (SIMD vector or scalar arithmetic value).
+ * - `low` — Lower bound (SIMD vector or scalar; broadcast when paired with a vector).
+ * - `high` — Upper bound (SIMD vector or scalar; broadcast when paired with a vector).
  *
  * ### Mask semantics
  * Supports vector masks (`[m]`, `[m, src]`) and scalar boolean conditions (`[cond]`, `[cond, fallback]`).
+ * See @ref mask_semantics.
+ *
+ * ### Return value
+ * Element-wise `min(max(v, low), high)`. Unselected lanes are zero-filled (`[m]`, `[cond]`) or
+ * filled from `src` / `fallback` (`[m, src]`, `[cond, fallback]`).
+ *
+ * ### Notes
+ * Supports both integral and floating-point arithmetic types (excluding `bool`), as well as mixed
+ * vector/scalar arguments. Assumes `low <= high` in each active lane.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/math/Math.h>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *     const std::array<int, 4> in{-5, 4, 15, 8};
+ *     const std::array<int, 4> fb{99, 99, 99, 99};
+ *     const V v = raze::vx::load<V>(in.data());
+ *     const V alt = raze::vx::load<V>(fb.data());
+ *     const auto m = (v >= 0);
+ *
+ *     const V r1 = raze::math::clamp(v, 0, 10);
+ *     const V r2 = raze::math::clamp[m, alt](v, 0, 10);
+ *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
+ *     std::cout << "| ";
+ *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
+ *     std::cout << "| " << raze::math::clamp(15, 0, 10)
+ *               << ' ' << raze::math::clamp[false, -1](15, 0, 10) << '\n';
+ * }
+ * ```
+ * Possible output:
+ * ```text
+ * 0 4 10 8 | 99 4 10 8 | 10 -1
+ * ```
+ *
+ * ### See also
+ * `raze::math::min`, `raze::math::max`, `raze::vx::vertical_min`, `raze::vx::vertical_max`
 */
 constexpr inline auto clamp = options::functor<configurable_clamp_t>;
 

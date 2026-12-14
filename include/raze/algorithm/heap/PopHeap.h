@@ -128,6 +128,11 @@ struct pop_heap_t : Traits, dispatchable<pop_heap_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * Popped max: 9
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

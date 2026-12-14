@@ -146,6 +146,11 @@ struct lower_bound_t : Traits, dispatchable<lower_bound_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * Index: 2
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

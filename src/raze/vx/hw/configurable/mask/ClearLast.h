@@ -108,7 +108,7 @@ struct configurable_clear_last_t : options::conditional_callable<configurable_cl
  * auto operator()(algorithm::tail_mask_type auto const& x) const noexcept;
  * ```
  *
- * ### Template Parameters
+ * ### Template parameters
  * - `M` — The source SIMD mask type. Defines the lane count, element type, and ABI.
  *
  * ### Parameters
@@ -120,10 +120,47 @@ struct configurable_clear_last_t : options::conditional_callable<configurable_cl
  *   If applied to an empty mask, behavior is undefined.
  *
  * ### Mask semantics
- * **Not supported.** 
+ * **Not supported** for `simd_mask`.
  *
  * ### Return value
  * A mask of type `M` with the last `true` lane set to `false`.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * void print_mask(const char* label, const auto& m) {
+ *     std::cout << label << ": ";
+ *     for (int i = 0; i < m.size(); ++i) std::cout << m[i] << (i + 1 < m.size() ? ' ' : '\n');
+ * }
+ *
+ * int main() {
+ *     using Mask = raze::vx::simd_mask<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<bool, 4> bits{true, false, true, false};
+ *     const Mask m(bits.data());
+ *     const Mask empty(false);
+ *
+ *     std::cout << std::boolalpha;
+ *     print_mask("clear_last(m)          ", raze::vx::clear_last(m));
+ *     print_mask("clear_last[not_null](m)", raze::vx::clear_last[raze::vx::not_null](m));
+ *     print_mask("clear_last(empty)      ", raze::vx::clear_last(empty));
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * clear_last(m)          : true false false false
+ * clear_last[not_null](m): true false false false
+ * clear_last(empty)      : false false false false
+ * ```
+ *
+ * ### See also
+ * - `raze::vx::clear_first`
+ * - `raze::vx::find_last_set`
+ * - `raze::vx::not_null`
 */
 constexpr inline auto clear_last = options::functor<configurable_clear_last_t>;
 

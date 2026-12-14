@@ -147,14 +147,14 @@ struct is_sorted_until_t : Traits, dispatchable<is_sorted_until_t<Traits>> {
  * ### Declarations
  * ```cpp
  * // (1) Iterator-sentinel overload
- * template< std::input_iterator It, std::sentinel_for<It> Sent,
+ * template< std::forward_iterator It, std::sentinel_for<It> Sent,
  *           class Comp = std::less<>, class Proj = std::identity >
  *   requires(std::indirect_strict_weak_order<Comp, std::projected<It, Proj>>)
  * constexpr It
  * is_sorted_until( It first, Sent last, Comp comp = {}, Proj proj = {} );
  *
  * // (2) Range overload
- * template< std::ranges::input_range R,
+ * template< std::ranges::forward_range R,
  *           class Comp = std::less<>, class Proj = std::identity >
  *   requires(std::indirect_strict_weak_order<Comp, std::projected<std::ranges::iterator_t<R>, Proj>>)
  * constexpr std::ranges::borrowed_iterator_t<R>

@@ -186,6 +186,11 @@ struct partition_t : Traits, dispatchable<partition_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * 6 2 4 | 3 5 1 
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch

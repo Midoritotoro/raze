@@ -40,18 +40,18 @@ __RAZE_VX_NAMESPACE_BEGIN
  * ABI-dependent (byte masks on SSE/AVX2, `k`-registers on AVX-512), but the
  * public interface is uniform and lane-indexed.
  *
- * ## Key Characteristics
+ * ### Key characteristics
  * - Same lane count as the corresponding `simd<T, Abi>` (`size()`).
  * - **Default-constructs to all-false**, unlike `simd` which leaves lanes
  *   uninitialized. Use `simd_mask(uninitialized)` to skip initialization.
  * - Boolean operations (`&`, `|`, `^`, `!`) and comparisons (`==`, `!=`)
  *   operate element-wise and return `simd_mask`, not `bool`.
  *
- * ## Template Parameters
+ * ### Template parameters
  * @tparam T    The scalar element type of the paired `simd`.
  * @tparam Abi  ABI descriptor; must match the paired `simd<T, Abi>`.
  *
- * ## Type aliases
+ * ### Type aliases
  * - `value_type`, `element_type` — `T`.
  * - `abi_type`                   — the `Abi` descriptor.
  * - `storage_type`               — low-level mask storage for the active ABI.
@@ -366,35 +366,79 @@ struct std::tuple_element<I, __RAZE_VX_NS::simd_mask<T, Abi>> :
 /**
  * @page mask_semantics Mask semantics in `raze::vx`
  *
- * Most configurable primitives in `raze::vx` — `broadcast`, `all_bits`,
- * `zero`, `add`, `sub`, `mul`, `div`, `select`, `load`, `store`, and their
- * friends — accept mask modifiers through `operator[]`. This page describes
- * those modifiers once; individual primitive pages only list which forms
- * they support and link here.
+ * Configurable primitives in `raze::vx` (`add`, `sub`, `mul`, `broadcast`,
+ * `select`, `load`, `store`, etc.) and `raze::math` accept both **per-lane vector masks**
+ * and **scalar `bool` conditions** through `operator[]`.
  *
  * ### Call forms
  *
- * For a primitive `op` (a `options::functor`):
+ * #### 1. Per-lane vector masks (`simd_mask` / VLA predicates)
  *
  * ```cpp
  * op(...);                  // (1) unmasked
- * op[m](...);               // (2) maskz
- * op[m][src](...);          // (3) merge (C++20 and C++23; mask must precede src)
- * op[m, src](...);          // (3') merge (C++23)
- * op[src, m](...);          // (3'') merge, arguments in any order (C++23)
+ * op[m](...);               // (2) zero-masked (maskz)
+ * op[m][src](...);          // (3) merge-masked (C++20 and C++23; mask precedes src)
+ * op[m, src](...);          // (3') merge-masked (C++23)
+ * op[src, m](...);          // (3'') merge-masked, any order (C++23)
  * op[options::or_(m, src)]; // (3''') explicit merge (C++20 and C++23)
  * ```
  *
- * - **Unmasked (1)** — every lane receives the primitive's natural result.
- * - **Maskz (2)** — lane `i` receives the result if `m` selects it, else the
- *   lane is zeroed.
- * - **Merge (3)/(3')/(3'')/(3''')** — lane `i` receives the result if `m` selects it, else
- *   `src[i]`. In `op[m][src]`, `m` must precede `src`; passing `op[src]` without a mask is a
- *   compile-time error. Under C++23 (`__cpp_multidimensional_subscript`), `m` and `src` may also be
- *   passed in either order via `op[m, src]` / `op[src, m]`.
- * ### Low-level equivalence
+ * - **Unmasked (1):** Every lane receives the operation result.
+ * - **Zero-masked (2):** Lane `i` receives the operation result if `m[i]` is `true`, otherwise `0`.
+ * - **Merge-masked (3)–(3'''):** Lane `i` receives the operation result if `m[i]` is `true`,
+ *   otherwise `src[i]`. In `op[m][src]`, `m` must precede `src`; in C++23 bracket syntax
+ *   (`[m, src]` / `[src, m]`), either order is accepted.
  *
- * This is mostly useful inside generic code that builds conditions
- * dynamically; ordinary call sites should use `[m]` / `[m][src]` (or `[m, src]` in C++23).
+ * #### 2. Scalar `bool` conditions (scalar calls)
+ *
+ * A runtime or `constexpr` `bool` predicate `cond` selects conditionally on scalar
+ * overloads of configurable primitives:
+ *
+ * ```cpp
+ * op[cond](...);            // (4) zero-conditional: returns op(...) if cond, else 0
+ * op[cond][fallback](...);  // (5) merge-conditional (C++20/23): returns op(...) if cond, else fallback
+ * op[cond, fallback](...);  // (5') merge-conditional (C++23; cond & fallback in either order)
+ * ```
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * void print_vec(const char* label, const auto& v) {
+ *     std::cout << label << ": ";
+ *     for (int i = 0; i < v.size(); ++i)
+ *         std::cout << v[i] << (i + 1 < v.size() ? ' ' : '\n');
+ * }
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     const std::array<int, 4> a{10, 20, 30, 40};
+ *     const std::array<int, 4> alt{99, 98, 97, 96};
+ *     const auto vx = raze::vx::load<V>(a.data());
+ *     const auto vsrc = raze::vx::load<V>(alt.data());
+ *     const auto mask = vx > 20; // [false, false, true, true]
+ *
+ *     print_vec("unmasked", raze::vx::add(vx, 1));
+ *     print_vec("maskz   ", raze::vx::add[mask](vx, 1));
+ *     print_vec("merged  ", raze::vx::add[mask, vsrc](vx, 1));
+ *     std::cout << "scalar  : " << raze::vx::add[false](10, 5)
+ *               << ", " << raze::vx::add[true, -1](10, 5)
+ *               << ", " << raze::vx::add[false, -1](10, 5) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * unmasked: 11 21 31 41
+ * maskz   : 0 0 31 41
+ * merged  : 99 98 31 41
+ * scalar  : 0, 15, -1
+ * ```
+ *
+ * @see @ref raze_options
+ * @see @ref raze_vx_options
 */
 #endif

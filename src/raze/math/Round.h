@@ -43,8 +43,52 @@ struct round_kernel {
  * constexpr T operator()(const T& x) const noexcept;
  * ```
  *
+ * ### Parameters
+ * - `x` — Floating-point scalar or SIMD vector.
+ *
  * ### Mask semantics
  * Supports vector masks (`[m]`, `[m, src]`) and scalar boolean conditions (`[cond]`, `[cond, fallback]`).
+ * See @ref mask_semantics.
+ *
+ * ### Return value
+ * Element-wise `round(x)`. Unselected lanes are zero-filled (`[m]`, `[cond]`) or filled from
+ * `src` / `fallback` (`[m, src]`, `[cond, fallback]`).
+ *
+ * ### Notes
+ * Halfway cases (`±0.5`, `±1.5`, `±2.5`, ...) round away from zero (matching `std::round`).
+ * Preserves `±0.0`, `±Inf`, and `NaN` per IEEE-754. For round-to-nearest-even, use `raze::math::nearest`.
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/math/Math.h>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
+ *     const std::array<float, 4> in{-2.5f, -1.25f, 1.5f, 2.5f};
+ *     const std::array<float, 4> fb{0.0f, 0.0f, 99.0f, 99.0f};
+ *     const V x = raze::vx::load<V>(in.data());
+ *     const V alt = raze::vx::load<V>(fb.data());
+ *     const auto m = (x > 0.0f);
+ *
+ *     const V r1 = raze::math::round(x);
+ *     const V r2 = raze::math::round[m, alt](x);
+ *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
+ *     std::cout << "| ";
+ *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
+ *     std::cout << "| " << raze::math::round(2.5f)
+ *               << ' ' << raze::math::round[false, 42.0f](2.5f) << '\n';
+ * }
+ * ```
+ * Possible output:
+ * ```text
+ * -3 -1 2 3 | 0 0 2 3 | 3 42
+ * ```
+ *
+ * ### See also
+ * `raze::math::nearest`, `raze::math::floor`, `raze::math::ceil`, `raze::math::trunc`
 */
 constexpr inline auto round = options::functor<unary_fp_value_factory<round_kernel>::template callable>;
 

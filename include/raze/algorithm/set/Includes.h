@@ -158,6 +158,11 @@ struct includes_t : Traits, dispatchable<includes_t<Traits>> {
  * }
  * ```
  *
+ * Possible output:
+ * ```text
+ * true
+ * ```
+ *
  * ### See also
  * - @ref raze_options
  * - @ref dynamic_dispatch
