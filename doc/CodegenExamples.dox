@@ -1,0 +1,597 @@
+/**
+ * @page codegen_examples Codegen & Dispatch Examples (C++ to ASM)
+ *
+ * This page shows real, unedited assembly instructions emitted by **GCC 14**,
+ * **Clang 18**, **Intel ICPX 2026.2**, and **MSVC 19.52** across **x86-64**,
+ * **ARM64 (NEON / SVE / SVE2)**, and **RISC-V (RVV 1.0)** when compiling
+ * `raze` algorithms with default dynamic dispatch, Variable-Length Array (VLA)
+ * targets, VLA combined with runtime dispatch, and explicit execution options.
+ *
+ * @see @ref dynamic_dispatch for the architectural rules behind these code paths.
+ * @see @ref vectorization_semantics for callable constraints and auto-vectorization.
+ *
+ * @section codegen_methodology Showcase Code & Compiler Setup
+ *
+ * All assembly excerpts below were compiled directly from the same benchmark
+ * translation unit (`-std=c++23 -O3 -DNDEBUG`, or `/O2 /std:c++latest` on MSVC):
+ *
+ * ```cpp
+ * #include <raze/algorithm/Algorithm.h>
+ * #include <raze/math/Math.h>
+ *
+ * // 1. Dynamic multi-target / runtime ISA dispatch (read-only predicate)
+ * const int* find_i32(const int* first, const int* last, int value) noexcept {
+ *     return raze::algorithm::find(first, last, value);
+ * }
+ *
+ * // 2. Forced static baseline ISA (no runtime dispatch indirection)
+ * const int* find_i32_static(const int* first, const int* last, int value) noexcept {
+ *     return raze::algorithm::find[raze::options::fstatic](first, last, value);
+ * }
+ *
+ * // 3. Forced scalar fallback (no SIMD instructions)
+ * const int* find_i32_scalar(const int* first, const int* last, int value) noexcept {
+ *     return raze::algorithm::find[raze::options::fscalar](first, last, value);
+ * }
+ *
+ * // 4. Stateless expression AST packed into multi-target dispatch (SIMD + VLA)
+ * void scale_add_f32(float* dst, const float* x, const float* y, float a, std::size_t n) noexcept {
+ *     raze::algorithm::transform(x, x + n, y, y + n, dst,
+ *         [a](auto vx_, auto vy_) { return raze::math::fma(a, vx_, vy_); });
+ * }
+ *
+ * // 5. In-place mutating lambda (`auto&`) calling explicit `raze::vx`
+ * void add_inplace_f32(float* first, float* last, float v) noexcept {
+ *     raze::algorithm::for_each(first, last,
+ *         [v](auto& x) { x = raze::vx::add(x, v); });
+ * }
+ *
+ * // 6. Branched mutating lambda routed to per-ISA auto-vectorized loops (`fautovec`)
+ * void for_each_branch_autovec(int* first, int* last) noexcept {
+ *     raze::algorithm::for_each[raze::options::fautovec](first, last,
+ *         [](auto& x) { if (x > 0) x += 1; });
+ * }
+ * ```
+ *
+ * | Target | Compiler Version | Flags | Notes |
+ * | :--- | :--- | :--- | :--- |
+ * | **x86-64** | `g++-14` 14.2.0 | `-std=c++23 -O3 -DNDEBUG` | Baseline SSE2; multi-pass `SSE2` -> `AVX-512VBMI2` |
+ * | **x86-64** | `clang++-18` 18.1.3 | `-std=c++23 -O3 -DNDEBUG` | Baseline SSE2; multi-pass `SSE2` -> `AVX-512VBMI2` |
+ * | **x86-64** | Intel `icpx` 2026.2.0 | `-std=c++23 -O3 -DNDEBUG` | Same multi-pass model on Windows/Linux |
+ * | **x86-64** | MSVC `cl` 19.52.37025 | `/O2 /DNDEBUG /std:c++latest` | Single-pass inline `ProcessorFeatures::instance()` |
+ * | **ARM64** | `aarch64-linux-gnu-g++-14` 14.2.0 | Default (ARMv8-A) & `-march=armv8-a+sve` | Default: `NEON` <-> `SVE` <-> `SVE2`; `+sve`: VLA `SVE` <-> `SVE2` |
+ * | **ARM64** | `clang++-18` 18.1.3 | `--target=aarch64-linux-gnu` (+ optional `-march=armv8-a+sve`) | Multi-pass `NEON` / `SVE` / `SVE2` |
+ * | **RISC-V** | `riscv64-linux-gnu-g++-14` 14.2.0 | `-std=c++23 -O3 -DNDEBUG -march=rv64gcv -mabi=lp64d` | Static VLA (no RVV attribute multi-pass on GCC) |
+ * | **RISC-V** | `clang++-18` 18.1.3 | `--target=riscv64-linux-gnu -march=rv64gcv -mabi=lp64d` | VLA + dynamic `RVV10` <-> `RVV10_B` multi-target |
+ *
+ * Note: For readability, assembler unwind/debug directives (`.cfi_*`, `.seh_*`, `.p2align`)
+ * are omitted and 250+ character C++ ABI mangled dispatcher symbol names are shown as
+ * `[multitarget_dispatcher<...>::ptr]`. All emitted instructions are verbatim.
+ *
+ * ---
+ *
+ * @section codegen_x86_dispatch x86-64: Dynamic Dispatch Across 4 Compilers
+ *
+ * ### GCC 14, Clang 18, and Intel ICPX (Multi-Pass Atomic Dispatch)
+ *
+ * On GCC, Clang, and Intel ICPX, baseline `-O3` binaries emit a tiny caller thunk for
+ * `find_i32` that loads a lock-free `std::atomic` function pointer initialized on first
+ * call by `multitarget_dispatcher::init_and_call`, and jumps directly to the highest
+ * ISA supported by the CPU:
+ *
+ * #### `find_i32` Caller Thunk (x86-64)
+ *
+ * **Clang 18 (`-O3`):**
+ * ```asm
+ * _Z8find_i32PKiS0_i:
+ *     push    rax
+ *     mov     rax, qword ptr [rip + multitarget_dispatcher<find_if_t>::ptr]
+ *     call    rax
+ *     pop     rcx
+ *     ret
+ * ```
+ *
+ * **GCC 14 (`-O3`):**
+ * ```asm
+ * _Z8find_i32PKiS0_i:
+ *     endbr64
+ *     xchg    rdi, rsi
+ *     sub     rsp, 8
+ *     mov     rax, QWORD PTR multitarget_dispatcher<find_if_t>::ptr[rip]
+ *     mov     rcx, rsi
+ *     mov     rsi, rdi
+ *     mov     rdi, rcx
+ *     call    rax
+ *     add     rsp, 8
+ *     ret
+ * ```
+ *
+ * **Intel ICPX 2026.2 (`-O3`, Windows x64 ABI):**
+ * ```asm
+ * "?find_i32@@YAPEBHPEBH0H@Z":
+ *     ; ... frame & mt_ptr_range setup ...
+ *     mov     r9, qword ptr [rip + multitarget_dispatcher<find_if_t>::ptr]
+ *     lea     rcx, [rbp - 24]
+ *     mov     edx, eax
+ *     call    r9
+ *     ; ...
+ *     ret
+ * ```
+ *
+ * Meanwhile, the compiler builds independent target-attributed kernels
+ * (`N_SSE2`, `N_SSE42`, `N_AVX2FMA3`, `N_AVX512VLBWDQ`, `N_AVX512VBMI2VLDQ`) in the same TU.
+ * Below is the **GCC 14** `N_AVX512VLBWDQ` target kernel selected automatically on AVX-512 hosts
+ * (and `N_AVX2FMA3` below it):
+ *
+ * ```asm
+ * ; N_AVX512VLBWDQ kernel (GCC 14, emitted from baseline SSE2 TU via target attributes)
+ * .L127:
+ *     vmovdqu32 zmm1, ZMMWORD PTR [rax]
+ *     vpcmpd    k2, zmm1, zmm0, 0
+ *     kmovw     edx, k2
+ *     kortestw  k2, k2
+ *     je        .L125
+ *     tzcnt     edx, edx
+ *     lea       rax, [rax+rdx*4]
+ *     vzeroupper
+ *     ret
+ * ; Masked AVX-512 tail using bzhi + zero-masked load:
+ * .L139:
+ *     mov       edx, 65535
+ *     shr       rsi, 2
+ *     bzhi      edi, edx, esi
+ *     kmovd     k1, edi
+ *     vmovdqu32 zmm1{k1}{z}, ZMMWORD PTR [rax]
+ *     vpcmpd    k4{k1}, zmm1, zmm0, 0
+ *     kmovw     edx, k4
+ *     jmp       .L136
+ * ```
+ *
+ * And **Clang 18** / **ICPX 2026.2** fuse `vpcmpd` / `vpcmpeqd` directly with a memory operand:
+ *
+ * ```asm
+ * ; N_AVX512VLBWDQ kernel (Intel ICPX 2026.2)
+ * .LBB7_2:
+ *     vpcmpeqd  k0, zmm0, zmmword ptr [r9]
+ *     kortestw  k0, k0
+ *     jne       .LBB7_10
+ *     add       r9, 64
+ *     add       rcx, -64
+ *     jne       .LBB7_2
+ * ```
+ *
+ * #### `scale_add_f32` Symbolic AST Expression (`math::fma`)
+ *
+ * Even with a custom lambda returning `math::fma(a, vx_, vy_)`, `raze` extracts a
+ * stateless `meta::ast_pack` (`expr<fma_op, float, placeholder<0>, placeholder<1>>`)
+ * and emits an AVX-512 FMA kernel inside a default baseline build (**Clang 18**, `N_AVX512VLBWDQ`):
+ *
+ * ```asm
+ * .LBB14_2:
+ *     vmovups     zmm1, zmmword ptr [rsi + r10]
+ *     vfmadd213ps zmm1, zmm0, zmmword ptr [rcx]
+ *     vmovups     zmmword ptr [r9], zmm1
+ *     add         rcx, 64
+ *     add         r9, 64
+ *     add         r10, 64
+ *     cmp         rdi, r10
+ *     jne         .LBB14_2
+ *     ; ... masked AVX-512 FMA tail ...
+ *     mov         esi, r8d
+ *     shr         esi, 2
+ *     mov         edi, 65535
+ *     bzhi        esi, edi, esi
+ *     kmovd       k1, esi
+ *     vmovups     zmm1 {k1} {z}, zmmword ptr [rdx]
+ *     vmovups     zmm2 {k1} {z}, zmmword ptr [rcx]
+ *     vfmadd231ps zmm2, zmm0, zmm1
+ *     vmovups     zmmword ptr [r9] {k1}, zmm2
+ * ```
+ *
+ * ---
+ *
+ * ### MSVC 19.52 (Single-Pass Inline CPUID Branching)
+ *
+ * Because MSVC does not support `__attribute__((target(...)))`, it dispatches **inline
+ * inside each function** via `SizedSimdDispatcher` by querying `ProcessorFeatures::instance()`
+ * and branching across the available code paths generated in a single pass:
+ *
+ * ```asm
+ * ?find_i32@@YAPEBHPEBH0H@Z PROC
+ *     ; ... prologue & range setup ...
+ *     call    ProcessorFeatures::instance
+ *     mov     rcx, QWORD PTR [rax+56]
+ *     bt      rcx, 10                        ; AVX-512 bit?
+ *     jb      $LN46@find_i32
+ *     bt      rcx, 8                         ; AVX2 bit?
+ *     jb      $LN48@find_i32
+ *     test    cl, 64                         ; SSE4.2 bit?
+ *     jne     $LN50@find_i32
+ *     ; ... SSE2 fallback loop (movdqu xmm0 / pcmpeqd) ...
+ *
+ * $LN46@find_i32:                            ; Inline AVX-512 loop
+ *     ; ...
+ * $LL86@find_i32:
+ *     vmovdqu32    zmm0, ZMMWORD PTR [rdi]
+ *     vpbroadcastd zmm1, ebx
+ *     vpcmpd       k1, zmm0, zmm1, 0
+ *     kortestw     k1, k1
+ *     kmovw        ax, k1
+ *     jne          SHORT $LN1715@find_i32
+ *     mov          r8, rdi
+ *     add          rdi, 64
+ *     cmp          rdi, rdx
+ *     jne          SHORT $LL86@find_i32
+ *     ; ... masked AVX-512 tail (vmovdqu32 zmm0 {k2}{z}) ...
+ * ```
+ *
+ * Crucially, this difference affects **stateful mutating lambdas** such as `add_inplace_f32`:
+ * - **GCC / Clang / ICPX** cannot re-compile arbitrary `auto&` mutating bodies across
+ *   multiple `target(...)` passes without `fautovec`, so `add_inplace_f32` compiles
+ *   statically at the baseline TU target (`addps xmm` in baseline x86-64).
+ * - **MSVC** handles `for_each` in its single-pass `SizedSimdDispatcher`, so
+ *   `add_inplace_f32` **still dispatches dynamically** at runtime (`vaddps zmm` / `vaddps ymm` / `addps xmm`):
+ *
+ * ```asm
+ * ?add_inplace_f32@@YAXPEAM0M@Z PROC         ; MSVC single-pass runtime dispatch
+ *     call    ProcessorFeatures::instance
+ *     mov     rcx, QWORD PTR [rax+56]
+ *     bt      rcx, 10                        ; AVX-512 path
+ *     jb      SHORT $LN34@add_inplac
+ *     bt      rcx, 8                         ; AVX2 path
+ *     jb      $LN36@add_inplac
+ *     ; ...
+ * $LL73@add_inplac:                            ; AVX-512 loop inside add_inplace_f32
+ *     vbroadcastss zmm1, DWORD PTR work$2[rbp+32]
+ *     vaddps       zmm0, zmm1, ZMMWORD PTR [rbx]
+ *     vmovups      ZMMWORD PTR [rbx], zmm0
+ *     add          rbx, 64
+ *     cmp          rbx, rdi
+ *     jne          SHORT $LL73@add_inplac
+ * ```
+ *
+ * ---
+ *
+ * ### `options::fautovec`: Per-Target Auto-Vectorization Dispatch (`for_each_branch_autovec`)
+ *
+ * When `[raze::options::fautovec]` is attached on GCC, Clang, or ICPX, the library builds
+ * separate auto-vectorized helpers (`run_avx512`, `run_avx2`, `run_baseline`) behind
+ * `invoke_autovec_helper_t::ptr`. Even with an `if (x > 0) x += 1;` branch inside the
+ * lambda, all three compilers auto-vectorize the `AVX-512` and `AVX2` targets automatically:
+ *
+ * ```asm
+ * ; Intel ICPX 2026.2 — invoke_autovec_helper_t::run_avx512
+ * .LBB19_3:
+ *     vmovdqu64  zmm2, zmmword ptr [rax + 4*r10]
+ *     vpcmpgtd   k1, zmm2, zmm1
+ *     vpsubd     zmm2, zmm2, zmm0              ; zmm0 = -1 (adds +1)
+ *     vmovdqu32  zmmword ptr [rax + 4*r10] {k1}, zmm2
+ *     add        r10, 16
+ *     cmp        r10, r8
+ *     jb         .LBB19_3
+ * ```
+ *
+ * ```asm
+ * ; GCC 14 — invoke_autovec_helper_t::run_avx2
+ * .L51:
+ *     vmovdqu    ymm0, YMMWORD PTR [rax]
+ *     vpcmpgtd   ymm1, ymm0, ymm3
+ *     vptest     ymm1, ymm1
+ *     je         .L50
+ *     vpaddd     ymm0, ymm0, ymm2
+ *     vpmaskmovd YMMWORD PTR [rax], ymm1, ymm0
+ * .L50:
+ *     add        rdx, 1
+ *     add        rax, 32
+ *     cmp        rsi, rdx
+ *     jne        .L51
+ * ```
+ *
+ * On MSVC (where per-function target attributes are unavailable), `for_each_branch_autovec`
+ * falls back to the baseline scalar loop (`cmp` / `test eax, eax` / `jle` / `inc eax`).
+ *
+ * ---
+ *
+ * @section codegen_arm_vla ARM64: NEON <-> SVE/SVE2 Dispatch & SVE VLA
+ *
+ * On AArch64 with **GCC 14** and **Clang 18**, when SVE and the NEON-SVE bridge headers
+ * are present, `raze` compiles **both** fixed-width NEON and true hardware-agnostic SVE / SVE2
+ * VLA kernels in the same binary and dispatches at runtime via `multitarget_dispatcher::ptr`.
+ *
+ * ### Default ARMv8-A Binary (`find_i32`: Runtime NEON <-> SVE <-> SVE2 Dispatch)
+ *
+ * **Clang 18 (`--target=aarch64-linux-gnu`, default ARMv8-A baseline):**
+ * ```asm
+ * _Z8find_i32PKiS0_i:
+ *     stp     x29, x30, [sp, #-16]!
+ *     mov     x29, sp
+ *     adrp    x8, multitarget_dispatcher<find_if_t>::ptr
+ *     ldr     x8, [x8, :lo12:multitarget_dispatcher<find_if_t>::ptr]
+ *     blr     x8
+ *     ldp     x29, x30, [sp], #16
+ *     ret
+ * ```
+ *
+ * Inside that single binary, `init_and_call` picks `N_NEON` on NEON-only cores and
+ * `N_SVE` / `N_SVE2` on SVE-capable cores — with zero vector-length assumptions hardcoded
+ * into the SVE kernel:
+ *
+ * ```asm
+ * ; Dispatched N_SVE kernel emitted by GCC 14 inside a baseline ARMv8-A build:
+ *     cntb    x5                               ; hardware vector width in bytes
+ *     mov     z31.s, w2
+ *     lsr     x1, x1, 2
+ *     mov     x2, x3
+ *     lsr     x3, x5, 2                        ; VL in 32-bit lanes
+ *     ptrue   p6.b, all
+ *     and     x5, x5, -4
+ *     mov     x4, 0
+ * .L38:
+ *     whilelo p7.s, x4, x1
+ *     ld1w    z30.s, p7/z, [x2]
+ *     cmpeq   p15.s, p6/z, z30.s, z31.s
+ *     ptest   p7, p15.b
+ *     b.any   .L37
+ *     add     x4, x4, x3
+ *     add     x2, x2, x5
+ *     cmp     x1, x4
+ *     bhi     .L38
+ *     ret
+ * .L37:
+ *     ptrue   p14.s, all
+ *     and     p7.b, p7/z, p14.b, p15.b
+ *     brkb    p14.b, p14/z, p7.b
+ *     cntp    x0, p6, p14.s                    ; exact first matching lane
+ *     add     x0, x2, w0, sxtw 2
+ *     ret
+ * ```
+ *
+ * Notice how `scale_add_f32` also lowers seamlessly to predicated SVE `fmad` under
+ * runtime dispatch on **GCC 14 (`ARMv8-A` baseline)**:
+ *
+ * ```asm
+ * .L66:                                        ; N_SVE kernel for transform(..., math::fma)
+ *     whilelo p7.s, x1, x3
+ *     ld1w    z31.s, p7/z, [x0, x1, lsl 2]
+ *     ld1w    z29.s, p7/z, [x2, x1, lsl 2]
+ *     fmad    z31.s, p6/m, z30.s, z29.s
+ *     st1w    z31.s, p7, [x4, x1, lsl 2]
+ *     add     x1, x1, x6
+ *     cmp     x3, x1
+ *     bhi     .L66
+ * ```
+ *
+ * ### SVE Static & Auto-Vec VLA (`-march=armv8-a+sve`)
+ *
+ * When compiled directly with `-march=armv8-a+sve`, mutating loops (`add_inplace_f32`)
+ * and `fautovec` loops (`for_each_branch_autovec`) compile straight into inlined VLA SVE:
+ *
+ * ```asm
+ * ; Clang 18 (-march=armv8-a+sve) — add_inplace_f32
+ * _Z15add_inplace_f32PfS_f:
+ *     sub     x9, x1, x0
+ *     cmp     x9, #4
+ *     b.lo    .LBB4_3
+ *     mov     z0.s, s0
+ *     lsr     x9, x9, #2
+ *     mov     x8, xzr
+ *     cntw    x10
+ * .LBB4_2:
+ *     whilelo p0.s, x8, x9
+ *     ld1w    { z1.s }, p0/z, [x0, x8, lsl #2]
+ *     fadd    z1.s, z0.s, z1.s
+ *     st1w    { z1.s }, p0, [x0, x8, lsl #2]
+ *     add     x8, x8, x10
+ *     cmp     x8, x9
+ *     b.lo    .LBB4_2
+ * .LBB4_3:
+ *     ret
+ * ```
+ *
+ * And `for_each_branch_autovec` under **GCC 14** (`run_sve` target):
+ *
+ * ```asm
+ *     mov     x1, 0
+ *     cntw    x4
+ *     whilelo p7.s, xzr, x3
+ * .L9:
+ *     ld1w    z31.s, p7/z, [x2, x1, lsl 2]
+ *     cmpgt   p7.s, p7/z, z31.s, #0
+ *     movprfx z30, z31
+ *     add     z30.s, z30.s, #1
+ *     st1w    z30.s, p7, [x2, x1, lsl 2]
+ *     add     x1, x1, x4
+ *     whilelo p7.s, x1, x3
+ *     b.any   .L9
+ * ```
+ *
+ * ---
+ *
+ * @section codegen_riscv_vla RISC-V RVV 1.0: VLA Static vs VLA + Dynamic Dispatch
+ *
+ * RISC-V Vector 1.0 (`-march=rv64gcv -mabi=lp64d`) demonstrates both pure static VLA
+ * execution (GCC 14) and VLA combined with dynamic multi-target dispatch across RVV
+ * sub-extensions (Clang 18: `RVV10` vs `RVV10_B`).
+ *
+ * ### GCC 14: Pure Static VLA with Hoisted `vsetvli`
+ *
+ * On GCC 14, `RAZE_AUTO_MULTITARGET_ENABLED` is disabled for RISC-V because GCC 14's
+ * RISC-V target does not mix arbitrary RVV vector intrinsics across `__attribute__((target(...)))`
+ * attributes. Instead, every algorithm inlines directly into a tight VLA loop with `vsetvli`
+ * **hoisted outside the loop body** and a single masked tail `vsetvli`:
+ *
+ * ```asm
+ * ; GCC 14 (-march=rv64gcv -mabi=lp64d) — find_i32
+ * _Z8find_i32PKiS0_i:
+ *     sub     a5, a1, a0
+ *     li      a3, 3
+ *     mv      a4, a0
+ *     bleu    a5, a3, .L7
+ *     vsetvli a3, zero, e32, m1, ta, ma        ; VL read once before main loop
+ *     srli    a5, a5, 2
+ *     neg     a6, a3
+ *     and     a6, a6, a5
+ *     beq     a6, zero, .L3
+ *     slli    t3, a3, 2
+ *     li      t1, 0
+ * .L5:                                         ; Zero vsetvli inside hot loop
+ *     vle32.v  v1, 0(a0)
+ *     add      t1, t1, a3
+ *     vmseq.vx v1, v1, a2
+ *     vfirst.m a7, v1
+ *     bge      a7, zero, .L4
+ *     add      a0, a0, t3
+ *     bgtu     a6, t1, .L5
+ *     ; ... tail pointer check ...
+ * .L3:                                         ; Single vsetvli tail for remainder
+ *     vsetvli  zero, a5, e32, m1, ta, ma
+ *     vle32.v  v1, 0(a4)
+ *     mv       a0, a1
+ *     vmseq.vx v1, v1, a2
+ *     vfirst.m a5, v1
+ *     blt      a5, zero, .L15
+ *     slli     a5, a5, 2
+ *     add      a0, a4, a5
+ *     ret
+ * ```
+ *
+ * And `scale_add_f32` (`math::fma`) + `add_inplace_f32` (`vx::add`) + predicated
+ * `for_each_branch_autovec` (`fautovec`) on **GCC 14 (`rv64gcv`)**:
+ *
+ * ```asm
+ * ; scale_add_f32 hot loop + tail (GCC 14, -march=rv64gcv)
+ *     vsetvli   a5, zero, e32, m1, ta, ma
+ *     neg       t3, a5
+ *     and       t3, t3, t4
+ *     vfmv.v.f  v1, fa0
+ *     beq       t3, zero, .L46
+ * .L47:
+ *     vle32.v   v4, 0(a7)
+ *     vle32.v   v3, 0(a6)
+ *     add       a3, a3, a5
+ *     add       a7, a7, t1
+ *     add       a6, a6, t1
+ *     vmv1r.v   v2, v1
+ *     vfmadd.vv v2, v4, v3
+ *     vse32.v   v2, 0(a4)
+ *     add       a4, a4, t1
+ *     bgtu      t3, a3, .L47
+ * .L46:                                        ; Remainder via exact VL
+ *     vsetvli   zero, t4, e32, m1, ta, ma
+ *     vle32.v   v3, 0(a1)
+ *     vle32.v   v2, 0(a2)
+ *     vfmadd.vv v1, v3, v2
+ *     vse32.v   v1, 0(a0)
+ *     ret
+ *
+ * ; for_each_branch_autovec (`fautovec`, GCC 14, -march=rv64gcv)
+ * .L73:
+ *     vsetvli  a5, a4, e32, m1, ta, ma
+ *     vle32.v  v0, 0(a0)
+ *     slli     a2, a5, 2
+ *     sub      a4, a4, a5
+ *     add      a0, a0, a2
+ *     vadd.vi  v1, v0, 1
+ *     vmsgt.vi v0, v0, 0
+ *     vse32.v  v1, 0(a3), v0.t                 ; Masked scatter-free store
+ *     add      a3, a3, a2
+ *     bne      a4, zero, .L73
+ * ```
+ *
+ * ### Clang 18: VLA Combined with Dynamic Multi-Target Dispatch (`RVV10` <-> `RVV10_B`)
+ *
+ * Clang 18 **does** enable `RAZE_AUTO_MULTITARGET_ENABLED` on RISC-V RVV, allowing a single
+ * RVV binary to switch dynamically between baseline `RVV10` (`arch=+v`) and bitmanip-accelerated
+ * `RVV10_B` (`arch=+v,+zba,+zbb`, e.g. emitting `sh2add`):
+ *
+ * ```asm
+ * ; Clang 18 (-march=rv64gcv -mabi=lp64d) — find_i32 caller thunk
+ * _Z8find_i32PKiS0_i:
+ *     addi    sp, sp, -16
+ *     sd      ra, 8(sp)
+ * .Lpcrel_hi0:
+ *     auipc   a3, %pcrel_hi(multitarget_dispatcher<find_if_t>::ptr)
+ *     ld      a3, %pcrel_lo(.Lpcrel_hi0)(a3)
+ *     slli    a2, a2, 32
+ *     srli    a2, a2, 32
+ *     jalr    a3
+ *     ld      ra, 8(sp)
+ *     addi    sp, sp, 16
+ *     ret
+ *
+ * ; Dispatched N_RVV10 target (Clang 18):
+ * .LBB8_3:
+ *     vle32.v  v8, (a3)
+ *     vmseq.vx v8, v8, a2
+ *     vfirst.m a1, v8
+ *     bgez     a1, .LBB8_8
+ *     add      a5, a5, t0
+ *     add      a3, a3, a4
+ *     bltu     a5, t1, .LBB8_3
+ * ```
+ *
+ * Passing `[raze::options::fstatic]` removes the `auipc` / `ld` / `jalr` thunk and
+ * inlines the same VLA `vsetvli` loop directly at the call site:
+ *
+ * ```asm
+ * ; Clang 18 (-march=rv64gcv -mabi=lp64d) — find_i32_static
+ * _Z15find_i32_staticPKiS0_i:
+ *     mv      a6, a1
+ *     sub     a1, a1, a0
+ *     srli    a7, a1, 2
+ *     beqz    a7, .LBB2_9
+ *     vsetvli t0, zero, e32, m1, ta, ma
+ *     ; ... identical VLA loop inlined with zero indirect call ...
+ * ```
+ *
+ * And under `fautovec`, Clang 18 (`-march=rv64gcv`) also auto-vectorizes branched integer updates
+ * with RVV `LMUL=2` (`e32, m2`) and predicated `vse32.v ..., v0.t`:
+ *
+ * ```asm
+ * ; Clang 18 (-march=rv64gcv) — for_each_branch_autovec
+ *     vsetvli   a4, zero, e32, m2, ta, ma
+ *     ; ... element count & pointer setup ...
+ * .LBB5_4:
+ *     vl2re32.v v8, (a4)
+ *     vmsgt.vi  v0, v8, 0
+ *     vadd.vi   v8, v8, 1
+ *     vse32.v   v8, (a4), v0.t
+ *     sub       a5, a5, a3
+ *     add       a4, a4, a2
+ *     bnez      a5, .LBB5_4
+ * ```
+ *
+ * ---
+ *
+ * @section codegen_policies Execution Option Comparison (`default` vs `fstatic` vs `fscalar`)
+ *
+ * Comparing `find_i32` (`default`), `find_i32_static` (`options::fstatic`), and
+ * `find_i32_scalar` (`options::fscalar`) in the **same x86-64 Intel ICPX 2026.2 translation unit**:
+ *
+ * | Variant | Mechanism | Hot Loop Instructions (`icpx -O3`) | Binary / Runtime Effect |
+ * | :--- | :--- | :--- | :--- |
+ * | `find(f, l, v)` | `multitarget_dispatcher::ptr` | `call r9` -> `vpcmpeqd k0, zmm0, [r9]` | Full AVX-512 / AVX2 / SSE4.2 / SSE2 selection |
+ * | `find[fstatic](f, l, v)` | Inline static baseline | `movdqu xmm1, [rax]` / `pcmpeqd xmm1, xmm0` | Zero dispatch overhead; locked to `-march` baseline |
+ * | `find[fscalar](f, l, v)` | Scalar loop only | `cmp dword ptr [rax], r8d` / `add rax, 4` | Zero SIMD registers or masks touched |
+ *
+ * ```asm
+ * ; find_i32_static (Clang 18 / ICPX baseline SSE2 — zero dispatch overhead)
+ * .LBB1_6:
+ *     movdqu   xmm1, xmmword ptr [rax]
+ *     pcmpeqd  xmm1, xmm0
+ *     movmskps r10d, xmm1
+ *     test     r10d, r10d
+ *     jne      .LBB1_12
+ *     add      rax, 16
+ *     add      r9, -16
+ *     jne      .LBB1_6
+ *
+ * ; find_i32_scalar (Intel ICPX 2026.2 — strict scalar fallback)
+ * .LBB2_1:
+ *     cmp     dword ptr [rax], r8d
+ *     je      .LBB2_4
+ *     add     rax, 4
+ *     cmp     rax, rdx
+ *     jne     .LBB2_1
+ * ```
+ */

@@ -1,101 +1,107 @@
 /**
- * @page vectorization_semantics Vectorization and Unsequenced Execution Semantics
+ * @page vectorization_semantics Execution Policies & Vectorization Semantics
  *
- * Algorithms in `raze::algorithm` accelerate eligible calls through explicit `raze::vx` SIMD,
- * compiler-assisted auto-vectorization (`autovec`), or native memory primitives (`memcpy`,
- * `memmove`, `memset`), combined with runtime CPU ISA detection (see @ref dynamic_dispatch).
+ * `raze` decouples the **iteration schedule** (sequential scalar, SIMD unsequenced, or
+ * multi-threaded parallel + SIMD) from the **instruction set target** selected at compile
+ * time or runtime (@ref dynamic_dispatch). Understanding these rules ensures callables
+ * vectorize cleanly without subtle undefined behavior.
  *
- * This page defines the execution-order contract, compiler auto-vectorization behavior, and
- * callable rules once for the entire algorithm library.
+ * @see @ref dynamic_dispatch for execution tiers and runtime ISA dispatch.
+ * @see @ref raze_options for call-site decorators (`fscalar`, `fstatic`, `fautovec`, `par`, `unroll`, `aligned`).
+ * @see @ref codegen_examples for emitted SIMD / VLA / scalar assembly examples.
  *
- * @section unseq_policy Unsequenced (`unseq`) Execution Policy
+ * ---
  *
- * Whenever a vectorized path (explicit SIMD or compiler auto-vectorization) is selected,
- * element processing follows semantics comparable to `std::execution::unseq`:
- * - **Interleaved / lane-parallel execution:** Multiple elements may be evaluated simultaneously
- *   within a SIMD register or processed in vector-width chunks rather than strictly one by one.
- * - **No loop-carried dependencies:** Callables (`f`), predicates (`pred`), comparators (`comp`),
- *   and projections (`proj`) must not depend on cross-iteration mutable state (such as mutating
- *   a shared accumulator or writing to overlapping indices).
- * - **No cross-lane synchronization or exceptions:** Vectorized callables are expected not to
- *   acquire locks or throw exceptions across lanes.
+ * @section unseq_policy Execution Policies (`unseq`, `par`, `fscalar`)
  *
- * @section autovec_behavior Compiler Auto-Vectorization (`autovec`) & `fautovec`
+ * Every algorithm in `raze::algorithm` carries an execution policy controlled by compile-time
+ * @ref raze_options decorators attached via `[...]`:
  *
- * Algorithms that implement an `autovec` kernel (documented in their **Options** section) use
- * compiler-friendly unaliased loops paired with runtime ISA multiversioning on supported
- * architectures (**x86-64**, **ARM64** `NEON`/`SVE`, and **PowerPC** `VSX`–`POWER10`), and
- * compile-time static loops on **RISC-V** and **WebAssembly**, when compiled with
- * **GCC, Clang, Clang-CL, ICPX, or AOCC** (plus static-only `autovec` on **`em++`**):
- * - **Automatic selection:** When an algorithm's strategy selects `strategy_mode::autovec` on the
- *   active compiler (or when explicit `raze::vx` SIMD does not apply, e.g., for scalar-typed
- *   lambdas `[](int& x)`, `const` ranges, or custom projections), contiguous non-volatile ranges
- *   automatically run through the `autovec` path.
- * - **Explicit `raze::vx` SIMD priority:** On **MSVC** and **`nvc++`**, on algorithms configured with
- *   `strategy_mode::manual`, or when the compile-time target ISA already satisfies the kernel's
- *   peak ISA, eligible vectorizable calls bypass `autovec`.
- * - **Using `raze::options::fautovec`:** Designed as a zero-rewrite migration aid when moving
- *   existing generic (`auto`) lambdas with scalar-only bodies (such as `if` branches) from `std::ranges`:
- *   - Skips `raze::vx::simd` probing and instantiation completely.
- *   - Routes contiguous ranges to the compiler `autovec` kernel on **GCC, Clang, Clang-CL, ICPX, AOCC,
- *     and static `em++`**.
- *   - On **MSVC** and **`nvc++`**, on non-contiguous ranges, or on algorithms without an `autovec`
- *     kernel, `fautovec` cleanly degrades to scalar execution (equivalent to `fscalar` without SIMD probing).
+ * | Option | Execution Policy | Vectorization | Threading |
+ * | :--- | :--- | :--- | :--- |
+ * | *(default)* | Equivalent to `std::execution::unseq` | Full SIMD (Tier 1 / Tier 3) | Single-threaded |
+ * | `options::par` | Equivalent to `std::execution::par_unseq` | Full SIMD per worker chunk | Thread pool (`grain_size<N>`, `threads<N>`) |
+ * | `options::fautovec` | Unsequenced compiler-vectorized loop | Per-ISA compiler auto-vec (Tier 2) | Single-threaded (or multi-threaded with `par`) |
+ * | `options::fscalar` | Equivalent to `std::execution::seq` | Disabled (**Tier 4**) | Single-threaded |
  *
- * @section scalar_fallback Strict In-Order (Scalar) Execution Guarantees
+ * ### Unsequenced Contracts (Default & `fautovec` / `par`)
  *
- * Strict sequential element-by-element execution (disabling both explicit SIMD and compiler
- * auto-vectorization) is guaranteed whenever any of the following holds:
- * 1. **`raze::options::fscalar` is attached:** e.g., `algo[raze::options::fscalar](...)`.
- * 2. **Constant evaluation (`if consteval`):** All algorithms always execute their `constexpr`
- *    scalar path during constant evaluation.
- * 3. **Non-contiguous or `volatile` iterators:** Input/forward/bidirectional iterators, output
- *    adapters (such as `std::back_inserter`), or `volatile`-qualified buffers never enter SIMD
- *    or `autovec` loops.
- * 4. **Unsupported types or non-vectorizable callables without an `autovec` kernel:** Algorithms
- *    that only provide an explicit `raze::vx` SIMD kernel fall back to scalar whenever element
- *    types, projections (non-`std::identity`), or explicit scalar-typed callables cannot be lowered
- *    to `raze::vx::simd`.
+ * By default, `raze` assumes **unsequenced execution (`unseq`)**:
  *
- * @section generic_callable_caveat Generic (`auto`) Callables & `simd_mask`
+ * - **Vectorized & indeterminately sequenced iterations:** Operations on adjacent or
+ *   strided elements execute across SIMD vector lanes and may overlap within a thread.
+ * - **No locks, blocking, or shared side-effects:** Callables must not acquire mutexes,
+ *   allocate dynamic memory on shared contended state, throw across lanes, or rely on
+ *   side-effect ordering between loop indices.
+ * - **Aliasing and in-place writes:** Input and output ranges must not overlap in ways
+ *   that create loop-carried dependencies (except algorithms explicitly documented as
+ *   in-place, such as `replace` or `reverse`).
+ * - **Parallel scheduling (`options::par`):** Combines chunked work distribution across
+ *   threads with explicit SIMD vectorization inside each chunk. Tune scheduling via
+ *   `options::grain_size<N>` (minimum work per task) and `options::threads<N>`.
  *
- * @warning Because C++ concepts can only probe whether a callable's *signature* accepts
- * `raze::vx::simd<T>`—not whether its *body* compiles for SIMD types—passing an **unconstrained
- * generic lambda** (e.g., `[](auto& x)` or `[](auto x)`) causes explicit SIMD probing to succeed.
- * If the body uses scalar-only control flow such as `if (x > 0)` (where `x > 0` produces a
- * `raze::vx::simd_mask` that is **not** implicitly convertible to `bool`), compilation will fail
- * with a hard error rather than silently falling back to scalar.
+ * ---
  *
- * **How to handle scalar-only logic cleanly:**
- * - Use **explicit scalar parameter types**: `[](int& x) { if (x > 0) ... }` (automatically uses
- *   `autovec` on supported compilers where available, or scalar otherwise).
- * - Constrain generic parameters: `[](std::integral auto& x)` or `[](raze::vx::arithmetic_type auto& x)`.
- * - Attach `raze::options::fautovec` to skip `vx::simd` probing while retaining compiler auto-vectorization.
- * - Attach `raze::options::fscalar` to guarantee strict in-order scalar execution.
- * - For predicates, returning the comparison directly (`[](auto x) { return x > 0; }`) works in both
- *   SIMD (`simd_mask`) and scalar (`bool`) paths; an explicit `-> bool` return type forces scalar probing.
- * - To write SIMD-compatible branching inside a generic callable, use `raze::vx::select` or explicit
- *   mask reductions (`raze::vx::any_of`, `raze::vx::all_of`, `raze::vx::none_of`).
+ * @section autovec_behavior Auto-Vectorization (`options::fautovec`)
  *
- * ```cpp
- * // 1. Vectorizable generic lambda (works in explicit SIMD and autovec)
- * raze::algorithm::for_each(v, [](auto& x) { x *= 2; });
+ * Explicit `raze::vx` handles standard algorithms and closed expression callables, while
+ * `[raze::options::fautovec]` targets arbitrary loops that contain **branches, early masking,
+ * non-vectorized helper functions, or mutating in-place state** (e.g., `if (x > 0) x += 1;`).
  *
- * // 2. Scalar-typed lambda: uses autovec on GCC/Clang/Clang-CL/ICPX/AOCC (scalar on MSVC/nvc++)
- * raze::algorithm::for_each(v, [](int& x) { if (x > 0) x *= 2; });
+ * - On **multi-pass compilers** (@ref dispatch_compiler_model), `fautovec` wraps the loop
+ *   inside `invoke_autovec_helper_t` so the compiler vectorizes independent copies for each
+ *   supported ISA tier (emitting e.g. AVX-512 `vpcmpgtd` + `{k1}` masked stores or SVE
+ *   `cmpgt` + `st1w p7`; see @ref codegen_x86_dispatch and @ref codegen_arm_vla).
+ * - Combine `[fautovec, unroll<N>]` or `[fautovec, aligned]` to propagate unroll factors
+ *   and pointer alignment assumptions (`std::assume_aligned`) into every per-ISA helper.
+ * - Combine `[fautovec, fstatic]` to emit only the baseline `-march` auto-vectorized loop
+ *   and elide indirect helper dispatch.
+ * - Remember that **compilers auto-vectorize conservatively**: complex pointer aliasing,
+ *   virtual calls, or opaque external function calls inside the lambda may still force the
+ *   compiler backend to emit scalar instructions even inside higher-ISA helpers.
  *
- * // 3. Generic lambda with scalar branching: skip vx::simd probing via fautovec
- * raze::algorithm::for_each[raze::options::fautovec](v, [](auto& x) { if (x > 0) x *= 2; });
+ * ---
  *
- * // 4. Guaranteed strict sequential in-order execution (stateful reduction)
- * int sum = 0;
- * raze::algorithm::for_each[raze::options::fscalar](v, [&sum](const auto& x) { sum += x; });
+ * @section scalar_fallback Scalar Execution (`options::fscalar` & Automatic Fallback)
  *
- * // 5. HARD COMPILE ERROR: unconstrained `auto&` probed with vx::simd, `x > 0` is simd_mask
- * // raze::algorithm::for_each(v, [](auto& x) { if (x > 0) x *= 2; });
- * ```
+ * Execution falls back cleanly to **Tier 4** (`options::fscalar` / `std::execution::seq`
+ * semantics) in either of two cases:
  *
- * @see @ref dynamic_dispatch
- * @see @ref raze_options
- * @see @ref mask_semantics
+ * 1. **Explicit opt-out (`options::fscalar`):** Disables all SIMD intrinsics and dynamic
+ *    dispatch for debugging, strict IEEE-754 floating-point reproducibility, strict
+ *    sequential ordering, or very short ranges where vector setup cost is unwanted.
+ * 2. **Automatic trait fallback:** When the element type has no valid hardware vector
+ *    encoding (e.g., non-trivial structs or >64-bit custom types), iterators lack
+ *    contiguous memory access (`std::contiguous_iterator`), or a callable cannot be
+ *    safely lowered under default explicit mode.
+ *
+ * @warning When strict cross-element ordering, mutex acquisition, or state mutation
+ * shared across elements is required, pass `[raze::options::fscalar]` explicitly rather
+ * than relying on trait fallback so the `seq` contract stays guaranteed across library versions.
+ *
+ * ---
+ *
+ * @section generic_callable_caveat Generic Lambdas vs Explicit `raze::vx` Calls
+ *
+ * When writing generic lambdas (`[](auto x) { ... }` or `[](auto& x) { ... }`), keep
+ * two distinct lowering paths in mind:
+ *
+ * 1. **Pure value-returning lambdas (`find_if`, `transform`, `count_if`):**
+ *    `raze` probes whether the callable accepts symbolic placeholders and produces a
+ *    closed expression AST (`meta::ast_pack`). Callables using standard arithmetic,
+ *    comparisons, bitwise ops, and `raze::math` / `raze::vx` functions (such as
+ *    `raze::math::fma(a, vx_, vy_)`) automatically participate in multi-target SIMD and
+ *    VLA dispatch (**Tier 1**).
+ * 2. **In-place mutating lambdas (`for_each` with `auto& x`):**
+ *    Inside `for_each` without `[fautovec]`, `x` is bound directly to the active lane
+ *    vector register on the `vx` path and to scalar `T&` on the scalar tail. Because
+ *    arbitrary mutations over `auto&` cannot be replayed symbolically across target-attributed
+ *    namespaces:
+ *    - **Always use `raze::vx` / `raze::math` wrappers** inside generic `auto&` lambdas
+ *      when targeting `for_each` without `fautovec` (e.g., `x = raze::vx::add(x, v)`), not
+ *      raw scalar operators (`x += v` fails if `x` is a native intrinsic vector on some targets
+ *      or falls back to baseline codegen).
+ *    - Prefer `[raze::options::fautovec]` whenever the body uses branches (`if`), scalar
+ *      syntax, or when you want multi-target AVX-512 / SVE / RVV auto-vectorization on
+ *      GCC, Clang, or Intel ICPX (@ref codegen_examples).
  */

@@ -1,49 +1,45 @@
 /**
  * @page supported_compilers Supported Compilers
  *
- * RAZE supports **C++20** and **C++23**.
+ * `raze` relies on C++20 Concepts, `constexpr` intrinsics, and target-attribute
+ * code generation. A compiler supporting `-std=c++20` (or `/std:c++20`) or newer is required.
  *
- * ### Compiler Support
+ * ## Compiler Support Matrix
  *
- * | Compiler | Minimum Version (C++20) | Minimum Version (C++23) |
- * | :--- | :--- | :--- |
- * | **GCC** | 12.1 | 14.1 |
- * | **clang** | 16.0 | 18.1 |
- * | **clang-cl** | 16.0 | 18.1 |
- * | **MSVC** | 19.35 (VS 2022 17.5) | 19.35 (VS 2022 17.5) |
- * | **icpx** | 2024.0 (oneAPI) | 2025.0 (oneAPI) |
- * | **AOCC** | 5.0 | 6.0 |
- * | **nvc++** | 24.3 (NVIDIA HPC SDK) | 24.3 (NVIDIA HPC SDK) |
- * | **em++** | 3.1.56 (Emscripten) | 3.1.56 (Emscripten) |
+ * | Compiler | Minimum Version | Tested Versions | Standard Library Support | Notes |
+ * | :--- | :--- | :--- | :--- | :--- |
+ * | **GCC** | 11.0 | 11, 12, 13, 14 | `libstdc++` | Full multi-target `vx` + `fautovec` on x86 & ARM64; static VLA on RVV64 |
+ * | **Clang** | 12.0 | 14, 16, 17, 18, 19 | `libstdc++`, `libc++` | Full multi-target across x86, ARM64 (NEON/SVE), POWER VSX, & RVV64 (`Clang 17+`) |
+ * | **MSVC** | VS 2022 (19.30+) | 19.38, 19.52 | MSVC STL (`microsoft/STL`) | Requires `/std:c++20` (or `/std:c++latest`); single-pass inline CPUID dispatch |
+ * | **Clang-CL** | 14.0 | 16, 18 | MSVC STL | Multi-target dispatch enabled on Windows hosts |
+ * | **Intel ICPX** | 2024.0 | 2024.2, 2026.2 | `libstdc++`, MSVC STL | Full LLVM/oneAPI multi-target SIMD and `fautovec` vectorization |
+ * | **AMD AOCC** | 4.0 | 4.2, 5.0 | `libstdc++` | Tuned multi-target codegen for AMD Zen architectures |
+ * | **NVIDIA `nvc++`** | 23.0 | 23.11 | `libstdc++` | Single-pass static compilation at `-tp` / `-march` flags |
+ * | **Emscripten (`em++`)** | 3.1.0 | 3.1.60+ | `libc++` | Fixed 128-bit WebAssembly SIMD (`-msimd128`) |
  *
- * ### C++20 vs C++23 Syntax Differences
+ * ---
  *
- * - **Masked `operator[]` with merge alternative**:
- *   - In **C++23** (`__cpp_multidimensional_subscript`), both chained `op[m][src]` and multidimensional
- *     `op[m, src]` / `op[src, m]` forms are supported.
- *   - In **C++20**, multidimensional subscript is unavailable, so use chained `op[m][src]` (mask first,
- *     alternative second) or explicit `op[raze::options::or_(m, src)]`. Passing an alternative without
- *     a preceding mask (`op[src]`) is rejected at compile time in both standards.
+ * ## Syntax Notes (C++20 vs C++23)
  *
- * ### Compiler-Specific Behaviors
+ * `raze` options use bracket syntax (`func[opt1][opt2](args...)` or multi-argument
+ * `operator[...]` where supported):
  *
- * - **Dynamic Dispatch & Auto-Vectorization**:
- *   - **GCC, Clang, Clang-CL, AOCC, and `icpx`** support multi-pass ISA-targeted multiversioning
- *     for manual `raze::vx` kernels and compiler auto-vectorized (`autovec`) kernels on supported
- *     architectures (`x86-64`, `ARM64`, `PowerPC`, and `Clang` on `RISC-V` when base vector
- *     prerequisites are enabled).
- *   - **MSVC** uses single-pass runtime CPUID dispatch on x86/x86-64 for explicit `raze::vx`
- *     kernels (ARM64 MSVC runs static `NEON`); RAZE's `autovec` path is not used (`fautovec` falls
- *     back to scalar).
- *   - **`nvc++`** compiles statically for the target specified by `-tp=<cpu>` (no multi-pass
- *     target attributes, no MSVC CPUID switcher, and no RAZE `autovec`; `fautovec` falls back to
- *     scalar).
- *   - See @ref dynamic_dispatch and @ref vectorization_semantics for details.
+ * - **C++23 / GCC 12+ / Clang 15+ / MSVC 19.35+:** Multi-argument subscripting is supported
+ *   directly (e.g., `vx::load<V>[mask, fallback](ptr)`).
+ * - **Strict C++20:** Chain single-argument brackets (e.g., `vx::load<V>[mask][fallback](ptr)`
+ *   or `algorithm::find[options::fstatic][options::unroll<4>](first, last, val)`).
  *
- * - **WebAssembly (`em++` / Emscripten)**: Configure Emscripten builds using
- *   `emcmake cmake` and enable WebAssembly SIMD via `-msimd128` (and optionally
- *   `-mrelaxed-simd`). WebAssembly validates SIMD instructions statically at module load
- *   time rather than through runtime CPUID multiversioning, so SIMD targets are selected at
- *   compile time (`WASM_SIMD128` / `WASM_RELAXED_SIMD`). Unit tests built with `em++` run
- *   via Node.js when detected.
+ * ---
+ *
+ * ## Target Dispatch & Build Flags
+ *
+ * Compiler behavior for multi-target dynamic dispatch (`multitarget_dispatcher` vs
+ * single-pass CPUID vs static VLA) and per-ISA `fautovec` generation is documented in full
+ * in @ref dispatch_compiler_model.
+ *
+ * - **x86/x64 Portability:** Leave default baseline flags (`x86-64` / no `/arch`) for full
+ *   runtime CPUID dispatch up to AVX-512VBMI2, or compile with `-march=native` +
+ *   `options::fstatic` to eliminate indirect calls (@ref codegen_policies).
+ * - **WebAssembly (Emscripten):** Enable `-msimd128` for hardware SIMD128 acceleration;
+ *   without it, operations execute on scalar WebAssembly fallback paths.
  */

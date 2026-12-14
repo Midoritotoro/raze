@@ -1,28 +1,36 @@
 /**
- * @page supported_arch Supported Architectures
+ * @page supported_arch Supported Architectures & Instruction Sets
  *
- * RAZE targets five processor families with dedicated `raze::vx` SIMD backends and
- * architecture-appropriate compile-time or runtime ISA dispatch (see @ref dynamic_dispatch).
+ * `raze` provides unified explicit vector abstractions (`raze::vx`), mathematical
+ * kernels (`raze::math`), and parallel/vectorized algorithms across major fixed-width
+ * and Variable-Length Array (VLA) SIMD hardware families.
  *
- * ### Architecture & ISA Matrix
+ * @see @ref dynamic_dispatch for runtime selection across ISA tiers.
+ * @see @ref codegen_examples for emitted assembly across x86-64, ARM64, and RISC-V.
  *
- * | Architecture | Baseline ISA | Supported ISA Extensions | Dispatch & Runtime Probing |
+ * ## Architecture & ISA Matrix
+ *
+ * | Architecture | Instruction Sets | Register Width | Dispatch Support |
  * | :--- | :--- | :--- | :--- |
- * | **x86 / x86-64** | `SSE2` | `SSE3`, `SSSE3`, `SSE4.1`, `SSE4.2`, `AVX`, `AVX2`, `FMA3`, `BMI1`/`BMI2`/`LZCNT`/`POPCNT`, `AVX512F`/`VL`/`BW`/`DQ`/`CD`/`VBMI`/`VBMI2` | Multi-pass target dispatch on `GCC`/`Clang`/`Clang-CL`/`ICPX`/`AOCC`; single-pass CPUID dispatch on `MSVC`; static `-tp=...` on `nvc++` |
- * | **ARM64 (AArch64)** | `NEON` | `NEON`, `SVE`, `SVE2` (VLA or fixed-VLEN via `-msve-vector-bits`) | Multi-pass `NEON`/`SVE`/`SVE2` on `GCC`/`Clang` with unfixed VLEN and bridge header; runtime probing on Linux/Android, FreeBSD, and Windows ARM64 (Apple Silicon has no SVE); static `NEON` on `MSVC` |
- * | **RISC-V (RV64)** | Scalar / `RVV 1.0` | `RVV 1.0` (VLA or fixed-VLEN via `-mrvv-vector-bits`), `Zba` + `Zbb` (`RVV10_B`) | Multi-pass `RVV10`/`RVV10_B` on `Clang` when base `-march=rv64gcv` is enabled (no scalar->RVV elevation); runtime base-RVV probing on Linux and FreeBSD (`Zba`/`Zbb` Linux-only); static on `GCC` |
- * | **PowerPC (PPC64)** | `VMX` / `VSX` | `VSX` (POWER7), `VSX_P8` (POWER8), `VSX_P9` (POWER9), `VSX_P10` (POWER10) | Multi-pass `VSX`–`POWER10` and `autovec` multiversioning on `GCC`/`Clang` with base `-mvsx` (no VMX->VSX elevation); runtime probing on Linux and FreeBSD |
- * | **WebAssembly** | `WASM_SIMD128` | `WASM SIMD128` (`-msimd128`), `WASM Relaxed SIMD` (`-mrelaxed-simd`) | Static compile-time validation (WebAssembly modules cannot execute runtime CPUID dispatch) |
+ * | **x86 / x86-64** | SSE2, SSE3, SSSE3, SSE4.1, SSE4.2, AVX, AVX2, FMA3, AVX-512 (F, BW, DQ, VL, CD, VBMI, VBMI2, VPOPCNTDQ) | 128, 256, 512-bit | Runtime Multi-Target (GCC/Clang/ICPX) & Inline CPUID (MSVC) |
+ * | **ARM64 (AArch64)** | ARMv8-A NEON, ARMv8.2-A SVE, ARMv9 SVE2 | 128-bit Fixed / VLA (128-2048-bit) | Runtime NEON <-> SVE <-> SVE2 & hardware VLA |
+ * | **RISC-V (RV64 / RV32)** | RISC-V Vector 1.0 (`V`), Zba / Zbb (`RVV10_B`) | VLA (128-bit+, dynamic `vsetvli`) | Static VLA (GCC) & VLA + Runtime `RVV10` <-> `RVV10_B` (Clang 17+) |
+ * | **PowerPC (ppc64le)** | AltiVec, VSX (POWER7), POWER8, POWER9, POWER10 | 128-bit | Runtime VSX Multi-Target (Clang) / Baseline `-mcpu` (GCC) |
+ * | **WebAssembly** | Wasm SIMD128 | 128-bit Fixed | Compile-time (`-msimd128`) |
  *
- * ### Vector-Length-Agnostic (VLA) vs Fixed-Width Backends
+ * ---
  *
- * - **Fixed-width SIMD** (`x86`, `NEON`, `VSX`, WebAssembly SIMD128, and fixed-VLEN `SVE`/`RVV`):
- *   processes fixed-size register chunks paired with masked or scalar tail handling.
- * - **Predicated VLA SIMD** (`SVE`/`SVE2` and `RVV 1.0` when vector length is runtime-agnostic):
- *   executes single-pass predicated vector loops adapting natively to hardware vector length and
- *   handling trailing elements uniformly without a separate scalar tail.
+ * ## Fixed-Width vs. Variable-Length Array (VLA) Execution
  *
- * @see @ref dynamic_dispatch
- * @see @ref supported_compilers
- * @see @ref vectorization_semantics
+ * `raze` bridges fixed-width and scalable vector ISAs seamlessly behind `vx::dsimd<T>`
+ * and `vx::dmask<T>`:
+ *
+ * | Model | Representatives | Vector Width Discovery | Tail Handling |
+ * | :--- | :--- | :--- | :--- |
+ * | **Fixed-Width SIMD** | x86 (SSE2/AVX2/AVX-512), NEON, VSX, Wasm SIMD128 | Known at compile time per ISA pass | Scalar loop or bit/lane-masked epilogue (`k1`, `vpmaskmovd`) |
+ * | **Variable-Length Array (VLA)** | ARM SVE / SVE2, RISC-V RVV 1.0 | Discovered at runtime by hardware (`cntb`, `vsetvli`) | Predicate registers (`whilelo`, `p0..p7`) or `vsetvli` exact tail VL |
+ *
+ * On both ARM SVE and RISC-V RVV 1.0, algorithms automatically vectorize arbitrarily
+ * wide implementations in a single compiled binary without recompiling for specific
+ * hardware vector lengths (see @ref codegen_arm_vla and @ref codegen_riscv_vla).
  */

@@ -35,7 +35,8 @@
  * ### Shared Concepts & Execution Model
  * - @ref raze_options — compile-time decorators (`fscalar`, `fstatic`, `fautovec`, `aligned`, `unroll`, `strict_types`, `par`).
  * - @ref dynamic_dispatch — execution tiers (native, auto-vectorized, explicit SIMD, scalar) and runtime ISA dispatch.
- * - @ref vectorization_semantics — unsequenced (`unseq`) semantics, compiler auto-vectorization, and callable rules.
+ * - @ref vectorization_semantics — execution policies (`unseq`, `par`, `fscalar`), auto-vectorization, and callable rules.
+ * - @ref codegen_examples — real C++ to ASM benchmarks across GCC, Clang, Intel ICPX, and MSVC (x86-64, ARM64 SVE, RISC-V RVV).
  * - @ref mask_semantics — low-level lane masking used in `raze::vx`.
  */
 
