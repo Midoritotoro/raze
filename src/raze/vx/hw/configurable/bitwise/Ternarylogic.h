@@ -203,7 +203,6 @@ struct configurable_ternarylogic_t: options::conditional_callable<configurable_t
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <cstdint>
  * #include <iostream>
  * #include <type_traits>
@@ -212,15 +211,10 @@ struct configurable_ternarylogic_t: options::conditional_callable<configurable_t
  * int main() {
  *     using V = raze::vx::simd<std::uint32_t, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<std::uint32_t, 4> a{0xF0u, 0x0Fu, 0xFFu, 0x00u};
- *     const std::array<std::uint32_t, 4> b{0xAAu, 0xAAu, 0x12u, 0x12u};
- *     const std::array<std::uint32_t, 4> c{0x55u, 0x55u, 0x34u, 0x34u};
- *     const std::array<std::uint32_t, 4> d{0x99u, 0x99u, 0x99u, 0x99u};
- *
- *     const auto vx = raze::vx::load<V>(a.data());
- *     const auto vy = raze::vx::load<V>(b.data());
- *     const auto vz = raze::vx::load<V>(c.data());
- *     const auto alt = raze::vx::load<V>(d.data());
+ *     const V vx{0xF0u, 0x0Fu, 0xFFu, 0x00u};
+ *     const V vy{0xAAu, 0xAAu, 0x12u, 0x12u};
+ *     const V vz{0x55u, 0x55u, 0x34u, 0x34u};
+ *     const V alt{0x99u, 0x99u, 0x99u, 0x99u};
  *     const auto mask = vx > 0x50u;
  *
  *     constexpr raze::u8 imm = raze::vx::as_ternary_mask<

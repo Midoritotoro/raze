@@ -148,7 +148,6 @@ struct configurable_andnot_t : options::conditional_callable<configurable_andnot
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <cstdint>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
@@ -156,13 +155,9 @@ struct configurable_andnot_t : options::conditional_callable<configurable_andnot
  * int main() {
  *     using V = raze::vx::simd<std::uint32_t, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<std::uint32_t, 4> a{0xFFu, 0xF0u, 0xAAu, 0x0Fu};
- *     const std::array<std::uint32_t, 4> b{0x0Fu, 0x30u, 0x0Au, 0xFFu};
- *     const std::array<std::uint32_t, 4> c{0x11u, 0x22u, 0x33u, 0x44u};
- *
- *     const auto vx = raze::vx::load<V>(a.data());
- *     const auto vy = raze::vx::load<V>(b.data());
- *     const auto alt = raze::vx::load<V>(c.data());
+ *     const V vx{0xFFu, 0xF0u, 0xAAu, 0x0Fu};
+ *     const V vy{0x0Fu, 0x30u, 0x0Au, 0xFFu};
+ *     const V alt{0x11u, 0x22u, 0x33u, 0x44u};
  *     const auto mask = vx > 0xA0u;
  *
  *     const auto r1 = raze::vx::bit_andnot(vx, vy);

@@ -178,8 +178,7 @@ struct configurable_load_t {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
  *     alignas(alignof(V)) const std::array<int, 4> data{10, 20, 30, 40};
- *     const std::array<int, 4> alt{99, 98, 97, 96};
- *     const auto src = raze::vx::load<V>(alt.data());
+ *     const V src{99, 98, 97, 96};
  *
  *     const auto v = raze::vx::load<V>[raze::vx::aligned](data.data());
  *     const auto m = (v > 20); // [false, false, true, true]

@@ -219,7 +219,6 @@ struct configurable_or_t: options::conditional_callable<configurable_or_t, Optio
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <cstdint>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
@@ -227,13 +226,9 @@ struct configurable_or_t: options::conditional_callable<configurable_or_t, Optio
  * int main() {
  *     using V = raze::vx::simd<std::uint32_t, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<std::uint32_t, 4> a{0x10u, 0x20u, 0x04u, 0x08u};
- *     const std::array<std::uint32_t, 4> b{0x01u, 0x02u, 0x40u, 0x80u};
- *     const std::array<std::uint32_t, 4> c{0xAAu, 0xBBu, 0xCCu, 0xDDu};
- *
- *     const auto vx = raze::vx::load<V>(a.data());
- *     const auto vy = raze::vx::load<V>(b.data());
- *     const auto alt = raze::vx::load<V>(c.data());
+ *     const V vx{0x10u, 0x20u, 0x04u, 0x08u};
+ *     const V vy{0x01u, 0x02u, 0x40u, 0x80u};
+ *     const V alt{0xAAu, 0xBBu, 0xCCu, 0xDDu};
  *     const auto mask = vx > 0x0Fu;
  *
  *     const auto r1 = raze::vx::bit_or(vx, vy);

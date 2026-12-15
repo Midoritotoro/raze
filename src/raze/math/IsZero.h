@@ -75,9 +75,8 @@ struct is_zero_kernel {
  * int main() {
  *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
  *     const float sub = std::numeric_limits<float>::denorm_min();
- *     const std::array<float, 4> in{0.0f, -0.0f, 1.0f, -sub};
+ *     const V x{0.0f, -0.0f, 1.0f, -sub};
  *     const std::array<bool, 4> mask_arr{true, false, true, true};
- *     const V x = raze::vx::load<V>(in.data());
  *     const typename V::mask_type m(mask_arr.data());
  *
  *     const auto r1 = raze::math::is_zero(x);

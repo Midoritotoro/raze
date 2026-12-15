@@ -1,0 +1,214 @@
+/**
+ * @page options_and_ast Options, Expression AST & Build Macros
+ *
+ * Beyond basic execution modes (@ref dynamic_dispatch and @ref vectorization_semantics),
+ * `raze` relies on compile-time option decorators (`raze::options`), symbolic expression
+ * capture (`raze::meta::ast_pack`), and preprocessor ISA controls to tune codegen, binary
+ * size, and build speed.
+ *
+ * @see @ref raze_options for the full quick-reference table.
+ * @see @ref vectorization_semantics for `unseq`, `par`, and `fautovec` policies.
+ *
+ * ---
+ *
+ * @section options_deep_dive Deep Dive into `raze::options` Decorators
+ *
+ * Options are attached via `operator[]` in any order (`algo[opt1][opt2](args...)`).
+ * Repeating the same option key overrides the earlier value (`algo[aligned<32>][aligned<64, unaligned>]`
+ * resolves to `<64, 1>`).
+ *
+ * ### 1. `aligned<Ns...>` & `unaligned`
+ *
+ * Declares minimum byte alignments for contiguous range pointers, using either a single
+ * broadcast alignment (`aligned<32>`) or positional per-buffer alignments (`aligned<64, unaligned, 32>`):
+ *
+ * - **Compile-time arity check:** `sizeof...(Ns)` must be either `1` or equal to the exact
+ *   number of range/iterator buffers accepted by the algorithm (otherwise compilation fails
+ *   with a `static_assert`, even under `[fscalar]` or `[fautovec]`). Every `N` must be a
+ *   non-zero power of two (`unaligned` is an alias for `1`).
+ * - **Automatic safety with dynamic dispatch:** Each buffer's declared alignment is checked
+ *   per target tier. If runtime dispatch selects a wider ISA than declared (e.g., AVX-512
+ *   requires 64-byte alignment while `aligned<32>` was supplied), or a type conversion
+ *   breaks per-step alignment, that buffer automatically falls back to unaligned loads/stores.
+ * - **Non-alignable access patterns:** Variable-stride output writes (`copy_if`, `remove_copy_if`),
+ *   offset scans (`search`, `adjacent_find`, `is_sorted`), and reverse scans starting from
+ *   `end()` (`copy_backward`, `find_last`) ignore alignment hints for those unaligned accesses.
+ * - **`fautovec` integration:** Propagates `std::assume_aligned<N>` per contiguous buffer
+ *   whenever `N > alignof(T)`.
+ * - **Precondition & debug checks:** Every buffer with `N > 1` must actually start at an
+ *   address aligned to `N` bytes; otherwise behavior is undefined. When `NDEBUG` is **not**
+ *   defined (`raze::is_debug == true`), algorithms invoke `work.expects()` before launching the
+ *   kernel to validate runtime pointer alignment (and related preconditions), printing a diagnostic
+ *   to `stderr` and calling `std::abort()` on failure. With `-DNDEBUG`, these checks are completely
+ *   elided.
+ *
+ * ### 2. `strict_types`
+ *
+ * By default, mixed-type algorithms (such as `transform` over `int32_t` and `float` inputs)
+ * promote operands to `std::common_type_t` prior to vectorization, matching scalar usual
+ * arithmetic conversions. If your generic functor branches on `decltype(x)` or `sizeof(x)`,
+ * implicit promotion alters its static type. Attaching `[raze::options::strict_types]` disables
+ * cross-type SIMD promotion and falls back cleanly to scalar execution whenever element types differ.
+ *
+ * ### 3. `unroll<N>`
+ *
+ * Controls manual SIMD loop unrolling factor (`unroll<1>` disables unrolling). Many algorithms
+ * (`for_each`, `transform`, etc.) already default to `[raze::options::unroll<4>]`.
+ * - Lowering to `[raze::options::unroll<1>]` can reduce register spills on register-constrained
+ *   kernels or VLA loops with complex expressions.
+ * - Ignored by `fscalar`; forwarded as compiler unroll pragmas on `[fautovec]` where supported.
+ *
+ * ### 4. Parallel Scheduling (Reserved): `par`, `grain_size<N>`, `threads<N>`
+ *
+ * - **`par`:** Reserved decorator for multi-threaded chunked execution with SIMD inside each
+ *   chunk (`par_unseq` semantics). Orthogonal to `[fstatic]`, `[fautovec]`, and `[fscalar]`.
+ * - **`grain_size<N>` (`N > 0`):** Reserved decorator for minimum chunk size in elements.
+ * - **`threads<N>` (`N > 0`):** Reserved decorator for upper bound on worker thread count.
+ *
+ * @note **Current status:** `par`, `grain_size<N>`, and `threads<N>` are currently **reserved
+ * API placeholders** — they compile and compose in `raze::options`, but the multi-threaded
+ * execution backend is not yet wired into algorithm kernels, so calls currently execute
+ * single-threaded.
+ *
+ * ### 5. Per-Compiler Strategy: `options::strategy<...>`
+ *
+ * `raze::options::strategy<Strategy>` lets a call site choose independent execution strategies
+ * (`raze::algorithm::strategy_mode::manual`, `autovec`, or `scalar`) for GCC, Clang, MSVC,
+ * and Intel ICPX without `#ifdef` boilerplate, using the fluent `raze::algorithm::strategy`
+ * non-type template parameter builder:
+ *
+ * - `raze::algorithm::strategy{}.for_gcc<M>().for_clang<M>().for_msvc<M>().for_icpx<M>()`
+ *   (or `.for_all<M>()`).
+ * - Unspecified compilers default to `strategy_mode::manual`.
+ * - Equivalent at compile time to conditionally attaching `[fautovec]` or `[fscalar]` for the
+ *   active compiler only.
+ *
+ * ### 6. Debug vs Release Precondition Checks (`NDEBUG`)
+ *
+ * When `NDEBUG` is **not** defined (`raze::is_debug == true`), algorithms run `work.expects()`
+ * prior to dispatching the kernel (for instance, checking runtime pointer alignments for
+ * `aligned<Ns...>`) and terminate via `stderr` + `std::abort()` on contract violation. In
+ * Release builds (`-DNDEBUG`), `expects()` is completely compiled out and violated preconditions
+ * are undefined behavior.
+ *
+ * ### Example
+ * ```cpp
+ * #include <algorithm>
+ * #include <array>
+ * #include <cstdint>
+ * #include <iostream>
+ * #include <type_traits>
+ * #include <vector>
+ * #include <raze/algorithm/Algorithm.h>
+ *
+ * int main() {
+ *     // 1. Positional alignment: 64-byte aligned input, unaligned output
+ *     alignas(64) const std::array<float, 8> in{1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 7.0f, 8.0f};
+ *     std::vector<float> out(8);
+ *     raze::algorithm::transform[
+ *         raze::options::aligned<64, raze::options::unaligned>
+ *     ](in, out.data(), [](auto x) { return x * 2.0f; });
+ *
+ *     // 2. strict_types preserves exact element type inspection on mixed inputs (16+ elems covers full AVX-512 lane width)
+ *     std::array<std::int32_t, 16> a_i32{};
+ *     std::array<float, 16> b_f32{};
+ *     a_i32.fill(10);
+ *     b_f32.fill(1.5f);
+ *     std::array<float, 16> mixed_default{};
+ *     std::array<float, 16> mixed_strict{};
+ *
+ *     auto tag_fn = [](auto x, auto y) {
+ *         if constexpr (std::is_same_v<decltype(x), std::int32_t>)
+ *             return static_cast<float>(x) + y * 10.0f; // runs when x stays int32_t
+ *         else
+ *             return x + y;                              // runs after common_type promotion
+ *     };
+ *
+ *     raze::algorithm::transform(a_i32, b_f32, mixed_default.data(), tag_fn);
+ *     raze::algorithm::transform[raze::options::strict_types](a_i32, b_f32, mixed_strict.data(), tag_fn);
+ *
+ *     // 3. Per-compiler execution strategy + unroll control (autovec on Clang, manual elsewhere)
+ *     constexpr auto custom_strategy = raze::algorithm::strategy{}
+ *         .for_clang<raze::algorithm::strategy_mode::autovec>();
+ *
+ *     raze::algorithm::for_each[raze::options::strategy<custom_strategy>]
+ *                              [raze::options::unroll<2>](
+ *         out, [](auto& x) { x = raze::vx::add(x, 1.0f); });
+ *
+ *     std::cout << "out[0..3]     : " << out[0] << ' ' << out[1] << ' ' << out[2] << ' ' << out[3] << '\n';
+ *     std::cout << "mixed default : " << mixed_default[0] << '\n';
+ *     std::cout << "mixed strict  : " << mixed_strict[0] << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * out[0..3]     : 3 5 7 9
+ * mixed default : 11.5
+ * mixed strict  : 25
+ * ```
+ *
+ * ---
+ *
+ * @section ast_capture_guide Symbolic Expression AST (`meta::ast_pack`)
+ *
+ * On multi-target compilers (`GCC`, `Clang`, `Intel ICPX`), value-returning algorithms such as
+ * `transform`, `find_if`, `count_if`, `all_of`, `any_of`, and `none_of` pass their callable
+ * through `raze::meta::make_ast_pack`:
+ *
+ * 1. The library probes whether invoking the callable with `meta::placeholder<0>` (or
+ *    `(placeholder<0>, placeholder<1>)`) yields a `meta::expr_node`.
+ * 2. If so, the pure expression tree (`meta::ast_pack`) is serialized as a stateless
+ *    compile-time template argument to `multitarget_dispatcher`, allowing `N_SSE2`..`N_AVX512VBMI2`
+ *    and `N_NEON`..`N_SVE2` target passes to replay the lambda using target-native SIMD/VLA ops
+ *    (see @ref codegen_ast_fma).
+ *
+ * ### Operations Captured into Expression Nodes (`meta::expr_ops`)
+ *
+ * | Category | Supported Primitives |
+ * | :--- | :--- |
+ * | **Arithmetic** | `+`, `-`, `*`, `/`, `%`, `vx::add`, `vx::sub`, `vx::mul`, `vx::div`, `vx::rem`, `vx::neg`, `vx::vertical_max`, `vx::vertical_min`, `vx::convert<T>` |
+ * | **Math** | `math::abs`, `math::fma`, `math::fms`, `math::fnma`, `math::fnms`, `math::sqrt`, `math::rsqrt`, `math::rcp`, `math::clamp`, `math::copysign`, `math::floor`, `math::ceil`, `math::trunc`, `math::round`, `math::nearest`, `math::sin`, `math::cos`, `math::tan` |
+ * | **Bitwise & Shifts** | `~`, `&`, `\|`, `^`, `<<`, `>>`, `vx::bit_*`, `vx::ternarylogic` |
+ * | **Compare & Classification** | `==`, `!=`, `<`, `<=`, `>`, `>=`, `!`, `&&`, `\|\|`, `vx::is_*`, `math::is_nan`, `math::is_inf`, `math::is_finite`, `math::is_not_finite`, `math::is_normal`, `math::is_subnormal`, `math::is_zero`, `math::signbit`, `math::is_unordered` |
+ * | **Selection, Masks & Shuffles** | `vx::select`, masked `op[m](...)` / `op[m, alt](...)`, `vx::reverse`, `vx::rotate_left`, `vx::rotate_right`, `vx::slide_*`, `vx::swap_adjacent`, `vx::shuffle`, `vx::splat<I>` |
+ *
+ * ### What Silently Breaks Multi-Target AST Capture
+ *
+ * If AST probing fails, `make_ast_pack` passes the original callable unchanged: algorithms
+ * still compile and run correctly, but on `GCC`/`Clang`/`ICPX` they lose runtime multi-target
+ * dispatch unless `[raze::options::fautovec]` is attached:
+ *
+ * | Pattern in Lambda | Why AST Capture Fails | Recommended Alternative |
+ * | :--- | :--- | :--- |
+ * | `if (x > 0) ...` or `cond ? a : b` | C++ control flow cannot overload `expr_node` | `raze::vx::select(x > 0, a, b)` or `op[x > 0, alt](...)` |
+ * | `auto& x` in `for_each` | Mutable reference parameter isn't a value expression | Attach `[raze::options::fautovec]`, or use `transform` |
+ * | `std::fma`, `std::sin`, `std::abs` | `std::` math functions only accept scalar floating/int types | `raze::math::fma`, `raze::math::sin`, `raze::math::abs` |
+ * | Explicit `(int x)` parameter | Not instantiable with `meta::placeholder<0>` | Generic `(auto x)` / `(const auto& x)` |
+ * | Large / non-trivially copyable capture | Disallows stateless AST target replay | Capture scalars/pointers by value (`[a, scale]`) |
+ *
+ * ---
+ *
+ * @section build_macros_guide Compile-Time Dispatch & Build Speed Macros
+ *
+ * Define these macros globally (e.g., via `target_compile_definitions`) before including
+ * any `raze` header to control binary size, compilation time, and enabled ISA passes:
+ *
+ * | Macro | Architecture | Effect |
+ * | :--- | :--- | :--- |
+ * | `RAZE_NO_AUTO_MULTITARGET` | All | Disables all multi-pass `target(...)` instantiation in the TU; locks to compile-time `-march` |
+ * | `RAZE_DISABLE_SSE2` / `RAZE_DISABLE_SSE42` / `RAZE_DISABLE_AVX2` / `RAZE_DISABLE_AVX512` / `RAZE_DISABLE_AVX512VBMI2` | x86 / x86-64 | Omits specific x86 target passes from binary |
+ * | `RAZE_DISABLE_NEON` / `RAZE_DISABLE_SVE` / `RAZE_DISABLE_SVE2` | ARM64 | Omits NEON, SVE, or SVE2 passes |
+ * | `RAZE_DISABLE_RVV10` / `RAZE_DISABLE_RVV10_B` | RISC-V | Omits RVV 1.0 or RVV 1.0 + Zba/Zbb passes (Clang) |
+ * | `RAZE_DISABLE_VSX` / `RAZE_DISABLE_VSX_P8` / `RAZE_DISABLE_VSX_P9` / `RAZE_DISABLE_VSX_P10` | PowerPC | Omits POWER7/8/9/10 VSX passes (Clang) |
+ *
+ * ### Practical Recipes
+ * - **Faster Debug / CI compilation:** Define `-DRAZE_NO_AUTO_MULTITARGET` in Debug builds so
+ *   each algorithm template is parsed once instead of 4–5 times per ISA.
+ * - **Avoid AVX-512 code bloat / frequency down-clocking:** Define `-DRAZE_DISABLE_AVX512`
+ *   while keeping runtime dispatch between SSE2, SSE4.2, and AVX2+FMA3.
+ * - **Dedicated host build:** Compile with `-march=native -DRAZE_NO_AUTO_MULTITARGET`;
+ *   baseline passes already subsumed by `-march` (such as `SSE2`/`SSE4.2` under `-march=avx2`)
+ *   are also pruned automatically even without `RAZE_NO_AUTO_MULTITARGET`.
+ */
+

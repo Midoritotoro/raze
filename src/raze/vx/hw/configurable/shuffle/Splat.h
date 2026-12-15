@@ -77,15 +77,13 @@ struct configurable_splat_t {
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a{10, 20, 30, 40};
- *     const auto x = raze::vx::load<V>(a.data());
+ *     const V x{10, 20, 30, 40};
  *     const auto r = raze::vx::splat<2>(x);
  *
  *     std::cout << "splat<2>:";

@@ -76,9 +76,8 @@ struct is_inf_kernel {
  *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
  *     const float inf = std::numeric_limits<float>::infinity();
  *     const float qnan = std::numeric_limits<float>::quiet_NaN();
- *     const std::array<float, 4> in{1.0f, inf, -inf, qnan};
+ *     const V x{1.0f, inf, -inf, qnan};
  *     const std::array<bool, 4> mask_arr{true, true, false, true};
- *     const V x = raze::vx::load<V>(in.data());
  *     const typename V::mask_type m(mask_arr.data());
  *
  *     const auto r1 = raze::math::is_inf(x);

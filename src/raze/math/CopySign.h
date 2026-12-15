@@ -142,19 +142,15 @@ struct configurable_copysign_t : options::conditional_callable<configurable_copy
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/math/Math.h>
  * #include <raze/vx/Algorithm.h>
  *
  * int main() {
  *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
- *     const std::array<float, 4> mag{-1.5f, 2.5f, -3.5f, 4.5f};
- *     const std::array<float, 4> sgn{1.0f, -1.0f, -1.0f, 1.0f};
- *     const std::array<float, 4> fb{0.0f, 0.0f, 99.0f, 99.0f};
- *     const V x = raze::vx::load<V>(mag.data());
- *     const V y = raze::vx::load<V>(sgn.data());
- *     const V alt = raze::vx::load<V>(fb.data());
+ *     const V x{-1.5f, 2.5f, -3.5f, 4.5f};
+ *     const V y{1.0f, -1.0f, -1.0f, 1.0f};
+ *     const V alt{0.0f, 0.0f, 99.0f, 99.0f};
  *     const auto m = (x > 0.0f);
  *
  *     const V r1 = raze::math::copysign(x, y);

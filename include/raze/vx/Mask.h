@@ -402,7 +402,6 @@ struct std::tuple_element<I, __RAZE_VX_NS::simd_mask<T, Abi>> :
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
@@ -415,10 +414,8 @@ struct std::tuple_element<I, __RAZE_VX_NS::simd_mask<T, Abi>> :
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a{10, 20, 30, 40};
- *     const std::array<int, 4> alt{99, 98, 97, 96};
- *     const auto vx = raze::vx::load<V>(a.data());
- *     const auto vsrc = raze::vx::load<V>(alt.data());
+ *     const V vx{10, 20, 30, 40};
+ *     const V vsrc{99, 98, 97, 96};
  *     const auto mask = vx > 20; // [false, false, true, true]
  *
  *     print_vec("unmasked", raze::vx::add(vx, 1));

@@ -143,21 +143,16 @@ struct configurable_fma_t: options::conditional_callable<configurable_fma_t, Opt
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/math/Math.h>
  * #include <raze/vx/Algorithm.h>
  *
  * int main() {
  *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
- *     const std::array<float, 4> ax{2.0f, -3.0f, 4.0f, 0.5f};
- *     const std::array<float, 4> ay{3.0f, 2.0f, 1.5f, 8.0f};
- *     const std::array<float, 4> az{1.0f, 10.0f, -2.0f, 1.0f};
- *     const std::array<float, 4> fb{-1.0f, -1.0f, -1.0f, -1.0f};
- *     const V x = raze::vx::load<V>(ax.data());
- *     const V y = raze::vx::load<V>(ay.data());
- *     const V z = raze::vx::load<V>(az.data());
- *     const V alt = raze::vx::load<V>(fb.data());
+ *     const V x{2.0f, -3.0f, 4.0f, 0.5f};
+ *     const V y{3.0f, 2.0f, 1.5f, 8.0f};
+ *     const V z{1.0f, 10.0f, -2.0f, 1.0f};
+ *     const V alt{-1.0f, -1.0f, -1.0f, -1.0f};
  *     const auto m = (x > 1.0f);
  *
  *     const V r1 = raze::math::fma(x, y, z);

@@ -92,7 +92,6 @@ struct configurable_shuffle_t: options::conditional_callable<configurable_shuffl
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
@@ -106,10 +105,8 @@ struct configurable_shuffle_t: options::conditional_callable<configurable_shuffl
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *     using Index = raze::vx::simd<raze::u32, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a{10, 20, 30, 40};
- *     const std::array<raze::u32, 4> idxs{2, 2, 0, 3};
- *     const auto x = raze::vx::load<V>(a.data());
- *     const auto idx = raze::vx::load<Index>(idxs.data());
+ *     const V x{10, 20, 30, 40};
+ *     const Index idx{2, 2, 0, 3};
  *
  *     print_vec("pattern", raze::vx::shuffle(x, raze::vx::make_pattern<V, 3, 1, 2, 0>{}));
  *     print_vec("runtime", raze::vx::shuffle(x, idx));

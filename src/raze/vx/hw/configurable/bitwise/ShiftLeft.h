@@ -130,7 +130,6 @@ struct configurable_shl_t: options::conditional_callable<configurable_shl_t, Opt
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <cstdint>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
@@ -138,11 +137,8 @@ struct configurable_shl_t: options::conditional_callable<configurable_shl_t, Opt
  * int main() {
  *     using V = raze::vx::simd<std::uint32_t, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<std::uint32_t, 4> a{1u, 2u, 3u, 4u};
- *     const std::array<std::uint32_t, 4> c{99u, 98u, 97u, 96u};
- *
- *     const auto vx = raze::vx::load<V>(a.data());
- *     const auto alt = raze::vx::load<V>(c.data());
+ *     const V vx{1u, 2u, 3u, 4u};
+ *     const V alt{99u, 98u, 97u, 96u};
  *     const auto mask = vx > 2u;
  *
  *     const auto r1 = raze::vx::bit_shl(vx, 2);

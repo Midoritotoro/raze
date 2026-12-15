@@ -191,17 +191,14 @@ struct configurable_fold_t : options::conditional_callable<configurable_fold_t, 
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a{3, 7, 2, 5};
- *     const std::array<int, 4> alt{10, 10, 10, 10};
- *     const auto x = raze::vx::load<V>(a.data());
- *     const auto src = raze::vx::load<V>(alt.data());
+ *     const V x{3, 7, 2, 5};
+ *     const V src{10, 10, 10, 10};
  *     const auto m = x > 3;
  *
  *     std::cout << "sum        : " << raze::vx::fold(x, raze::vx::add) << '\n';

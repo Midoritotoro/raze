@@ -345,7 +345,6 @@ struct configurable_convert_t {
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <cstdint>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
@@ -353,8 +352,7 @@ struct configurable_convert_t {
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a{-5, 42, 255, 300};
- *     const auto vx = raze::vx::load<V>(a.data());
+ *     const V vx{-5, 42, 255, 300};
  *
  *     const auto vf = raze::vx::convert<float>(vx);
  *     const auto vu = raze::vx::convert<std::uint8_t>[raze::vx::saturated](vx);

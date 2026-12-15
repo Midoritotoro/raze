@@ -112,7 +112,6 @@ struct configurable_rotate_right_t : options::conditional_callable<configurable_
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <type_traits>
  * #include <raze/vx/Algorithm.h>
@@ -126,8 +125,7 @@ struct configurable_rotate_right_t : options::conditional_callable<configurable_
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a{10, 20, 30, 40};
- *     const auto x = raze::vx::load<V>(a.data());
+ *     const V x{10, 20, 30, 40};
  *
  *     print_vec("compile-time 1", raze::vx::rotate_right(x, std::integral_constant<raze::sizetype, 1>{}));
  *     print_vec("runtime 2     ", raze::vx::rotate_right(x, 2));

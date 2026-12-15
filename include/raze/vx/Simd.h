@@ -20,6 +20,7 @@
 #include <src/raze/vx/hw/configurable/compare/IsLessEqual.h>
 #include <src/raze/vx/hw/configurable/compare/IsNotEqual.h>
 #include <src/raze/vx/hw/configurable/construct/Broadcast.h>
+#include <src/raze/vx/hw/configurable/memory/Load.h>
 
 
 raze_disable_warning_msvc(26495)
@@ -48,6 +49,9 @@ concept correct_simd_binary_op = simd_type<V> &&
  *
  * ### Key characteristics
  * - Represents a vector of `value_type` elements stored in a native SIMD register.
+ * - Preserves triviality (`std::is_trivial_v<simd> == true`) while supporting both
+ *   scalar broadcast (`V{v}`) and per-lane brace initialization (`V{x, y, z, ...}`, zero-filling
+ *   any trailing omitted lanes).
  * - All operations are performed element-wise.
  *
  * ### Template parameters
@@ -90,6 +94,35 @@ public:
     */
     raze_no_stack_protector raze_always_inline explicit(false) simd(value_type v) noexcept
         : simd(broadcast<simd>(v))
+    {}
+
+    /**
+     * @brief Constructs a SIMD vector from per-lane values (`{x, y, z, ...}`).
+     *
+     * Initializes lanes `0 .. 1 + sizeof...(Rest)` with the provided values converted
+     * to `value_type`, and zero-initializes any remaining lanes up to `size()`.
+     * Uses two leading parameters before the variadic pack so `2 <= arity <= size()`
+     * is enforced structurally without breaking triviality (`std::is_trivial_v<simd> == true`)
+     * or single-argument scalar broadcast (`simd(value_type)`).
+     *
+     * @tparam A0    First lane initializer type convertible to `value_type`.
+     * @tparam A1    Second lane initializer type convertible to `value_type`.
+     * @tparam Rest  Remaining lane initializer types convertible to `value_type`.
+     * @param  a0    Value for lane `0`.
+     * @param  a1    Value for lane `1`.
+     * @param  rest  Values for lanes `2 .. size() - 1` (`sizeof...(Rest) + 2 <= size()`).
+    */
+    template <class A0, class A1, class... Rest>
+        requires ((sizeof...(Rest) + 2 <= Abi::size) &&
+                  std::convertible_to<A0, value_type> &&
+                  std::convertible_to<A1, value_type> &&
+                  (std::convertible_to<Rest, value_type> && ...))
+    raze_no_stack_protector raze_always_inline explicit(false)
+    simd(A0&& a0, A1&& a1, Rest&&... rest) noexcept
+        : simd(__make_from_lanes(
+            static_cast<value_type>(std::forward<A0>(a0)),
+            static_cast<value_type>(std::forward<A1>(a1)),
+            static_cast<value_type>(std::forward<Rest>(rest))...))
     {}
 
     raze_no_stack_protector raze_always_inline simd(const storage_type& s) noexcept :
@@ -499,6 +532,12 @@ public:
         return storage_type::is_native();
     }
 private:
+    template <class... Ts>
+    raze_nodiscard static raze_always_inline simd __make_from_lanes(Ts... xs) noexcept {
+        alignas(alignof(simd)) const value_type lanes[Abi::size]{ xs... };
+        return load<simd>[aligned](lanes);
+    }
+
     raze_always_inline void __insert(i32 position, value_type value) noexcept {
         storage_type::insert(position, value);
     }

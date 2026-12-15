@@ -121,11 +121,9 @@ struct configurable_is_unordered_t : options::conditional_callable<configurable_
  * int main() {
  *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
  *     const float qnan = std::numeric_limits<float>::quiet_NaN();
- *     const std::array<float, 4> lhs{1.0f, qnan, 2.0f, qnan};
- *     const std::array<float, 4> rhs{3.0f, 4.0f, qnan, qnan};
+ *     const V a{1.0f, qnan, 2.0f, qnan};
+ *     const V b{3.0f, 4.0f, qnan, qnan};
  *     const std::array<bool, 4> mask_arr{true, true, false, true};
- *     const V a = raze::vx::load<V>(lhs.data());
- *     const V b = raze::vx::load<V>(rhs.data());
  *     const typename V::mask_type m(mask_arr.data());
  *
  *     const auto r1 = raze::math::is_unordered(a, b);

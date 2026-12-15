@@ -85,7 +85,6 @@ struct configurable_swap_adjacent_t : options::conditional_callable<configurable
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <type_traits>
  * #include <raze/vx/Algorithm.h>
@@ -99,8 +98,7 @@ struct configurable_swap_adjacent_t : options::conditional_callable<configurable
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a{1, 2, 3, 4};
- *     const auto x = raze::vx::load<V>(a.data());
+ *     const V x{1, 2, 3, 4};
  *
  *     print_vec("group 1", raze::vx::swap_adjacent(x, std::integral_constant<raze::sizetype, 1>{}));
  *     print_vec("group 2", raze::vx::swap_adjacent(x, std::integral_constant<raze::sizetype, 2>{}));

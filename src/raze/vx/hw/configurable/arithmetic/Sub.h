@@ -166,20 +166,15 @@ struct configurable_sub_t: options::conditional_callable<configurable_sub_t, Opt
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a{10, 20, 30, 40};
- *     const std::array<int, 4> b{1, 2, 3, 4};
- *     const std::array<int, 4> c{99, 98, 97, 96};
- *
- *     const auto vx = raze::vx::load<V>(a.data());
- *     const auto vy = raze::vx::load<V>(b.data());
- *     const auto alt = raze::vx::load<V>(c.data());
+ *     const V vx{10, 20, 30, 40};
+ *     const V vy{1, 2, 3, 4};
+ *     const V alt{99, 98, 97, 96};
  *     const auto mask = vx > 20;
  *
  *     const auto r1 = raze::vx::sub(vx, vy);

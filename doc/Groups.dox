@@ -36,6 +36,9 @@
  * - @ref raze_options — compile-time decorators (`fscalar`, `fstatic`, `fautovec`, `aligned`, `unroll`, `strict_types`, `par`).
  * - @ref dynamic_dispatch — execution tiers (native, auto-vectorized, explicit SIMD, scalar) and runtime ISA dispatch.
  * - @ref vectorization_semantics — execution policies (`unseq`, `par`, `fscalar`), auto-vectorization, and callable rules.
+ * - @ref simd_and_abi — `simd`, `simd_mask`, `dsimd`, ABIs (`fixed_abi`, `native_abi`, `runtime_abi`), and triviality vs `{...}` init.
+ * - @ref options_and_ast — deep dive on `aligned`, `strict_types`, `par`, `meta::ast_pack` rules, and build macros.
+ * - @ref pitfalls_and_edge_cases — `math` vs `vx`, inverse masks, `safe` memory ops, FP non-associativity, and VLA rules.
  * - @ref codegen_examples — real C++ to ASM benchmarks across GCC, Clang, Intel ICPX, and MSVC (x86-64, ARM64 SVE, RISC-V RVV).
  * - @ref mask_semantics — low-level lane masking used in `raze::vx`.
  */
@@ -209,6 +212,7 @@
  *
  * @see @ref dynamic_dispatch
  * @see @ref vectorization_semantics
+ * @see @ref options_and_ast
  */
 
 /**

@@ -166,20 +166,15 @@ struct configurable_mul_t: options::conditional_callable<configurable_mul_t, Opt
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a{2, 3, 4, 5};
- *     const std::array<int, 4> b{10, 20, 30, 40};
- *     const std::array<int, 4> c{-1, -2, -3, -4};
- *
- *     const auto vx = raze::vx::load<V>(a.data());
- *     const auto vy = raze::vx::load<V>(b.data());
- *     const auto alt = raze::vx::load<V>(c.data());
+ *     const V vx{2, 3, 4, 5};
+ *     const V vy{10, 20, 30, 40};
+ *     const V alt{-1, -2, -3, -4};
  *     const auto mask = vx > 3;
  *
  *     const auto r1 = raze::vx::mul(vx, vy);

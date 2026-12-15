@@ -128,7 +128,6 @@ struct configurable_split_by_t {
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
@@ -141,8 +140,7 @@ struct configurable_split_by_t {
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<8>>;
  *
- *     const std::array<int, 8> a{1, 2, 3, 4, 5, 6, 7, 8};
- *     const auto x = raze::vx::load<V>(a.data());
+ *     const V x{1, 2, 3, 4, 5, 6, 7, 8};
  *     const auto [c0, c1, c2] = raze::vx::split_by<3>(x);
  *
  *     print_vec("chunk 0", c0);

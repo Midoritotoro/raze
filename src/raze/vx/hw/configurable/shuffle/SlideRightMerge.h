@@ -121,7 +121,6 @@ struct configurable_slide_right_merge_t : options::conditional_callable<configur
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <type_traits>
  * #include <raze/vx/Algorithm.h>
@@ -135,10 +134,8 @@ struct configurable_slide_right_merge_t : options::conditional_callable<configur
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a{10, 20, 30, 40};
- *     const std::array<int, 4> b{50, 60, 70, 80};
- *     const auto x = raze::vx::load<V>(a.data());
- *     const auto y = raze::vx::load<V>(b.data());
+ *     const V x{10, 20, 30, 40};
+ *     const V y{50, 60, 70, 80};
  *
  *     print_vec("compile-time 1", raze::vx::slide_right_merge(x, y, std::integral_constant<raze::sizetype, 1>{}));
  *     print_vec("runtime 2     ", raze::vx::slide_right_merge(x, y, 2));

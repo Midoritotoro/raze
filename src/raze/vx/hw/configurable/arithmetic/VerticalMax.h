@@ -166,20 +166,15 @@ struct configurable_vmax_t: options::conditional_callable<configurable_vmax_t, O
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a{10, 50, 20, 40};
- *     const std::array<int, 4> b{30, 20, 25, 10};
- *     const std::array<int, 4> c{-1, -2, -3, -4};
- *
- *     const auto vx = raze::vx::load<V>(a.data());
- *     const auto vy = raze::vx::load<V>(b.data());
- *     const auto alt = raze::vx::load<V>(c.data());
+ *     const V vx{10, 50, 20, 40};
+ *     const V vy{30, 20, 25, 10};
+ *     const V alt{-1, -2, -3, -4};
  *     const auto mask = vx > 25;
  *
  *     const auto r1 = raze::vx::vertical_max(vx, vy);

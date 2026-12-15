@@ -194,20 +194,15 @@ struct configurable_div_t : options::conditional_callable<configurable_div_t, Op
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a{10, 25, 30, 45};
- *     const std::array<int, 4> b{2, 5, 6, 9};
- *     const std::array<int, 4> c{-1, -2, -3, -4};
- *
- *     const auto vx = raze::vx::load<V>(a.data());
- *     const auto vy = raze::vx::load<V>(b.data());
- *     const auto alt = raze::vx::load<V>(c.data());
+ *     const V vx{10, 25, 30, 45};
+ *     const V vy{2, 5, 6, 9};
+ *     const V alt{-1, -2, -3, -4};
  *     const auto mask = vx > 25;
  *
  *     const auto r1 = raze::vx::div(vx, vy);

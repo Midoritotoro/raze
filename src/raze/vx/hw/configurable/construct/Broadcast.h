@@ -110,7 +110,6 @@ struct configurable_broadcast_t {
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
@@ -122,8 +121,7 @@ struct configurable_broadcast_t {
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> src_arr{10, 20, 30, 40};
- *     const auto src = raze::vx::load<V>(src_arr.data());
+ *     const V src{10, 20, 30, 40};
  *     const auto m = (src > 20); // [false, false, true, true]
  *
  *     print_vec("unmasked", raze::vx::broadcast<V>(42));

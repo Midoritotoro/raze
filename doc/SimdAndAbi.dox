@@ -1,0 +1,132 @@
+/**
+ * @page simd_and_abi SIMD Types, ABIs & Triviality
+ *
+ * `raze::vx` separates **element type + lane count / register model** (`simd` and `dsimd`)
+ * cleanly from instruction set selection so algorithms can target fixed-width SIMD,
+ * multi-register fixed widths, and Variable-Length Array (VLA) architectures uniformly.
+ *
+ * @see @ref mask_semantics for mask call syntax (`[m]`, `[m, src]`, `[cond]`).
+ * @see @ref supported_arch for fixed-width vs VLA architecture overview.
+ *
+ * ---
+ *
+ * @section simd_types_overview SIMD Type Zoo (`simd` vs `dsimd`)
+ *
+ * | Type Alias | Underlying Storage | Width Known at Compile Time? | Primary Role |
+ * | :--- | :--- | :--- | :--- |
+ * | `vx::simd<T, fixed_abi<N>>` | One or more native registers + scalar tail chunk | Yes (`N` lanes) | Portable explicit SIMD with fixed lane count (`N = 1, 4, 5, 8, ...`) |
+ * | `vx::simd<T, native_abi<T>>` | Single widest register for compile-time target | Yes (`V::size()`) | Explicit SIMD matching current `-march` native register width |
+ * | `vx::simd_mask<T, Abi>` | Bitmask (`k`-reg / `u64`) or vector byte mask | Yes (`Abi::size`) | Per-lane predicate mask paired with `simd<T, Abi>` |
+ * | `vx::dsimd<T>` | `simd<T, runtime_abi>` (fixed-width) **or** sizeless native VLA vector (`__SV..._t` / `__rvv_..._t`) on SVE/RVV | Fixed-width: Yes / VLA: **No** | Backend-neutral target vector inside portable ISA-parameterized code |
+ * | `vx::dmask<T>` | `simd_mask<T, runtime_abi>` **or** sizeless VLA predicate (`svbool_t` / RVV mask) | Fixed-width: Yes / VLA: **No** | Paired mask type for `dsimd<T>` |
+ * | `vx::capped_dsimd<T, MaxBytes>` | Fixed `simd<T, runtime_abi>` capped at `MaxBytes` | Yes | Capped-width algorithm helpers (avoiding oversized register pressure) |
+ *
+ * ---
+ *
+ * @section simd_abi_models Choosing an ABI Descriptor
+ *
+ * 1. **`fixed_abi<N>` — Exact Lane Count Guaranteed:**
+ *    Specifies exact element count `N` regardless of hardware register width.
+ *    - If `N * sizeof(T)` fits in a smaller/native register (e.g. `simd<int, fixed_abi<4>>`),
+ *      it maps directly to a single 128-bit register (`__m128i` / `int32x4_t`).
+ *    - If `N` spans multiple chunks or is **not a power of two** (e.g., `fixed_abi<5>` or
+ *      `fixed_abi<12>`), `vector_storage` decomposes storage cleanly into a tuple of optimal
+ *      hardware chunks plus a scalar tail chunk, transparently applying operations across
+ *      every chunk via `meta::for_each`.
+ *
+ * 2. **`native_abi<T>` — Widest Compile-Time Hardware Register:**
+ *    Picks `(default_width<target_isa()> / 8) / sizeof(T)` lanes automatically (`4` `float`s
+ *    on SSE2/NEON/Wasm, `8` on AVX2, `16` on AVX-512). Note that inside baseline `-O3`
+ *    builds without `-march=avx2`, `target_isa()` is the baseline ISA.
+ *
+ * 3. **`runtime_abi<ISA, N>` — Single-Pass Runtime Dispatch:**
+ *    Used internally by `SizedSimdDispatcher` (most notably MSVC single-pass dispatch;
+ *    see @ref dispatch_architecture and `raze::vx::runtime_abi`) to instantiate code paths parameterized by the target runtime ISA.
+ *
+ * 4. **VLA Sizeless Rules (`dsimd<T>` on ARM SVE / RISC-V RVV 1.0):**
+ *    When an SVE or RVV VLA backend is active, `vx::dsimd<T>` aliases the compiler's native
+ *    sizeless vector type (`svfloat32_t`, `vint32m1_t`, etc.):
+ *    - **Never write `V::size()` on `dsimd`:** use `vx::size<V>()` (reads `cntb` / `vsetvlmax`)
+ *      and `vx::resize<V>(remaining)` for dynamic tail slicing.
+ *    - **Never apply `sizeof(V)` or store `dsimd` inside structs, classes, or `std::vector`:**
+ *      sizeless SVE/RVV types exist only in vector registers / automatic variables within a scope.
+ *    - If a fixed-size, trivially storeable object is required across SVE/RVV as well, use
+ *      `vx::simd<T, fixed_abi<N>>` (for SVE, or `std::array` buffers via `vx::load`/`vx::store`).
+ *    - **True VLA vs Fixed-VLEN Predicated mode (`RAZE_SVE_FIXED_VLEN` / `RAZE_RVV_FIXED_VLEN`):**
+ *
+ *      | Mode | Compiler Flags | `dsimd<T>` & Algorithm Dispatch Behavior |
+ *      | :--- | :--- | :--- |
+ *      | **True VLA** (`RAZE_*_FIXED_VLEN == 0`) | Default `-march=...+sve` / `-march=rv64gcv` (or `-mrvv-vector-bits` unset) | `dsimd<T>` is sizeless; algorithms dispatch `vla_tag` predicated loops; on ARM SVE, cross-lane shuffles `slide_left`, `slide_right`, and `slide_right_merge` fall back to 128-bit NEON. |
+ *      | **Fixed-VLEN Predicated** (`RAZE_*_FIXED_VLEN == 1`) | `-msve-vector-bits=N` or `-mrvv-vector-bits=zvl` (`N` in `{128, 256, 512, 1024, 2048}`) | Vector bit width is fixed at compile time (`RAZE_SVE_VECTOR_BITS` / `RAZE_RVV_VECTOR_BITS`); algorithms select fixed-width `runtime_abi` predicated kernels instead of `vla_tag`. |
+ *
+ * ---
+ *
+ * @section simd_init_and_triviality Initialization, Default State & Triviality
+ *
+ * `raze::vx::simd<T, Abi>` and `raze::vx::simd_mask<T, Abi>` follow intentionally different
+ * construction rules to balance zero-overhead register performance with mask safety:
+ *
+ * | Expression | `simd<T, Abi>` Behavior | `simd_mask<T, Abi>` Behavior |
+ * | :--- | :--- | :--- |
+ * | `V v;` (default-init) | **Uninitialized** (preserves `std::is_trivial_v<V> == true`, zero overhead) | **All lanes `false`** (safe zero mask; non-trivial default ctor) |
+ * | `V v{};` (value-init) | Zero-initialized via defaulted ctor on trivial type | All lanes `false` |
+ * | `V v(raze::uninitialized);` | Explicit uninitialized tag constructor | Explicit uninitialized constructor (skips mask zeroing) |
+ * | `V v{val};` / `V v = val;` | Scalar broadcast: all lanes set to `val` | `M(true)` / `M(false)`: broadcasts boolean to all lanes (`explicit`) |
+ * | `V v{x, y, z, w};` | Per-lane initialization (`2 <= args <= size()`) | Not applicable (construct from `bool[N]` pointer or comparisons) |
+ * | `V v{x, y};` *(partial)* | Lanes `0..1` set to `x, y`; lanes `2..size()-1` zero-filled | Not applicable |
+ *
+ * ### Structural Design of `{ ... }` Brace Initialization
+ * - The multi-lane constructor has signature `(A0&&, A1&&, Rest&&...)` with `sizeof...(Rest) + 2 <= size()`.
+ * - Requiring two leading positional parameters preserves `std::is_trivial_v<simd<T, Abi>> == true`
+ *   uniformly across **GCC 14**, **Clang 18**, and **MSVC**, while leaving `V{}`, `V{scalar}`,
+ *   and compile-time arity rejection (`> size()` arguments fails `std::constructible_from`) unambiguous.
+ * - Constant brace initializers fold to a single aligned constant load (`movdqa` / `movaps`);
+ *   runtime scalar arguments pack directly in registers (`movd` + `punpckl*`) without stack spills.
+ *
+ * ### Example
+ * ```cpp
+ * #include <cstdint>
+ * #include <iostream>
+ * #include <type_traits>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * void print_vec(const char* label, const auto& v) {
+ *     std::cout << label << ": ";
+ *     for (int i = 0; i < v.size(); ++i)
+ *         std::cout << v[i] << (i + 1 < v.size() ? ' ' : '\n');
+ * }
+ *
+ * int main() {
+ *     using V4 = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *     using V5 = raze::vx::simd<int, raze::vx::fixed_abi<5>>;
+ *     using M4 = typename V4::mask_type;
+ *
+ *     // Triviality & compile-time arity checks
+ *     static_assert(std::is_trivial_v<V4>);
+ *     static_assert(std::is_trivial_v<V5>);
+ *     static_assert(!std::constructible_from<V4, int, int, int, int, int>);
+ *
+ *     const V4 full{1, 2, 3, 4};        // full per-lane init
+ *     const V4 partial{7, 11};          // trailing lanes zero-initialized -> [7, 11, 0, 0]
+ *     const V4 bcast{42};               // single-arg broadcast -> [42, 42, 42, 42]
+ *     const V5 odd_lanes{10, 20, 30};   // non-power-of-2 multi-chunk ABI -> [10, 20, 30, 0, 0]
+ *     const M4 empty_mask;              // default-constructs to all-false
+ *
+ *     print_vec("full   ", full);
+ *     print_vec("partial", partial);
+ *     print_vec("bcast  ", bcast);
+ *     print_vec("odd5   ", odd_lanes);
+ *     std::cout << "any_of(default mask): " << std::boolalpha
+ *               << raze::vx::any_of(empty_mask) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * full   : 1 2 3 4
+ * partial: 7 11 0 0
+ * bcast  : 42 42 42 42
+ * odd5   : 10 20 30 0 0
+ * any_of(default mask): false
+ * ```
+ */

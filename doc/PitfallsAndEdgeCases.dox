@@ -1,0 +1,162 @@
+/**
+ * @page pitfalls_and_edge_cases Non-Obvious Behavior, Caveats & Edge Cases
+ *
+ * This page collects subtle semantic differences, mask constraints, and numeric/memory
+ * rules that are easy to overlook when moving from scalar STL or fixed-width intrinsics
+ * to `raze`.
+ *
+ * @see @ref simd_and_abi for `simd` vs `dsimd` vs `simd_mask` initialization rules.
+ * @see @ref mask_semantics for mask call forms (`[m]`, `[m, src]`, `[cond]`).
+ *
+ * ---
+ *
+ * @section pitfall_scalar_vs_vec 1. `raze::math` vs `raze::vx` Naming Surprises
+ *
+ * - **`math::min` / `math::max` are scalar-only:** `raze::math::min` and `raze::math::max`
+ *   are scalar function templates solving signed/unsigned wraparound (`min(-5, 3u) == -5` via
+ *   `std::cmp_greater` / `std::cmp_less`). For element-wise SIMD minimum/maximum inside
+ *   vectors or expressions, use **`raze::vx::vertical_min`** and **`raze::vx::vertical_max`**.
+ * - **`math::saturating_cast` is scalar-only:** To saturate-convert SIMD vector lanes, use
+ *   **`raze::vx::convert<To>[raze::vx::saturated](vec)`**.
+ * - **Generic `auto&` lambdas inside `for_each`:** Without `[raze::options::fautovec]`,
+ *   calls inside `[](auto& x)` execute with vector chunks on the main loop and scalar `T&` on
+ *   remainder lanes. Always call `raze::vx::*` / `raze::math::*` (not `std::fma`/`std::min`
+ *   or `if` branches over `x`) unless `[fautovec]` is attached.
+ *
+ * ---
+ *
+ * @section pitfall_masks_and_memory 2. Masking & Memory Caveats
+ *
+ * - **`compress_store` uses an INVERSE mask:** Designed as the backend primitive for
+ *   `remove_if` / `remove_copy_if`, `raze::vx::compress_store(dst, vec, mask)` stores lanes
+ *   where **`mask[i] == false`** (NOT `true`) and ignores `operator[]` mask modifiers
+ *   (`[m]` fails with `static_assert`). Invert your condition or pass `!mask` if you want
+ *   positive-selection compaction.
+ * - **`find_last_set` / `find_last_not_set` return REVERSE indices:** Rather than returning
+ *   the forward lane index `lane`, both functions return `M::size() - 1 - lane` (matching
+ *   `lzcnt` on mask bitmasks — lane `size() - 1` maps to index `0`).
+ * - **Zero-mask-only primitives:** Vector comparisons (`is_equal`, `is_less`, ...) and FP
+ *   classification predicates (`math::is_nan`, `math::is_inf`, `math::is_finite`,
+ *   `math::signbit`, etc.) support **only `[m]` / `[cond]`** zero-masking; passing `[m, src]`
+ *   is rejected at compile time.
+ * - **`convert<To>` fixed-size vs VLA masking:** On scalar (`apply_scalar_options`) and
+ *   VLA (`vla_apply_mask`) operands, `convert<To>[m](x)` applies masking normally; on
+ *   fixed-size `simd<T, Abi>` and `simd_mask<T, Abi>`, mask options on `convert<To>` are
+ *   not applied.
+ * - **Why `raze::vx::safe` matters on masked `load` and `store`:**
+ *   - Without `safe`, a masked `load` or `store` (e.g., `store[m](ptr, x)`) may still perform
+ *     a full-vector memory transaction (`read-modify-write` or speculative load on masked-off
+ *     elements). Values of unselected elements remain logically unchanged, **but** accessing
+ *     unselected addresses near an unmapped page boundary can segfault, and writing back
+ *     unchanged lanes adjacent to another thread's data creates a **data race**.
+ *   - Attach `[raze::vx::safe]` whenever trailing bytes may cross a page boundary or
+ *     adjacent array elements are modified concurrently by other threads.
+ *
+ * ---
+ *
+ * @section pitfall_numeric_semantics 3. Numeric Precision & Edge-Case Behavior
+ *
+ * - **Floating-point non-associativity in `reduce` vs `accumulate`:**
+ *   `raze::algorithm::reduce` and `transform_reduce` re-associate additions across SIMD lanes
+ *   for parallel vector throughput, which can differ in trailing ULPs from strict left-to-right
+ *   folding on `float` / `double`. Use `raze::algorithm::accumulate` or `[raze::options::fscalar]`
+ *   when strict IEEE sequential rounding order is required.
+ * - **`raze::math::raw` approximation precision:** `math::rcp[math::raw]` and
+ *   `math::rsqrt[math::raw]` emit single hardware approximation instructions (~11–14 bits
+ *   precision on x86) without Newton-Raphson refinement. Omit `math::raw` for full IEEE precision.
+ * - **Signed `abs(INT_MIN)` and integer `div`/`rem`:** Signed integer `math::abs` wraps
+ *   `std::numeric_limits<Signed>::min()` in two's complement just like hardware vector abs
+ *   (`vpabsd`); integer `vx::div` and `vx::rem` follow hardware/C++ lane semantics where
+ *   zero divisors or `INT_MIN / -1` are undefined/domain-restricted unless handled by the caller.
+ * - **Strict in-place aliasing:** Unless an algorithm explicitly allows in-place transformation
+ *   (like `for_each`, `replace`, `reverse`, `transform` with matching `dst`), overlapping input
+ *   and output ranges violate unsequenced execution guarantees (@ref unseq_policy).
+ *
+ * ---
+ *
+ * @section pitfall_vla_portability 4. Writing Portable Fixed-Width & VLA Code
+ *
+ * - In generic algorithms parameterized by a target vector `V` (such as `dsimd<T>`):
+ *   - Use **`raze::vx::size<V>()`** (never `V::size()` on sizeless SVE/RVV vectors).
+ *   - Never take `sizeof(V)` or store `dsimd<T>` as a member variable or in `std::vector`.
+ *   - Prefer **`raze::vx::first_n(remaining, raze::options::as<M>{})`** for tail predicates
+ *     over manual bitmask shifts — it maps cleanly to `bzhi` (AVX-512), lookup tables (AVX2),
+ *     `whilelo` (SVE), and `vsetvli` (RVV).
+ *
+ * ---
+ *
+ * @section pitfall_silent_fallbacks 5. Silent SIMD Fallbacks, Static Sizes & Debug Checks
+ *
+ * Even without `[raze::options::fscalar]`, several subtle conditions cause an algorithm to
+ * bypass SIMD or runtime multi-target dispatch:
+ *
+ * - **Cross-type value comparisons (`find`, `count`, `replace`):**
+ *   - Comparisons against another arithmetic type perform a runtime exactness / range check
+ *     (`with_equal_to`). For example, `find(floats, 0.1)` (`double` `0.1` is not exactly
+ *     representable in `float`) or `find(u8_span, 300)` falls back to scalar comparison so
+ *     IEEE/`==` semantics stay exact.
+ *   - Mixed signedness of matching bit width (`find(i32_span, 42u)`) cannot narrow losslessly
+ *     and loses vectorization — pass `42` or `static_cast<i32>(v)`.
+ * - **Unvectorizable projections (`proj`):**
+ *   - A projection vectorizes (`vectorizable_projection`) only when invocable with `vx::simd<T>`
+ *     returning a `vx::simd_type`. Member pointers (`&Point::x`) or non-generic lambdas
+ *     (`[](int x) { return -x; }`) silently fall back to scalar; VLA paths additionally require
+ *     width preservation (`sizeof(Proj(T)) == sizeof(T)`).
+ * - **`bool` elements and `volatile` iterators:**
+ *   - `bool` is excluded from `vectorizable_value_type`, and `volatile` pointers/iterators disable
+ *     both SIMD kernels and `native_tag` (`memcpy`/`memset`).
+ * - **Move-only callables or arguments:**
+ *   - Runtime multi-target dispatch checks `is_arg_multitarget_safe` (requiring
+ *     `std::is_copy_constructible_v`), so capturing a move-only object disables multi-target dispatch.
+ * - **Pass ranges directly instead of `begin(), end()` when length is static:**
+ *   - Ranges such as `std::array<T, N>`, `std::span<T, N>`, `T[N]`, or custom `sized_range` types
+ *     with `static constexpr size()` satisfy `constexpr_sized_range`, exposing `static_size()` to
+ *     the dispatcher so it can pick tighter vector widths and prune tail branches at compile time.
+ *     Passing `(arr.begin(), arr.end())` erases that static extent.
+ * - **Debug vs Release contract checks (`NDEBUG`):**
+ *   - When `NDEBUG` is **not** defined (`raze::is_debug == true`), algorithms run `work.expects()`
+ *     (for example, runtime alignment assertions for `options::aligned<N>`) and abort on failure;
+ *     with `-DNDEBUG`, these checks compile out completely (@ref options_deep_dive).
+ *
+ * ### Example
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/math/Math.h>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
+ *
+ *     // 1. scalar math::min vs vector vx::vertical_min
+ *     const V a{10, -5, 30, 2};
+ *     const V b{5, 3, 20, 99};
+ *     const auto vmin = raze::vx::vertical_min(a, b);
+ *     std::cout << "math::min(scalar): " << raze::math::min(-5, 3u) << '\n';
+ *     std::cout << "vx::vertical_min : " << vmin[0] << ' ' << vmin[1]
+ *               << ' ' << vmin[2] << ' ' << vmin[3] << '\n';
+ *
+ *     // 2. compress_store writes where mask[i] == false!
+ *     std::array<int, 4> compacted{-1, -1, -1, -1};
+ *     const auto drop_mask = (a < 10); // true at indices 1 (-5) and 3 (2) -> drops them
+ *     raze::vx::compress_store(compacted.data(), a, drop_mask);
+ *     std::cout << "compress_store   : " << compacted[0] << ' ' << compacted[1]
+ *               << ' ' << compacted[2] << ' ' << compacted[3] << '\n';
+ *
+ *     // 3. find_last_set uses reverse indexing: lane 3 -> 0, lane 2 -> 1
+ *     const auto m = (a >= 10); // true at lanes 0 (10) and 2 (30)
+ *     std::cout << "find_first_set   : " << raze::vx::find_first_set(m) << '\n';
+ *     std::cout << "find_last_set    : " << raze::vx::find_last_set(m) << " (lane 2 -> 3 - 2 = 1)\n";
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * math::min(scalar): -5
+ * vx::vertical_min : 5 -5 20 2
+ * compress_store   : 10 30 -1 -1
+ * find_first_set   : 0
+ * find_last_set    : 1 (lane 2 -> 3 - 2 = 1)
+ * ```
+ */
+

@@ -76,9 +76,8 @@ struct signbit_kernel {
  * int main() {
  *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
  *     const float inf = std::numeric_limits<float>::infinity();
- *     const std::array<float, 4> in{0.0f, -0.0f, 1.5f, -inf};
+ *     const V x{0.0f, -0.0f, 1.5f, -inf};
  *     const std::array<bool, 4> mask_arr{true, true, true, false};
- *     const V x = raze::vx::load<V>(in.data());
  *     const typename V::mask_type m(mask_arr.data());
  *
  *     const auto r1 = raze::math::signbit(x);

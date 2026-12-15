@@ -60,17 +60,14 @@ struct sqrt_kernel {
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/math/Math.h>
  * #include <raze/vx/Algorithm.h>
  *
  * int main() {
  *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
- *     const std::array<float, 4> in{1.0f, 4.0f, -9.0f, 16.0f};
- *     const std::array<float, 4> fb{0.0f, 0.0f, -1.0f, 0.0f};
- *     const V x = raze::vx::load<V>(in.data());
- *     const V alt = raze::vx::load<V>(fb.data());
+ *     const V x{1.0f, 4.0f, -9.0f, 16.0f};
+ *     const V alt{0.0f, 0.0f, -1.0f, 0.0f};
  *     const auto m = (x > 0.0f);
  *
  *     const V r1 = raze::math::sqrt(raze::math::abs(x));

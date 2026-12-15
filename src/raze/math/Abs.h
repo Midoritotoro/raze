@@ -128,17 +128,14 @@ struct configurable_abs_t: options::conditional_callable<configurable_abs_t, Opt
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/math/Math.h>
  * #include <raze/vx/Algorithm.h>
  *
  * int main() {
  *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
- *     const std::array<float, 4> in{-3.5f, 2.0f, -0.5f, 4.0f};
- *     const std::array<float, 4> fb{10.0f, 10.0f, 10.0f, 10.0f};
- *     const V x = raze::vx::load<V>(in.data());
- *     const V alt = raze::vx::load<V>(fb.data());
+ *     const V x{-3.5f, 2.0f, -0.5f, 4.0f};
+ *     const V alt{10.0f, 10.0f, 10.0f, 10.0f};
  *     const auto m = (x < 0.0f);
  *
  *     const V r1 = raze::math::abs(x);

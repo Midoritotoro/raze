@@ -161,7 +161,6 @@ struct configurable_not_t: options::conditional_callable<configurable_not_t, Opt
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <cstdint>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
@@ -169,11 +168,8 @@ struct configurable_not_t: options::conditional_callable<configurable_not_t, Opt
  * int main() {
  *     using V = raze::vx::simd<std::uint32_t, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<std::uint32_t, 4> a{0u, 0x0Fu, 0xFFFFFF00u, 0xFFFFFFFFu};
- *     const std::array<std::uint32_t, 4> c{1u, 2u, 3u, 4u};
- *
- *     const auto vx = raze::vx::load<V>(a.data());
- *     const auto alt = raze::vx::load<V>(c.data());
+ *     const V vx{0u, 0x0Fu, 0xFFFFFF00u, 0xFFFFFFFFu};
+ *     const V alt{1u, 2u, 3u, 4u};
  *     const auto mask = vx > 0xFFu;
  *
  *     const auto r1 = raze::vx::bit_not(vx);

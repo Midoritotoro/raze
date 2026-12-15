@@ -159,8 +159,7 @@ struct configurable_compress_store_t : options::conditional_callable<configurabl
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a{10, 20, 30, 40};
- *     const auto vx = raze::vx::load<V>(a.data());
+ *     const V vx{10, 20, 30, 40};
  *     const auto skip = (vx == 20) || (vx == 40); // [false, true, false, true]
  *
  *     std::array<int, 4> out{-1, -1, -1, -1};

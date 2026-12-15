@@ -96,7 +96,6 @@ struct configurable_tan_t: options::conditional_callable<configurable_tan_t, Opt
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iomanip>
  * #include <iostream>
  * #include <raze/math/Math.h>
@@ -104,10 +103,8 @@ struct configurable_tan_t: options::conditional_callable<configurable_tan_t, Opt
  *
  * int main() {
  *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
- *     const std::array<float, 4> in{0.0f, 0.5f, 1.0f, -1.0f};
- *     const std::array<float, 4> fb{9.0f, 9.0f, 9.0f, 9.0f};
- *     const V x = raze::vx::load<V>(in.data());
- *     const V alt = raze::vx::load<V>(fb.data());
+ *     const V x{0.0f, 0.5f, 1.0f, -1.0f};
+ *     const V alt{9.0f, 9.0f, 9.0f, 9.0f};
  *     const auto m = (x >= 0.0f);
  *
  *     const V r1 = raze::math::tan(x);

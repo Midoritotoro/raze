@@ -171,7 +171,6 @@ struct configurable_select_t: options::conditional_callable<configurable_select_
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
@@ -183,10 +182,8 @@ struct configurable_select_t: options::conditional_callable<configurable_select_
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a_arr{1, 2, 3, 4};
- *     const std::array<int, 4> b_arr{10, 20, 30, 40};
- *     const auto a = raze::vx::load<V>(a_arr.data());
- *     const auto b = raze::vx::load<V>(b_arr.data());
+ *     const V a{1, 2, 3, 4};
+ *     const V b{10, 20, 30, 40};
  *     const auto m = (a > 2); // [false, false, true, true]
  *
  *     print_vec("direct 3-arg", raze::vx::select(m, a, b));

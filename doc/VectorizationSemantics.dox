@@ -2,7 +2,7 @@
  * @page vectorization_semantics Execution Policies & Vectorization Semantics
  *
  * `raze` decouples the **iteration schedule** (sequential scalar, SIMD unsequenced, or
- * multi-threaded parallel + SIMD) from the **instruction set target** selected at compile
+ * reserved parallel policy) from the **instruction set target** selected at compile
  * time or runtime (@ref dynamic_dispatch). Understanding these rules ensures callables
  * vectorize cleanly without subtle undefined behavior.
  *
@@ -19,12 +19,12 @@
  *
  * | Option | Execution Policy | Vectorization | Threading |
  * | :--- | :--- | :--- | :--- |
- * | *(default)* | Equivalent to `std::execution::unseq` | Full SIMD (Tier 1 / Tier 3) | Single-threaded |
- * | `options::par` | Equivalent to `std::execution::par_unseq` | Full SIMD per worker chunk | Thread pool (`grain_size<N>`, `threads<N>`) |
- * | `options::fautovec` | Unsequenced compiler-vectorized loop | Per-ISA compiler auto-vec (Tier 2) | Single-threaded (or multi-threaded with `par`) |
- * | `options::fscalar` | Equivalent to `std::execution::seq` | Disabled (**Tier 4**) | Single-threaded |
+ * | *(default)* | Equivalent to `std::execution::unseq` | Full SIMD or `native_tag` fast path | Single-threaded |
+ * | `options::par` | Reserved (`par_unseq` placeholder) | Executes single-threaded (not yet wired) | Reserved (`grain_size<N>`, `threads<N>`) |
+ * | `options::fautovec` | Unsequenced compiler-vectorized loop | Per-ISA compiler auto-vec (GCC / Clang) | Single-threaded |
+ * | `options::fscalar` | Equivalent to `std::execution::seq` | Disabled (**Tier 4**, no compiler auto-vec) | Single-threaded |
  *
- * ### Unsequenced Contracts (Default & `fautovec` / `par`)
+ * ### Unsequenced Contracts & Path Selection Priority
  *
  * By default, `raze` assumes **unsequenced execution (`unseq`)**:
  *
@@ -36,9 +36,14 @@
  * - **Aliasing and in-place writes:** Input and output ranges must not overlap in ways
  *   that create loop-carried dependencies (except algorithms explicitly documented as
  *   in-place, such as `replace` or `reverse`).
- * - **Parallel scheduling (`options::par`):** Combines chunked work distribution across
- *   threads with explicit SIMD vectorization inside each chunk. Tune scheduling via
- *   `options::grain_size<N>` (minimum work per task) and `options::threads<N>`.
+ * - **`native_tag` fast paths bypass SIMD dispatch:** For contiguous, non-`volatile`,
+ *   trivially copyable same-type `copy`/`copy_backward`/`rotate`/`rotate_copy`, and 1-byte
+ *   `fill`, `dispatchable` takes the `native_tag` path (`__raze_memmove` / `__raze_memset`)
+ *   ahead of both manual SIMD and multi-target dispatch. Attaching `[fscalar]` or `[fautovec]`
+ *   (or using `options::strategy` with `scalar`/`autovec`) disables `native_tag`.
+ * - **Reserved parallel options (`options::par`):** `par`, `grain_size<N>`, and `threads<N>`
+ *   are currently **reserved placeholders** — calls compile normally, but execute single-threaded
+ *   until the multi-threaded backend is wired in.
  *
  * ---
  *
@@ -59,6 +64,9 @@
  * - Remember that **compilers auto-vectorize conservatively**: complex pointer aliasing,
  *   virtual calls, or opaque external function calls inside the lambda may still force the
  *   compiler backend to emit scalar instructions even inside higher-ISA helpers.
+ * - **Compiler availability:** `fautovec` (`invoke_scalar_autovec`) is enabled only on **GCC
+ *   and Clang** (`raze_cpp_gnu` / `raze_cpp_clang`). On **MSVC**, `[raze::options::fautovec]`
+ *   silently falls back to the scalar `raze_novec_loop` path.
  *
  * ---
  *
@@ -70,6 +78,9 @@
  * 1. **Explicit opt-out (`options::fscalar`):** Disables all SIMD intrinsics and dynamic
  *    dispatch for debugging, strict IEEE-754 floating-point reproducibility, strict
  *    sequential ordering, or very short ranges where vector setup cost is unwanted.
+ *    Internally, scalar algorithm loops use `raze_novec_loop` (`#pragma loop(no_vector)`
+ *    on MSVC and `raze_disable_unrolling` on GCC/Clang), **actively suppressing** compiler
+ *    auto-vectorization and unrolling rather than handing the loop to the compiler vectorizer.
  * 2. **Automatic trait fallback:** When the element type has no valid hardware vector
  *    encoding (e.g., non-trivial structs or >64-bit custom types), iterators lack
  *    contiguous memory access (`std::contiguous_iterator`), or a callable cannot be
@@ -104,4 +115,23 @@
  *    - Prefer `[raze::options::fautovec]` whenever the body uses branches (`if`), scalar
  *      syntax, or when you want multi-target AVX-512 / SVE / RVV auto-vectorization on
  *      GCC, Clang, or Intel ICPX (@ref codegen_examples).
+ *
+ * ---
+ *
+ * @section constexpr_and_ranges `constexpr` Evaluation & C++20/26 Range Semantics
+ *
+ * - **`constexpr` / `consteval` support in `raze::algorithm`:**
+ *   `constexpr`-qualified algorithm callables guard multi-target dispatch, `native_tag`, and
+ *   manual SIMD kernels behind `if (!std::is_constant_evaluated())`. Inside constant expressions,
+ *   the algorithm transparently takes its scalar loop path so the same code runs at compile time
+ *   (`constexpr` / `consteval`) and uses SIMD/runtime dispatch at run time. By contrast,
+ *   low-level `raze::vx::*` vector primitives wrap hardware intrinsics and are runtime-only.
+ * - **Braced-init value deduction (C++26 P2248 style):**
+ *   Value-accepting algorithms default `T = iter_value_or_void_t<It>`, allowing braced arguments
+ *   without repeating the element type (e.g., `raze::algorithm::find(points, {1, 2})` or
+ *   `raze::algorithm::fill(points, {0, 0})`).
+ * - **Dangling-iterator safety on rvalue ranges:**
+ *   Range overloads return `std::ranges::borrowed_iterator_t<R>` (matching `std::ranges`
+ *   algorithms), so passing a temporary non-borrowed container yields `std::ranges::dangling`
+ *   instead of silently returning a dangling iterator.
  */

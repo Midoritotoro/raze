@@ -66,7 +66,6 @@ struct configurable_split_t : options::conditional_callable<configurable_split_t
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
@@ -79,8 +78,7 @@ struct configurable_split_t : options::conditional_callable<configurable_split_t
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a{10, 20, 30, 40};
- *     const auto x = raze::vx::load<V>(a.data());
+ *     const V x{10, 20, 30, 40};
  *     const auto [lo, hi] = raze::vx::split(x);
  *
  *     print_vec("lo", lo);

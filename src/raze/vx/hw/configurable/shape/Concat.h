@@ -90,17 +90,14 @@ struct configurable_concat_t: options::conditional_callable<configurable_concat_
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a{1, 2, 3, 4};
- *     const std::array<int, 4> b{5, 6, 7, 8};
- *     const auto x = raze::vx::load<V>(a.data());
- *     const auto y = raze::vx::load<V>(b.data());
+ *     const V x{1, 2, 3, 4};
+ *     const V y{5, 6, 7, 8};
  *
  *     const auto r = raze::vx::concat(x, y);
  *     std::cout << "concat:";

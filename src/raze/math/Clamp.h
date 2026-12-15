@@ -92,17 +92,14 @@ struct configurable_clamp_t : options::conditional_callable<configurable_clamp_t
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/math/Math.h>
  * #include <raze/vx/Algorithm.h>
  *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
- *     const std::array<int, 4> in{-5, 4, 15, 8};
- *     const std::array<int, 4> fb{99, 99, 99, 99};
- *     const V v = raze::vx::load<V>(in.data());
- *     const V alt = raze::vx::load<V>(fb.data());
+ *     const V v{-5, 4, 15, 8};
+ *     const V alt{99, 99, 99, 99};
  *     const auto m = (v >= 0);
  *
  *     const V r1 = raze::math::clamp(v, 0, 10);

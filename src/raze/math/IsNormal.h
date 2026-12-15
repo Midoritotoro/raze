@@ -76,9 +76,8 @@ struct is_normal_kernel {
  * int main() {
  *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
  *     const float sub = std::numeric_limits<float>::denorm_min();
- *     const std::array<float, 4> in{1.0f, -2.5f, sub, 0.0f};
+ *     const V x{1.0f, -2.5f, sub, 0.0f};
  *     const std::array<bool, 4> mask_arr{true, false, true, true};
- *     const V x = raze::vx::load<V>(in.data());
  *     const typename V::mask_type m(mask_arr.data());
  *
  *     const auto r1 = raze::math::is_normal(x);

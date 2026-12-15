@@ -162,10 +162,8 @@ struct configurable_store_t : options::conditional_callable<configurable_store_t
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> val_arr{1, 2, 3, 4};
- *     const std::array<int, 4> src_arr{10, 20, 30, 40};
- *     const auto val = raze::vx::load<V>(val_arr.data());
- *     const auto src = raze::vx::load<V>(src_arr.data());
+ *     const V val{1, 2, 3, 4};
+ *     const V src{10, 20, 30, 40};
  *     const auto m = (val > 2); // [false, false, true, true]
  *
  *     alignas(alignof(V)) std::array<int, 4> dst{};

@@ -132,18 +132,14 @@ struct configurable_shr_t: options::conditional_callable<configurable_shr_t, Opt
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a{16, -16, 32, -32};
- *     const std::array<int, 4> c{99, 98, 97, 96};
- *
- *     const auto vx = raze::vx::load<V>(a.data());
- *     const auto alt = raze::vx::load<V>(c.data());
+ *     const V vx{16, -16, 32, -32};
+ *     const V alt{99, 98, 97, 96};
  *     const auto mask = vx > 0;
  *
  *     const auto r1 = raze::vx::bit_shr(vx, 2);

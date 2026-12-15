@@ -126,17 +126,14 @@ struct configurable_hmax_t: options::conditional_callable<configurable_hmax_t, O
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a{-5, 3, -2, 4};
- *     const std::array<int, 4> alt{1, 10, 1, 1};
- *     const auto x = raze::vx::load<V>(a.data());
- *     const auto src = raze::vx::load<V>(alt.data());
+ *     const V x{-5, 3, -2, 4};
+ *     const V src{1, 10, 1, 1};
  *     const auto m = x < 0;
  *
  *     std::cout << "unmasked : " << raze::vx::horizontal_max(x) << '\n';

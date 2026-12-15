@@ -146,18 +146,14 @@ struct configurable_is_less_equal_t: options::conditional_callable<configurable_
  *
  * ### Example
  * ```cpp
- * #include <array>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
- *     const std::array<int, 4> a{10, 20, 30, 40};
- *     const std::array<int, 4> b{15, 20, 25, 40};
- *
- *     const auto vx = raze::vx::load<V>(a.data());
- *     const auto vy = raze::vx::load<V>(b.data());
+ *     const V vx{10, 20, 30, 40};
+ *     const V vy{15, 20, 25, 40};
  *     const auto mask = vx > 15;
  *
  *     const auto r1 = raze::vx::is_less_equal(vx, vy);
