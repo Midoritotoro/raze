@@ -168,7 +168,7 @@ consteval bool is_arg_multitarget_safe() noexcept {
 }
 
 template <class T> struct is_source_trait : std::bool_constant<source<std::remove_cvref_t<T>>> {};
-template <class T> struct is_destination_trait : std::bool_constant<destination<std::remove_cvref_t<T>>> {};
+template <class T> struct is_destination_trait : std::bool_constant<!source<std::remove_cvref_t<T>> && destination<std::remove_cvref_t<T>>> {};
 
 template <class Tuple> struct tuple_has_destination : std::false_type {};
 template <class... Ts> struct tuple_has_destination<std::tuple<Ts...>>
@@ -658,6 +658,23 @@ raze_always_inline decltype(auto) run_predicated(Kernel& work) {
     if constexpr (requires { work.result(); }) return __RAZE_ALGORITHM_NS::kernel_result(work);
 }
 
+template <class F, class... Args>
+raze_always_inline constexpr auto make_kernel(Args&&... args) {
+#if defined(raze_cpp_clang) && raze_cpp_clang < 1800
+    if constexpr (requires { typename F::kernel(std::forward<Args>(args)...); }) {
+        return typename F::kernel(std::forward<Args>(args)...);
+    }
+    else if constexpr (requires { typename F::template kernel<Args...>(std::forward<Args>(args)...); }) {
+        return typename F::template kernel<Args...>(std::forward<Args>(args)...);
+    }
+    else {
+        return typename F::template kernel<std::remove_cvref_t<Args>...>(std::forward<Args>(args)...);
+    }
+#else
+    return typename F::kernel(std::forward<Args>(args)...);
+#endif
+}
+
 template <class F>
 class dispatchable {
     template <class Kernel>
@@ -670,12 +687,12 @@ public:
     constexpr raze_always_inline auto dispatch(Args&& ... args) const {
         using Traits = decltype(static_cast<const F*>(this)->traits());
 #if !defined(RAZE_TARGET_NAMESPACE) && RAZE_AUTO_MULTITARGET_ENABLED
-        using Kernel = decltype(typename F::kernel(__RAZE_META_NS::unpack_ast_arg(std::declval<Args>())...));
+        using Kernel = decltype(__RAZE_ALGORITHM_NS::make_kernel<F>(__RAZE_META_NS::unpack_ast_arg(std::declval<Args>())...));
 #elif defined(raze_cpp_nvhpc) || defined(raze_cpp_msvc_only)
-        auto work = typename F::kernel(std::forward<Args>(args)...);
+        auto work = __RAZE_ALGORITHM_NS::make_kernel<F>(std::forward<Args>(args)...);
         using Kernel = std::remove_cvref_t<decltype(work)>;
 #else
-        auto work = typename F::kernel(__RAZE_META_NS::unpack_ast_arg(std::forward<Args>(args))...);
+        auto work = __RAZE_ALGORITHM_NS::make_kernel<F>(__RAZE_META_NS::unpack_ast_arg(std::forward<Args>(args))...);
         using Kernel = std::remove_cvref_t<decltype(work)>;
 #endif
         using Value = typename Kernel::vector_value_type;
@@ -755,7 +772,7 @@ public:
 #endif
 
 #if !defined(RAZE_TARGET_NAMESPACE) && RAZE_AUTO_MULTITARGET_ENABLED
-        auto work = typename F::kernel(__RAZE_META_NS::unpack_ast_arg(std::forward<Args>(args))...);
+        auto work = __RAZE_ALGORITHM_NS::make_kernel<F>(__RAZE_META_NS::unpack_ast_arg(std::forward<Args>(args))...);
 #endif
 
         if constexpr (requires { work.exit(); } && requires { work.default_result(); }) {

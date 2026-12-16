@@ -11,6 +11,7 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V>
 raze_always_inline V fnms_(x86_tag, V x, V y, V z) noexcept {
+#if RAZE_HAS_FMA3_SUPPORT || defined(RAZE_TARGET_NAMESPACE) || defined(raze_cpp_msvc_only)
 	if constexpr (sizeof(V) == 16 && has_fma3<ISA>) {
 		if constexpr (pd<T>) return _mm_fnmsub_pd(x, y, z);
 		else if constexpr (ps<T>) return _mm_fnmsub_ps(x, y, z);
@@ -19,7 +20,9 @@ raze_always_inline V fnms_(x86_tag, V x, V y, V z) noexcept {
 		if constexpr (pd<T>) return _mm256_fnmsub_pd(x, y, z);
 		else if constexpr (ps<T>) return _mm256_fnmsub_ps(x, y, z);
 	}
-	else if constexpr (sizeof(V) == 64) {
+	else
+#endif
+	if constexpr (sizeof(V) == 64) {
 		if constexpr (pd<T>) return _mm512_fnmsub_pd(x, y, z);
 		else if constexpr (ps<T>) return _mm512_fnmsub_ps(x, y, z);
 	}

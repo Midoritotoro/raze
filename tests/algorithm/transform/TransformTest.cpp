@@ -297,21 +297,21 @@ RTTS_CASE("raze::algorithm::transform.struct_unary") {
     };
     constexpr auto std_op = [](const tc_struct_4& v) constexpr { return tc_struct_4{ v.x * 2 }; };
 
-    auto check_range = [&](auto algo) {
+    auto check_range = [&](auto algo, auto fn, auto std_fn) {
         run<range, tc_struct_4>(cfg,
-            [algo, op](auto c) { return algo(c.range(), c.out(), op); },
-            [std_op](auto c) { return std::ranges::transform(c.range(), c.out(), std_op); });
+            [algo, fn](auto c) { return algo(c.range(), c.out(), fn); },
+            [std_fn](auto c) { return std::ranges::transform(c.range(), c.out(), std_fn); });
     };
 
     run<range, tc_struct_4>(cfg,
         [op](auto c) { return raze::algorithm::transform(c.first(), c.last(), c.out(), op); },
         [std_op](auto c) { return std::ranges::transform(c.first(), c.last(), c.out(), std_op); });
 
-    check_range(raze::algorithm::transform);
-    check_range(raze::algorithm::transform[opt::fscalar]);
-    check_range(raze::algorithm::transform[opt::unroll<2>]);
-    check_range(raze::algorithm::transform[opt::fstatic]);
-    check_range(raze::algorithm::transform[opt::fautovec]);
+    check_range(raze::algorithm::transform, op, std_op);
+    check_range(raze::algorithm::transform[opt::fscalar], op, std_op);
+    check_range(raze::algorithm::transform[opt::unroll<2>], op, std_op);
+    check_range(raze::algorithm::transform[opt::fstatic], op, std_op);
+    check_range(raze::algorithm::transform[opt::fautovec], op, std_op);
 
     run_aligned<64, 1, range, tc_struct_4>(config::compact(),
         [op](auto c) { return raze::algorithm::transform[opt::aligned<64, opt::unaligned>](c.range(), c.out(), op); },
@@ -333,19 +333,19 @@ RTTS_CASE("raze::algorithm::transform.struct_binary") {
     };
     constexpr auto std_op = [](const tc_struct_4& a, const tc_struct_4& b) constexpr { return tc_struct_4{ a.x + b.x }; };
 
-    auto check_range = [&](auto algo) {
+    auto check_range = [&](auto algo, auto fn, auto std_fn) {
         run<range, tc_struct_4>(cfg,
-            [algo, op](auto c) { return algo(c.range(), c.range2(), c.out(), op); },
-            [std_op](auto c) { return std::ranges::transform(c.range(), c.range2(), c.out(), std_op); });
+            [algo, fn](auto c) { return algo(c.range(), c.range2(), c.out(), fn); },
+            [std_fn](auto c) { return std::ranges::transform(c.range(), c.range2(), c.out(), std_fn); });
     };
 
     run<range, tc_struct_4>(cfg,
         [op](auto c) { return raze::algorithm::transform(c.first(), c.last(), c.first2(), c.last2(), c.out(), op); },
         [std_op](auto c) { return std::ranges::transform(c.first(), c.last(), c.first2(), c.last2(), c.out(), std_op); });
 
-    check_range(raze::algorithm::transform);
-    check_range(raze::algorithm::transform[opt::fscalar]);
-    check_range(raze::algorithm::transform[opt::fautovec]);
+    check_range(raze::algorithm::transform, op, std_op);
+    check_range(raze::algorithm::transform[opt::fscalar], op, std_op);
+    check_range(raze::algorithm::transform[opt::fautovec], op, std_op);
 
     run_aligned<64, 1, 32, range, tc_struct_4>(config::compact(),
         [op](auto c) { return raze::algorithm::transform[opt::aligned<64, opt::unaligned, 32>](c.range(), c.range2(), c.out(), op); },
@@ -456,15 +456,15 @@ RTTS_CASE("raze::algorithm::transform.strict_types_homogeneous") {
     auto cfg = config::thorough();
     constexpr auto op = [](auto a, auto b) constexpr { return a + b; };
 
-    auto check = [&]<class T>(auto algo) {
+    auto check = [&]<class T>(auto algo, auto fn) {
         run<range, T>(cfg,
-            [algo, op](auto c) { return algo(c.first(), c.last(), c.first2(), c.last2(), c.out(), op); },
-            [op](auto c) { return std::ranges::transform(c.first(), c.last(), c.first2(), c.last2(), c.out(), op); });
+            [algo, fn](auto c) { return algo(c.first(), c.last(), c.first2(), c.last2(), c.out(), fn); },
+            [fn](auto c) { return std::ranges::transform(c.first(), c.last(), c.first2(), c.last2(), c.out(), fn); });
     };
 
-    check.template operator()<int32_t>(raze::algorithm::transform[opt::strict_types]);
-    check.template operator()<float>(raze::algorithm::transform[opt::strict_types]);
-    check.template operator()<int32_t>(raze::algorithm::transform[opt::strict_types][opt::unroll<2>]);
+    check.template operator()<int32_t>(raze::algorithm::transform[opt::strict_types], op);
+    check.template operator()<float>(raze::algorithm::transform[opt::strict_types], op);
+    check.template operator()<int32_t>(raze::algorithm::transform[opt::strict_types][opt::unroll<2>], op);
 
     static_assert(constexpr_run<int32_t, range, 8>(
         [op](auto c) constexpr { return raze::algorithm::transform[opt::strict_types](c.first(), c.last(), c.first2(), c.last2(), c.out(), op); },
@@ -509,15 +509,15 @@ RTTS_CASE("raze::algorithm::transform.strict_types_type_inspecting") {
         else return decltype(a)(1);
     };
 
-    auto check = [&]<class S, class D>(auto algo) {
+    auto check = [&]<class S, class D>(auto algo, auto fn) {
         run<range, S, D>(cfg,
-            [algo, op](auto c) { return algo(c.first(), c.last(), c.first2(), c.last2(), c.out2(), op); },
-            [op](auto c) { return std::ranges::transform(c.first(), c.last(), c.first2(), c.last2(), c.out2(), op); });
+            [algo, fn](auto c) { return algo(c.first(), c.last(), c.first2(), c.last2(), c.out2(), fn); },
+            [fn](auto c) { return std::ranges::transform(c.first(), c.last(), c.first2(), c.last2(), c.out2(), fn); });
     };
 
-    check.template operator()<int32_t, float>(raze::algorithm::transform[opt::strict_types]);
-    check.template operator()<char, float>(raze::algorithm::transform[opt::strict_types]);
-    check.template operator()<int32_t, float>(raze::algorithm::transform[opt::strict_types][opt::fscalar]);
+    check.template operator()<int32_t, float>(raze::algorithm::transform[opt::strict_types], op);
+    check.template operator()<char, float>(raze::algorithm::transform[opt::strict_types], op);
+    check.template operator()<int32_t, float>(raze::algorithm::transform[opt::strict_types][opt::fscalar], op);
 
     static_assert(constexpr_run_mixed<int32_t, float, range, 8>(
         [op](auto c) constexpr { return raze::algorithm::transform[opt::strict_types](c.first(), c.last(), c.first2(), c.last2(), c.out2(), op); },

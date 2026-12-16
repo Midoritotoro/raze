@@ -481,7 +481,7 @@ function(raze_generate_test root main_source rootpath file)
                 $<$<BOOL:${nvhpc_tp_flag}>:${nvhpc_tp_flag}>
                 ${flags_list}
                 -noswitcherror
-                -g
+                $<$<CONFIG:Debug>:-g>
             )
         else()
             set(flags_list "")
@@ -491,7 +491,7 @@ function(raze_generate_test root main_source rootpath file)
 
             target_compile_options(${isa_target} PRIVATE
                 ${flags_list}
-                -g
+                $<$<CONFIG:Debug>:-g>
                 -Wno-psabi
             )
 

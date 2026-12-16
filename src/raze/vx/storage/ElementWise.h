@@ -2,6 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_VX_STORAGE_ELEMENTWISE_H_
 #include <raze/meta/Meta.h>
 #include <src/raze/traits/TypeTraits.h>
+#include <src/raze/vx/hw/Cast.h>
 
 
 __RAZE_VX_NAMESPACE_BEGIN

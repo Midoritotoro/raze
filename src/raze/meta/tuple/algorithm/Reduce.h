@@ -196,5 +196,47 @@ raze_nodiscard raze_always_inline constexpr auto max(T&& t, Proj&& proj) {
     return meta::map_reduce(std::forward<Proj>(proj), max_op{}, std::forward<T>(t));
 }
 
+/**
+ * @ingroup raze_meta_tuple_reduce
+ * @brief Generalized inner product combining `prod_op(t1[i], t2[i])` via a balanced tree using `sum_op` and initial value `init`.
+ * @tparam T1 First `tuple_like` type.
+ * @tparam T2 Second `tuple_like` type (`size_v<T1> == size_v<T2>`).
+ * @tparam Init Initial accumulator type.
+ * @tparam SumOp Binary reduction operator.
+ * @tparam ProdOp Binary element-combining operator.
+ * @param t1 First tuple-like operand.
+ * @param t2 Second tuple-like operand.
+ * @param init Initial value.
+ * @param sum_op Reduction operator.
+ * @param prod_op Pairwise combination operator.
+ * @return Generalized inner product result.
+ */
+template <tuple_like T1, tuple_like T2, class Init, class SumOp, class ProdOp>
+raze_nodiscard raze_always_inline constexpr auto inner_product(T1&& t1, T2&& t2, Init&& init, SumOp&& sum_op, ProdOp&& prod_op)
+    requires (size_v<T1> == size_v<T2>)
+{
+    if constexpr (size_v<T1> == 0) return std::forward<Init>(init);
+    else return invoke(sum_op, std::forward<Init>(init),
+        meta::map_reduce(prod_op, sum_op, std::forward<T1>(t1), std::forward<T2>(t2)));
+}
+
+/**
+ * @ingroup raze_meta_tuple_reduce
+ * @brief Computes the standard dot product `init + sum_i(t1[i] * t2[i])` using balanced tree reduction.
+ * @tparam T1 First `tuple_like` type.
+ * @tparam T2 Second `tuple_like` type (`size_v<T1> == size_v<T2>`).
+ * @tparam Init Initial accumulator type.
+ * @param t1 First tuple-like operand.
+ * @param t2 Second tuple-like operand.
+ * @param init Initial additive value.
+ * @return Inner product result.
+ */
+template <tuple_like T1, tuple_like T2, class Init>
+raze_nodiscard raze_always_inline constexpr auto inner_product(T1&& t1, T2&& t2, Init&& init)
+    requires (size_v<T1> == size_v<T2>)
+{
+    return meta::inner_product(std::forward<T1>(t1), std::forward<T2>(t2), std::forward<Init>(init), plus_op{}, multiplies_op{});
+}
+
 __RAZE_META_NAMESPACE_END
 #endif

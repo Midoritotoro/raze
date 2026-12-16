@@ -197,6 +197,9 @@ struct rotate_t : Traits, dispatchable<rotate_t<Traits>> {
         }
     };
 
+    template <source Source, class MidIt>
+    kernel(Source&&, MidIt) -> kernel<Source>;
+
     template <std::permutable It, std::sentinel_for<It> Sent>
     constexpr raze_always_inline std::ranges::subrange<It> operator()(It first, It middle, Sent last) const {
         return this->dispatch(get_source(std::move(first), std::move(last)), std::move(middle));

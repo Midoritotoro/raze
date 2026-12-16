@@ -90,6 +90,9 @@ struct sample_t : Traits, dispatchable<sample_t<Traits>> {
 		}
 	};
 
+	template <source Source, destination Destination, class Diff, class Gen>
+	kernel(Source&&, Destination&&, Diff, Gen&) -> kernel<Source, Destination, Gen>;
+
 	template <std::input_iterator It, std::sentinel_for<It> Sent, std::weakly_incrementable Out, class Gen>
 	constexpr raze_always_inline Out
 	operator()(It first, Sent last, Out out, std::iter_difference_t<It> n, Gen&& g) const

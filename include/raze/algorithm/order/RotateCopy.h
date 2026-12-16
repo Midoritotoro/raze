@@ -109,6 +109,9 @@ struct rotate_copy_t : Traits, dispatchable<rotate_copy_t<Traits>> {
         }
     };
 
+    template <source Source, class MidIt, destination Destination>
+    kernel(Source&&, MidIt, Destination&&) -> kernel<Source, Destination>;
+
     template <std::forward_iterator It, std::sentinel_for<It> Sent, std::weakly_incrementable Out>
     constexpr raze_always_inline std::ranges::in_out_result<It, Out>
         operator()(It first, It middle, Sent last, Out result) const requires(std::indirectly_copyable<It, Out>)

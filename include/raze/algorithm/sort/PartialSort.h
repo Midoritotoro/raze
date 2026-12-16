@@ -68,6 +68,9 @@ struct partial_sort_t : Traits, dispatchable<partial_sort_t<Traits>> {
 		}
 	};
 
+	template <source Source, class MidIt, class Comp, class Projection>
+	kernel(Source&&, MidIt, Comp, Projection) -> kernel<Source, Comp, Projection>;
+
 	template <std::random_access_iterator It, std::sentinel_for<It> Sent,
 		class Comp = std::less<>, class Proj = std::identity>
 	constexpr raze_always_inline It

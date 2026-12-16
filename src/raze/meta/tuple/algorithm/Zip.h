@@ -171,5 +171,67 @@ raze_nodiscard raze_always_inline constexpr auto unzip_ref(T&& t) noexcept {
     return meta::transpose_ref(std::forward<T>(t));
 }
 
+template <sizetype K>
+struct cartesian_coord {
+    sizetype c[K]{};
+};
+
+template <sizetype Total, sizetype K>
+struct cartesian_table {
+    cartesian_coord<K> data[Total]{};
+};
+
+template <class ... Ts>
+consteval auto build_cartesian_table() noexcept {
+    constexpr sizetype k = sizeof...(Ts);
+    constexpr sizetype total = (size_v<Ts> * ... * sizetype{ 1 });
+    cartesian_table<total, k> out{};
+
+    constexpr sizetype dims[k] = { size_v<Ts>... };
+
+    for (sizetype n = 0; n < total; ++n) {
+        sizetype rem = n;
+
+        for (sizetype d = k; d-- > 0;) {
+            out.data[n].c[d] = rem % dims[d];
+            rem /= dims[d];
+        }
+    }
+
+    return out;
+}
+
+template <auto Coords, sizetype Row, class ... Ts, sizetype ... Ds>
+raze_always_inline constexpr auto cartesian_row_impl(std::index_sequence<Ds...>, Ts& ... ts) {
+    return meta::make_tuple(adl_get<Coords.data[Row].c[Ds]>(nth_arg<Ds>(ts...))...);
+}
+
+template <auto Coords, sizetype K, class ... Ts, sizetype ... Is>
+raze_always_inline constexpr auto cartesian_impl(std::index_sequence<Is...>, Ts& ... ts) {
+    using ret_t = tuple<decltype(
+        cartesian_row_impl<Coords, Is>(std::make_index_sequence<K>{}, ts...))...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t,
+        cartesian_row_impl<Coords, Is>(std::make_index_sequence<K>{}, ts...))
+}
+
+/**
+ * @ingroup raze_meta_tuple_permute
+ * @brief Computes the lexicographical Cartesian product of zero or more `tuple_like` objects.
+ *
+ * Returns `tuple<>{}` if no tuples are supplied or if any input tuple is empty.
+ *
+ * @tparam Ts Zero or more `tuple_like` types.
+ * @param ts Source tuple-like factors.
+ * @return `tuple` of `sizeof...(Ts)`-tuples covering every combination in lexicographical order.
+ */
+template <tuple_like ... Ts>
+raze_nodiscard raze_always_inline constexpr auto cartesian_product(Ts&& ... ts) {
+    constexpr sizetype k = sizeof...(Ts);
+    constexpr sizetype total = (k == 0) ? 0 : (size_v<Ts> * ... * sizetype{ 1 });
+
+    if constexpr (total == 0) return tuple<>{};
+    else return cartesian_impl<build_cartesian_table<Ts...>(), k>(std::make_index_sequence<total>{}, ts...);
+}
+
 __RAZE_META_NAMESPACE_END
 #endif

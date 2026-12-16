@@ -83,7 +83,7 @@ RTTS_CASE("raze::meta::tuple.core_and_layout") {
     static_assert(ct.get<double>() == 2.5);
     static_assert(ct.get<char>() == 'z');
     static_assert(ct[0_c] == 10);
-    static_assert(ct[index<1>] == 2.5);
+    static_assert(ct[raze::meta::index<1>] == 2.5);
     static_assert(ct[raze::ic<raze::sizetype, 2>{}] == 'z');
     static_assert(ct[type_v<double>] == 2.5);
     static_assert(get<0>(ct) == 10);

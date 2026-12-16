@@ -119,7 +119,7 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 				vx::vla_ref<const decltype(data)> ref{ data, pg };
 				const auto hit = vx::convert<vector_value_type>(
 					__RAZE_ALGORITHM_NS::invoke_pred(_predicate, __RAZE_ALGORITHM_NS::invoke_pred(_proj, ref)));
-				const auto replaced = vx::select[hit, data](vx::broadcast<Tag>(static_cast<vector_value_type>(_new_value)));
+				const auto replaced = vx::select[hit][data](vx::broadcast<Tag>(static_cast<vector_value_type>(_new_value)));
 				vx::store[vx::safe][pg][alignment](ptr, replaced);
 			}
 			else {

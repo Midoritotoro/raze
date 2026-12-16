@@ -10,31 +10,34 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, class From, class To, class V>
 consteval auto deduce_convert_return_type_() {
-    constexpr u32 max_w = max_isa_width_v<ISA>;
-
-    if constexpr (max_w == 0 || sizeof(V) < 16) return To{};
-    else if constexpr (sizeof(From) == sizeof(To)) return traits::deduce_simd_vector_type<To, sizeof(V) * 8>{};
+    if constexpr (!requires { sizeof(V); }) return To{};
     else {
-        constexpr sizetype total_bytes = (sizeof(V) / sizeof(From)) * sizeof(To);
-        constexpr u32 target_bits = static_cast<u32>(total_bytes * 8);
+        constexpr u32 max_w = max_isa_width_v<ISA>;
 
-        if constexpr (total_bytes <= 16) {
-            using V128 = traits::deduce_simd_vector_type<To, 128>;
-            if constexpr (intrin_type<V128>) return V128{};
-            else return To{};
-        }
-        else if constexpr (target_bits <= max_w && intrin_type<traits::deduce_simd_vector_type<To, target_bits>>) {
-            return traits::deduce_simd_vector_type<To, target_bits>{};
-        }
-        else if constexpr (total_bytes < (max_w / 8)) {
-            using V128 = traits::deduce_simd_vector_type<To, 128>;
-            if constexpr (intrin_type<V128>) return meta::repeat_tuple_t<V128, total_bytes / 16>{};
-            else return To{};
-        }
+        if constexpr (max_w == 0 || sizeof(V) < 16) return To{};
+        else if constexpr (sizeof(From) == sizeof(To)) return traits::deduce_simd_vector_type<To, sizeof(V) * 8>{};
         else {
-            constexpr sizetype chunk_size = max_w / 8;
-            using V_ = traits::deduce_simd_vector_type<To, chunk_size * 8>;
-            return meta::repeat_tuple_t<V_, total_bytes / chunk_size>{};
+            constexpr sizetype total_bytes = (sizeof(V) / sizeof(From)) * sizeof(To);
+            constexpr u32 target_bits = static_cast<u32>(total_bytes * 8);
+
+            if constexpr (total_bytes <= 16) {
+                using V128 = traits::deduce_simd_vector_type<To, 128>;
+                if constexpr (intrin_type<V128>) return V128{};
+                else return To{};
+            }
+            else if constexpr (target_bits <= max_w && intrin_type<traits::deduce_simd_vector_type<To, target_bits>>) {
+                return traits::deduce_simd_vector_type<To, target_bits>{};
+            }
+            else if constexpr (total_bytes < (max_w / 8)) {
+                using V128 = traits::deduce_simd_vector_type<To, 128>;
+                if constexpr (intrin_type<V128>) return meta::repeat_tuple_t<V128, total_bytes / 16>{};
+                else return To{};
+            }
+            else {
+                constexpr sizetype chunk_size = max_w / 8;
+                using V_ = traits::deduce_simd_vector_type<To, chunk_size * 8>;
+                return meta::repeat_tuple_t<V_, total_bytes / chunk_size>{};
+            }
         }
     }
 }

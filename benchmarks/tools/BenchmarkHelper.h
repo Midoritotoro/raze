@@ -613,12 +613,12 @@ namespace raze::bench {
         state.SetBytesProcessed(state.iterations() * static_cast<std::int64_t>(size * sizeof(T) * stream_factor));
     }
 
-    inline void apply_defaults(::benchmark::internal::Benchmark* bm) {
+    inline void apply_defaults(::benchmark::Benchmark* bm) {
         bm->MinTime(default_min_time)->Repetitions(default_repetitions)->ReportAggregatesOnly(true);
     }
 
     template <class ArgsContainer>
-    inline void apply_args(::benchmark::internal::Benchmark* bm, const ArgsContainer& cases) {
+    inline void apply_args(::benchmark::Benchmark* bm, const ArgsContainer& cases) {
         for (const auto& c : cases) {
             if constexpr (std::integral<std::remove_cvref_t<decltype(c)>>)
                 bm->Args({ static_cast<std::int64_t>(c) });

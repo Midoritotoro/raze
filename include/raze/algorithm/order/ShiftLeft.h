@@ -69,6 +69,9 @@ struct shift_left_t : Traits, dispatchable<shift_left_t<Traits>> {
 		}
 	};
 
+	template <source Source, class Diff>
+	kernel(Source&&, Diff) -> kernel<Source>;
+
 	template <std::permutable It, std::sentinel_for<It> Sent>
 	constexpr raze_always_inline std::ranges::subrange<It>
 	operator()(It first, Sent last, std::iter_difference_t<It> n) const {

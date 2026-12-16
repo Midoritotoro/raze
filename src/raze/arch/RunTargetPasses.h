@@ -31,7 +31,7 @@
 #  define RAZE_TARGET_ISA_OVERRIDE   ::raze::arch::ISA::AVX512VLBWDQ
 #  define RAZE_TARGET_BMI1_OVERRIDE  1
 #  define RAZE_TARGET_BMI2_OVERRIDE  1
-#  define RAZE_TARGET_ATTR_STR       "avx512f,avx512bw,avx512dq,avx512vl,avx512cd,bmi,bmi2,lzcnt,popcnt"
+#  define RAZE_TARGET_ATTR_STR       "avx512f,avx512bw,avx512dq,avx512vl,avx512cd,fma,bmi,bmi2,lzcnt,popcnt"
 #  include <src/raze/arch/RunSingleTargetPass.h>
 #endif
 
@@ -40,7 +40,7 @@
 #  define RAZE_TARGET_ISA_OVERRIDE   ::raze::arch::ISA::AVX512VBMI2VLDQ
 #  define RAZE_TARGET_BMI1_OVERRIDE  1
 #  define RAZE_TARGET_BMI2_OVERRIDE  1
-#  define RAZE_TARGET_ATTR_STR       "avx512f,avx512bw,avx512dq,avx512vl,avx512cd,avx512vbmi,avx512vbmi2,bmi,bmi2,lzcnt,popcnt"
+#  define RAZE_TARGET_ATTR_STR       "avx512f,avx512bw,avx512dq,avx512vl,avx512cd,avx512vbmi,avx512vbmi2,fma,bmi,bmi2,lzcnt,popcnt"
 #  include <src/raze/arch/RunSingleTargetPass.h>
 #endif
 

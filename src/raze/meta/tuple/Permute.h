@@ -1,6 +1,6 @@
 #ifndef RAZE_GUARD_SRC_RAZE_META_TUPLE_PERMUTE_H_
 #define RAZE_GUARD_SRC_RAZE_META_TUPLE_PERMUTE_H_
-#include <src/raze/meta/tuple/.h>
+#include <src/raze/meta/tuple/storage/Traits.h>
 
 
 __RAZE_META_NAMESPACE_BEGIN
@@ -276,7 +276,7 @@ raze_nodiscard raze_always_inline constexpr auto reverse(T&& t) {
 template <tuple_like T>
 raze_nodiscard raze_always_inline constexpr auto reverse_ref(T&& t) noexcept {
     constexpr sizetype n = size_v<T>;
-    returnreverse_ref_impl<n>(std::make_index_sequence<n>{}, std::forward<T>(t));
+    return reverse_ref_impl<n>(std::make_index_sequence<n>{}, std::forward<T>(t));
 }
 
 template <sizetype S, sizetype N, class T, sizetype ... Is>

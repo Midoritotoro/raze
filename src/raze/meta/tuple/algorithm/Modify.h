@@ -126,7 +126,7 @@ template <sizetype Pos, tuple_like T, class V>
 raze_nodiscard raze_always_inline constexpr auto insert_at(T&& t, V&& v) 
     requires (Pos <= size_v<T>)
 {
-    returninsert_at_impl<Pos>(std::make_index_sequence<size_v<T> + 1>{},
+    return insert_at_impl<Pos>(std::make_index_sequence<size_v<T> + 1>{},
         std::forward<T>(t), std::forward<V>(v));
 }
 

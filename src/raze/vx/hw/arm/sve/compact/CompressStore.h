@@ -67,7 +67,6 @@ raze_always_inline void* compress_store_(armsve_tag, void* dst, V x, M mask, Pol
     }
     else {
         const auto pg8  = sve_ptrue_for<V, u8>();
-        const auto pg32 = sve_ptrue_for<V, u32>();
         const auto keep8 = svnot_b_z(pg8, sve_to_pred<T>(mask));
 
         const auto keep16_lo = svunpklo_b(keep8);
@@ -76,9 +75,9 @@ raze_always_inline void* compress_store_(armsve_tag, void* dst, V x, M mask, Pol
         const auto x16_lo = svunpklo_u16(sve_u8(x));
         const auto x16_hi = svunpkhi_u16(sve_u8(x));
 
-        auto store_quarter = [&](auto k32, auto vals, uint8_t* ptr) raze_always_inline_lambda -> u64 {
+        auto store_quarter = [](auto k32, auto vals, uint8_t* ptr) raze_always_inline_lambda -> u64 {
             const auto packed = svcompact_u32(k32, vals);
-            const auto cnt = svcntp_b32(pg32, k32);
+            const auto cnt = svcntp_b32(sve_ptrue_for<V, u32>(), k32);
 
             svst1b_u32(svwhilelt_b32_u64(0ull, cnt), ptr, packed);
             return cnt;

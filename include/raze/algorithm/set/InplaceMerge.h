@@ -208,6 +208,9 @@ struct inplace_merge_t : Traits, dispatchable<inplace_merge_t<Traits>> {
 		}
 	};
 
+	template <source Source, class MidIt, class Comp, class Projection>
+	kernel(Source&&, MidIt, Comp, Projection) -> kernel<Source, Comp, Projection>;
+
 	template <std::bidirectional_iterator It, std::sentinel_for<It> Sent,
 		class Comp = std::less<>, class Proj = std::identity>
 	constexpr raze_always_inline It

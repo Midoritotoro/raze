@@ -18,7 +18,7 @@ template <sizetype I, class Op, class T, class Cur, class ... Acc>
 raze_always_inline constexpr auto exc_scan_l(Op& op, T&& t, Cur cur, Acc ... acc) {
     if constexpr (I + 1 == size_v<T>) return meta::make_tuple(std::move(acc)..., std::move(cur));
     else {
-        auto next = invoke(op, cur, __adl_get<I>(std::forward<T>(t)));
+        auto next = invoke(op, cur, adl_get<I>(std::forward<T>(t)));
         return exc_scan_l<I + 1>(op, std::forward<T>(t), std::move(next),
             std::move(acc)..., std::move(cur));
     }

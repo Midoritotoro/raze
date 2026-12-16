@@ -31,13 +31,12 @@ raze_nodiscard raze_always_inline V ternarylogic_(armsve_tag, V x, V y, V z, std
         else if constexpr (Op == 0xD2) return sve_ret<V>(svbcax_u64(ux, uy, uz));
     }
 #endif
-    const svbool_t pg = sve_ptrue_for<V, u8>();
     return sve_ret<V>(ternarylogic_emulated_(sve_u8(x), sve_u8(y), sve_u8(z), op,
-        [&pg] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return svorr_u8_x(pg, a, b); },
-        [&pg] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return sveor_u8_x(pg, a, b); },
-        [&pg] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return svand_u8_x(pg, a, b); },
-        [&pg] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return svbic_u8_x(pg, b, a); },
-        [&pg] (svuint8_t a) raze_always_inline_lambda -> svuint8_t { return svnot_u8_x(pg, a); },
+        [] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return svorr_u8_x(sve_ptrue_for<V, u8>(), a, b); },
+        [] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return sveor_u8_x(sve_ptrue_for<V, u8>(), a, b); },
+        [] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return svand_u8_x(sve_ptrue_for<V, u8>(), a, b); },
+        [] (svuint8_t a, svuint8_t b) raze_always_inline_lambda -> svuint8_t { return svbic_u8_x(sve_ptrue_for<V, u8>(), b, a); },
+        [] (svuint8_t a) raze_always_inline_lambda -> svuint8_t { return svnot_u8_x(sve_ptrue_for<V, u8>(), a); },
         [] () raze_always_inline_lambda -> svuint8_t { return svdup_n_u8(0); }));
 }
 

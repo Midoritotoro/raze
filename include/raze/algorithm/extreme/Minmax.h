@@ -246,8 +246,8 @@ struct minmax_t : Traits, dispatchable<minmax_t<Traits>> {
             if constexpr (is_less_comparator<Comp, value_type> && identity_proj) {
                 __RAZE_ALGORITHM_NS::for_each_predicated<Tag>(count, [&](sizetype offset, const typename Tag::mask_type& pg) raze_always_inline_lambda {
                     const auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr + offset);
-                    vmin = vx::vertical_min[pg, vmin](vmin, loaded);
-                    vmax = vx::vertical_max[pg, vmax](vmax, loaded);
+                    vmin = vx::vertical_min[pg][vmin](vmin, loaded);
+                    vmax = vx::vertical_max[pg][vmax](vmax, loaded);
                 });
 
                 merge_value({ vx::horizontal_min(vmin), vx::horizontal_max(vmax) });
@@ -255,8 +255,8 @@ struct minmax_t : Traits, dispatchable<minmax_t<Traits>> {
             else if constexpr (is_greater_comparator<Comp, value_type> && identity_proj) {
                 __RAZE_ALGORITHM_NS::for_each_predicated<Tag>(count, [&](sizetype offset, const typename Tag::mask_type& pg) raze_always_inline_lambda {
                     const auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr + offset);
-                    vmin = vx::vertical_max[pg, vmin](vmin, loaded);
-                    vmax = vx::vertical_min[pg, vmax](vmax, loaded);
+                    vmin = vx::vertical_max[pg][vmin](vmin, loaded);
+                    vmax = vx::vertical_min[pg][vmax](vmax, loaded);
                 });
 
                 merge_value({ vx::horizontal_max(vmin), vx::horizontal_min(vmax) });
