@@ -475,6 +475,14 @@ def discover_benchmarks(root: Path) -> list[str]:
     return sorted(p.stem for p in bench_dir.glob("*.cpp") if p.stem != "main")
 
 
+def _posix_compiler_pair(comp: str) -> tuple[str, str] | None:
+    return {
+        "gcc": ("gcc", "g++"),
+        "clang": ("clang", "clang++"),
+        "icpx": ("icx", "icpx"),
+    }.get(comp)
+
+
 def ensure_configured(root: Path, comp: str, env: dict[str, str], reconfigure: bool) -> Path | None:
     preset = f"bench-{comp}"
     build_dir = (root / "out" / "bench" / comp).resolve()
@@ -485,7 +493,23 @@ def ensure_configured(root: Path, comp: str, env: dict[str, str], reconfigure: b
         shutil.rmtree(build_dir, ignore_errors=True)
 
     if not (build_dir / "build.ninja").exists():
-        res = subprocess.run(["cmake", "--preset", preset], cwd=root, env=env)
+        if os.name == "nt":
+            cmd = ["cmake", "--preset", preset]
+        else:
+            pair = _posix_compiler_pair(comp)
+            if pair is None:
+                print(f"[SKIP] Unsupported compiler '{comp}' on non-Windows host")
+                return None
+            cc, cxx = pair
+            cmd = [
+                "cmake", "-S", ".", "-B", str(build_dir), "-G", "Ninja",
+                "-DCMAKE_BUILD_TYPE=Release",
+                f"-DCMAKE_C_COMPILER={cc}",
+                f"-DCMAKE_CXX_COMPILER={cxx}",
+                "-DRAZE_BUILD_TESTS=OFF",
+                "-DRAZE_BUILD_BENCHMARKS=ON",
+            ]
+        res = subprocess.run(cmd, cwd=root, env=env)
         if res.returncode != 0:
             print(f"[SKIP] Configure failed for {preset}")
             return None
@@ -511,8 +535,13 @@ def build_and_run_target(
     exe_name = f"{target}.exe" if os.name == "nt" else target
 
     if do_build:
+        build_cmd = (
+            ["cmake", "--build", "--preset", preset, "--target", target]
+            if os.name == "nt"
+            else ["cmake", "--build", str(build_dir), "--target", target]
+        )
         res = subprocess.run(
-            ["cmake", "--build", "--preset", preset, "--target", target],
+            build_cmd,
             cwd=root,
             env=env,
         )
