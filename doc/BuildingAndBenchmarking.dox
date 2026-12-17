@@ -128,5 +128,9 @@
  *
  * HTML output is written to `doc/html/index.html`, and warnings/diagnostics are recorded in
  * `doc/doxygen.warnings.log`.
+ *
+ * Pushes to `main` touching `include/`, `src/`, or `doc/` also automatically build and publish
+ * the HTML documentation (styled with `doxygen-awesome-css`) via `.github/workflows/docs.yml`
+ * to <https://midoritotoro.github.io/raze/>.
  */
 

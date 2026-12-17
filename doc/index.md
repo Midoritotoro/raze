@@ -52,7 +52,7 @@ target_link_libraries(your_target PRIVATE raze::raze)
 ```cpp
 #include <array>
 #include <iostream>
-#include <raze/algorithm/Algorithm.h>
+#include <raze/algпorithm/Algorithm.h>
 #include <raze/math/Math.h>
 #include <raze/vx/Algorithm.h>
 

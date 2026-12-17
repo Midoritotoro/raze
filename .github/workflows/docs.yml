@@ -1,0 +1,71 @@
+name: Deploy Doxygen Documentation
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "include/**"
+      - "src/**"
+      - "doc/**"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Doxygen and Graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends doxygen graphviz
+
+      - name: Fetch doxygen-awesome-css
+        run: |
+          git clone --depth 1 --branch v2.3.4 https://github.com/jothepro/doxygen-awesome-css.git /tmp/doxygen-awesome-css
+
+      - name: Build Doxygen HTML
+        working-directory: doc
+        run: |
+          (
+            cat Doxyfile
+            echo "HTML_EXTRA_STYLESHEET = /tmp/doxygen-awesome-css/doxygen-awesome.css /tmp/doxygen-awesome-css/doxygen-awesome-sidebar-only.css"
+            echo "HTML_COLORSTYLE = LIGHT"
+            echo "GENERATE_TREEVIEW = YES"
+            echo "DISABLE_INDEX = NO"
+            echo "FULL_SIDEBAR = NO"
+            echo "WARN_LOGFILE ="
+          ) | doxygen -
+          touch html/.nojekyll
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: doc/html
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+

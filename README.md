@@ -2,6 +2,10 @@
 
 **Rapid Algorithms & Zero-overhead Abstractions Extension** — a header-only **C++20 / C++23** library providing portable fixed-width and Variable-Length Array (VLA) SIMD vectors (`raze::vx`), scalar/vector mathematics (`raze::math`), compile-time aggregate tuple utilities (`raze::meta`), and runtime-dispatched STL-compatible algorithms (`raze::algorithm`).
 
+[![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://midoritotoro.github.io/raze/)
+
+📖 **Online Documentation:** https://midoritotoro.github.io/raze/
+
 ## Key Features
 
 - **Zero-Configuration Runtime ISA Dispatch:** Portable baseline builds (such as `x86-64 -O3` without `-mavx2` or ARMv8-A without `+sve`) automatically execute AVX2+FMA3, AVX-512VBMI2, ARM SVE/SVE2, POWER10 VSX, or RISC-V RVV 1.0+Zba/Zbb kernels when supported by the host CPU.
@@ -108,6 +112,8 @@ cd doc && doxygen Doxyfile
 ```
 
 ## Documentation
+
+Online API & User Guide (GitHub Pages): **https://midoritotoro.github.io/raze/**
 
 - [Documentation Entry Point](doc/index.md)
 - [Dynamic ISA Dispatch & Execution Tiers](doc/DynamicDispatch.dox)
