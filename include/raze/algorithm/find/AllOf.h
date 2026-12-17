@@ -47,7 +47,7 @@ struct all_of_t : Traits, dispatchable<all_of_t<Traits>> {
             auto [first, last] = source_type::to_raw_range(_iterator, _sentinel);
 
             for (; first != last; ++first) {
-                if (!__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj, *first))) {
+                if (!algorithm::invoke(_predicate, algorithm::invoke(_proj, *first))) {
                     _result = false;
                     break;
                 }
@@ -59,7 +59,7 @@ struct all_of_t : Traits, dispatchable<all_of_t<Traits>> {
         raze_always_inline constexpr void operator()() {
             raze_disable_unrolling
             for (; _iterator != _sentinel; ++_iterator) {
-                if (!__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj, *_iterator))) {
+                if (!algorithm::invoke(_predicate, algorithm::invoke(_proj, *_iterator))) {
                     _result = false;
                     return;
                 }
@@ -68,7 +68,7 @@ struct all_of_t : Traits, dispatchable<all_of_t<Traits>> {
 
         template <vectorizable_tag Tag>
         raze_always_inline bool operator()(Tag, sizetype aligned_size) {
-            auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
+            auto* ptr = algorithm::to_address(_iterator);
             const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
 
             raze_disable_unrolling do {
@@ -88,7 +88,7 @@ struct all_of_t : Traits, dispatchable<all_of_t<Traits>> {
         raze_always_inline void operator()(Tag, tail_mask_type auto const& ignore) {
             if (ignore.tail_bytes() == 0) return;
 
-            const auto mask = vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[ignore](__RAZE_ALGORITHM_NS::to_address(_iterator)))));
+            const auto mask = vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[ignore](algorithm::to_address(_iterator)))));
             _result = vx::all_of[ignore](mask);
         }
 
@@ -96,15 +96,15 @@ struct all_of_t : Traits, dispatchable<all_of_t<Traits>> {
         raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
             requires(vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
         {
-            auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator) + offset;
+            auto* ptr = algorithm::to_address(_iterator) + offset;
             const auto loaded = vx::load<Tag>[vx::safe][pg](ptr);
             const auto pred_mask = [&]() raze_always_inline_lambda {
                 if constexpr (vx::vla_tag_type<Tag>) {
                     vx::vla_ref<const decltype(loaded)> ref{ loaded, pg };
-                    return __RAZE_ALGORITHM_NS::invoke_pred(_predicate, __RAZE_ALGORITHM_NS::invoke_pred(_proj, ref));
+                    return algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, ref));
                 }
                 else {
-                    return __RAZE_ALGORITHM_NS::invoke_pred(_predicate, __RAZE_ALGORITHM_NS::invoke_pred(_proj, loaded));
+                    return algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, loaded));
                 }
             }();
             const auto mask = vx::convert<vector_value_type>(pred_mask);

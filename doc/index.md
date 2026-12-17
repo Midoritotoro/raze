@@ -90,12 +90,18 @@ found idx: 2
 - @ref codegen_examples — real C++ to ASM benchmarks on GCC 14, Clang 18, Intel ICPX, and MSVC (x86-64, ARM64 SVE, RISC-V RVV).
 - @ref simd_and_abi — `simd`, `simd_mask`, `dsimd`, ABI descriptors (`fixed_abi`, `native_abi`, `runtime_abi`), and `{...}` initialization vs triviality.
 - @ref options_and_ast — `aligned`, `strict_types`, `unroll`, `strategy`, reserved `par`, `meta::ast_pack` capture rules, and compile-time `RAZE_*` macros.
+- @ref math_precision — accuracy, rounding modes (`round` vs `nearest`), `math::raw`, FMA fusion, and IEEE-754 special values.
+- @ref cookbook_and_troubleshooting — practical end-to-end SIMD/VLA recipes, compile-time vectorizability checks, and troubleshooting FAQ.
+- @ref building_and_benchmarking — CMake options, presets, QEMU cross-testing, `PlotBenchmarks.py`, Termux benchmarks, and building Doxygen docs.
 - @ref pitfalls_and_edge_cases — non-obvious differences between `math`/`vx`, mask caveats, `safe` loads/stores, FP non-associativity, and VLA rules.
 - @ref mask_semantics — vector masks (`[m]`, `[m, src]`) and scalar `bool` conditions (`[cond]`, `[cond, fallback]`).
+- @ref meta_and_utilities — `raze::meta::tuple`, core type aliases (`<raze/Types.h>`), and `raze::arch::ProcessorFeatures`.
 - @ref supported_arch & @ref supported_compilers — hardware ISAs, VLA vs fixed-width execution, and toolchain support.
 
 #### Reference Modules
 - @ref raze_algo — all STL-compatible vectorized algorithms.
+- @ref raze_vx — fixed-width & VLA SIMD operations (construction, arithmetic, bitwise, memory, shuffles, reductions).
+- @ref raze_vx_options — compile-time modifiers for `raze::vx` functors (`aligned`, `safe`, `unsafe`, `not_null`, `uniform`, `saturated`, `ignore_unsupported`).
 - @ref raze_options — compile-time option decorators (`fscalar`, `fstatic`, `fautovec`, `aligned`, `unroll`, `strict_types`, `strategy`, reserved `par`).
 - @ref raze_math — SIMD & scalar mathematical functions.
 - @ref raze_meta — compile-time utilities, tags, and `raze::meta::tuple`.

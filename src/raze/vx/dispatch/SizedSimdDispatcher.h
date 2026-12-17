@@ -165,12 +165,15 @@ struct configurable_isa_dispatcher_t {
         }
 
         template <arch::ISA ISA, sizetype VecBytes, class Work>
-        static constexpr bool has_working_simd_for = requires {
-            std::declval<Work&>()(
-                simd<T, runtime_abi<ISA, VecBytes / sizeof(T)>>{ uninitialized },
-                sizetype{}
-                );
-        };
+        static constexpr bool has_working_simd_for = []() consteval {
+            using V = simd<T, runtime_abi<ISA, VecBytes / sizeof(T)>>;
+            if constexpr (requires { F<V>::template supports<Work>(); }) {
+                return F<V>::template supports<Work>();
+            }
+            else {
+                return requires { std::declval<Work&>()(V{ uninitialized }, sizetype{}); };
+            }
+        }();
 
 #if defined(raze_cpp_clang) || defined(raze_cpp_gnu) || defined(raze_cpp_icc)
         template <arch::ISA ISA, class Work>

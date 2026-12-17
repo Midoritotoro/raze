@@ -53,7 +53,8 @@
  * ### 3. `unroll<N>`
  *
  * Controls manual SIMD loop unrolling factor (`unroll<1>` disables unrolling). Many algorithms
- * (`for_each`, `transform`, etc.) already default to `[raze::options::unroll<4>]`.
+ * (`for_each`, `transform`, `reverse`, `reverse_copy`, `copy_backward`, etc.) already default to
+ * `[raze::options::unroll<4>]`.
  * - Lowering to `[raze::options::unroll<1>]` can reduce register spills on register-constrained
  *   kernels or VLA loops with complex expressions.
  * - Ignored by `fscalar`; forwarded as compiler unroll pragmas on `[fautovec]` where supported.

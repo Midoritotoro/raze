@@ -3,6 +3,13 @@
 #include <src/raze/algorithm/Autovectorizable.h>
 #include <src/raze/algorithm/DataSource.h>
 #include <src/raze/algorithm/Destination.h>
+#include <src/raze/algorithm/dispatch/AlgoUnroller.h>
+#include <src/raze/algorithm/dispatch/BackwardDriver.h>
+#include <src/raze/algorithm/dispatch/KernelTraits.h>
+#include <src/raze/algorithm/dispatch/MultiTargetGlue.h>
+#include <src/raze/algorithm/dispatch/PredicatedDriver.h>
+#include <src/raze/algorithm/dispatch/SymmetricDriver.h>
+#include <src/raze/algorithm/dispatch/Targets.h>
 #include <src/raze/algorithm/EqualTo.h>
 #include <src/raze/algorithm/Localize.h>
 #include <src/raze/algorithm/memory/Memcpy.h>

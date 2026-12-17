@@ -164,5 +164,20 @@ raze_nodiscard raze_always_inline auto vla_whilelt(sizetype i, sizetype n) noexc
 #endif
 }
 
+template <vla_tag_type Tag>
+raze_nodiscard raze_always_inline auto vla_all_true() noexcept {
+    using Elem = typename Tag::value_type;
+#if __RAZE_SVE_VLA_ACTIVE
+    if constexpr (sizeof(Elem) == 1)      return svptrue_b8();
+    else if constexpr (sizeof(Elem) == 2) return svptrue_b16();
+    else if constexpr (sizeof(Elem) == 4) return svptrue_b32();
+    else                                  return svptrue_b64();
+#elif __RAZE_RVV_VLA_ACTIVE
+    return vla_pred<Elem>{ __RAZE_VX_NS::size<Tag>() };
+#else
+    return vla_pred<Elem>{ 0 };
+#endif
+}
+
 __RAZE_VX_NAMESPACE_END
 #endif

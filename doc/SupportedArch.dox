@@ -32,5 +32,8 @@
  *
  * On both ARM SVE and RISC-V RVV 1.0, algorithms automatically vectorize arbitrarily
  * wide implementations in a single compiled binary without recompiling for specific
- * hardware vector lengths (see @ref codegen_arm_vla and @ref codegen_riscv_vla).
+ * hardware vector lengths (see @ref codegen_arm_vla and @ref codegen_riscv_vla). This
+ * includes symmetric and backward traversal algorithms (`reverse`, `reverse_copy`,
+ * `copy_backward`, `find_last_if`), while fixed-width multi-chunk `vx::reverse`
+ * vectorizes each native chunk in parallel and reverses chunk order at compile time.
  */

@@ -73,7 +73,7 @@ struct equal_t : Traits, dispatchable<equal_t<Traits>> {
             {
                 raze_disable_unrolling
                 for (; _iterator1 != _sentinel1; ++_iterator1, ++_iterator2) {
-                    if (!__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj1, *_iterator1), __RAZE_ALGORITHM_NS::invoke(_proj2, *_iterator2))) {
+                    if (!algorithm::invoke(_predicate, algorithm::invoke(_proj1, *_iterator1), algorithm::invoke(_proj2, *_iterator2))) {
                         _result = false;
                         return;
                     }
@@ -82,7 +82,7 @@ struct equal_t : Traits, dispatchable<equal_t<Traits>> {
             else {
                 raze_disable_unrolling
                 for (; _iterator1 != _sentinel1 && _iterator2 != _sentinel2; ++_iterator1, ++_iterator2) {
-                    if (!__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj1, *_iterator1), __RAZE_ALGORITHM_NS::invoke(_proj2, *_iterator2))) {
+                    if (!algorithm::invoke(_predicate, algorithm::invoke(_proj1, *_iterator1), algorithm::invoke(_proj2, *_iterator2))) {
                         _result = false;
                         return;
                     }
@@ -94,8 +94,8 @@ struct equal_t : Traits, dispatchable<equal_t<Traits>> {
 
         template <vectorizable_tag Tag>
         raze_always_inline bool operator()(Tag, sizetype aligned_size) {
-            auto* ptr1 = __RAZE_ALGORITHM_NS::to_address(_iterator1);
-            auto* ptr2 = __RAZE_ALGORITHM_NS::to_address(_iterator2);
+            auto* ptr1 = algorithm::to_address(_iterator1);
+            auto* ptr2 = algorithm::to_address(_iterator2);
 
             const auto aligned_end = bytes_pointer_offset(ptr1, aligned_size);
 
@@ -120,8 +120,8 @@ struct equal_t : Traits, dispatchable<equal_t<Traits>> {
         raze_always_inline void operator()(Tag, tail_mask_type auto const& ignore) {
             if (ignore.tail_bytes() == 0) return;
 
-            auto* ptr1 = __RAZE_ALGORITHM_NS::to_address(_iterator1);
-            auto* ptr2 = __RAZE_ALGORITHM_NS::to_address(_iterator2);
+            auto* ptr1 = algorithm::to_address(_iterator1);
+            auto* ptr2 = algorithm::to_address(_iterator2);
 
             _result = vx::all_of[ignore](vx::convert<vector_value_type>(_predicate(
                 _proj1(vx::load<Tag>[ignore](ptr1)), _proj2(vx::load<Tag>[ignore](ptr2)))));
@@ -136,22 +136,22 @@ struct equal_t : Traits, dispatchable<equal_t<Traits>> {
             requires(vla_same_width_tag<Tag, Projection1, iterator1_type, vector_value_type> &&
                 vla_same_width_tag<Tag, Projection2, iterator2_type, vector_value_type>)
         {
-            auto* ptr1 = __RAZE_ALGORITHM_NS::to_address(_iterator1) + offset;
-            auto* ptr2 = __RAZE_ALGORITHM_NS::to_address(_iterator2) + offset;
+            auto* ptr1 = algorithm::to_address(_iterator1) + offset;
+            auto* ptr2 = algorithm::to_address(_iterator2) + offset;
             const auto d1 = vx::load<Tag>[vx::safe][pg](ptr1);
             const auto d2 = vx::load<Tag>[vx::safe][pg](ptr2);
             const auto mask = [&]() raze_always_inline_lambda {
                 if constexpr (vx::vla_tag_type<Tag>) {
-                    const auto p1 = vx::vla_unwrap(__RAZE_ALGORITHM_NS::invoke_pred(_proj1, vx::vla_ref<const decltype(d1)>{ d1, pg }));
-                    const auto p2 = vx::vla_unwrap(__RAZE_ALGORITHM_NS::invoke_pred(_proj2, vx::vla_ref<const decltype(d2)>{ d2, pg }));
-                    return vx::convert<vector_value_type>(__RAZE_ALGORITHM_NS::invoke_pred(_predicate,
+                    const auto p1 = vx::vla_unwrap(algorithm::invoke_pred(_proj1, vx::vla_ref<const decltype(d1)>{ d1, pg }));
+                    const auto p2 = vx::vla_unwrap(algorithm::invoke_pred(_proj2, vx::vla_ref<const decltype(d2)>{ d2, pg }));
+                    return vx::convert<vector_value_type>(algorithm::invoke_pred(_predicate,
                         vx::vla_ref<const decltype(p1)>{ p1, pg },
                         vx::vla_ref<const decltype(p2)>{ p2, pg }));
                 }
                 else {
-                    return vx::convert<vector_value_type>(__RAZE_ALGORITHM_NS::invoke_pred(_predicate,
-                        __RAZE_ALGORITHM_NS::invoke_pred(_proj1, d1),
-                        __RAZE_ALGORITHM_NS::invoke_pred(_proj2, d2)));
+                    return vx::convert<vector_value_type>(algorithm::invoke_pred(_predicate,
+                        algorithm::invoke_pred(_proj1, d1),
+                        algorithm::invoke_pred(_proj2, d2)));
                 }
             }();
 

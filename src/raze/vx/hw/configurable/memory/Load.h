@@ -49,7 +49,7 @@ struct configurable_load_t {
                 using RawV = vla_raw_simd_t<Elem>;
                 constexpr auto isa = target_isa();
                 constexpr bool is_safe = Options::contains(safe);
-                auto mem = __RAZE_ALGORITHM_NS::to_address(it);
+                auto mem = algorithm::to_address(it);
                 if constexpr (options::complete_mask<Mask>) {
                     const auto& condition = opts[options::condition_key];
                     if constexpr (Mask::has_alternative) {
@@ -79,7 +79,7 @@ struct configurable_load_t {
             constexpr auto is_safe = Options::contains(safe);
 
             V x;
-            auto mem = __RAZE_ALGORITHM_NS::to_address(it);
+            auto mem = algorithm::to_address(it);
 
             if constexpr (options::complete_mask<Mask>) {
                 const auto& condition = opts[options::condition_key];

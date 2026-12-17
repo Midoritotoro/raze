@@ -46,8 +46,8 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
 		raze_always_inline constexpr void operator()() {
 			raze_disable_unrolling
 			for (; _in_iterator != _in_sentinel; ++_in_iterator) {
-				if (!__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj, *_in_iterator))) {
-					*_write_iterator = __RAZE_ALGORITHM_NS::iter_move(_in_iterator);
+				if (!algorithm::invoke(_predicate, algorithm::invoke(_proj, *_in_iterator))) {
+					*_write_iterator = algorithm::iter_move(_in_iterator);
 					++_write_iterator;
 				}
 			}
@@ -55,8 +55,8 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
 
 		template <vectorizable_tag Tag>
 		raze_always_inline void operator()(Tag, sizetype aligned_size) {
-			auto* in_ptr = __RAZE_ALGORITHM_NS::to_address(_in_iterator);
-			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_write_iterator);
+			auto* in_ptr = algorithm::to_address(_in_iterator);
+			auto* out_ptr = algorithm::to_address(_write_iterator);
 			const auto aligned_end = bytes_pointer_offset(in_ptr, aligned_size);
 
 			raze_disable_unrolling
@@ -75,17 +75,17 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
 		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
 			requires(vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
 		{
-			auto* in_ptr  = __RAZE_ALGORITHM_NS::to_address(_in_iterator) + offset;
-			auto* out_ptr = __RAZE_ALGORITHM_NS::to_address(_write_iterator);
+			auto* in_ptr  = algorithm::to_address(_in_iterator) + offset;
+			auto* out_ptr = algorithm::to_address(_write_iterator);
 			const auto loaded = vx::load<Tag>[vx::safe][pg](in_ptr);
 			const auto mask = vx::convert<vector_value_type>(
-				__RAZE_ALGORITHM_NS::invoke_pred(_predicate, __RAZE_ALGORITHM_NS::invoke_pred(_proj, loaded)));
+				algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, loaded)));
 			out_ptr = vx::compress_store(out_ptr, loaded, vx::bit_or(mask, vx::bit_not(pg)));
 			source_type::from_ptr(_write_iterator, out_ptr);
 		}
 
 		raze_always_inline void operator()(predicated_tag) {
-			source_type::from_ptr(_in_iterator, __RAZE_ALGORITHM_NS::to_address(_in_sentinel));
+			source_type::from_ptr(_in_iterator, algorithm::to_address(_in_sentinel));
 		}
 
 		constexpr raze_always_inline std::ranges::subrange<iterator_type> result() const {
@@ -119,7 +119,7 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
 	{
 		auto found = find_if[options::drop_alignment(Traits::traits())](std::move(first), last, pred, proj);
 		if (found == last) return { found, found };
-		auto next = __RAZE_ALGORITHM_NS::next_iter(found);
+		auto next = algorithm::next_iter(found);
 		auto src = get_source(std::move(next), std::move(last));
 		auto write_it = decltype(src)::unwrap(std::move(found));
 		return this->dispatch(std::move(src), std::move(write_it), traits::fwd_fn(pred), traits::fwd_fn(proj));

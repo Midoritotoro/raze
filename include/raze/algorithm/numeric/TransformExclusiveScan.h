@@ -53,7 +53,7 @@ struct transform_exclusive_scan_t : Traits, dispatchable<transform_exclusive_sca
 
 		raze_always_inline constexpr void operator()() {
 			for (; _in != _sent; ++_in, ++_out) {
-				auto next = __RAZE_ALGORITHM_NS::invoke(_bop, _init, __RAZE_ALGORITHM_NS::invoke(_uop, *_in));
+				auto next = algorithm::invoke(_bop, _init, algorithm::invoke(_uop, *_in));
 				*_out = std::move(_init);
 				_init = std::move(next);
 			}

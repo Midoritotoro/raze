@@ -17,16 +17,16 @@ constexpr void heap_sift_up(It first, Diff hole, Comp& comp, Proj& proj) {
 	if (hole <= 0) return;
 
 	Diff parent = (hole - 1) >> 1;
-	if (!__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, first[parent]), __RAZE_ALGORITHM_NS::invoke(proj, first[hole])))
+	if (!algorithm::invoke(comp, algorithm::invoke(proj, first[parent]), algorithm::invoke(proj, first[hole])))
 		return;
 
-	auto value = __RAZE_ALGORITHM_NS::iter_move(first + hole);
+	auto value = algorithm::iter_move(first + hole);
 	do {
-		first[hole] = __RAZE_ALGORITHM_NS::iter_move(first + parent);
+		first[hole] = algorithm::iter_move(first + parent);
 		hole = parent;
 		if (hole == 0) break;
 		parent = (hole - 1) >> 1;
-	} while (__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, first[parent]), __RAZE_ALGORITHM_NS::invoke(proj, value)));
+	} while (algorithm::invoke(comp, algorithm::invoke(proj, first[parent]), algorithm::invoke(proj, value)));
 
 	first[hole] = std::move(value);
 }
@@ -37,26 +37,26 @@ constexpr void heap_sift_down(It first, Diff len, Diff hole, Comp& comp, Proj& p
 	if (child >= len) return;
 
 	if (child + 1 < len &&
-		__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, first[child]), __RAZE_ALGORITHM_NS::invoke(proj, first[child + 1])))
+		algorithm::invoke(comp, algorithm::invoke(proj, first[child]), algorithm::invoke(proj, first[child + 1])))
 	{
 		++child;
 	}
 
-	if (!__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, first[hole]), __RAZE_ALGORITHM_NS::invoke(proj, first[child])))
+	if (!algorithm::invoke(comp, algorithm::invoke(proj, first[hole]), algorithm::invoke(proj, first[child])))
 		return;
 
-	auto value = __RAZE_ALGORITHM_NS::iter_move(first + hole);
+	auto value = algorithm::iter_move(first + hole);
 	do {
-		first[hole] = __RAZE_ALGORITHM_NS::iter_move(first + child);
+		first[hole] = algorithm::iter_move(first + child);
 		hole = child;
 		child = (hole << 1) + 1;
 		if (child >= len) break;
 		if (child + 1 < len &&
-			__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, first[child]), __RAZE_ALGORITHM_NS::invoke(proj, first[child + 1])))
+			algorithm::invoke(comp, algorithm::invoke(proj, first[child]), algorithm::invoke(proj, first[child + 1])))
 		{
 			++child;
 		}
-	} while (__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, value), __RAZE_ALGORITHM_NS::invoke(proj, first[child])));
+	} while (algorithm::invoke(comp, algorithm::invoke(proj, value), algorithm::invoke(proj, first[child])));
 
 	first[hole] = std::move(value);
 }
@@ -89,7 +89,7 @@ struct push_heap_t : Traits, dispatchable<push_heap_t<Traits>> {
 			: _source(std::forward<Source>(src)),
 			  _first(_source.ubegin()),
 			  _sent(_source.uend()),
-			  _last(__RAZE_ALGORITHM_NS::next_iter(_first, _sent)),
+			  _last(algorithm::next_iter(_first, _sent)),
 			  _comp(std::move(comp)),
 			  _proj(std::move(proj))
 		{}

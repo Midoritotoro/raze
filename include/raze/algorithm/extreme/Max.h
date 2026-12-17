@@ -76,11 +76,11 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
                 return;
             }
             if constexpr (use_flat_storage) {
-                if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj, _value), __RAZE_ALGORITHM_NS::invoke(_proj, v)))
+                if (algorithm::invoke(_comp, algorithm::invoke(_proj, _value), algorithm::invoke(_proj, v)))
                     _value = std::move(v);
             }
             else {
-                if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj, *_value), __RAZE_ALGORITHM_NS::invoke(_proj, v)))
+                if (algorithm::invoke(_comp, algorithm::invoke(_proj, *_value), algorithm::invoke(_proj, v)))
                     *_value = std::move(v);
             }
         }
@@ -119,7 +119,7 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
             const sizetype len = last - first;
 
             raze_vectorize for (sizetype i = 0; i < len; ++i)
-                best = __RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, best), __RAZE_ALGORITHM_NS::invoke(proj, first[i])) ? first[i] : best;
+                best = algorithm::invoke(comp, algorithm::invoke(proj, best), algorithm::invoke(proj, first[i])) ? first[i] : best;
 
             store_value(std::move(best));
             source_type::from_ptr(_iterator, last);
@@ -136,7 +136,7 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
             }();
 
             raze_novec_loop((; _iterator != _sentinel; ++_iterator), {
-                if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj, best), __RAZE_ALGORITHM_NS::invoke(_proj, *_iterator)))
+                if (algorithm::invoke(_comp, algorithm::invoke(_proj, best), algorithm::invoke(_proj, *_iterator)))
                     best = *_iterator;
             })
 
@@ -149,7 +149,7 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
             // Returning unprojected elements preserves original values; only identity projections can accumulate in vertical_max/min.
             constexpr bool identity_proj = meta::target_identity_like<
                 traits::function_unwrapped<meta::unwrap_lazy_callable_t<Projection>>>;
-            auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
+            auto* ptr = algorithm::to_address(_iterator);
             const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
 
             if constexpr (is_less_comparator<Comp, value_type> && identity_proj) {
@@ -206,13 +206,13 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
             constexpr auto alignment = align::template policy_for<0, Tag>;
             constexpr bool identity_proj = meta::target_identity_like<
                 traits::function_unwrapped<meta::unwrap_lazy_callable_t<Projection>>>;
-            auto* const ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
+            auto* const ptr = algorithm::to_address(_iterator);
             const sizetype count = _source.size() / sizeof(value_type);
 
             auto vmax = vx::broadcast<Tag>(*ptr);
 
             if constexpr (is_less_comparator<Comp, value_type> && identity_proj) {
-                __RAZE_ALGORITHM_NS::for_each_predicated<Tag>(count, [&](sizetype offset, const typename Tag::mask_type& pg) raze_always_inline_lambda {
+                algorithm::for_each_predicated<Tag>(count, [&](sizetype offset, const typename Tag::mask_type& pg) raze_always_inline_lambda {
                     const auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr + offset);
                     vmax = vx::vertical_max[pg][vmax](vmax, loaded);
                 });
@@ -220,7 +220,7 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
                 merge_value(vx::horizontal_max(vmax));
             }
             else if constexpr (is_greater_comparator<Comp, value_type> && identity_proj) {
-                __RAZE_ALGORITHM_NS::for_each_predicated<Tag>(count, [&](sizetype offset, const typename Tag::mask_type& pg) raze_always_inline_lambda {
+                algorithm::for_each_predicated<Tag>(count, [&](sizetype offset, const typename Tag::mask_type& pg) raze_always_inline_lambda {
                     const auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr + offset);
                     vmax = vx::vertical_min[pg][vmax](vmax, loaded);
                 });
@@ -228,25 +228,25 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
                 merge_value(vx::horizontal_min(vmax));
             }
             else {
-                auto pmax = __RAZE_ALGORITHM_NS::invoke_pred(_proj, vmax);
+                auto pmax = algorithm::invoke_pred(_proj, vmax);
                 using proj_value_type = typename vx::__elem_value_type<std::remove_cvref_t<decltype(pmax)>>::type;
 
-                __RAZE_ALGORITHM_NS::for_each_predicated<Tag>(count, [&](sizetype offset, const typename Tag::mask_type& pg) raze_always_inline_lambda {
+                algorithm::for_each_predicated<Tag>(count, [&](sizetype offset, const typename Tag::mask_type& pg) raze_always_inline_lambda {
                     const auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr + offset);
-                    const auto ploaded = __RAZE_ALGORITHM_NS::invoke_pred(_proj, loaded);
+                    const auto ploaded = algorithm::invoke_pred(_proj, loaded);
                     const auto pg_proj = vx::convert<proj_value_type>(pg);
-                    const auto better = vx::bit_and(__RAZE_ALGORITHM_NS::invoke_pred(_comp, pmax, ploaded), pg_proj);
+                    const auto better = vx::bit_and(algorithm::invoke_pred(_comp, pmax, ploaded), pg_proj);
                     vmax = vx::select(vx::convert<value_type>(better), loaded, vmax);
                     pmax = vx::select(better, ploaded, pmax);
                 });
 
                 merge_value(vx::fold(vmax, [comp = _comp, proj = _proj](const auto& x, const auto& y) raze_always_inline_lambda {
-                    return vx::select(vx::convert<value_type>(__RAZE_ALGORITHM_NS::invoke_pred(
-                        comp, __RAZE_ALGORITHM_NS::invoke_pred(proj, x), __RAZE_ALGORITHM_NS::invoke_pred(proj, y))), y, x);
+                    return vx::select(vx::convert<value_type>(algorithm::invoke_pred(
+                        comp, algorithm::invoke_pred(proj, x), algorithm::invoke_pred(proj, y))), y, x);
                 }));
             }
 
-            source_type::from_ptr(_iterator, __RAZE_ALGORITHM_NS::to_address(_sentinel));
+            source_type::from_ptr(_iterator, algorithm::to_address(_sentinel));
         }
 
         raze_nodiscard constexpr raze_always_inline std::optional<value_type> result() const {

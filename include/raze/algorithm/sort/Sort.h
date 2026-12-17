@@ -12,17 +12,17 @@ template <class It, class Comp, class Proj>
 constexpr void insertion_sort(It first, It last, Comp& comp, Proj& proj) {
 	if (first == last) return;
 
-	for (auto it = __RAZE_ALGORITHM_NS::next_iter(first); it != last; ++it) {
+	for (auto it = algorithm::next_iter(first); it != last; ++it) {
 		auto prev = std::ranges::prev(it);
-		if (__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, *it), __RAZE_ALGORITHM_NS::invoke(proj, *prev))) {
-			auto val = __RAZE_ALGORITHM_NS::iter_move(it);
+		if (algorithm::invoke(comp, algorithm::invoke(proj, *it), algorithm::invoke(proj, *prev))) {
+			auto val = algorithm::iter_move(it);
 			auto hole = it;
 			do {
-				*hole = __RAZE_ALGORITHM_NS::iter_move(prev);
+				*hole = algorithm::iter_move(prev);
 				hole = prev;
 				if (hole == first) break;
 				--prev;
-			} while (__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, val), __RAZE_ALGORITHM_NS::invoke(proj, *prev)));
+			} while (algorithm::invoke(comp, algorithm::invoke(proj, val), algorithm::invoke(proj, *prev)));
 			*hole = std::move(val);
 		}
 	}
@@ -30,11 +30,11 @@ constexpr void insertion_sort(It first, It last, Comp& comp, Proj& proj) {
 
 template <class It, class Comp, class Proj>
 constexpr void sort3(It a, It b, It c, Comp& comp, Proj& proj) {
-	if (__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, *b), __RAZE_ALGORITHM_NS::invoke(proj, *a)))
+	if (algorithm::invoke(comp, algorithm::invoke(proj, *b), algorithm::invoke(proj, *a)))
 		std::ranges::iter_swap(a, b);
-	if (__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, *c), __RAZE_ALGORITHM_NS::invoke(proj, *b))) {
+	if (algorithm::invoke(comp, algorithm::invoke(proj, *c), algorithm::invoke(proj, *b))) {
 		std::ranges::iter_swap(b, c);
-		if (__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, *b), __RAZE_ALGORITHM_NS::invoke(proj, *a)))
+		if (algorithm::invoke(comp, algorithm::invoke(proj, *b), algorithm::invoke(proj, *a)))
 			std::ranges::iter_swap(a, b);
 	}
 }
@@ -52,8 +52,8 @@ constexpr It unguarded_partition_pivot(It first, It last, Comp& comp, Proj& proj
 	auto j = back;
 
 	for (;;) {
-		do { ++i; } while (__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, *i), __RAZE_ALGORITHM_NS::invoke(proj, *pivot_it)));
-		do { --j; } while (__RAZE_ALGORITHM_NS::invoke(comp, __RAZE_ALGORITHM_NS::invoke(proj, *pivot_it), __RAZE_ALGORITHM_NS::invoke(proj, *j)));
+		do { ++i; } while (algorithm::invoke(comp, algorithm::invoke(proj, *i), algorithm::invoke(proj, *pivot_it)));
+		do { --j; } while (algorithm::invoke(comp, algorithm::invoke(proj, *pivot_it), algorithm::invoke(proj, *j)));
 		if (i >= j) break;
 		std::ranges::iter_swap(i, j);
 	}
@@ -123,7 +123,7 @@ struct sort_t : Traits, dispatchable<sort_t<Traits>> {
 			: _source(std::forward<Source>(src)),
 			  _first(_source.ubegin()),
 			  _sent(_source.uend()),
-			  _last(__RAZE_ALGORITHM_NS::next_iter(_first, _sent)),
+			  _last(algorithm::next_iter(_first, _sent)),
 			  _comp(std::move(comp)),
 			  _proj(std::move(proj))
 		{}

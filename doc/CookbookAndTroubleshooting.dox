@@ -1,0 +1,188 @@
+/**
+ * @page cookbook_and_troubleshooting Cookbook & Troubleshooting
+ *
+ * This page brings together end-to-end patterns for portable fixed-width/VLA loops,
+ * branchless stream compaction, compile-time vectorizability verification, and quick
+ * resolutions for the most frequent build and runtime surprises.
+ *
+ * @see @ref simd_and_abi for `simd` vs `dsimd` ABI rules.
+ * @see @ref pitfalls_and_edge_cases for underlying semantics (`compress_store`, `safe`, silent fallbacks).
+ *
+ * ---
+ *
+ * @section cookbook_recipes 1. Practical Cookbook Recipes
+ *
+ * ### Recipe 1: Portable Fixed-Width + VLA Kernel (`dsimd`, `vx::size`, `first_n`)
+ *
+ * Write explicit vector loops against `raze::vx::dsimd<T>` and `raze::vx::dmask<T>` using
+ * `vx::size<V>()` and `vx::first_n(remaining, options::as<M>{})`. The same function compiles
+ * unchanged for SSE2/AVX2/AVX-512, NEON, true ARM SVE/SVE2, RISC-V RVV 1.0, VSX, and Wasm SIMD128:
+ *
+ * ```cpp
+ * void saxpy_portable(float* dst, const float* x, const float* y,
+ *                     raze::sizetype n, float a) noexcept
+ * {
+ *     using V = raze::vx::dsimd<float>;
+ *     using M = raze::vx::dmask<float>;
+ *
+ *     const raze::sizetype step = raze::vx::size<V>(); // runtime on SVE/RVV, constant elsewhere
+ *     raze::sizetype i = 0;
+ *
+ *     for (; i + step <= n; i += step) {
+ *         const V vx_ = raze::vx::load<V>(x + i);
+ *         const V vy_ = raze::vx::load<V>(y + i);
+ *         raze::vx::store(dst + i, raze::math::fma(a, vx_, vy_));
+ *     }
+ *
+ *     if (i < n) {
+ *         const M mask = raze::vx::first_n(static_cast<raze::i32>(n - i),
+ *                                          raze::options::as<M>{});
+ *         const V vx_  = raze::vx::load<V>[raze::vx::safe][mask](x + i);
+ *         const V vy_  = raze::vx::load<V>[raze::vx::safe][mask](y + i);
+ *         raze::vx::store[raze::vx::safe][mask](dst + i, raze::math::fma(a, vx_, vy_));
+ *     }
+ * }
+ * ```
+ *
+ * - Never mark `step` as `constexpr` on `dsimd<T>` if SVE or RVV VLA targets may be enabled.
+ * - Use `[raze::vx::safe]` on masked tail loads/stores whenever `x + n` or `dst + n` might
+ *   sit next to an unmapped page boundary or concurrently accessed memory.
+ *
+ * ### Recipe 2: Branchless Stream Compaction (`compress_store`)
+ *
+ * `raze::vx::compress_store(dst, vec, mask)` stores every lane where **`mask[i] == false`**
+ * and **returns the advanced output pointer/iterator**:
+ *
+ * ```cpp
+ * raze::i32* keep_non_negative(const raze::i32* src, raze::sizetype n, raze::i32* dst) noexcept {
+ *     using V = raze::vx::dsimd<raze::i32>;
+ *     const raze::sizetype step = raze::vx::size<V>();
+ *     raze::sizetype i = 0;
+ *
+ *     for (; i + step <= n; i += step) {
+ *         const V v = raze::vx::load<V>(src + i);
+ *         const auto drop_mask = (v < 0); // compress_store drops true lanes, keeps false lanes
+ *         dst = raze::vx::compress_store(dst, v, drop_mask);
+ *     }
+ *     for (; i < n; ++i) {
+ *         if (src[i] >= 0) *dst++ = src[i];
+ *     }
+ *     return dst;
+ * }
+ * ```
+ *
+ * If the destination buffer is guaranteed to have at least `V::size()` scratch slots past the
+ * end of the written elements, attach `[raze::vx::unsafe]` to allow wider unmasked vector stores.
+ *
+ * ### Recipe 3: Compile-Time Vectorizability Verification
+ *
+ * When performance-critical callers rely on manual SIMD lowering, verify predicates, functions,
+ * and projections at compile time with the concepts in `raze::algorithm` (`<raze/algorithm/Algorithm.h>`):
+ *
+ * ```cpp
+ * #include <raze/algorithm/Algorithm.h>
+ * #include <raze/math/Math.h>
+ *
+ * struct Point { int x, y; };
+ *
+ * static_assert(raze::algorithm::vectorizable_value_type<float>);
+ * static_assert(!raze::algorithm::vectorizable_value_type<bool>);
+ *
+ * auto good_pred = [](auto x) { return x > 0.0f; };
+ * auto bad_pred  = [](float x) { return x > 0.0f; }; // concrete scalar type blocks SIMD
+ * static_assert(raze::algorithm::vectorizable_unary_predicate<decltype(good_pred), const float*>);
+ * static_assert(!raze::algorithm::vectorizable_unary_predicate<decltype(bad_pred), const float*>);
+ *
+ * auto good_fn = [](auto& x) { x = raze::math::abs(x); };
+ * static_assert(raze::algorithm::vectorizable_unary_function<decltype(good_fn), int*>);
+ * static_assert(!raze::algorithm::vectorizable_projection<decltype(&Point::x), const Point*>);
+ * ```
+ *
+ * ### Example (All Recipes Combined)
+ * ```cpp
+ * #include <array>
+ * #include <iostream>
+ * #include <raze/algorithm/Algorithm.h>
+ * #include <raze/math/Math.h>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * void saxpy_portable(float* dst, const float* x, const float* y,
+ *                     raze::sizetype n, float a) noexcept
+ * {
+ *     using V = raze::vx::dsimd<float>;
+ *     using M = raze::vx::dmask<float>;
+ *     const raze::sizetype step = raze::vx::size<V>();
+ *     raze::sizetype i = 0;
+ *     for (; i + step <= n; i += step) {
+ *         const V vx_ = raze::vx::load<V>(x + i);
+ *         const V vy_ = raze::vx::load<V>(y + i);
+ *         raze::vx::store(dst + i, raze::math::fma(a, vx_, vy_));
+ *     }
+ *     if (i < n) {
+ *         const M mask = raze::vx::first_n(static_cast<raze::i32>(n - i),
+ *                                          raze::options::as<M>{});
+ *         const V vx_  = raze::vx::load<V>[raze::vx::safe][mask](x + i);
+ *         const V vy_  = raze::vx::load<V>[raze::vx::safe][mask](y + i);
+ *         raze::vx::store[raze::vx::safe][mask](dst + i, raze::math::fma(a, vx_, vy_));
+ *     }
+ * }
+ *
+ * raze::i32* keep_non_negative(const raze::i32* src, raze::sizetype n, raze::i32* dst) noexcept {
+ *     using V = raze::vx::dsimd<raze::i32>;
+ *     const raze::sizetype step = raze::vx::size<V>();
+ *     raze::sizetype i = 0;
+ *     for (; i + step <= n; i += step) {
+ *         const V v = raze::vx::load<V>(src + i);
+ *         dst = raze::vx::compress_store(dst, v, v < 0);
+ *     }
+ *     for (; i < n; ++i) {
+ *         if (src[i] >= 0) *dst++ = src[i];
+ *     }
+ *     return dst;
+ * }
+ *
+ * int main() {
+ *     auto good_pred = [](auto x) { return x > 0.0f; };
+ *     auto bad_pred  = [](float x) { return x > 0.0f; };
+ *     static_assert(raze::algorithm::vectorizable_unary_predicate<decltype(good_pred), const float*>);
+ *     static_assert(!raze::algorithm::vectorizable_unary_predicate<decltype(bad_pred), const float*>);
+ *
+ *     std::array<float, 6> x{1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f};
+ *     std::array<float, 6> y{10.0f, 20.0f, 30.0f, 40.0f, 50.0f, 60.0f};
+ *     std::array<float, 6> z{};
+ *     saxpy_portable(z.data(), x.data(), y.data(), z.size(), 2.0f);
+ *
+ *     std::array<raze::i32, 6> raw{-3, 10, -1, 20, 0, -5};
+ *     std::array<raze::i32, 6> kept{};
+ *     auto* end = keep_non_negative(raw.data(), raw.size(), kept.data());
+ *
+ *     std::cout << "saxpy: ";
+ *     for (float v : z) std::cout << v << ' ';
+ *     std::cout << "\nkept : ";
+ *     for (auto* p = kept.data(); p != end; ++p) std::cout << *p << ' ';
+ *     std::cout << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * saxpy: 12 24 36 48 60 72
+ * kept : 10 20 0
+ * ```
+ *
+ * ---
+ *
+ * @section troubleshooting_faq 2. Troubleshooting & Common Diagnostics
+ *
+ * | Symptom / Diagnostic | Likely Cause | Fix |
+ * | :--- | :--- | :--- |
+ * | Compile error on `op[m, src](...)` or `algo[opt1, opt2]` | Strict `-std=c++20` mode disables multi-argument `operator[]`. | Chain brackets: `op[m][src](...)`, or build with `-std=c++23`. |
+ * | Slow Debug builds or high RAM usage | Multi-target dispatch instantiates every algorithm 4–5× per ISA pass. | Define `-DRAZE_NO_AUTO_MULTITARGET` in Debug, or prune unused tiers with `-DRAZE_DISABLE_AVX512` / `-DRAZE_DISABLE_SVE2`. |
+ * | Clang ARM64 error: `SVE vector type 'svbool_t' cannot be used in a target without sve` | A sizeless SVE type (`dsimd`, `dmask`, `svbool_t`) is instantiated or captured inside a function compiled without SVE target attributes. | Use `fixed_abi<N>` for non-SVE helpers/structs, or isolate VLA code inside SVE-targeted paths. |
+ * | `find(floats, 0.1)` or `count(i32s, 42u)` runs at scalar speed | Cross-type exactness check fails lossless narrowing (`double` `0.1` ≠ `float`, signed vs unsigned of equal width). | Pass matching element literal/type: `0.1f`, `42`, or `static_cast<T>(v)`. |
+ * | `static_assert` on `options::aligned<N1, N2>` | Number of alignments does not equal the algorithm's buffer count. | Either pass one broadcast value `aligned<32>` or match the exact buffer count (using `unaligned` for unaligned buffers). |
+ * | Debug `std::abort()` with alignment message | Precondition `expects()` detected a pointer violating `options::aligned<N>`. | Fix allocation alignment (`alignas(N)`), use `unaligned`, or compile Release (`-DNDEBUG`) only when pointers are truly aligned. |
+ * | `for_each(r, [](auto& x){ if (x > 0) ... })` stays on baseline target | Mutating `auto&` + `if` control flow cannot form a stateless `meta::ast_pack`. | Attach `[raze::options::fautovec]`, or rewrite with `transform` + `vx::select`. |
+ * | `compress_store` keeps wrong elements, or `find_last_set` index is flipped | `compress_store` keeps lanes where **`mask == false`**; `find_last_set` returns `size() - 1 - lane`. | Invert the mask (`!mask`) before `compress_store`, and subtract `find_last_set(m)` from `M::size() - 1` if forward indexing is needed (@ref pitfall_masks_and_memory). |
+ */
+

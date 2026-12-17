@@ -86,7 +86,7 @@ struct swap_3_ranges_t : Traits, dispatchable<swap_3_ranges_t<Traits>> {
                 auto* p3 = static_cast<u8*>(_first3);
                 const sizetype total = size();
 
-                __RAZE_ALGORITHM_NS::for_each_predicated<ByteTag>(total, [&](sizetype off, const auto& pg) raze_always_inline_lambda {
+                algorithm::for_each_predicated<ByteTag>(total, [&](sizetype off, const auto& pg) raze_always_inline_lambda {
                     const auto v1 = vx::load<ByteTag>[vx::safe][pg](p1 + off);
                     const auto v2 = vx::load<ByteTag>[vx::safe][pg](p2 + off);
                     const auto v3 = vx::load<ByteTag>[vx::safe][pg](p3 + off);

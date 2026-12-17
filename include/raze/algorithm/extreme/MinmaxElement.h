@@ -73,9 +73,9 @@ struct minmax_element_t : Traits, dispatchable<minmax_element_t<Traits>> {
             if (it == best_min) ++it;
 
             raze_novec_loop((; it != _sentinel; ++it), {
-                if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj, *it), __RAZE_ALGORITHM_NS::invoke(_proj, *best_min)))
+                if (algorithm::invoke(_comp, algorithm::invoke(_proj, *it), algorithm::invoke(_proj, *best_min)))
                     best_min = it;
-                if (!__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj, *it), __RAZE_ALGORITHM_NS::invoke(_proj, *best_max)))
+                if (!algorithm::invoke(_comp, algorithm::invoke(_proj, *it), algorithm::invoke(_proj, *best_max)))
                     best_max = it;
             })
 
@@ -90,9 +90,9 @@ struct minmax_element_t : Traits, dispatchable<minmax_element_t<Traits>> {
             using index_simd_t = vx::simd<unsigned_t, vx::abi_t<Tag>>;
 
             constexpr auto alignment = align::template policy_for<0, Tag>;
-            auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
-            auto* min_ptr = __RAZE_ALGORITHM_NS::to_address(_min);
-            auto* max_ptr = __RAZE_ALGORITHM_NS::to_address(_max);
+            auto* ptr = algorithm::to_address(_iterator);
+            auto* min_ptr = algorithm::to_address(_min);
+            auto* max_ptr = algorithm::to_address(_max);
 
             constexpr bool needs_chunking = sizeof(unsigned_t) < sizeof(sizetype);
             constexpr sizetype max_portion_bytes = needs_chunking
@@ -155,7 +155,7 @@ struct minmax_element_t : Traits, dispatchable<minmax_element_t<Traits>> {
                     });
                 }
 
-                if (__RAZE_ALGORITHM_NS::invoke(_comp, portion_min, __RAZE_ALGORITHM_NS::invoke(_proj, *min_ptr))) {
+                if (algorithm::invoke(_comp, portion_min, algorithm::invoke(_proj, *min_ptr))) {
                     typename ProjTag::mask_type eq_min_mask;
                     if constexpr (is_less_comparator<Comp, proj_value_type> || is_greater_comparator<Comp, proj_value_type>)
                         eq_min_mask = (min_vals == portion_min);
@@ -175,7 +175,7 @@ struct minmax_element_t : Traits, dispatchable<minmax_element_t<Traits>> {
                     }
                 }
 
-                if (!__RAZE_ALGORITHM_NS::invoke(_comp, portion_max, __RAZE_ALGORITHM_NS::invoke(_proj, *max_ptr))) {
+                if (!algorithm::invoke(_comp, portion_max, algorithm::invoke(_proj, *max_ptr))) {
                     typename ProjTag::mask_type eq_max_mask;
                     if constexpr (is_less_comparator<Comp, proj_value_type> || is_greater_comparator<Comp, proj_value_type>)
                         eq_max_mask = (max_vals == portion_max);
@@ -207,14 +207,14 @@ struct minmax_element_t : Traits, dispatchable<minmax_element_t<Traits>> {
         {
             using unsigned_t = typename IntegerForSizeof<value_type>::Unsigned;
             using IndexTag = vx::rebind_tag_t<unsigned_t, Tag>;
-            using ProjSample = std::decay_t<decltype(__RAZE_ALGORITHM_NS::invoke(_proj, *__RAZE_ALGORITHM_NS::to_address(_iterator)))>;
+            using ProjSample = std::decay_t<decltype(algorithm::invoke(_proj, *algorithm::to_address(_iterator)))>;
             using ProjTag = vx::rebind_tag_t<ProjSample, Tag>;
 
             constexpr auto alignment = align::template policy_for<0, Tag>;
             const sizetype lanes = vx::size<Tag>();
-            auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
-            auto* min_ptr = __RAZE_ALGORITHM_NS::to_address(_min);
-            auto* max_ptr = __RAZE_ALGORITHM_NS::to_address(_max);
+            auto* ptr = algorithm::to_address(_iterator);
+            auto* min_ptr = algorithm::to_address(_min);
+            auto* max_ptr = algorithm::to_address(_max);
             sizetype remaining = _source.size() / sizeof(value_type);
 
             const bool needs_chunking = sizeof(unsigned_t) < sizeof(sizetype);
@@ -236,22 +236,22 @@ struct minmax_element_t : Traits, dispatchable<minmax_element_t<Traits>> {
                 const typename Tag::mask_type valid_mask{ raw_valid };
                 const auto valid_proj_mask = vx::convert<ProjSample>(valid_mask);
 
-                auto min_vals = vx::broadcast<ProjTag>(__RAZE_ALGORITHM_NS::invoke(_proj, *portion_begin));
+                auto min_vals = vx::broadcast<ProjTag>(algorithm::invoke(_proj, *portion_begin));
                 auto max_vals = min_vals;
 
                 auto curr_idxs = vx::broadcast<IndexTag>(static_cast<unsigned_t>(1));
                 auto min_idxs = vx::zero<IndexTag>();
                 auto max_idxs = vx::zero<IndexTag>();
 
-                __RAZE_ALGORITHM_NS::for_each_predicated<Tag>(portion_count, [&](sizetype chunk_off, const typename Tag::mask_type& pg) raze_always_inline_lambda {
+                algorithm::for_each_predicated<Tag>(portion_count, [&](sizetype chunk_off, const typename Tag::mask_type& pg) raze_always_inline_lambda {
                     const auto pg_proj = vx::convert<ProjSample>(pg);
-                    const auto curr_vals = __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg][alignment](portion_begin + chunk_off));
+                    const auto curr_vals = algorithm::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg][alignment](portion_begin + chunk_off));
 
-                    const auto better_min = vx::bit_and(__RAZE_ALGORITHM_NS::invoke_pred(_comp, curr_vals, min_vals), pg_proj);
+                    const auto better_min = vx::bit_and(algorithm::invoke_pred(_comp, curr_vals, min_vals), pg_proj);
                     min_idxs = vx::select(vx::convert<unsigned_t>(better_min), curr_idxs, min_idxs);
                     min_vals = vx::select(better_min, curr_vals, min_vals);
 
-                    const auto update_max = vx::bit_and(vx::bit_not(__RAZE_ALGORITHM_NS::invoke_pred(_comp, curr_vals, max_vals)), pg_proj);
+                    const auto update_max = vx::bit_and(vx::bit_not(algorithm::invoke_pred(_comp, curr_vals, max_vals)), pg_proj);
                     max_idxs = vx::select(vx::convert<unsigned_t>(update_max), curr_idxs, max_idxs);
                     max_vals = vx::select(update_max, curr_vals, max_vals);
 
@@ -272,14 +272,14 @@ struct minmax_element_t : Traits, dispatchable<minmax_element_t<Traits>> {
                 }
                 else {
                     portion_min = vx::fold(min_vals, [comp = _comp](const auto& x, const auto& y) raze_always_inline_lambda {
-                        return vx::select(__RAZE_ALGORITHM_NS::invoke_pred(comp, y, x), y, x);
+                        return vx::select(algorithm::invoke_pred(comp, y, x), y, x);
                     });
                     portion_max = vx::fold(max_vals, [comp = _comp](const auto& x, const auto& y) raze_always_inline_lambda {
-                        return vx::select(__RAZE_ALGORITHM_NS::invoke_pred(comp, x, y), y, x);
+                        return vx::select(algorithm::invoke_pred(comp, x, y), y, x);
                     });
                 }
 
-                if (__RAZE_ALGORITHM_NS::invoke(_comp, portion_min, __RAZE_ALGORITHM_NS::invoke(_proj, *min_ptr))) {
+                if (algorithm::invoke(_comp, portion_min, algorithm::invoke(_proj, *min_ptr))) {
                     auto eq_min_mask = [&]() raze_always_inline_lambda {
                         if constexpr (is_less_comparator<Comp, ProjSample> || is_greater_comparator<Comp, ProjSample>) {
                             return vx::bit_and(vx::is_equal(min_vals, portion_min), valid_proj_mask);
@@ -287,8 +287,8 @@ struct minmax_element_t : Traits, dispatchable<minmax_element_t<Traits>> {
                         else {
                             const auto min_vec = vx::broadcast<ProjTag>(portion_min);
                             return vx::bit_and(
-                                vx::bit_and(vx::bit_not(__RAZE_ALGORITHM_NS::invoke_pred(_comp, min_vals, min_vec)),
-                                            vx::bit_not(__RAZE_ALGORITHM_NS::invoke_pred(_comp, min_vec, min_vals))),
+                                vx::bit_and(vx::bit_not(algorithm::invoke_pred(_comp, min_vals, min_vec)),
+                                            vx::bit_not(algorithm::invoke_pred(_comp, min_vec, min_vals))),
                                 valid_proj_mask);
                         }
                     }();
@@ -308,7 +308,7 @@ struct minmax_element_t : Traits, dispatchable<minmax_element_t<Traits>> {
                     }
                 }
 
-                if (!__RAZE_ALGORITHM_NS::invoke(_comp, portion_max, __RAZE_ALGORITHM_NS::invoke(_proj, *max_ptr))) {
+                if (!algorithm::invoke(_comp, portion_max, algorithm::invoke(_proj, *max_ptr))) {
                     auto eq_max_mask = [&]() raze_always_inline_lambda {
                         if constexpr (is_less_comparator<Comp, ProjSample> || is_greater_comparator<Comp, ProjSample>) {
                             return vx::bit_and(vx::is_equal(max_vals, portion_max), valid_proj_mask);
@@ -316,8 +316,8 @@ struct minmax_element_t : Traits, dispatchable<minmax_element_t<Traits>> {
                         else {
                             const auto max_vec = vx::broadcast<ProjTag>(portion_max);
                             return vx::bit_and(
-                                vx::bit_and(vx::bit_not(__RAZE_ALGORITHM_NS::invoke_pred(_comp, max_vals, max_vec)),
-                                            vx::bit_not(__RAZE_ALGORITHM_NS::invoke_pred(_comp, max_vec, max_vals))),
+                                vx::bit_and(vx::bit_not(algorithm::invoke_pred(_comp, max_vals, max_vec)),
+                                            vx::bit_not(algorithm::invoke_pred(_comp, max_vec, max_vals))),
                                 valid_proj_mask);
                         }
                     }();
@@ -326,7 +326,7 @@ struct minmax_element_t : Traits, dispatchable<minmax_element_t<Traits>> {
                         const auto idx_eq_max = vx::convert<unsigned_t>(eq_max_mask);
                         const auto masked_max = vx::select(idx_eq_max, max_idxs, vx::zero<IndexTag>());
                         const auto best_max_idx = vx::horizontal_max(masked_max);
-                        const auto h_pos = __RAZE_ALGORITHM_NS::last_set_in_pg<IndexTag>(
+                        const auto h_pos = algorithm::last_set_in_pg<IndexTag>(
                             vx::is_equal(masked_max, best_max_idx), valid_mask, math::min(lanes, portion_count));
                         const auto v_pos = static_cast<sizetype>(best_max_idx) - 1;
                         max_ptr = portion_begin + v_pos * lanes + static_cast<sizetype>(h_pos);
@@ -334,7 +334,7 @@ struct minmax_element_t : Traits, dispatchable<minmax_element_t<Traits>> {
                 }
             }
 
-            source_type::from_ptr(_iterator, __RAZE_ALGORITHM_NS::to_address(_sentinel));
+            source_type::from_ptr(_iterator, algorithm::to_address(_sentinel));
             source_type::from_ptr(_min, min_ptr);
             source_type::from_ptr(_max, max_ptr);
         }

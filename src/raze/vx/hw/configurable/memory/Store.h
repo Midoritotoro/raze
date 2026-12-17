@@ -46,7 +46,7 @@ struct configurable_store_t : options::conditional_callable<configurable_store_t
         using Elem = vla_value_type_t<V>;
         constexpr auto isa = target_isa();
         constexpr bool is_safe = Options::contains(safe);
-        auto* mem = __RAZE_ALGORITHM_NS::to_address(it);
+        auto* mem = algorithm::to_address(it);
         if constexpr (options::complete_mask<Mask>) {
             const auto& condition = opts[options::condition_key];
             if constexpr (Mask::has_alternative) {
@@ -72,7 +72,7 @@ struct configurable_store_t : options::conditional_callable<configurable_store_t
         using Abi = typename V::abi_type;
 
         constexpr auto is_safe = Options::contains(safe);
-		auto mem = __RAZE_ALGORITHM_NS::to_address(it);
+		auto mem = algorithm::to_address(it);
 
         if constexpr (options::complete_mask<Mask>) {
             const auto& condition = opts[options::condition_key];

@@ -71,7 +71,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
             if (_count <= 0)
                 return { _source.wrap(_iterator), _source.wrap(_iterator) };
 
-            auto end = __RAZE_ALGORITHM_NS::next_iter(_iterator, _sentinel);
+            auto end = algorithm::next_iter(_iterator, _sentinel);
             return { _source.wrap(end), _source.wrap(end) };
         }
 
@@ -81,7 +81,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
             if (_count <= 0)
                 return { _iterator, _iterator };
 
-            auto end = __RAZE_ALGORITHM_NS::next_iter(_iterator, _sentinel);
+            auto end = algorithm::next_iter(_iterator, _sentinel);
             return { end, end };
         }
 
@@ -92,12 +92,12 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
 
             raze_disable_unrolling
             for (; it != _sentinel; ++it) {
-                if (__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj, *it), _value)) {
+                if (algorithm::invoke(_predicate, algorithm::invoke(_proj, *it), _value)) {
                     if (cur == 0) cand = it;
 
                     if (++cur == _count) {
                         _candidate = cand;
-                        _result_end = __RAZE_ALGORITHM_NS::next_iter(it);
+                        _result_end = algorithm::next_iter(it);
                         return;
                     }
                 }
@@ -112,7 +112,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
 
         template <predicated_vector_tag Tag, class Ptr>
         raze_always_inline SizeType trailing_matches(Ptr low, Ptr high, SizeType carry) {
-            using ProjSample = std::decay_t<decltype(__RAZE_ALGORITHM_NS::invoke(_proj, *low))>;
+            using ProjSample = std::decay_t<decltype(algorithm::invoke(_proj, *low))>;
             using ProjTag = vx::rebind_tag_t<ProjSample, Tag>;
             const sizetype lanes = vx::size<Tag>();
             auto* p = high;
@@ -122,7 +122,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
             while (p - low >= static_cast<std::ptrdiff_t>(lanes)) {
                 p -= lanes;
                 const auto not_mask = vx::convert<vector_value_type>(vx::bit_not(
-                    __RAZE_ALGORITHM_NS::invoke_pred(_predicate, __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>(p)), target)));
+                    algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, vx::load<Tag>(p)), target)));
 
                 if constexpr (vx::vla_tag_type<Tag>) {
                     const typename Tag::mask_type pg{ vx::vla_first_n<Tag>(lanes) };
@@ -153,7 +153,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
 
         template <predicated_vector_tag Tag, class Ptr>
         raze_always_inline bool stride_search(Ptr ptr, Ptr aligned_end, SizeType cur) {
-            using ProjSample = std::decay_t<decltype(__RAZE_ALGORITHM_NS::invoke(_proj, *ptr))>;
+            using ProjSample = std::decay_t<decltype(algorithm::invoke(_proj, *ptr))>;
             using ProjTag = vx::rebind_tag_t<ProjSample, Tag>;
             const sizetype lanes = vx::size<Tag>();
             // Invariant: [left_bound, ptr) are known matches when `left_bound < ptr`.
@@ -201,7 +201,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
                     const typename Tag::mask_type pg{ vx::vla_first_n<Tag>(lanes) };
                     while (limit - right >= static_cast<std::ptrdiff_t>(lanes)) {
                         const auto not_mask = vx::convert<vector_value_type>(vx::bit_not(
-                            __RAZE_ALGORITHM_NS::invoke_pred(_predicate, __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>(right)), target)));
+                            algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, vx::load<Tag>(right)), target)));
 
                         if (!vx::none_of[pg](not_mask)) {
                             right += vx::find_first_set[vx::not_null][pg](not_mask);
@@ -215,7 +215,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
                 else {
                     while (limit - right >= static_cast<std::ptrdiff_t>(lanes)) {
                         const auto not_mask = vx::convert<vector_value_type>(vx::bit_not(
-                            __RAZE_ALGORITHM_NS::invoke_pred(_predicate, __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>(right)), target)));
+                            algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, vx::load<Tag>(right)), target)));
 
                         if (!vx::none_of(not_mask)) {
                             right += vx::find_first_set[vx::not_null](not_mask);
@@ -271,7 +271,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
 
         template <vectorizable_tag Tag>
         raze_always_inline bool operator()(Tag, sizetype aligned_size) {
-            auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
+            auto* ptr = algorithm::to_address(_iterator);
             const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
             auto cur = _current_count; // Invariant: [ptr - cur, ptr) all matched, 0 <= cur < _count.
 
@@ -413,19 +413,19 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
             requires(vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
         {
             const sizetype lanes = vx::size<Tag>();
-            auto* const base = __RAZE_ALGORITHM_NS::to_address(_iterator);
+            auto* const base = algorithm::to_address(_iterator);
             const sizetype count = _source.size() / sizeof(vector_value_type);
             auto cur = _current_count;
 
-            using ProjSample = std::decay_t<decltype(__RAZE_ALGORITHM_NS::invoke(_proj, *base))>;
+            using ProjSample = std::decay_t<decltype(algorithm::invoke(_proj, *base))>;
             using ProjTag = vx::rebind_tag_t<ProjSample, Tag>;
             const auto target = vx::broadcast<ProjTag>(_value);
 
             if (_count == 1) {
-                const bool completed = __RAZE_ALGORITHM_NS::for_each_predicated<Tag>(count, [&](sizetype offset, const typename Tag::mask_type& pg) raze_always_inline_lambda -> bool {
+                const bool completed = algorithm::for_each_predicated<Tag>(count, [&](sizetype offset, const typename Tag::mask_type& pg) raze_always_inline_lambda -> bool {
                     const auto mask = vx::convert<vector_value_type>(
-                        __RAZE_ALGORITHM_NS::invoke_pred(_predicate,
-                            __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](base + offset)),
+                        algorithm::invoke_pred(_predicate,
+                            algorithm::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](base + offset)),
                             target));
 
                     if (vx::any_of[pg](mask)) {
@@ -438,9 +438,9 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
                 });
 
                 if (completed) {
-                    source_type::from_ptr(_candidate, __RAZE_ALGORITHM_NS::to_address(_sentinel));
-                    source_type::from_ptr(_result_end, __RAZE_ALGORITHM_NS::to_address(_sentinel));
-                    source_type::from_ptr(_iterator, __RAZE_ALGORITHM_NS::to_address(_sentinel));
+                    source_type::from_ptr(_candidate, algorithm::to_address(_sentinel));
+                    source_type::from_ptr(_result_end, algorithm::to_address(_sentinel));
+                    source_type::from_ptr(_iterator, algorithm::to_address(_sentinel));
                 }
                 return;
             }
@@ -451,19 +451,19 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
                 if (!stride_search<Tag>(base, base + count, cur))
                     return;
 
-                source_type::from_ptr(_candidate, __RAZE_ALGORITHM_NS::to_address(_sentinel));
-                source_type::from_ptr(_result_end, __RAZE_ALGORITHM_NS::to_address(_sentinel));
-                source_type::from_ptr(_iterator, __RAZE_ALGORITHM_NS::to_address(_sentinel));
+                source_type::from_ptr(_candidate, algorithm::to_address(_sentinel));
+                source_type::from_ptr(_result_end, algorithm::to_address(_sentinel));
+                source_type::from_ptr(_iterator, algorithm::to_address(_sentinel));
                 return;
             }
 
-            const bool completed = __RAZE_ALGORITHM_NS::for_each_predicated<Tag>(count, [&](sizetype offset, const typename Tag::mask_type& pg) raze_always_inline_lambda -> bool {
+            const bool completed = algorithm::for_each_predicated<Tag>(count, [&](sizetype offset, const typename Tag::mask_type& pg) raze_always_inline_lambda -> bool {
                 const auto* const ptr = base + offset;
                 const sizetype rem = count - offset;
                 const sizetype active = rem > lanes ? lanes : rem;
                 const auto mask = vx::bit_and(vx::convert<vector_value_type>(
-                    __RAZE_ALGORITHM_NS::invoke_pred(_predicate,
-                        __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](ptr)),
+                    algorithm::invoke_pred(_predicate,
+                        algorithm::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](ptr)),
                         target)),
                     pg);
 
@@ -539,9 +539,9 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
             });
 
             if (completed) {
-                source_type::from_ptr(_candidate, __RAZE_ALGORITHM_NS::to_address(_sentinel));
-                source_type::from_ptr(_result_end, __RAZE_ALGORITHM_NS::to_address(_sentinel));
-                source_type::from_ptr(_iterator, __RAZE_ALGORITHM_NS::to_address(_sentinel));
+                source_type::from_ptr(_candidate, algorithm::to_address(_sentinel));
+                source_type::from_ptr(_result_end, algorithm::to_address(_sentinel));
+                source_type::from_ptr(_iterator, algorithm::to_address(_sentinel));
             }
         }
 

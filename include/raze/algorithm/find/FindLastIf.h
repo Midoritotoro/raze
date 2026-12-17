@@ -26,7 +26,7 @@ struct find_last_if_t : Traits, dispatchable<find_last_if_t<Traits>> {
             const unchecked_iterator_type& it, const unchecked_sentinel_type& sent)
         {
             if constexpr (std::random_access_iterator<unchecked_iterator_type> && std::sized_sentinel_for<
-                unchecked_sentinel_type, unchecked_iterator_type>) return __RAZE_ALGORITHM_NS::next_iter(it, sent);
+                unchecked_sentinel_type, unchecked_iterator_type>) return algorithm::next_iter(it, sent);
             else return it;
         }
 
@@ -58,7 +58,7 @@ struct find_last_if_t : Traits, dispatchable<find_last_if_t<Traits>> {
             {
                 raze_disable_unrolling
                 for (auto it = _back; it != _iterator;) {
-                    if (__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj, *--it))) {
+                    if (algorithm::invoke(_predicate, algorithm::invoke(_proj, *--it))) {
                         _back = it;
                         return;
                     }
@@ -73,7 +73,7 @@ struct find_last_if_t : Traits, dispatchable<find_last_if_t<Traits>> {
 
                 raze_disable_unrolling
                 for (; it != _sentinel; ++it) {
-                    if (__RAZE_ALGORITHM_NS::invoke(_predicate, __RAZE_ALGORITHM_NS::invoke(_proj, *it))) {
+                    if (algorithm::invoke(_predicate, algorithm::invoke(_proj, *it))) {
                         found = it;
                         has_match = true;
                     }
@@ -85,60 +85,38 @@ struct find_last_if_t : Traits, dispatchable<find_last_if_t<Traits>> {
         }
 
         template <vectorizable_tag Tag>
-        raze_always_inline bool operator()(Tag, sizetype aligned_size) {
-            auto* ptr = __RAZE_ALGORITHM_NS::to_address(_back);
-            const auto* const stop_at = bytes_pointer_offset(ptr, -static_cast<std::ptrdiff_t>(aligned_size));
+        raze_always_inline bool operator()(backward_tag, Tag, sizetype offset) {
+            auto* const ptr = algorithm::to_address(_iterator) + offset;
+            const auto mask = algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, vx::load<Tag>(ptr)));
 
-            raze_disable_unrolling do {
-                rewind_bytes(ptr, sizeof(Tag));
-                const auto mask = _predicate(_proj(vx::load<Tag>(ptr)));
-
-                if (vx::any_of(mask)) {
-                    source_type::from_ptr(_back, ptr + (Tag::size() - 1 - vx::find_last_set[vx::not_null](mask)));
-                    return false;
-                }
-            } while (ptr != stop_at);
-
-            source_type::from_ptr(_back, ptr);
+            if (vx::any_of(mask)) {
+                source_type::from_ptr(_back, ptr + (Tag::size() - 1 - vx::find_last_set[vx::not_null](mask)));
+                return false;
+            }
             return true;
         }
 
-        template <vectorizable_tag Tag>
-        raze_always_inline void operator()(Tag, tail_mask_type auto const& ignore) {
-            if (ignore.tail_bytes() == 0) {
-                _back = _end;
-                return;
+        template <predicated_vector_tag Tag>
+        raze_always_inline bool operator()(backward_tag, Tag, sizetype offset, const typename Tag::mask_type& pg, sizetype active)
+            requires(!vx::vla_tag_type<Tag> || vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
+        {
+            auto* const ptr = algorithm::to_address(_iterator) + offset;
+            const auto hit = vx::convert<vector_value_type>(
+                algorithm::invoke_pred(_predicate,
+                    algorithm::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](ptr))));
+
+            if (vx::any_of[pg](hit)) {
+                source_type::from_ptr(_back, ptr + algorithm::last_set_in_pg<Tag>(hit, pg, active));
+                return false;
             }
-
-            auto* ptr = __RAZE_ALGORITHM_NS::to_address(_iterator);
-            const auto mask = vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[ignore](ptr))));
-            const auto pos = vx::find_last_set[ignore](mask);
-
-            const auto target = static_cast<sizetype>(pos) < static_cast<sizetype>(Tag::size())
-                ? ptr + (Tag::size() - 1 - pos) : __RAZE_ALGORITHM_NS::to_address(_end);
-
-            source_type::from_ptr(_back, target);
+            return true;
         }
 
-        template <predicated_vector_tag Tag>
-        raze_always_inline void operator()(predicated_tag, Tag)
-            requires(vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
-        {
-            auto* const base = __RAZE_ALGORITHM_NS::to_address(_iterator);
+        raze_always_inline void operator()(backward_tag, sizetype processed) noexcept {
             const sizetype count = _source.size() / sizeof(vector_value_type);
-
-            __RAZE_ALGORITHM_NS::for_each_predicated_backward<Tag>(count, [&](sizetype rem, const typename Tag::mask_type& pg, sizetype active) raze_always_inline_lambda -> bool {
-                auto* const ptr = base + rem;
-                const auto hit = vx::convert<vector_value_type>(
-                    __RAZE_ALGORITHM_NS::invoke_pred(_predicate,
-                        __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](ptr))));
-
-                if (vx::any_of[pg](hit)) {
-                    source_type::from_ptr(_back, ptr + __RAZE_ALGORITHM_NS::last_set_in_pg<Tag>(hit, pg, active));
-                    return false;
-                }
-                return true;
-            });
+            if (processed < count) {
+                source_type::from_ptr(_back, algorithm::to_address(_end) - processed);
+            }
         }
 
         constexpr raze_always_inline std::ranges::subrange<iterator_type> result() const {

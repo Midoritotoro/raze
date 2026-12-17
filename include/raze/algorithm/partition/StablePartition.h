@@ -61,13 +61,13 @@ struct temporary_buffer {
 template <class Traits, class It, class Diff, class Pred, class Proj>
 constexpr It stable_partition_inplace(It first, It last, Diff len, Pred& pred, Proj& proj) {
 	if (len == 1)
-		return __RAZE_ALGORITHM_NS::invoke(pred, __RAZE_ALGORITHM_NS::invoke(proj, *first)) ? last : first;
+		return algorithm::invoke(pred, algorithm::invoke(proj, *first)) ? last : first;
 
 	if (len == 2) {
-		auto second = __RAZE_ALGORITHM_NS::next_iter(first);
-		if (__RAZE_ALGORITHM_NS::invoke(pred, __RAZE_ALGORITHM_NS::invoke(proj, *first)))
-			return __RAZE_ALGORITHM_NS::invoke(pred, __RAZE_ALGORITHM_NS::invoke(proj, *second)) ? last : second;
-		if (__RAZE_ALGORITHM_NS::invoke(pred, __RAZE_ALGORITHM_NS::invoke(proj, *second))) {
+		auto second = algorithm::next_iter(first);
+		if (algorithm::invoke(pred, algorithm::invoke(proj, *first)))
+			return algorithm::invoke(pred, algorithm::invoke(proj, *second)) ? last : second;
+		if (algorithm::invoke(pred, algorithm::invoke(proj, *second))) {
 			std::ranges::iter_swap(first, second);
 			return second;
 		}
@@ -75,7 +75,7 @@ constexpr It stable_partition_inplace(It first, It last, Diff len, Pred& pred, P
 	}
 
 	const Diff half = len / 2;
-	auto mid = __RAZE_ALGORITHM_NS::next_iter(first, half);
+	auto mid = algorithm::next_iter(first, half);
 
 	auto left_cut = stable_partition_inplace<Traits>(first, mid, half, pred, proj);
 	auto right_cut = stable_partition_inplace<Traits>(mid, last, len - half, pred, proj);
@@ -120,11 +120,11 @@ struct stable_partition_t : Traits, dispatchable<stable_partition_t<Traits>> {
 		{}
 
 		raze_always_inline constexpr void operator()() {
-			auto last = __RAZE_ALGORITHM_NS::next_iter(_first, _sent);
+			auto last = algorithm::next_iter(_first, _sent);
 			_end_it = last;
 
 			auto lo = _first;
-			while (lo != last && __RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj, *lo)))
+			while (lo != last && algorithm::invoke(_pred, algorithm::invoke(_proj, *lo)))
 				++lo;
 
 			if (lo == last) {
@@ -139,7 +139,7 @@ struct stable_partition_t : Traits, dispatchable<stable_partition_t<Traits>> {
 					_part_point = lo;
 					return;
 				}
-			} while (!__RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj, *hi)));
+			} while (!algorithm::invoke(_pred, algorithm::invoke(_proj, *hi)));
 			++hi;
 
 			const auto len = std::ranges::distance(lo, hi);
@@ -150,14 +150,14 @@ struct stable_partition_t : Traits, dispatchable<stable_partition_t<Traits>> {
 						detail::temporary_buffer<value_type> buf(static_cast<std::size_t>(len));
 						if (buf.ptr != nullptr) {
 							auto write = lo;
-							buf.emplace_back(__RAZE_ALGORITHM_NS::iter_move(lo));
-							for (auto it = __RAZE_ALGORITHM_NS::next_iter(lo); it != hi; ++it) {
-								if (__RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj, *it))) {
-									*write = __RAZE_ALGORITHM_NS::iter_move(it);
+							buf.emplace_back(algorithm::iter_move(lo));
+							for (auto it = algorithm::next_iter(lo); it != hi; ++it) {
+								if (algorithm::invoke(_pred, algorithm::invoke(_proj, *it))) {
+									*write = algorithm::iter_move(it);
 									++write;
 								}
 								else {
-									buf.emplace_back(__RAZE_ALGORITHM_NS::iter_move(it));
+									buf.emplace_back(algorithm::iter_move(it));
 								}
 							}
 

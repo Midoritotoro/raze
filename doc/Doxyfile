@@ -1475,8 +1475,7 @@ HTML_STYLESHEET        =
 # добавить явно.Пример см. в документации.
 # Этот тег требует, чтобы тег GENERATE_HTML был установлен в YES.
 
-HTML_EXTRA_STYLESHEET  = doxygen-awesome.css \
-                         doxygen-awesome-sidebar-only.css
+HTML_EXTRA_STYLESHEET  =
 
 # Тег HTML_EXTRA_FILES можно использовать для указания одного или нескольких
 # дополнительных изображений или других исходных файлов, которые должны быть

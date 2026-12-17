@@ -12,9 +12,20 @@
 #include <src/raze/vx/hw/riscv/shuffle/Reverse.h>
 #include <src/raze/vx/hw/wasm/shuffle/Reverse.h>
 #include <src/raze/vx/hw/x86/shuffle/Reverse.h>
+#include <utility>
 
 
 __RAZE_VX_NAMESPACE_BEGIN
+
+template <class V>
+concept homogeneous_simd_chunks =
+    simd_type<V> &&
+    (meta::size_v<typename V::tuple_type> > 1) &&
+    !V::has_scalar_chunks &&
+    [] <sizetype... Is> (std::index_sequence<Is...>) consteval {
+        return ((meta::element_t<Is, typename V::tuple_type>::size ==
+                 meta::element_t<0, typename V::tuple_type>::size) && ...);
+    }(std::make_index_sequence<meta::size_v<typename V::tuple_type>>{});
 
 template <class Options>
 struct configurable_reverse_t: options::conditional_callable<configurable_reverse_t, Options> {
@@ -37,7 +48,26 @@ struct configurable_reverse_t: options::conditional_callable<configurable_revers
 
     template <simd_type V>
     raze_nodiscard static raze_always_inline auto deferred_call([[maybe_unused]] auto opts, const V& x) noexcept {
-        return reverse_(arch_tag<abi_t<V>::isa>, x, make_reversed_pattern<V>{});
+        if constexpr (homogeneous_simd_chunks<V>) {
+            using Tuple = typename V::tuple_type;
+            constexpr sizetype K = meta::size_v<Tuple>;
+            constexpr sizetype ChunkSize = meta::element_t<0, Tuple>::size;
+            using ChunkV = simd<typename V::value_type, runtime_abi<abi_t<V>::isa, ChunkSize>>;
+
+            V r(uninitialized);
+            [&] <sizetype... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
+                (([&]() raze_always_inline_lambda {
+                    ChunkV c(uninitialized);
+                    meta::get<0>(c) = meta::get<K - 1 - Is>(x);
+                    const auto rev = reverse_(arch_tag<abi_t<V>::isa>, c, make_reversed_pattern<ChunkV>{});
+                    meta::get<Is>(r) = meta::get<0>(rev);
+                }()), ...);
+            }(std::make_index_sequence<K>{});
+            return r;
+        }
+        else {
+            return reverse_(arch_tag<abi_t<V>::isa>, x, make_reversed_pattern<V>{});
+        }
     }
 };
 

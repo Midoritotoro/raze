@@ -38,6 +38,21 @@ struct native_tag {};
 */
 struct predicated_tag {};
 
+/**
+ * @ingroup raze_algo_dispatch
+ * @brief Tag type passed to `kernel::operator()` for two-ended symmetric SIMD loops (e.g., `reverse`).
+*/
+struct symmetric_tag {};
+
+/**
+ * @ingroup raze_algo_dispatch
+ * @brief Tag type passed to `kernel::operator()` for backward SIMD loops (e.g., `copy_backward`, `reverse_copy`, `find_last_if`).
+*/
+struct backward_tag {
+    struct load {};
+    struct store {};
+};
+
 template <class Work>
 concept autovectorizable_kernel = requires(Work& w) { w(autovectorizable_tag{}); };
 

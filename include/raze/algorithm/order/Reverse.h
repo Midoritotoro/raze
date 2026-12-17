@@ -11,6 +11,7 @@
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <src/raze/algorithm/DataSource.h>
 #include <iterator>
+#include <tuple>
 #include <utility>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -52,7 +53,7 @@ struct reverse_t : Traits, dispatchable<reverse_t<Traits>> {
         constexpr explicit kernel(Source&& source)
             : _source(std::forward<Source>(source)),
               _front(_source.ubegin()),
-              _back(__RAZE_ALGORITHM_NS::next_iter(_front, _source.uend())),
+              _back(algorithm::next_iter(_front, _source.uend())),
               _end(_back)
         {}
 
@@ -66,29 +67,13 @@ struct reverse_t : Traits, dispatchable<reverse_t<Traits>> {
             }
         }
 
-        template <vectorizable_tag Tag>
-        raze_always_inline void operator()(Tag, sizetype aligned_size) {
-            const auto pairs = aligned_size / sizeof(Tag) / 2;
-            if (pairs == 0) return;
+        raze_always_inline constexpr auto symmetric_bounds() noexcept {
+            return std::tie(_front, _back);
+        }
 
-            auto* front = __RAZE_ALGORITHM_NS::to_address(_front);
-            auto* back = __RAZE_ALGORITHM_NS::to_address(_back);
-
-            raze_disable_unrolling
-            for (sizetype i = 0; i < pairs; ++i) {
-                rewind_bytes(back, sizeof(Tag));
-
-                const auto vf = vx::load<Tag>(front);
-                const auto vb = vx::load<Tag>(back);
-
-                vx::store(front, vx::reverse(vb));
-                vx::store(back, vx::reverse(vf));
-
-                advance_bytes(front, sizeof(Tag));
-            }
-
-            source_type::from_ptr(_front, front);
-            source_type::from_ptr(_back, back);
+        template <predicated_vector_tag Tag>
+        raze_always_inline auto operator()(symmetric_tag, Tag, auto&& v) const noexcept {
+            return vx::reverse(v);
         }
 
         constexpr raze_always_inline iterator_type result() const {
@@ -161,6 +146,7 @@ struct reverse_t : Traits, dispatchable<reverse_t<Traits>> {
  *
  * ### Options
  * Accepts standard modifiers from @ref raze_options (see @ref dynamic_dispatch and @ref vectorization_semantics).
+ * - **Defaults:** `raze::options::unroll<4>`.
  *
  * ### Notes
  * - Explicit `raze::vx` SIMD accelerates contiguous ranges of trivially swappable elements with power-of-two
@@ -193,7 +179,7 @@ struct reverse_t : Traits, dispatchable<reverse_t<Traits>> {
  * - `raze::algorithm::reverse_copy`
  * - `raze::algorithm::rotate`
 */
-constexpr inline auto reverse = options::function_with_traits<reverse_t>;
+constexpr inline auto reverse = options::function_with_traits<reverse_t>[options::unroll<4>];
 
 __RAZE_ALGORITHM_NAMESPACE_END
 #endif

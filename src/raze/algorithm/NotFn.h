@@ -24,18 +24,18 @@ struct not_fn {
 
     template <class ... Args>
     raze_always_inline constexpr decltype(auto) operator()(Args&& ... args)
-        noexcept(noexcept(!__RAZE_ALGORITHM_NS::invoke(_fn, std::forward<Args>(args)...)))
+        noexcept(noexcept(!algorithm::invoke(_fn, std::forward<Args>(args)...)))
             requires (std::invocable<Fn&, Args...>)
     {
-        return !__RAZE_ALGORITHM_NS::invoke(_fn, std::forward<Args>(args)...);
+        return !algorithm::invoke(_fn, std::forward<Args>(args)...);
     }
 
     template <class ... Args>
     raze_always_inline constexpr decltype(auto) operator()(Args&& ... args) const 
-        noexcept(noexcept(!__RAZE_ALGORITHM_NS::invoke(_fn, std::forward<Args>(args)...)))
+        noexcept(noexcept(!algorithm::invoke(_fn, std::forward<Args>(args)...)))
             requires (std::invocable<const storage_type&, Args...>)
     {
-        return !__RAZE_ALGORITHM_NS::invoke(_fn, std::forward<Args>(args)...); 
+        return !algorithm::invoke(_fn, std::forward<Args>(args)...); 
     }
 };
 

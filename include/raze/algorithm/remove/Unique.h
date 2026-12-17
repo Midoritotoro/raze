@@ -46,8 +46,8 @@ struct unique_t : Traits, dispatchable<unique_t<Traits>> {
 		raze_always_inline constexpr void operator()() {
 			if (_first == _sent) return;
 
-			auto next = __RAZE_ALGORITHM_NS::next_iter(_first);
-			while (next != _sent && !__RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj, *_first), __RAZE_ALGORITHM_NS::invoke(_proj, *next))) {
+			auto next = algorithm::next_iter(_first);
+			while (next != _sent && !algorithm::invoke(_pred, algorithm::invoke(_proj, *_first), algorithm::invoke(_proj, *next))) {
 				_first = next;
 				++next;
 			}
@@ -61,9 +61,9 @@ struct unique_t : Traits, dispatchable<unique_t<Traits>> {
 			auto write = _first;
 			auto read = next;
 			while (++read != _sent) {
-				if (!__RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj, *write), __RAZE_ALGORITHM_NS::invoke(_proj, *read))) {
+				if (!algorithm::invoke(_pred, algorithm::invoke(_proj, *write), algorithm::invoke(_proj, *read))) {
 					++write;
-					*write = __RAZE_ALGORITHM_NS::iter_move(read);
+					*write = algorithm::iter_move(read);
 				}
 			}
 

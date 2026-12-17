@@ -4,14 +4,182 @@
 #include <src/raze/vx/hw/x86/memory/ConditionalMemAccessNative.h>
 #include <src/raze/options/As.h>
 #include <src/raze/vx/hw/configurable/mask/FirstN.h>
+#include <src/raze/meta/tuple/storage/Pack.h>
 #include <src/raze/algorithm/TailMask.h>
 #include <bit>
 #include <utility>
 
 __RAZE_OPTIONS_NAMESPACE_BEGIN
 
+template <sizetype N, class Fn>
+raze_always_inline constexpr void unroll_seq(Fn&& fn) {
+	[&] <sizetype... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
+		(fn(std::integral_constant<sizetype, Is>{}), ...);
+	}(std::make_index_sequence<N>{});
+}
+
+template <sizetype N, class Fn>
+raze_always_inline constexpr bool unroll_seq_while(Fn&& fn) {
+	return [&] <sizetype... Is> (std::index_sequence<Is...>) raze_always_inline_lambda -> bool {
+		return (fn(std::integral_constant<sizetype, Is>{}) && ...);
+	}(std::make_index_sequence<N>{});
+}
+
+template <sizetype Offset, sizetype SubN, class LoadFn, class StoreFn>
+raze_always_inline void unroll_batch_slice1(LoadFn& load_fn, StoreFn& store_fn) noexcept {
+	[&] <sizetype... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
+		[&](auto&&... loaded) raze_always_inline_lambda {
+			(store_fn(std::integral_constant<sizetype, Offset + Is>{}, meta::nth_arg<Is>(loaded...)), ...);
+		}(load_fn(std::integral_constant<sizetype, Offset + Is>{})...);
+	}(std::make_index_sequence<SubN>{});
+}
+
+template <sizetype N, sizetype MaxBatch = 2, class LoadFn, class StoreFn>
+raze_always_inline void unroll_batched(LoadFn&& load_fn, StoreFn&& store_fn) noexcept {
+	if constexpr (N <= MaxBatch) {
+		if constexpr (N > 0)
+			unroll_batch_slice1<0, N>(load_fn, store_fn);
+	}
+	else {
+		constexpr sizetype full_batches = N / MaxBatch;
+		constexpr sizetype rem = N % MaxBatch;
+
+		unroll_seq<full_batches>([&](auto batch) raze_always_inline_lambda {
+			unroll_batch_slice1<batch * MaxBatch, MaxBatch>(load_fn, store_fn);
+		});
+
+		if constexpr (rem != 0)
+			unroll_batch_slice1<full_batches * MaxBatch, rem>(load_fn, store_fn);
+	}
+}
+
+template <sizetype Offset, sizetype SubN, class LoadA, class LoadB, class StoreA, class StoreB>
+raze_always_inline void unroll_batch_slice(
+	LoadA& load_a, LoadB& load_b, StoreA& store_a, StoreB& store_b) noexcept
+{
+	[&] <sizetype... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
+		[&](auto&&... loaded) raze_always_inline_lambda {
+			(store_a(std::integral_constant<sizetype, Offset + Is>{}, meta::nth_arg<SubN + Is>(loaded...)), ...);
+			(store_b(std::integral_constant<sizetype, Offset + Is>{}, meta::nth_arg<Is>(loaded...)), ...);
+		}(load_a(std::integral_constant<sizetype, Offset + Is>{})...,
+		  load_b(std::integral_constant<sizetype, Offset + Is>{})...);
+	}(std::make_index_sequence<SubN>{});
+}
+
+template <sizetype N, sizetype MaxBatch = 2, class LoadA, class LoadB, class StoreA, class StoreB>
+raze_always_inline void unroll_batched(
+	LoadA&& load_a, LoadB&& load_b, StoreA&& store_a, StoreB&& store_b) noexcept
+{
+	if constexpr (N <= MaxBatch) {
+		if constexpr (N > 0)
+			unroll_batch_slice<0, N>(load_a, load_b, store_a, store_b);
+	}
+	else {
+		constexpr sizetype full_batches = N / MaxBatch;
+		constexpr sizetype rem = N % MaxBatch;
+
+		unroll_seq<full_batches>([&](auto batch) raze_always_inline_lambda {
+			unroll_batch_slice<batch * MaxBatch, MaxBatch>(load_a, load_b, store_a, store_b);
+		});
+
+		if constexpr (rem != 0)
+			unroll_batch_slice<full_batches * MaxBatch, rem>(load_a, load_b, store_a, store_b);
+	}
+}
+
+template <sizetype Bound, class ChunkFn>
+raze_always_inline constexpr auto unroll_tail(sizetype& count, ChunkFn& chunk_fn) {
+	constexpr bool has_early_exit = std::same_as<decltype(chunk_fn(std::integral_constant<sizetype, 1>{})), bool>;
+	if constexpr (Bound > 1) {
+		if constexpr (std::has_single_bit(Bound)) {
+			constexpr sizetype step = Bound / 2;
+			if constexpr (step >= 2) {
+				if (count >= step) {
+					if constexpr (has_early_exit) {
+						if (!chunk_fn(std::integral_constant<sizetype, step>{})) return false;
+					}
+					else {
+						chunk_fn(std::integral_constant<sizetype, step>{});
+					}
+					count -= step;
+				}
+				return unroll_tail<step>(count, chunk_fn);
+			}
+			else {
+				if (count != 0) {
+					if constexpr (has_early_exit) {
+						if (!chunk_fn(std::integral_constant<sizetype, 1>{})) return false;
+					}
+					else {
+						chunk_fn(std::integral_constant<sizetype, 1>{});
+					}
+				}
+				if constexpr (has_early_exit) return true;
+			}
+		}
+		else {
+			raze_disable_unrolling
+			while (count != 0) {
+				if constexpr (has_early_exit) {
+					if (!chunk_fn(std::integral_constant<sizetype, 1>{})) return false;
+				}
+				else {
+					chunk_fn(std::integral_constant<sizetype, 1>{});
+				}
+				--count;
+			}
+			if constexpr (has_early_exit) return true;
+		}
+	}
+	else {
+		if constexpr (has_early_exit) return true;
+	}
+}
+
+template <sizetype Unroll, class ChunkFn>
+raze_always_inline constexpr auto unroll_loop(sizetype count, ChunkFn&& chunk_fn) {
+	constexpr bool has_early_exit = std::same_as<decltype(chunk_fn(std::integral_constant<sizetype, 1>{})), bool>;
+	if constexpr (Unroll <= 1) {
+		raze_disable_unrolling
+		while (count != 0) {
+			if constexpr (has_early_exit) {
+				if (!chunk_fn(std::integral_constant<sizetype, 1>{})) return false;
+			}
+			else {
+				chunk_fn(std::integral_constant<sizetype, 1>{});
+			}
+			--count;
+		}
+		if constexpr (has_early_exit) return true;
+	}
+	else {
+		raze_disable_unrolling
+		while (count >= Unroll) {
+			if constexpr (has_early_exit) {
+				if (!chunk_fn(std::integral_constant<sizetype, Unroll>{})) return false;
+			}
+			else {
+				chunk_fn(std::integral_constant<sizetype, Unroll>{});
+			}
+			count -= Unroll;
+		}
+		return unroll_tail<Unroll>(count, chunk_fn);
+	}
+}
+
 template <class Traits>
 struct unroller_t {
+	template <class ChunkFn>
+	static raze_always_inline constexpr decltype(auto) loop(sizetype count, ChunkFn&& chunk_fn) {
+		return unroll_loop<get_unrolling<Traits>()>(count, std::forward<ChunkFn>(chunk_fn));
+	}
+
+	template <class StepFn>
+	static raze_always_inline constexpr void unroll_each(sizetype count, StepFn&& step_fn) {
+		loop(count, [&step_fn] <sizetype N> (std::integral_constant<sizetype, N>) raze_always_inline_lambda {
+			unroll_seq<N>(step_fn);
+		});
+	}
 	template <class Fn>
 	static raze_always_inline constexpr decltype(auto) get_result(Fn& f) {
 #if defined(RAZE_TARGET_NAMESPACE)

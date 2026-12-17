@@ -45,7 +45,7 @@ struct partition_t : Traits, dispatchable<partition_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			if constexpr (std::bidirectional_iterator<unchecked_iterator_type>) {
-				auto last = __RAZE_ALGORITHM_NS::next_iter(_first, _sent);
+				auto last = algorithm::next_iter(_first, _sent);
 				_end_it = last;
 
 				auto left = _first;
@@ -57,7 +57,7 @@ struct partition_t : Traits, dispatchable<partition_t<Traits>> {
 							_part_point = left;
 							return;
 						}
-						if (!__RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj, *left)))
+						if (!algorithm::invoke(_pred, algorithm::invoke(_proj, *left)))
 							break;
 						++left;
 					}
@@ -68,7 +68,7 @@ struct partition_t : Traits, dispatchable<partition_t<Traits>> {
 							_part_point = left;
 							return;
 						}
-					} while (!__RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj, *right)));
+					} while (!algorithm::invoke(_pred, algorithm::invoke(_proj, *right)));
 
 					std::ranges::iter_swap(left, right);
 					++left;
@@ -76,7 +76,7 @@ struct partition_t : Traits, dispatchable<partition_t<Traits>> {
 			}
 			else {
 				auto first = _first;
-				while (first != _sent && __RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj, *first)))
+				while (first != _sent && algorithm::invoke(_pred, algorithm::invoke(_proj, *first)))
 					++first;
 
 				if (first == _sent) {
@@ -85,9 +85,9 @@ struct partition_t : Traits, dispatchable<partition_t<Traits>> {
 					return;
 				}
 
-				auto scan = __RAZE_ALGORITHM_NS::next_iter(first);
+				auto scan = algorithm::next_iter(first);
 				for (; scan != _sent; ++scan) {
-					if (__RAZE_ALGORITHM_NS::invoke(_pred, __RAZE_ALGORITHM_NS::invoke(_proj, *scan))) {
+					if (algorithm::invoke(_pred, algorithm::invoke(_proj, *scan))) {
 						std::ranges::iter_swap(first, scan);
 						++first;
 					}

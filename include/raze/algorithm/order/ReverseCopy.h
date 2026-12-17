@@ -16,6 +16,11 @@
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
+template <class Tag, class In, class Out, class VOut>
+concept reverse_copy_supported_tag =
+    (vx::vla_tag_type<Tag> && std::same_as<In, Out>) ||
+    (!vx::vla_tag_type<Tag> && vx::supports_fast_conversion<Tag, VOut>);
+
 template <class Traits>
 struct reverse_copy_t : Traits, dispatchable<reverse_copy_t<Traits>> {
     template <source Source, destination Destination>
@@ -73,7 +78,7 @@ struct reverse_copy_t : Traits, dispatchable<reverse_copy_t<Traits>> {
         constexpr explicit kernel(Source&& source, Destination&& dest)
             : _source(std::forward<Source>(source)),
               _dest(std::forward<Destination>(dest)),
-              _front(_source.ubegin()), _back(__RAZE_ALGORITHM_NS::next_iter(_front, _source.uend())),
+              _front(_source.ubegin()), _back(algorithm::next_iter(_front, _source.uend())),
               _end(_back), _out(_dest.ubegin())
         {}
 
@@ -86,25 +91,32 @@ struct reverse_copy_t : Traits, dispatchable<reverse_copy_t<Traits>> {
             }
         }
 
-        template <vectorizable_tag Tag>
-        raze_always_inline void operator()(Tag, sizetype aligned_size)
-            requires(vx::supports_fast_conversion<Tag, vtype_out>)
+        template <predicated_vector_tag Tag>
+        raze_always_inline auto operator()(backward_tag::load, Tag, sizetype offset) const noexcept
+            requires(reverse_copy_supported_tag<Tag, in_t, out_t, vtype_out>)
         {
-            auto* back = __RAZE_ALGORITHM_NS::to_address(_back);
-            auto* out = __RAZE_ALGORITHM_NS::to_address(_out);
+            return vx::load<Tag>(algorithm::to_address(_front) + offset);
+        }
 
-            auto* aligned_begin = back;
-            rewind_bytes(aligned_begin, aligned_size);
+        template <predicated_vector_tag Tag>
+        raze_always_inline void operator()(backward_tag::store, Tag, sizetype offset, auto&& v) const noexcept
+            requires(reverse_copy_supported_tag<Tag, in_t, out_t, vtype_out>)
+        {
+            const sizetype count = size() / sizeof(in_t);
+            auto* out_base = algorithm::to_address(_out);
+            auto* dst = out_base + (count - offset - vx::size<Tag>());
+            const auto rev = vx::reverse(v);
+            if constexpr (std::same_as<vtype_in, vtype_out>) {
+                vx::store(dst, rev);
+            }
+            else {
+                vx::store(dst, vx::convert<vtype_out>(rev));
+            }
+        }
 
-            raze_disable_unrolling do {
-                rewind_bytes(back, sizeof(Tag));
-                const auto vb = vx::reverse(vx::load<Tag>(back));
-                vx::store(out, vx::convert<vtype_out>(vb));
-                advance_bytes(out, Tag::size() * sizeof(vtype_out));
-            } while (back != aligned_begin);
-
-            source_type::from_ptr(_back, back);
-            destination_type::from_ptr(_out, out);
+        raze_always_inline void operator()(backward_tag, sizetype processed) noexcept {
+            source_type::from_ptr(_back, algorithm::to_address(_back) - processed);
+            destination_type::from_ptr(_out, algorithm::to_address(_out) + processed);
         }
 
         constexpr raze_always_inline std::ranges::in_out_result<iterator_type, out_iterator_type> result() const {
@@ -180,6 +192,7 @@ struct reverse_copy_t : Traits, dispatchable<reverse_copy_t<Traits>> {
  *
  * ### Options
  * Accepts standard modifiers from @ref raze_options (see @ref dynamic_dispatch and @ref vectorization_semantics).
+ * - **Defaults:** `raze::options::unroll<4>`.
  *
  * ### Notes
  * - The behavior is undefined if the source and destination ranges overlap.
@@ -215,7 +228,7 @@ struct reverse_copy_t : Traits, dispatchable<reverse_copy_t<Traits>> {
  * - `raze::algorithm::reverse`
  * - `raze::algorithm::copy`
 */
-constexpr inline auto reverse_copy = options::function_with_traits<reverse_copy_t>;
+constexpr inline auto reverse_copy = options::function_with_traits<reverse_copy_t>[options::unroll<4>];
 
 __RAZE_ALGORITHM_NAMESPACE_END
 #endif

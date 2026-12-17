@@ -1,0 +1,132 @@
+/**
+ * @page building_and_benchmarking Building, Testing & Benchmarking
+ *
+ * `raze` is header-only for consumers (`raze::raze` interface target) and provides CMake presets,
+ * cross-compilation toolchains with QEMU integration, Google Benchmark targets, and Python chart
+ * generation for evaluating performance across compilers and ISAs.
+ *
+ * @see @ref supported_compilers for compiler versions and syntax flags.
+ * @see @ref options_and_ast for build-speed macros (`RAZE_NO_AUTO_MULTITARGET`, `RAZE_DISABLE_*`).
+ *
+ * ---
+ *
+ * @section build_cmake_options 1. CMake Options & Targets
+ *
+ * When building `raze` as the top-level project (`PROJECT_IS_TOP_LEVEL`):
+ *
+ * | Option / Variable | Default | Description |
+ * | :--- | :--- | :--- |
+ * | `CMAKE_CXX_STANDARD` | `23` | Selects C++23 (`23`) or C++20 (`20`). |
+ * | `RAZE_BUILD_TESTS` | `ON` | Configures and builds all unit test executables in `tests/`. |
+ * | `RAZE_BUILD_BENCHMARKS` | `OFF` | Builds Google Benchmark `.native` and `.portable` executables in `benchmarks/`. |
+ * | `RAZE_WARNINGS_AS_ERRORS` | `OFF` | Appends `-Werror` / `/WX` on strict builds. |
+ * | `RAZE_INSTALL` | `ON` (top-level) | Enables CMake install & `find_package(raze)` export rules. |
+ * | `RAZE_BENCHMARKS_COMMON_OPTIMIZATION` | `ON` | Adds non-ISA optimization flags (`-O3` / `-O2` / `/O2`) to benchmark targets. |
+ * | `RAZE_BENCHMARKS_NATIVE_MARCH_NATIVE` | `ON` | Adds `-march=native` to `*.native` benchmark targets when supported. |
+ * | `RAZE_BENCHMARKS_REGISTER_TESTS` | `ON` | Registers benchmark binaries with CTest. |
+ *
+ * Custom target `raze_sync_guards` runs `scripts/SyncTargetGuards.py` to keep multi-target pass
+ * guard lists synchronized when internal target-dispatched headers are added or split.
+ *
+ * ---
+ *
+ * @section build_presets 2. CMake Presets
+ *
+ * Ready-to-use presets live in `CMakePresets.json`:
+ *
+ * | Platform / Role | Preset Names | Notes |
+ * | :--- | :--- | :--- |
+ * | **Windows (MSVC / Clang-CL)** | `x64-Debug`, `x64-Release`, `x64-Debug-clang`, `x64-Release-clang`, `arm64-Debug`, `arm64-Release` | Uses Ninja generator |
+ * | **Windows (GCC / Clang / ICPX)** | `GCC-Debug`, `GCC-Release`, `Clang-Debug`, `Clang-Release`, `ICPX-Debug`, `ICPX-Release` | MSYS2 UCRT64/Clang64 & Intel oneAPI |
+ * | **Linux Native** | `Linux-{GCC,Clang,ICPX,NVCPP,AOCC}-{Debug,Release}` | Native Linux toolchains |
+ * | **Linux Cross + QEMU** | `Linux-AArch64-{GCC,Clang}-{Debug,Release}`, `Linux-RISCV64-{GCC,Clang}-{Debug,Release}`, `Linux-PPC64LE-{GCC,Clang}-{Debug,Release}` | Backed by `cmake/toolchains/*.cmake` |
+ * | **Benchmarks** | `bench-msvc`, `bench-clang`, `bench-clang-cl`, `bench-gcc`, `bench-icpx` | Configures `RAZE_BUILD_BENCHMARKS=ON`, `RAZE_BUILD_TESTS=OFF` |
+ *
+ * ---
+ *
+ * @section build_running_tests 3. Running Unit Tests & Cross-Architecture QEMU
+ *
+ * ### Native Build & Filtered Tests
+ * ```bash
+ * cmake --preset Linux-GCC-Release
+ * cmake --build --preset Linux-GCC-Release --target algorithm.order.ReverseTest vx.arith.AddTest
+ * ctest --preset Linux-GCC-Release --output-on-failure -R "ReverseTest|vx.arith.AddTest"
+ * ```
+ *
+ * On Debug builds where full runtime multi-target compilation is unnecessary, pass
+ * `-DCMAKE_CXX_FLAGS="-DRAZE_NO_AUTO_MULTITARGET"` to keep compilation fast.
+ *
+ * ### Cross-Compilation & QEMU User-Mode Execution
+ *
+ * The toolchain files in `cmake/toolchains/` automatically discover cross-compilers, target
+ * sysroots, and `qemu-aarch64` / `qemu-riscv64` / `qemu-ppc64le`:
+ *
+ * ```bash
+ * # ARM64 (Clang + NEON/SVE/SVE2 under QEMU)
+ * cmake --preset Linux-AArch64-Clang-Release
+ * cmake --build --preset Linux-AArch64-Clang-Release --target algorithm.order.ReverseTest
+ * qemu-aarch64 -L /usr/aarch64-linux-gnu -cpu max,sve-default-vector-length=32 \
+ *     ./out/build/Linux-AArch64-Clang-Release/tests/algorithm/order/algorithm.order.ReverseTest
+ *
+ * # RISC-V 64 (RVV 1.0 VLEN=256 under QEMU)
+ * cmake --preset Linux-RISCV64-Clang-Release
+ * cmake --build --preset Linux-RISCV64-Clang-Release --target algorithm.order.ReverseTest
+ * qemu-riscv64 -L /usr/riscv64-linux-gnu -cpu rv64,v=true,vlen=256,elen=64 \
+ *     ./out/build/Linux-RISCV64-Clang-Release/tests/algorithm/order/algorithm.order.ReverseTest
+ * ```
+ *
+ * ---
+ *
+ * @section build_benchmarks 4. Benchmarks, Charts (`PlotBenchmarks.py`) & Termux
+ *
+ * Each benchmark `.cpp` under `benchmarks/algorithm/` builds two targets:
+ * - **`<Name>.native`** — compiled with `-march=native` where supported, measuring dedicated host builds.
+ * - **`<Name>.portable`** — compiled with baseline flags, measuring real runtime dynamic ISA dispatch.
+ *
+ * ### Building & Plotting with `PlotBenchmarks.py`
+ *
+ * `benchmarks/tools/PlotBenchmarks.py` drives building, running Google Benchmark JSON exports,
+ * probing compiler/STL versions, and generating comparison charts (`raze` vs `std` vs `raze[fscalar]`):
+ *
+ * ```bash
+ * # Build, run, and render charts for FindBenchmark & ReverseBenchmark (Clang & GCC, portable builds)
+ * python benchmarks/tools/PlotBenchmarks.py --build \
+ *     --targets FindBenchmark ReverseBenchmark \
+ *     --compilers gcc clang --suffix portable --out-dir out/charts
+ *
+ * # Re-render publication summary plots cleanly without raze[fscalar] clutter
+ * python benchmarks/tools/PlotBenchmarks.py --plot-only --article-only --no-scalar --out-dir out/charts
+ * ```
+ *
+ * Useful `PlotBenchmarks.py` options:
+ * - `--filter <regex>` — forwards `--benchmark_filter` to Google Benchmark (e.g., `i32`).
+ * - `--min-time 0.05s`, `--repetitions N` — tunes measurement duration and variance stability.
+ * - `--metric ns_per_elem|ns` — switches between per-element normalized latency (default) and total runtime.
+ *
+ * ### Quick Android / Termux ARM64 Portable Benchmark Setup
+ * ```bash
+ * pkg update -y && pkg install -y git cmake ninja clang python
+ * git clone --recursive https://github.com/Midoritotoro/raze.git
+ * cd raze
+ * cmake -B build-bench -G Ninja -DCMAKE_BUILD_TYPE=Release \
+ *     -DCMAKE_CXX_COMPILER=clang++ -DRAZE_BUILD_TESTS=OFF -DRAZE_BUILD_BENCHMARKS=ON
+ * cmake --build build-bench --target FindBenchmark.portable
+ * ./build-bench/benchmarks/FindBenchmark.portable --benchmark_min_time=0.05s
+ * ```
+ *
+ * Note the `--recursive` clone flag so the `benchmarks/benchmark` (Google Benchmark) submodule is
+ * populated when `RAZE_BUILD_BENCHMARKS=ON`.
+ *
+ * ---
+ *
+ * @section build_docs 5. Generating Doxygen Documentation
+ *
+ * ```bash
+ * cd doc
+ * doxygen Doxyfile
+ * ```
+ *
+ * HTML output is written to `doc/html/index.html`, and warnings/diagnostics are recorded in
+ * `doc/doxygen.warnings.log`.
+ */
+

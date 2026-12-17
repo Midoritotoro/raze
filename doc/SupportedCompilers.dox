@@ -9,7 +9,7 @@
  * | Compiler | Minimum Version | Tested Versions | Standard Library Support | Notes |
  * | :--- | :--- | :--- | :--- | :--- |
  * | **GCC** | 11.0 | 11, 12, 13, 14 | `libstdc++` | Full multi-target `vx` + `fautovec` on x86 & ARM64; static VLA on RVV64 |
- * | **Clang** | 12.0 | 14, 16, 17, 18, 19 | `libstdc++`, `libc++` | Full multi-target across x86, ARM64 (NEON/SVE), POWER VSX, & RVV64 (`Clang 17+`) |
+ * | **Clang** | 12.0 | 14, 16, 17, 18, 19, 20, 21 | `libstdc++`, `libc++` | Full multi-target across x86, ARM64 (NEON/SVE/SVE2, including Android/Termux `libc++`), POWER VSX, & RVV64 (`Clang 17+`) |
  * | **MSVC** | VS 2022 (19.30+) | 19.38, 19.52 | MSVC STL (`microsoft/STL`) | Requires `/std:c++20` (or `/std:c++latest`); single-pass inline CPUID dispatch |
  * | **Clang-CL** | 14.0 | 16, 18 | MSVC STL | Multi-target dispatch enabled on Windows hosts |
  * | **Intel ICPX** | 2024.0 | 2024.2, 2026.2 | `libstdc++`, MSVC STL | Full LLVM/oneAPI multi-target SIMD and `fautovec` vectorization |

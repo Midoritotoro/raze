@@ -44,13 +44,13 @@ struct equal_range_t : Traits, dispatchable<equal_range_t<Traits>> {
 			auto len = iter_distance(_first, _sent);
 			while (len > 0) {
 				const auto half = len >> 1;
-				auto mid = __RAZE_ALGORITHM_NS::next_iter(_first, half);
+				auto mid = algorithm::next_iter(_first, half);
 
-				if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj, *mid), _value)) {
-					_first = __RAZE_ALGORITHM_NS::next_iter(mid);
+				if (algorithm::invoke(_comp, algorithm::invoke(_proj, *mid), _value)) {
+					_first = algorithm::next_iter(mid);
 					len -= half + 1;
 				}
-				else if (__RAZE_ALGORITHM_NS::invoke(_comp, _value, __RAZE_ALGORITHM_NS::invoke(_proj, *mid))) {
+				else if (algorithm::invoke(_comp, _value, algorithm::invoke(_proj, *mid))) {
 					len = half;
 				}
 				else {
@@ -58,9 +58,9 @@ struct equal_range_t : Traits, dispatchable<equal_range_t<Traits>> {
 					auto left_len = half;
 					while (left_len > 0) {
 						const auto lh = left_len >> 1;
-						auto lm = __RAZE_ALGORITHM_NS::next_iter(left, lh);
-						if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj, *lm), _value)) {
-							left = __RAZE_ALGORITHM_NS::next_iter(lm);
+						auto lm = algorithm::next_iter(left, lh);
+						if (algorithm::invoke(_comp, algorithm::invoke(_proj, *lm), _value)) {
+							left = algorithm::next_iter(lm);
 							left_len -= lh + 1;
 						}
 						else {
@@ -68,13 +68,13 @@ struct equal_range_t : Traits, dispatchable<equal_range_t<Traits>> {
 						}
 					}
 
-					auto right = __RAZE_ALGORITHM_NS::next_iter(mid);
+					auto right = algorithm::next_iter(mid);
 					auto right_len = len - (half + 1);
 					while (right_len > 0) {
 						const auto rh = right_len >> 1;
-						auto rm = __RAZE_ALGORITHM_NS::next_iter(right, rh);
-						if (!__RAZE_ALGORITHM_NS::invoke(_comp, _value, __RAZE_ALGORITHM_NS::invoke(_proj, *rm))) {
-							right = __RAZE_ALGORITHM_NS::next_iter(rm);
+						auto rm = algorithm::next_iter(right, rh);
+						if (!algorithm::invoke(_comp, _value, algorithm::invoke(_proj, *rm))) {
+							right = algorithm::next_iter(rm);
 							right_len -= rh + 1;
 						}
 						else {

@@ -51,7 +51,7 @@ struct is_sorted_t : Traits, dispatchable<is_sorted_t<Traits>> {
 			auto prev = _in_it;
 			raze_disable_unrolling
 			for (++_in_it; _in_it != _in_sent; ++_in_it, ++prev) {
-				if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj, *_in_it), __RAZE_ALGORITHM_NS::invoke(_proj, *prev))) {
+				if (algorithm::invoke(_comp, algorithm::invoke(_proj, *_in_it), algorithm::invoke(_proj, *prev))) {
 					_sorted = false;
 					return;
 				}
@@ -60,7 +60,7 @@ struct is_sorted_t : Traits, dispatchable<is_sorted_t<Traits>> {
 
 		template <vectorizable_tag Tag>
 		raze_always_inline bool operator()(Tag, sizetype aligned_size) {
-			auto* ptr = __RAZE_ALGORITHM_NS::to_address(_in_it);
+			auto* ptr = algorithm::to_address(_in_it);
 			const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
 
 			raze_disable_unrolling do {
@@ -83,10 +83,10 @@ struct is_sorted_t : Traits, dispatchable<is_sorted_t<Traits>> {
 		raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
 			requires(vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
 		{
-			auto* ptr = __RAZE_ALGORITHM_NS::to_address(_in_it) + offset;
-			const auto current = __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](ptr));
-			const auto next = __RAZE_ALGORITHM_NS::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](ptr + 1));
-			const auto mask = vx::convert<vector_value_type>(__RAZE_ALGORITHM_NS::invoke_pred(_comp, next, current));
+			auto* ptr = algorithm::to_address(_in_it) + offset;
+			const auto current = algorithm::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](ptr));
+			const auto next = algorithm::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](ptr + 1));
+			const auto mask = vx::convert<vector_value_type>(algorithm::invoke_pred(_comp, next, current));
 
 			if (vx::any_of[pg](mask)) {
 				_sorted = false;

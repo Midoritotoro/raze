@@ -47,7 +47,7 @@ struct configurable_compress_store_t : options::conditional_callable<configurabl
         static_assert(!options::complete_mask<Mask>,
             "compress_store does not support masks passed via options. "
             "The mask must be supplied as the last function argument.");
-        auto mem = __RAZE_ALGORITHM_NS::to_address(it);
+        auto mem = algorithm::to_address(it);
         constexpr auto isa = target_isa();
         constexpr bool is_unsafe = Options::contains(unsafe);
         using Elem = vla_value_type_t<T>;
@@ -79,7 +79,7 @@ struct configurable_compress_store_t : options::conditional_callable<configurabl
         bool first_chunk = true;
 
         meta::for_each([&] (const auto& chunk, const auto& mask_chunk) raze_always_inline_lambda {
-            auto mem = __RAZE_ALGORITHM_NS::to_address(it);
+            auto mem = algorithm::to_address(it);
 
             if constexpr (Options::contains(aligned)) {
                 if constexpr (meta::size_v<T> == 1) {

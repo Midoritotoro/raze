@@ -15,7 +15,7 @@ struct binary_search_t : Traits {
 	{
 		auto it = lower_bound[Traits::traits()](std::move(first), last, value,
 			traits::fwd_fn(comp), traits::fwd_fn(proj));
-		return it != last && !__RAZE_ALGORITHM_NS::invoke(comp, value, __RAZE_ALGORITHM_NS::invoke(proj, *it));
+		return it != last && !algorithm::invoke(comp, value, algorithm::invoke(proj, *it));
 	}
 
 	template <std::ranges::forward_range R,

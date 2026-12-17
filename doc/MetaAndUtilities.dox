@@ -1,0 +1,115 @@
+/**
+ * @page meta_and_utilities Metaprogramming Tuple, Core Types & CPU Detection
+ *
+ * Alongside `raze::vx`, `raze::math`, and `raze::algorithm`, `raze` exposes lightweight
+ * infrastructure headers for compile-time tuple storage (`<raze/meta/Meta.h>`), fixed-width
+ * scalar aliases (`<raze/Types.h>`), and cached runtime CPU feature inspection
+ * (`raze::arch::ProcessorFeatures`).
+ *
+ * @see @ref raze_meta for the complete metaprogramming API reference.
+ *
+ * ---
+ *
+ * @section meta_tuple_overview 1. Why `raze::meta::tuple`
+ *
+ * Standard `std::tuple` typically relies on recursive private inheritance for EBO, which breaks
+ * aggregate initialization, can interfere with register-passing ABIs for Homogeneous Vector
+ * Aggregates (HVAs) on x86-64/ARM64, and increases template instantiation overhead.
+ * `raze::meta::tuple` (`<raze/meta/Tuple.h>` / `<raze/meta/Meta.h>`) avoids these costs:
+ *
+ * - **Flat aggregate layout:** Tuples of 1–16 non-reference elements store flat members (`std::is_aggregate_v`
+ *   is `true`), preserving trivial copyability and SIMD vector register passing without `#pragma pack`.
+ * - **Selective empty optimization:** Applies `[[no_unique_address]]` only when empty types are present.
+ * - **Compile-time indexing & literals:** Access elements concisely via `t[0_c]`, `t[index<1>]`,
+ *   or unique type tags `t[type_v<double>]`, alongside standard structured bindings and `get<I>(t)`.
+ * - **Zero-copy reference views:** Algorithms such as `to_ref`, `reversed_ref`, `slice_ref`, `filter_ref`,
+ *   and `zip_ref` build `tuple<Ts&...>` views without copying underlying elements or vectors.
+ * - **Rich `constexpr` tuple algorithms:** Includes `for_each`, `map`/`transform`, `reduce`/`sum`/`prod`,
+ *   `inclusive_scan_left`, `transpose`, `flatten`, `filter`, and `O(log N)` runtime-index `visit_at`.
+ *
+ * ### Example
+ * ```cpp
+ * #include <iostream>
+ * #include <type_traits>
+ * #include <raze/meta/Meta.h>
+ *
+ * int main() {
+ *     using namespace raze::meta;
+ *     using namespace raze::meta::literals;
+ *
+ *     constexpr auto t = make_tuple(10, 2.5, 'z');
+ *     static_assert(std::is_aggregate_v<decltype(t)>);
+ *     static_assert(t[0_c] == 10 && t[type_v<char>] == 'z');
+ *
+ *     // Zero-copy reference view + in-place tuple transformation
+ *     auto nums = make_tuple(1, 2, 3, 4);
+ *     auto tail = drop_ref<2>(nums); // references to elements 2 and 3 -> (3, 4)
+ *     for_each([](auto& v) { v *= 10; }, tail);
+ *
+ *     std::cout << "t[1]      : " << t[1_c] << '\n';
+ *     std::cout << "nums sum  : " << sum(nums) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * t[1]      : 2.5
+ * nums sum  : 73
+ * ```
+ *
+ * ---
+ *
+ * @section core_types_overview 2. Core Type Aliases (`<raze/Types.h>`)
+ *
+ * `<raze/Types.h>` defines concise cross-platform fixed-width and pointer-sized aliases inside `namespace raze`:
+ *
+ * | Alias(es) | Definition | Role |
+ * | :--- | :--- | :--- |
+ * | `i8`, `i16`, `i32`, `i64` | `signed char`, `short`, `int`, `long long` | Signed fixed-width integers |
+ * | `u8`, `u16`, `u32`, `u64` | `unsigned char`, `unsigned short`, `unsigned int`, `unsigned long long` | Unsigned fixed-width integers |
+ * | `f32`, `f64` | `float`, `double` | IEEE-754 single/double floating-point |
+ * | `sizetype`, `ptrdiff`, `intptr`, `uintptr` | `size_t`, pointer-width signed/unsigned | Index, size, and address arithmetic |
+ * | `registerint`, `registeruint` | Word-sized signed/unsigned (`IntegerForSize<wordsize>`) | Native GPR-width arithmetic |
+ * | `byte_t`, `sbyte_t`, `word_t`, `sword_t`, `dword_t`, `sdword_t`, `qword_t`, `sqword_t` | `u8`/`i8`, `u16`/`i16`, `ulong`/`i32`, `u64`/`i64` | Low-level storage/mask word aliases |
+ * | `ic<T, N>` | `std::integral_constant<T, N>` | Shorthand compile-time constant alias |
+ *
+ * ---
+ *
+ * @section processor_features_overview 3. Runtime CPU Feature Detection (`raze::arch::ProcessorFeatures`)
+ *
+ * `raze::arch::ProcessorFeatures` caches host ISA capabilities once (using thread-safe static
+ * initialization via `CPUID`/`XGETBV` on x86, HWCAP / `svcntb` on Linux ARM64/RISC-V, or Windows
+ * processor feature APIs) and backs every dynamic dispatcher:
+ *
+ * | Architecture | Static Query Methods |
+ * | :--- | :--- |
+ * | **x86 / x86-64** | `SSE()`, `SSE2()`, `SSE3()`, `SSSE3()`, `SSE41()`, `SSE42()`, `AVX()`, `AVX2()`, `FMA3()`, `AVX512F()`, `AVX512BW()`, `AVX512PF()`, `AVX512ER()`, `AVX512CD()`, `AVX512VL()`, `AVX512DQ()`, `AVX512VBMI()`, `AVX512VBMI2()`, `POPCNT()`, `BMI1()`, `BMI2()`, `LZCNT()`, `ERMS()` |
+ * | **ARM64** | `NEON()`, `SVE()`, `SVE2()`, `SVEVectorBits()` |
+ * | **RISC-V** | `RVV10()`, `RVV10_B()`, `RVVVectorBits()` |
+ * | **PowerPC** | `VMX()`, `VSX()`, `VSX_P8()`, `VSX_P9()`, `VSX_P10()` |
+ * | **WebAssembly** | `WASM_SIMD128()`, `WASM_RELAXED_SIMD()` |
+ * | **Dispatch Helpers** | `isSupported<arch::ISA>()`, `tier_mask()`, `all()`, `has<Feature>(mask)`, `has_isa<ISA>(mask)` |
+ *
+ * ### Example
+ * ```cpp
+ * #include <iostream>
+ * #include <raze/algorithm/Algorithm.h>
+ *
+ * int main() {
+ *     using raze::arch::ProcessorFeatures;
+ *     std::cout << std::boolalpha
+ *               << "SSE2  : " << ProcessorFeatures::SSE2() << '\n'
+ *               << "AVX2  : " << ProcessorFeatures::AVX2() << '\n'
+ *               << "NEON  : " << ProcessorFeatures::NEON() << '\n'
+ *               << "SVE   : " << ProcessorFeatures::SVE()  << '\n';
+ * }
+ * ```
+ *
+ * Possible output (on an x86-64 AVX2 host):
+ * ```text
+ * SSE2  : true
+ * AVX2  : true
+ * NEON  : false
+ * SVE   : false
+ * ```
+ */

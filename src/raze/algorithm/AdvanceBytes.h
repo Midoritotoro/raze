@@ -95,7 +95,7 @@ raze_nodiscard raze_always_inline constexpr auto to_address(const Ptr& p) noexce
     if constexpr (requires { std::pointer_traits<Ptr>::to_address(p); })
         return std::pointer_traits<Ptr>::to_address(p);
     else if constexpr (requires { p.operator->(); })
-        return __RAZE_ALGORITHM_NS::to_address(p.operator->());
+        return algorithm::to_address(p.operator->());
     else
         return std::to_address(p);
 }
@@ -158,17 +158,15 @@ bytes_distance(const options::as<Range>&) noexcept {
     return std::integral_constant<sizetype, range_constexpr_size<Range>() * sizeof(std::ranges::range_value_t<Range>)>{};
 }
 
-template <std::input_iterator It, std::sentinel_for<It> Sent>
-consteval bool is_bytes_distance_noexcept() noexcept {
-    if constexpr (std::sized_sentinel_for<Sent, It>)
-        return noexcept(std::declval<const Sent&>() - std::declval<const It&>());
-    else
-        return noexcept(static_cast<void>(std::declval<It&>() != std::declval<const Sent&>())) &&
-               noexcept(++std::declval<It&>());
-}
+template <class It, class Sent>
+concept bytes_distance_nothrow =
+    (std::sized_sentinel_for<Sent, It> && noexcept(std::declval<const Sent&>() - std::declval<const It&>())) ||
+    (!std::sized_sentinel_for<Sent, It> &&
+     noexcept(static_cast<void>(std::declval<It&>() != std::declval<const Sent&>())) &&
+     noexcept(++std::declval<It&>()));
 
 template <std::input_iterator It, std::sentinel_for<It> Sent>
-raze_always_inline constexpr auto bytes_distance(It it, Sent sent) noexcept(is_bytes_distance_noexcept<It, Sent>()) {
+raze_always_inline constexpr auto bytes_distance(It it, Sent sent) noexcept(bytes_distance_nothrow<It, Sent>) {
     if constexpr (std::sized_sentinel_for<Sent, It>) {
         return (sent - it) * sizeof(std::iter_value_t<It>);
     }
@@ -180,16 +178,13 @@ raze_always_inline constexpr auto bytes_distance(It it, Sent sent) noexcept(is_b
     }
 }
 
-template <std::ranges::range Range>
-consteval bool is_range_bytes_distance_noexcept() noexcept {
-    if constexpr (std::ranges::sized_range<Range>)
-        return noexcept(std::ranges::size(std::declval<Range&&>()));
-    else
-        return noexcept(bytes_distance(std::ranges::begin(std::declval<Range&&>()), std::ranges::end(std::declval<Range&&>())));
-}
+template <class Range>
+concept range_bytes_distance_nothrow =
+    (std::ranges::sized_range<Range> && noexcept(std::ranges::size(std::declval<Range&&>()))) ||
+    (!std::ranges::sized_range<Range> && noexcept(bytes_distance(std::ranges::begin(std::declval<Range&&>()), std::ranges::end(std::declval<Range&&>()))));
 
 template <std::ranges::range Range>
-raze_always_inline constexpr auto bytes_distance(Range&& r) noexcept(is_range_bytes_distance_noexcept<Range>()) {
+raze_always_inline constexpr auto bytes_distance(Range&& r) noexcept(range_bytes_distance_nothrow<Range>) {
     if constexpr (std::ranges::sized_range<Range>) {
         return static_cast<std::ranges::range_difference_t<Range>>(std::ranges::size(r)) * sizeof(std::ranges::range_value_t<Range>);
     }

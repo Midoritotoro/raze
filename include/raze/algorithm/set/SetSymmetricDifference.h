@@ -64,12 +64,12 @@ struct set_symmetric_difference_t : Traits, dispatchable<set_symmetric_differenc
 
 		raze_always_inline constexpr void operator()() {
 			while (_in1 != _sent1 && _in2 != _sent2) {
-				if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj1, *_in1), __RAZE_ALGORITHM_NS::invoke(_proj2, *_in2))) {
+				if (algorithm::invoke(_comp, algorithm::invoke(_proj1, *_in1), algorithm::invoke(_proj2, *_in2))) {
 					*_out = *_in1;
 					++_in1;
 					++_out;
 				}
-				else if (__RAZE_ALGORITHM_NS::invoke(_comp, __RAZE_ALGORITHM_NS::invoke(_proj2, *_in2), __RAZE_ALGORITHM_NS::invoke(_proj1, *_in1))) {
+				else if (algorithm::invoke(_comp, algorithm::invoke(_proj2, *_in2), algorithm::invoke(_proj1, *_in1))) {
 					*_out = *_in2;
 					++_in2;
 					++_out;

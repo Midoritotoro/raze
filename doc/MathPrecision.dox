@@ -1,0 +1,107 @@
+/**
+ * @page math_precision Math Precision, Rounding & Special Values
+ *
+ * `raze::math` provides scalar and SIMD element-wise mathematical operations, hardware FMA
+ * primitives, rounding helpers, and IEEE-754 floating-point classification predicates. This page
+ * summarizes accuracy guarantees, rounding differences, and special-value behavior across targets.
+ *
+ * @see @ref raze_math for per-function reference pages.
+ * @see @ref mask_semantics for `[m]`, `[m, src]`, `[cond]`, and `[cond, fallback]` forms.
+ * @see @ref pitfall_scalar_vs_vec for `raze::math::min` / `max` vs `raze::vx::vertical_min` / `vertical_max`.
+ *
+ * ---
+ *
+ * @section math_accuracy_table 1. Precision & Implementation Matrix
+ *
+ * | Function(s) | Scalar Implementation | SIMD Implementation | Precision / Rounding Notes |
+ * | :--- | :--- | :--- | :--- |
+ * | `sqrt` | `std::sqrt(x)` | Hardware `sqrt` (`sqrtps`/`pd`, `vsqrtq`, `svsqrt`, `vfsqrt`) | IEEE-754 correctly rounded (0.5 ULP). |
+ * | `rcp` | `T(1) / x` | Exact division (`1 / x`) | Full IEEE-754 division precision. |
+ * | `rcp[math::raw]` | `T(1) / x` | Hardware reciprocal estimate (`rcpps` ~12-bit, `rcp14*` ~14-bit, NEON/SVE `recpe` + 1 NR step, RVV `vfrec7`) | Approximate on SIMD only; scalar remains exact `1 / x`. |
+ * | `rsqrt` | `T(1) / std::sqrt(x)` | Hardware `sqrt` + division | Full precision (`1 / sqrt(x)`). |
+ * | `rsqrt[math::raw]` | `T(1) / std::sqrt(x)` | Hardware estimate (`rsqrtps` ~12-bit, `rsqrt14*` ~14-bit, NEON/SVE `rsqrte` + 1 NR step, RVV `vfrsqrt7` + NR step) | Approximate on SIMD only; scalar remains `1 / std::sqrt(x)`. |
+ * | `fma`, `fms`, `fnma`, `fnms` | `std::fma` (runtime FP), modulo `2^N` (integral) | Hardware FMA on FMA3, AVX-512, NEON, SVE/SVE2, RVV, VSX; separate `mul` + `add`/`sub` on SSE2–AVX without FMA3 | Single rounding on FMA hardware; **two roundings** on x86 SIMD passes without FMA3. |
+ * | `sin`, `cos`, `tan` | `std::sin`, `std::cos`, `std::tan` | Element-wise `std::sin` / `std::cos` / `std::tan` across lanes | Matches host `libm` accuracy, range reduction, and IEEE-754 edge cases. |
+ * | `floor`, `ceil`, `trunc` | `std::floor`, `std::ceil`, `std::trunc` | Hardware rounding (`roundps`, `vrndmq`, `frintm/p/z`, `svrint*`, `vfcvt`...) | Exact integer result representable in the same floating-point type. |
+ * | `round` | `std::round(x)` | Hardware/emulated half-away-from-zero | Exact rounding; ties (`±0.5`, `±1.5`) round **away from zero**. |
+ * | `nearest` | `std::nearbyint(x)` | Hardware round-to-nearest-even (`_MM_FROUND_TO_NEAREST_INT`, `vrndnq`, `frintn`) | Uses IEEE-754 round-to-nearest-even (ties to even); scalar avoids `FE_INEXACT`. |
+ * | `abs`, `copysign`, `clamp` | Exact sign/comparison operations | Bitwise sign-mask / hardware min-max blend | Integer `abs(INT_MIN)` wraps in two's complement; floating-point `abs` clears the sign bit. |
+ * | `min`, `max` *(scalar only)* | `std::cmp_less` / `std::cmp_greater` for strict integers | Not vectorized (use `vx::vertical_min` / `vx::vertical_max`) | Immune to signed/unsigned comparison wraparound (`min(-5, 3u) == -5`). |
+ * | `saturating_cast<R>` *(scalar only)* | Bounds-checked clamping cast | Not vectorized (use `vx::convert<To>[vx::saturated]`) | Clamps out-of-range inputs; FP `NaN` → `0` for integral targets, `qNaN` for narrower FP. |
+ * | `is_nan`, `is_inf`, `is_finite`, `is_not_finite`, `is_normal`, `is_subnormal`, `is_zero`, `signbit`, `is_unordered` | Predicate bit checks (`bool`) | Vector classification (`simd_mask` / `dmask`) | Zero-masking (`[m]`, `[cond]`) only; does not accept `[m, src]` fallback. |
+ *
+ * ---
+ *
+ * @section math_rounding_modes 2. Rounding Modes (`round` vs `nearest` vs `floor`/`ceil`/`trunc`)
+ *
+ * Note the tie-breaking distinction between `raze::math::round` and `raze::math::nearest`:
+ *
+ * | Input `x` | `floor(x)` | `ceil(x)` | `trunc(x)` | `round(x)` *(ties away from zero)* | `nearest(x)` *(ties to even)* |
+ * | :---: | :---: | :---: | :---: | :---: | :---: |
+ * | `-2.5` | `-3.0` | `-2.0` | `-2.0` | `-3.0` | `-2.0` |
+ * | `-1.5` | `-2.0` | `-1.0` | `-1.0` | `-2.0` | `-2.0` |
+ * | `-0.5` | `-1.0` | `-0.0` | `-0.0` | `-1.0` | `-0.0` |
+ * | `-0.25` | `-1.0` | `-0.0` | `-0.0` | `-0.0` | `-0.0` |
+ * | `+0.5` | `+0.0` | `+1.0` | `+0.0` | `+1.0` | `+0.0` |
+ * | `+1.5` | `+1.0` | `+2.0` | `+1.0` | `+2.0` | `+2.0` |
+ * | `+2.5` | `+2.0` | `+3.0` | `+2.0` | `+3.0` | `+2.0` |
+ *
+ * ---
+ *
+ * @section math_special_values 3. IEEE-754 Special Values & Integral Edge Cases
+ *
+ * | Operation | `+0.0` / `-0.0` | `+Inf` | `-Inf` | `NaN` |
+ * | :--- | :--- | :--- | :--- | :--- |
+ * | `abs(x)` | `+0.0` | `+Inf` | `+Inf` | `+NaN` (clears sign bit) |
+ * | `sqrt(x)` | `+0.0` / `-0.0` | `+Inf` | `NaN` | `NaN` |
+ * | `rcp(x)` | `+Inf` / `-Inf` | `+0.0` | `-0.0` | `NaN` |
+ * | `rsqrt(x)` | `+Inf` / `-Inf` | `+0.0` | `NaN` | `NaN` |
+ * | `sin(x)`, `tan(x)` | `+0.0` / `-0.0` | `NaN` | `NaN` | `NaN` |
+ * | `cos(x)` | `1.0` | `NaN` | `NaN` | `NaN` |
+ * | `floor`, `ceil`, `trunc`, `round`, `nearest` | preserves `±0.0` | `+Inf` | `-Inf` | `NaN` |
+ *
+ * - **Integral `abs(INT_MIN)`:** Signed integer `math::abs` wraps `std::numeric_limits<Signed>::min()`
+ *   in two's complement (matching hardware vector `vpabsd` / `svabs`), and `fma`/`fms`/`fnma`/`fnms`
+ *   on integers wrap modulo `2^N`.
+ * - **`math::saturating_cast<R>`:**
+ *   - Floating-point → integral: `NaN` yields `0`; values outside `[min, max]` clamp to `min` / `max`.
+ *   - Narrowing floating-point (`sizeof(R) < sizeof(T)`): `NaN` yields `std::numeric_limits<R>::quiet_NaN()`;
+ *     out-of-range finite or infinite inputs clamp to `std::numeric_limits<R>::lowest()` / `max()`.
+ *
+ * ### Example
+ * ```cpp
+ * #include <cstdint>
+ * #include <iomanip>
+ * #include <iostream>
+ * #include <limits>
+ * #include <raze/math/Math.h>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
+ *     const V vals{-2.5f, -0.5f, 1.5f, 2.5f};
+ *
+ *     const V rnd = raze::math::round(vals);
+ *     const V nr  = raze::math::nearest(vals);
+ *     const V inv_exact = raze::math::rcp(V{1.0f, 3.0f, 4.0f, -8.0f});
+ *     const V inv_raw   = raze::math::rcp[raze::math::raw](V{1.0f, 3.0f, 4.0f, -8.0f});
+ *
+ *     std::cout << std::fixed << std::setprecision(4);
+ *     std::cout << "round   : " << rnd[0] << ' ' << rnd[1] << ' ' << rnd[2] << ' ' << rnd[3] << '\n';
+ *     std::cout << "nearest : " << nr[0]  << ' ' << nr[1]  << ' ' << nr[2]  << ' ' << nr[3]  << '\n';
+ *     std::cout << "rcp(3)  : exact=" << inv_exact[1] << ", raw=" << inv_raw[1] << '\n';
+ *
+ *     const float qnan = std::numeric_limits<float>::quiet_NaN();
+ *     std::cout << "sat_cast: clamp(500)=" << static_cast<int>(raze::math::saturating_cast<std::uint8_t>(500))
+ *               << ", nan=" << static_cast<int>(raze::math::saturating_cast<std::int16_t>(qnan)) << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * round   : -3.0000 -1.0000 2.0000 3.0000
+ * nearest : -2.0000 -0.0000 2.0000 2.0000
+ * rcp(3)  : exact=0.3333, raw=0.3333
+ * sat_cast: clamp(500)=255, nan=0
+ * ```
+ */
