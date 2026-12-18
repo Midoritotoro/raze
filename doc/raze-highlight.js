@@ -692,10 +692,10 @@
     }
 
     function processFragment(fragment) {
-        if (!fragment || fragment.dataset.razeHighlighted === '1') {
+        if (!fragment || fragment.getAttribute('data-raze-hl') === '1') {
             return;
         }
-        fragment.dataset.razeHighlighted = '1';
+        fragment.setAttribute('data-raze-hl', '1');
 
         var isCppHighlighted = Boolean(
             fragment.querySelector('span.keyword, span.keywordtype, span.keywordflow, span.preprocessor, span.stringliteral, a.code')
@@ -731,7 +731,10 @@
     function initRazeHighlight() {
         var fragments = document.querySelectorAll('div.fragment');
         for (var i = 0; i < fragments.length; i++) {
-            processFragment(fragments[i]);
+            try {
+                processFragment(fragments[i]);
+            } catch (e) {
+            }
         }
     }
 
@@ -761,5 +764,7 @@
     } else {
         initRazeHighlight();
     }
+    window.addEventListener('load', initRazeHighlight);
+    window.addEventListener('pageshow', initRazeHighlight);
 })();
 

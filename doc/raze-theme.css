@@ -799,20 +799,15 @@ pre.fragment {
     color: #e6e2dc;
 }
 
-div.fragment.raze-asm {
-    padding-top: 34px;
-}
-
 div.fragment.raze-asm::before {
     content: attr(data-arch);
-    position: absolute;
-    top: 7px;
-    left: 12px;
+    display: table;
+    margin: 0 0 8px 0;
     background-color: #221617;
     color: #f0c47a;
     border: 1px solid #5c2624;
     border-radius: 4px;
-    padding: 1px 7px;
+    padding: 2px 8px;
     font-family: var(--font-family-monospace);
     font-size: 11px;
     font-weight: 600;
