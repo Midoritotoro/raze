@@ -1,6 +1,6 @@
 # raze {#mainpage}
 
-**raze** (**R**apid **A**lgorithms & **Z**ero-overhead abstractions **E**xtension) is a header-only C++20/C++23 library providing portable SIMD vectors (`raze::vx`), elementary & special SIMD/scalar math (`raze::math`), and vectorized STL-compatible algorithms (`raze::algorithm`) with automatic runtime ISA dispatch across fixed-width and Variable-Length Array (VLA) architectures.
+**raze** (<b>R</b>apid <b>A</b>lgorithms & <b>Z</b>ero-overhead abstractions <b>E</b>xtension) is a header-only C++20/C++23 library providing portable SIMD vectors (`raze::vx`), elementary & special SIMD/scalar math (`raze::math`), and vectorized STL-compatible algorithms (`raze::algorithm`) with automatic runtime ISA dispatch across fixed-width and Variable-Length Array (VLA) architectures.
 
 ---
 
