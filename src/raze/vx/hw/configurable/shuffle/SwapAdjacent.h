@@ -52,6 +52,7 @@ struct configurable_swap_adjacent_t : options::conditional_callable<configurable
 
 /**
  * @ingroup raze_vx_shuffle
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Swaps adjacent blocks of elements within a SIMD vector.

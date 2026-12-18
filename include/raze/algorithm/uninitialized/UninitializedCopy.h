@@ -81,6 +81,7 @@ struct uninitialized_copy_t : Traits, dispatchable<uninitialized_copy_t<Traits>>
 
 /**
  * @ingroup raze_algo_uninitialized
+ * @razeheader{raze/algorithm/uninitialized/UninitializedCopy.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Copy-constructs objects from an input range into an uninitialized destination range.

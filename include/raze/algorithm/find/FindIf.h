@@ -154,6 +154,7 @@ struct find_if_t : Traits, dispatchable<find_if_t<Traits>> {
 
 /**
  * @ingroup raze_algo_find
+ * @razeheader{raze/algorithm/find/FindIf.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Finds the first element in a range satisfying a unary predicate.

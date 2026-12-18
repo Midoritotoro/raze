@@ -73,6 +73,7 @@ struct make_heap_t : Traits, dispatchable<make_heap_t<Traits>> {
 
 /**
  * @ingroup raze_algo_heap
+ * @razeheader{raze/algorithm/heap/MakeHeap.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Constructs a max-heap in-place from a random-access range.

@@ -10,6 +10,7 @@ struct not_null_mode {};
 
 /**
  * @ingroup raze_vx_mask_reduce
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Optimization hint asserting that the input mask contains at least one active/target lane.

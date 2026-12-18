@@ -169,8 +169,7 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			first = align::template assume<0>(first);
 			dest  = align::template assume<1>(dest);
 
-			std::conditional_t<traits::lightweight_callable<Function>, Function, Function&> func = _function;
-			std::conditional_t<traits::lightweight_callable<Projection>, Projection, Projection&> proj = _proj;
+			auto [func, proj] = algorithm::localize(_function, _proj);
 
 			for_noalias(first, last, [&func, &proj,
 				dst = dest, in = first](auto i) raze_always_inline_lambda {
@@ -365,9 +364,7 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			first2 = align::template assume<1>(first2);
 			dest   = align::template assume<2>(dest);
 
-			std::conditional_t<traits::lightweight_callable<Function>, Function, Function&> func = _function;
-			std::conditional_t<traits::lightweight_callable<Projection1>, Projection1, Projection1&> proj1 = _proj1;
-			std::conditional_t<traits::lightweight_callable<Projection2>, Projection2, Projection2&> proj2 = _proj2;
+			auto [func, proj1, proj2] = algorithm::localize(_function, _proj1, _proj2);
 
 			for_noalias2(first1, last1, first2, last2, [&func, &proj1, &proj2,
 				dst = dest, in1 = first1, in2 = first2](auto i) raze_always_inline_lambda {
@@ -568,6 +565,7 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 
 /**
  * @ingroup raze_algo_transform
+ * @razeheader{raze/algorithm/transform/Transform.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Applies a given function to a range (or a pair of ranges) and stores the result in another range.

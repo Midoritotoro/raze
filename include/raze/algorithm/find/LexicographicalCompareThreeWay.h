@@ -105,6 +105,7 @@ struct lexicographical_compare_three_way_t : Traits, dispatchable<lexicographica
 
 /**
  * @ingroup raze_algo_query
+ * @razeheader{raze/algorithm/find/LexicographicalCompareThreeWay.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Performs lexicographical three-way comparison of two ranges.

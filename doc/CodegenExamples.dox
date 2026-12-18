@@ -453,6 +453,49 @@
  *     ; ... same VLA main loop & single vsetvli tail inlined directly ...
  * ```
  *
+ * ### C. RVV `LMUL` Register-Group Unrolling (`options::unroll<N>`)
+ *
+ * On memory-bound algorithms (`fill`, `copy`, `copy_backward`, `reverse`, `reverse_copy`,
+ * `find`, `count`, `equal`, `mismatch`), `raze` maps `options::unroll<N>` (default `unroll<4>`)
+ * directly to RVV vector register grouping (`LMUL` = `m1`/`m2`/`m4`/`m8`; capped at `m4` for
+ * `reverse`), widening each vector iteration without duplicating loop instructions:
+ *
+ * ```cpp
+ * void fill_i32(int* first, int* last, int value) noexcept {
+ *     raze::algorithm::fill(first, last, value); // defaults to unroll<4> -> LMUL=m4 on RVV
+ * }
+ * ```
+ *
+ * **Clang 18 (`-march=rv64gcv -O3`, dispatched `N_RVV10` kernel):**
+ * ```asm
+ *     sub     a6, a1, a0
+ *     srli    a7, a6, 2
+ *     vsetvli a3, zero, e32, m4, ta, ma        ; single VL read at LMUL=4
+ *     beqz    a7, .LBB4_6
+ *     neg     a1, a3
+ *     and     a5, a7, a1
+ *     vmv.v.x v8, a2
+ *     li      a2, 0
+ *     beqz    a5, .LBB4_4
+ *     slli    a1, a3, 2
+ *     mv      a4, a0
+ * .LBB4_3:                                     ; 4x wider store loop, 0 vsetvli inside
+ *     vse32.v v8, (a4)
+ *     add     a2, a2, a3
+ *     add     a4, a4, a1
+ *     bltu    a2, a5, .LBB4_3
+ * .LBB4_4:
+ *     bgeu    a2, a7, .LBB4_6
+ *     sub     a1, a7, a2
+ *     slli    a2, a2, 2
+ *     add     a2, a2, a0
+ *     vsetvli zero, a1, e32, m4, ta, ma        ; single vsetvli tail
+ *     vse32.v v8, (a2)
+ * .LBB4_6:
+ *     add     a0, a0, a6
+ *     ret
+ * ```
+ *
  * ---
  *
  * @section codegen_autovec Scenario 5 — Branched Loops with `options::fautovec`

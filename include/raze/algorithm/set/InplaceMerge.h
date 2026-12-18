@@ -234,6 +234,7 @@ struct inplace_merge_t : Traits, dispatchable<inplace_merge_t<Traits>> {
 
 /**
  * @ingroup raze_algo_set
+ * @razeheader{raze/algorithm/set/InplaceMerge.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Merges two consecutive sorted subranges in-place stably (C++26 P2562 `constexpr`).

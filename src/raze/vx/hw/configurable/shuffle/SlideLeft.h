@@ -77,6 +77,7 @@ struct configurable_slide_left_t : options::conditional_callable<configurable_sl
 
 /**
  * @ingroup raze_vx_shuffle
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Shifts the elements of a SIMD vector to the left, filling the rightmost lanes with zeros.

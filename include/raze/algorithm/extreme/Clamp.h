@@ -24,6 +24,7 @@ struct clamp_t : Traits {
 
 /**
  * @ingroup raze_algo_extreme
+ * @razeheader{raze/algorithm/extreme/Clamp.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Clamps a value to the inclusive range `[lo, hi]`.

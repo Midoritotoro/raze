@@ -155,6 +155,7 @@ struct fold_left_with_iter_t : Traits, dispatchable<fold_left_with_iter_t<Traits
 
 /**
  * @ingroup raze_algo_fold
+ * @razeheader{raze/algorithm/fold/FoldLeftWithIter.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Left-folds a range with an initial value and returns both the end iterator and accumulated value (C++23).

@@ -69,6 +69,7 @@ struct configurable_tan_t: options::conditional_callable<configurable_tan_t, Opt
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Computes the element-wise tangent of a floating-point scalar or SIMD vector (in radians).

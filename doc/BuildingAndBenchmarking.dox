@@ -130,7 +130,7 @@
  * `doc/doxygen.warnings.log`.
  *
  * Pushes to `main` touching `include/`, `src/`, or `doc/` also automatically build and publish
- * the HTML documentation (styled with `doc/raze-telegram-dark.css`) via `.github/workflows/docs.yml`
+ * the HTML documentation (styled with `doc/raze-theme.css`) via `.github/workflows/docs.yml`
  * to <https://midoritotoro.github.io/raze/>.
  */
 

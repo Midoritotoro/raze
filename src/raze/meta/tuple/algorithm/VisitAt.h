@@ -22,6 +22,7 @@ raze_always_inline constexpr decltype(auto) visit_range(sizetype idx, F&& f, T&&
 
 /**
  * @ingroup raze_meta_tuple_visit
+ * @razeheader{raze/meta/Meta.h}
  * @brief Dispatches runtime index `idx` via a compile-time binary search tree to invoke `f(get<idx>(t))`.
  *
  * @warning Precondition: `idx < size_v<T>`. Out-of-bounds indices invoke `raze_unreachable()` (UB).
@@ -42,6 +43,7 @@ raze_always_inline constexpr decltype(auto) visit_at(sizetype idx, F&& f, T&& t)
 
 /**
  * @ingroup raze_meta_tuple_visit
+ * @razeheader{raze/meta/Meta.h}
  * @brief Dispatches runtime index `idx` to invoke `f(index<I>, get<I>(t))` where `I == idx`.
  *
  * @warning Precondition: `idx < size_v<T>`. Out-of-bounds indices invoke `raze_unreachable()` (UB).
@@ -61,6 +63,7 @@ raze_always_inline constexpr decltype(auto) visit_at_index(sizetype idx, F&& f, 
 
 /**
  * @ingroup raze_meta_tuple_visit
+ * @razeheader{raze/meta/Meta.h}
  * @brief Bounds-checked runtime-index visitor that invokes `f(get<idx>(t))` if `idx < size_v<T>`.
  * @tparam F Visitor callable type.
  * @tparam T A `tuple_like` type (empty tuples are permitted and always return `false`).

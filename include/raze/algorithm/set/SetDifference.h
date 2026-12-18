@@ -119,6 +119,7 @@ struct set_difference_t : Traits, dispatchable<set_difference_t<Traits>> {
 
 /**
  * @ingroup raze_algo_set
+ * @razeheader{raze/algorithm/set/SetDifference.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Computes the sorted difference of two sorted ranges.

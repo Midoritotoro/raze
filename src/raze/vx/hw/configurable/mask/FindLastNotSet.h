@@ -91,6 +91,7 @@ struct configurable_find_last_not_set_t: options::conditional_callable<configura
 
 /**
  * @ingroup raze_vx_mask_reduce
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Finds the reverse index of the highest unset lane in a SIMD mask.

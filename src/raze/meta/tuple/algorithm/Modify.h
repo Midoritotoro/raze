@@ -35,6 +35,7 @@ raze_always_inline constexpr auto push_back_impl(std::index_sequence<Is...>, T&&
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Prepends `v` to the front of `t` in a single flat pass.
  * @tparam T A `tuple_like` type.
  * @tparam V Value type to prepend (decayed/unwrapped via `std::unwrap_ref_decay_t`).
@@ -50,6 +51,7 @@ raze_nodiscard raze_always_inline constexpr auto push_front(T&& t, V&& v) {
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Appends `v` to the back of `t` in a single flat pass.
  * @tparam T A `tuple_like` type.
  * @tparam V Value type to append (decayed/unwrapped via `std::unwrap_ref_decay_t`).
@@ -65,6 +67,7 @@ raze_nodiscard raze_always_inline constexpr auto push_back(T&& t, V&& v) {
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Removes the first element of `t` (returns `tuple<>{}` if `t` is already empty).
  * @tparam T A `tuple_like` type.
  * @param t Source tuple-like object.
@@ -78,6 +81,7 @@ raze_nodiscard raze_always_inline constexpr auto pop_front(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Removes the last element of `t` (returns `tuple<>{}` if `t` is already empty).
  * @tparam T A `tuple_like` type.
  * @param t Source tuple-like object.
@@ -114,6 +118,7 @@ raze_always_inline constexpr auto insert_at_impl(std::index_sequence<Is...>, T&&
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Inserts `v` at compile-time position `Pos` in a single pass with zero intermediate tuples (move-only safe).
  * @tparam Pos Insertion index (`Pos <= size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -132,6 +137,7 @@ raze_nodiscard raze_always_inline constexpr auto insert_at(T&& t, V&& v)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `insert_at<Pos>(t, v)` accepting an `index_t<Pos>` tag.
  * @tparam Pos Insertion index (`Pos <= size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -152,6 +158,7 @@ raze_always_inline constexpr auto erase_at_impl(std::index_sequence<Is...>, T&& 
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Erases the element at compile-time position `Pos` in a single pass with zero intermediate tuples (move-only safe).
  * @tparam Pos Index of the element to erase (`Pos < size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -167,6 +174,7 @@ raze_nodiscard raze_always_inline constexpr auto erase_at(T&& t)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `erase_at<Pos>(t)` accepting an `index_t<Pos>` tag.
  * @tparam Pos Index of the element to erase (`Pos < size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -194,6 +202,7 @@ raze_always_inline constexpr auto replace_at_impl(std::index_sequence<Is...>, T&
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Replaces the element at compile-time position `Pos` with `v` (allowing the element type to change).
  * @tparam Pos Replacement index (`Pos < size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -212,6 +221,7 @@ raze_nodiscard raze_always_inline constexpr auto replace_at(T&& t, V&& v)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `replace_at<Pos>(t, v)` accepting an `index_t<Pos>` tag.
  * @tparam Pos Replacement index (`Pos < size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -242,6 +252,7 @@ raze_always_inline constexpr auto swap_at_ref_impl(std::index_sequence<Is...>, T
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Returns a new `tuple` with the elements at compile-time indices `I` and `J` swapped.
  * @tparam I First element index (`I < size_v<T>`).
  * @tparam J Second element index (`J < size_v<T>`).
@@ -258,6 +269,7 @@ raze_nodiscard raze_always_inline constexpr auto swap_at(T&& t)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `swap_at<I, J>(t)` accepting `index_t<I>` and `index_t<J>` tags.
  * @tparam I First element index (`I < size_v<T>`).
  * @tparam J Second element index (`J < size_v<T>`).
@@ -273,6 +285,7 @@ raze_nodiscard raze_always_inline constexpr auto swap_at(T&& t, index_t<I>, inde
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Creates a zero-copy forwarding-reference view of `t` with positions `I` and `J` exchanged.
  * @tparam I First element index (`I < size_v<T>`).
  * @tparam J Second element index (`J < size_v<T>`).
@@ -289,6 +302,7 @@ raze_nodiscard raze_always_inline constexpr auto swap_at_ref(T&& t) noexcept
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `swap_at_ref<I, J>(t)` accepting `index_t<I>` and `index_t<J>` tags.
  * @tparam I First element index (`I < size_v<T>`).
  * @tparam J Second element index (`J < size_v<T>`).

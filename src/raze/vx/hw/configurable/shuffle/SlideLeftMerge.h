@@ -85,6 +85,7 @@ struct configurable_slide_left_merge_t : options::conditional_callable<configura
 
 /**
  * @ingroup raze_vx_shuffle
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Shifts the elements of two concatenated SIMD vectors to the left.

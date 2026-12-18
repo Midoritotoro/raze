@@ -118,6 +118,7 @@ struct sample_t : Traits, dispatchable<sample_t<Traits>> {
 
 /**
  * @ingroup raze_algo_order
+ * @razeheader{raze/algorithm/order/Sample.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Selects `n` elements uniformly at random without replacement from a range.

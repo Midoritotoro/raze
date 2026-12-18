@@ -18,6 +18,7 @@ struct uninitialized_default_construct_n_t : Traits {
 
 /**
  * @ingroup raze_algo_uninitialized
+ * @razeheader{raze/algorithm/uninitialized/UninitializedDefaultConstructN.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Default-constructs `n` objects in uninitialized storage with strong exception safety.

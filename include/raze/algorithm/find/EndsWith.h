@@ -51,6 +51,7 @@ struct ends_with_t : Traits {
 
 /**
  * @ingroup raze_algo_query
+ * @razeheader{raze/algorithm/find/EndsWith.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Checks whether the end of a range matches another range.

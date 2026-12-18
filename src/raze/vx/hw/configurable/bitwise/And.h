@@ -170,6 +170,7 @@ struct configurable_and_t: options::conditional_callable<configurable_and_t, Opt
 
 /**
  * @ingroup raze_vx_bitwise
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Computes the element-wise bitwise AND of two SIMD vectors, masks, or scalars.

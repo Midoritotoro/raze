@@ -89,6 +89,7 @@ struct configurable_shr_t: options::conditional_callable<configurable_shr_t, Opt
 
 /**
  * @ingroup raze_vx_bitwise
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Computes the element-wise bitwise right shift of a SIMD vector or scalar.

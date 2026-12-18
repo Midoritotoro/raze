@@ -160,6 +160,7 @@ struct swap_ranges_t : Traits, dispatchable<swap_ranges_t<Traits>> {
 
 /**
  * @ingroup raze_algo_swap
+ * @razeheader{raze/algorithm/swap/Swap.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Exchanges elements between two ranges.

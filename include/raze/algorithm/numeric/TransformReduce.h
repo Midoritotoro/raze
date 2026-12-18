@@ -228,6 +228,7 @@ struct transform_reduce_t : Traits, dispatchable<transform_reduce_t<Traits>> {
 
 /**
  * @ingroup raze_algo_numeric
+ * @razeheader{raze/algorithm/numeric/TransformReduce.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Applies a unary or binary transformation and reduces the results into a single value.

@@ -29,6 +29,7 @@ using split_part_t = typename split_part_impl<Pattern,
 /**
  * @class shuffle_pattern
  * @ingroup raze_vx_shuffle_patterns
+ * @razeheader{raze/vx/Algorithm.h}
  * @brief A compile-time descriptor for SIMD element permutations.
  *
  * `shuffle_pattern<V, Idxs...>` describes how to rearrange the elements of a SIMD vector of type `V`.

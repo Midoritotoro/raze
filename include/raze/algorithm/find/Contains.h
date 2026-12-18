@@ -36,6 +36,7 @@ struct contains_t : Traits {
 
 /**
  * @ingroup raze_algo_subrange
+ * @razeheader{raze/algorithm/find/Contains.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Checks whether a range contains an element equal to a given value.

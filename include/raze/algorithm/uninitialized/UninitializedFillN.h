@@ -18,6 +18,7 @@ struct uninitialized_fill_n_t : Traits {
 
 /**
  * @ingroup raze_algo_uninitialized
+ * @razeheader{raze/algorithm/uninitialized/UninitializedFillN.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Constructs `n` copies of a value in uninitialized storage.

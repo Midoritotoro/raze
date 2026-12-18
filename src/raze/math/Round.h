@@ -30,6 +30,7 @@ struct round_kernel {
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Rounds element-wise to the nearest integer with halfway cases rounded away from zero.

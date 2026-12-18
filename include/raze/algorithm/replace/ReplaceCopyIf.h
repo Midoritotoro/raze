@@ -74,9 +74,7 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
 			first = align::template assume<0>(first);
 			dest  = align::template assume<1>(dest);
 
-			std::conditional_t<traits::lightweight_callable<Predicate>, Predicate, Predicate&> pred = _predicate;
-			std::conditional_t<traits::lightweight_callable<Projection>, Projection, Projection&> proj = _proj;
-			std::conditional_t<std::is_trivially_copyable_v<T> && sizeof(T) <= sizeof(void*) * 2, T, const T&> newv = _new_value;
+			auto [pred, proj, newv] = algorithm::localize(_predicate, _proj, _new_value);
 
 			auto* raze_restrict in_p = first;
 			auto* raze_restrict dst_p = dest;
@@ -211,6 +209,7 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
 
 /**
  * @ingroup raze_algo_replace
+ * @razeheader{raze/algorithm/replace/ReplaceCopyIf.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Copies elements from a range to another range, replacing elements satisfying a predicate with a new value.

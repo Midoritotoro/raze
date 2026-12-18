@@ -112,6 +112,7 @@ struct configurable_vmin_t: options::conditional_callable<configurable_vmin_t, O
 
 /**
  * @ingroup raze_vx_arith
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Computes the element-wise minimum of two SIMD vectors or scalars.
@@ -210,6 +211,7 @@ constexpr inline auto vertical_min = options::functor<configurable_vmin_t>;
 
 /**
  * @ingroup raze_vx_arith
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Alias for `raze::vx::vertical_min`.

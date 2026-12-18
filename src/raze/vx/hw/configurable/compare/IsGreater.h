@@ -96,6 +96,7 @@ struct configurable_is_greater_t: options::conditional_callable<configurable_is_
 
 /**
  * @ingroup raze_vx_compare
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Computes the element-wise greater-than comparison of two SIMD vectors.

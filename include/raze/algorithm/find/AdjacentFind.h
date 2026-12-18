@@ -145,6 +145,7 @@ struct adjacent_find_t : Traits, dispatchable<adjacent_find_t<Traits>> {
 
 /**
  * @ingroup raze_algo_find
+ * @razeheader{raze/algorithm/find/AdjacentFind.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Finds the first two adjacent elements in a range that satisfy a binary predicate.

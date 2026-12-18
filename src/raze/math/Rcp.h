@@ -31,6 +31,7 @@ struct rcp_kernel {
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Computes the element-wise reciprocal (`1 / x`) of a floating-point scalar or SIMD vector.

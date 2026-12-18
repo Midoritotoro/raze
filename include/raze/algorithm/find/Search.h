@@ -523,6 +523,7 @@ struct search_t : Traits, dispatchable<search_t<Traits>> {
 
 /**
  * @ingroup raze_algo_subrange
+ * @razeheader{raze/algorithm/find/Search.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Searches for the first occurrence of a subsequence in a range.

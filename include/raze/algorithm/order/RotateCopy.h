@@ -130,6 +130,7 @@ struct rotate_copy_t : Traits, dispatchable<rotate_copy_t<Traits>> {
 
 /**
  * @ingroup raze_algo_order
+ * @razeheader{raze/algorithm/order/RotateCopy.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Copies a range into another range while performing a left rotation.

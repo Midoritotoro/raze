@@ -128,6 +128,7 @@ struct set_union_t : Traits, dispatchable<set_union_t<Traits>> {
 
 /**
  * @ingroup raze_algo_set
+ * @razeheader{raze/algorithm/set/SetUnion.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Computes the sorted union of two sorted ranges.

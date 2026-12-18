@@ -115,6 +115,7 @@ struct configurable_is_contiguous_t: options::conditional_callable<configurable_
 
 /**
  * @ingroup raze_vx_mask_reduce
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Checks if a range of lanes in a SIMD mask is entirely contiguous and `true`.

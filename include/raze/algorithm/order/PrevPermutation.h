@@ -102,6 +102,7 @@ struct prev_permutation_t : Traits, dispatchable<prev_permutation_t<Traits>> {
 
 /**
  * @ingroup raze_algo_order
+ * @razeheader{raze/algorithm/order/PrevPermutation.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Transforms a range into its previous lexicographically smaller permutation.

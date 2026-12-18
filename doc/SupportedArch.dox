@@ -36,4 +36,7 @@
  * includes symmetric and backward traversal algorithms (`reverse`, `reverse_copy`,
  * `copy_backward`, `find_last_if`), while fixed-width multi-chunk `vx::reverse`
  * vectorizes each native chunk in parallel and reverses chunk order at compile time.
+ * On RISC-V RVV 1.0, memory-bound algorithms also scale their hardware register grouping
+ * (`LMUL` = `m1`/`m2`/`m4`/`m8`) directly from `raze::options::unroll<N>` with an `m1`
+ * tail epilogue, increasing register throughput without code duplication.
  */

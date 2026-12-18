@@ -71,6 +71,7 @@ struct configurable_any_of_t: options::conditional_callable<configurable_any_of_
 
 /**
  * @ingroup raze_vx_mask_reduce
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Checks if any active lanes of a SIMD mask are `true`.

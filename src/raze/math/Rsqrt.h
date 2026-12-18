@@ -31,6 +31,7 @@ struct rsqrt_kernel {
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Computes the element-wise reciprocal square root (`1 / sqrt(x)`) of a floating-point scalar or SIMD vector.

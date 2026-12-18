@@ -89,6 +89,7 @@ struct configurable_clear_first_t: options::conditional_callable<configurable_cl
 
 /**
  * @ingroup raze_vx_mask_reduce
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Clears the first set lane (lowest index) in a SIMD mask.

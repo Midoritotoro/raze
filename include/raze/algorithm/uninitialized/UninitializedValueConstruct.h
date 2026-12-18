@@ -63,6 +63,7 @@ struct uninitialized_value_construct_t : Traits, dispatchable<uninitialized_valu
 
 /**
  * @ingroup raze_algo_uninitialized
+ * @razeheader{raze/algorithm/uninitialized/UninitializedValueConstruct.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Value-constructs objects in an uninitialized memory range with strong exception safety.

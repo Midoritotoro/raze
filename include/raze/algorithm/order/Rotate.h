@@ -216,6 +216,7 @@ struct rotate_t : Traits, dispatchable<rotate_t<Traits>> {
 
 /**
  * @ingroup raze_algo_order
+ * @razeheader{raze/algorithm/order/Rotate.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Performs a left rotation on a range of elements in place.

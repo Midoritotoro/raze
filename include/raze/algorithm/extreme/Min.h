@@ -310,6 +310,7 @@ struct min_t : Traits, dispatchable<min_t<Traits>> {
 
 /**
  * @ingroup raze_algo_extreme
+ * @razeheader{raze/algorithm/extreme/Min.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Returns the smallest element in a range.

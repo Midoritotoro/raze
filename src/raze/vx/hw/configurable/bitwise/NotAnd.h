@@ -170,6 +170,7 @@ struct configurable_notand_t : options::conditional_callable<configurable_notand
 
 /**
  * @ingroup raze_vx_bitwise
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Computes the element-wise bitwise NOT AND (`~x & y`) of two SIMD vectors, masks, or scalars.

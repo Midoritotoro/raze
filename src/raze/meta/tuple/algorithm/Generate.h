@@ -31,6 +31,7 @@ raze_always_inline constexpr auto iota_impl(std::index_sequence<Is...>, T start)
 
 /**
  * @ingroup raze_meta_tuple_generate
+ * @razeheader{raze/meta/Meta.h}
  * @brief Creates a homogeneous `N`-element `tuple` with every element initialized to `v`.
  * @tparam N Number of elements to generate.
  * @tparam T Element value type.
@@ -44,6 +45,7 @@ raze_nodiscard raze_always_inline constexpr auto fill(const T& v) {
 
 /**
  * @ingroup raze_meta_tuple_generate
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `fill<N>(v)` accepting an `index_t<N>` tag (e.g., `fill(4_c, 7)`).
  * @tparam N Number of elements to generate.
  * @tparam T Element value type.
@@ -56,6 +58,7 @@ raze_nodiscard raze_always_inline constexpr auto fill(index_t<N>, const T& v) {
 
 /**
  * @ingroup raze_meta_tuple_generate
+ * @razeheader{raze/meta/Meta.h}
  * @brief Broadcasts `v` into an `N`-element homogeneous `tuple` (alias for `fill<N>(v)`).
  * @tparam N Number of elements.
  * @tparam T Element value type.
@@ -69,6 +72,7 @@ raze_nodiscard raze_always_inline constexpr auto splat(const T& v) {
 
 /**
  * @ingroup raze_meta_tuple_generate
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `splat<N>(v)` accepting an `index_t<N>` tag (e.g., `splat(4_c, 7)`).
  * @tparam N Number of elements.
  * @tparam T Element value type.
@@ -81,6 +85,7 @@ raze_nodiscard raze_always_inline constexpr auto splat(index_t<N>, const T& v) {
 
 /**
  * @ingroup raze_meta_tuple_generate
+ * @razeheader{raze/meta/Meta.h}
  * @brief Builds an `N`-element `tuple` by invoking `f(index<I>)` for `I = 0 .. N-1` in guaranteed left-to-right order.
  * @tparam N Number of elements to generate.
  * @tparam F Generator callable accepting `index_t<I>`.
@@ -94,6 +99,7 @@ raze_nodiscard raze_always_inline constexpr auto generate(F&& f) {
 
 /**
  * @ingroup raze_meta_tuple_generate
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `generate<N>(f)` accepting an `index_t<N>` tag.
  * @tparam N Number of elements to generate.
  * @tparam F Generator callable accepting `index_t<I>`.
@@ -106,6 +112,7 @@ raze_nodiscard raze_always_inline constexpr auto generate(index_t<N>, F&& f) {
 
 /**
  * @ingroup raze_meta_tuple_generate
+ * @razeheader{raze/meta/Meta.h}
  * @brief Builds an `N`-element `tuple` by invoking `f(index<N - 1 - I>)` for `I = 0 .. N-1`.
  * @tparam N Number of elements to generate.
  * @tparam F Generator callable accepting `index_t<R>`.
@@ -119,6 +126,7 @@ raze_nodiscard raze_always_inline constexpr auto generate_reversed(F&& f) {
 
 /**
  * @ingroup raze_meta_tuple_generate
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `generate_reversed<N>(f)` accepting an `index_t<N>` tag.
  * @tparam N Number of elements to generate.
  * @tparam F Generator callable accepting `index_t<R>`.
@@ -131,6 +139,7 @@ raze_nodiscard raze_always_inline constexpr auto generate_reversed(index_t<N>, F
 
 /**
  * @ingroup raze_meta_tuple_generate
+ * @razeheader{raze/meta/Meta.h}
  * @brief Builds an `N`-element homogeneous `tuple<T, ..., T>` containing sequentially increasing values `start, start + 1, ..., start + N - 1`.
  * @tparam N Number of elements.
  * @tparam T Arithmetic element type (defaults to `sizetype`).
@@ -144,6 +153,7 @@ raze_nodiscard raze_always_inline constexpr auto iota(T start = T{ 0 }) {
 
 /**
  * @ingroup raze_meta_tuple_generate
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `iota<N, T>(start)` accepting an `index_t<N>` tag (e.g., `iota(4_c, 10)`).
  * @tparam N Number of elements.
  * @tparam T Arithmetic element type (defaults to `sizetype`).

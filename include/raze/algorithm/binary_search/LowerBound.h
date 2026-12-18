@@ -88,6 +88,7 @@ struct lower_bound_t : Traits, dispatchable<lower_bound_t<Traits>> {
 
 /**
  * @ingroup raze_algo_binary_search
+ * @razeheader{raze/algorithm/binary_search/LowerBound.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Finds the first element in a partitioned/sorted range that is not less than a given value.

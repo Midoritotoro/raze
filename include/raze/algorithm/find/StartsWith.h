@@ -43,6 +43,7 @@ struct starts_with_t : Traits {
 
 /**
  * @ingroup raze_algo_query
+ * @razeheader{raze/algorithm/find/StartsWith.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Checks whether the beginning of a range matches another range.

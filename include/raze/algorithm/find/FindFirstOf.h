@@ -92,6 +92,7 @@ struct find_first_of_t : Traits, dispatchable<find_first_of_t<Traits>> {
 
 /**
  * @ingroup raze_algo_find
+ * @razeheader{raze/algorithm/find/FindFirstOf.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Finds the first element in a range matching any element from a set of candidate values.

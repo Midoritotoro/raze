@@ -40,6 +40,7 @@ struct remove_copy_t : Traits {
 
 /**
  * @ingroup raze_algo_remove
+ * @razeheader{raze/algorithm/remove/RemoveCopy.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Copies elements from a range to another range, omitting elements equal to a specific value.

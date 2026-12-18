@@ -81,6 +81,7 @@ struct uninitialized_move_t : Traits, dispatchable<uninitialized_move_t<Traits>>
 
 /**
  * @ingroup raze_algo_uninitialized
+ * @razeheader{raze/algorithm/uninitialized/UninitializedMove.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Move-constructs objects from an input range into an uninitialized destination range.

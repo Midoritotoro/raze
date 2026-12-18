@@ -26,6 +26,7 @@ struct find_last_if_not_t : Traits {
 
 /**
  * @ingroup raze_algo_find
+ * @razeheader{raze/algorithm/find/FindLastIfNot.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Finds the last element in a range that does not satisfy a unary predicate.

@@ -89,6 +89,7 @@ struct configurable_neg_t: options::conditional_callable<configurable_neg_t, Opt
 
 /**
  * @ingroup raze_vx_arith
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Computes the element-wise arithmetic negation of a SIMD vector or scalar.

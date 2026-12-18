@@ -14,6 +14,7 @@ raze_always_inline constexpr sizetype find_last_index_if_impl(std::index_sequenc
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Finds the zero-based index of the last element in `t` satisfying `pred` (short-circuiting from right to left).
  * @tparam T A `tuple_like` type.
  * @tparam Pred Unary predicate callable.
@@ -31,6 +32,7 @@ raze_nodiscard raze_always_inline constexpr sizetype find_last_index_if(T&& t, P
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Alias for `find_last_index_if(t, pred)`.
  * @tparam T A `tuple_like` type.
  * @tparam Pred Unary predicate callable.

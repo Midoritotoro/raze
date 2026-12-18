@@ -130,6 +130,7 @@ struct is_sorted_t : Traits, dispatchable<is_sorted_t<Traits>> {
 
 /**
  * @ingroup raze_algo_order
+ * @razeheader{raze/algorithm/order/IsSorted.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Checks whether a range is sorted into ascending order.

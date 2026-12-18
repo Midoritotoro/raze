@@ -64,6 +64,7 @@ struct destroy_t : Traits, dispatchable<destroy_t<Traits>> {
 
 /**
  * @ingroup raze_algo_uninitialized
+ * @razeheader{raze/algorithm/uninitialized/Destroy.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Destroys all objects in a range.

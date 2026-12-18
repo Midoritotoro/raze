@@ -17,6 +17,7 @@ concept __strict_integer = std::integral<T> &&
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @brief Returns the greater of two scalar arithmetic values without signed/unsigned wraparound bugs.
  *
  * ### Declarations
@@ -78,6 +79,7 @@ raze_always_inline constexpr auto max(const T1& x, const T2& y) noexcept {
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @brief Returns the lesser of two scalar arithmetic values without signed/unsigned wraparound bugs.
  *
  * ### Declarations

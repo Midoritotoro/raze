@@ -66,18 +66,13 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 			auto [first, last] = source_type::to_raw_range(_iterator, _sentinel);
 			first = align::template assume<0>(first);
 
-			constexpr bool copy_f = std::is_empty_v<F> || (traits::lightweight_callable<F> && std::is_copy_assignable_v<F>);
+			auto func = algorithm::localize_mut(_f);
+			auto proj = algorithm::localize(_proj);
 
-			std::conditional_t<copy_f, F, F&> func = _f;
-			std::conditional_t<traits::lightweight_callable<Proj>, Proj, Proj&> proj = _proj;
+			for_noalias(first, last, [&func, &proj, in = first](auto i) raze_always_inline_lambda {
+				algorithm::invoke(func.get(), algorithm::invoke(proj, in[i]));
+			});
 
-			const auto sz = last - first;
-			raze_vectorize for (std::remove_const_t<decltype(sz)> i = 0; i < sz; ++i)
-				algorithm::invoke(func, algorithm::invoke(proj, first[i]));
-
-			first += sz;
-
-			if constexpr (copy_f && !std::is_empty_v<F>) _f = func; 
 			source_type::from_ptr(_iterator, first);
 		}
 
@@ -96,11 +91,9 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 
 			raze_disable_unrolling do {
 				auto loaded = vx::load<Tag>[alignment](ptr);
-				auto&& projected = _proj(loaded);
-				_f(projected);
-
-				if constexpr (std::is_lvalue_reference_v<decltype(projected)>)
+				algorithm::apply_projected(_f, _proj, loaded, [&]() raze_always_inline_lambda {
 					vx::store[alignment](ptr, loaded);
+				});
 				ptr += Tag::size();
 			} while (ptr != aligned_end);
 
@@ -113,11 +106,9 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 			auto* ptr = algorithm::to_address(_iterator);
 
 			auto loaded = vx::load<Tag>[ignore][alignment](ptr);
-			auto&& projected = _proj(loaded);
-			_f(projected);
-
-			if constexpr (std::is_lvalue_reference_v<decltype(projected)>)
+			algorithm::apply_projected(_f, _proj, loaded, [&]() raze_always_inline_lambda {
 				vx::store[ignore][alignment](ptr, loaded);
+			});
 
 			ptr += ignore.tail_elements();
 			source_type::from_ptr(_iterator, ptr);
@@ -133,11 +124,9 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 			constexpr bool wrap_vla =
 				!meta::is_lazy_callable<std::remove_cvref_t<F>> &&
 				!meta::is_lazy_callable<std::remove_cvref_t<Proj>>;
-			decltype(auto) ref = vx::vla_wrap<wrap_vla>(loaded, pg);
-			auto&& projected = algorithm::invoke_pred(_proj, ref);
-			algorithm::invoke_pred(_f, projected);
-			if constexpr (std::is_lvalue_reference_v<decltype(projected)>)
+			algorithm::apply_projected(_f, _proj, vx::vla_wrap<wrap_vla>(loaded, pg), [&]() raze_always_inline_lambda {
 				vx::store[vx::safe][pg][alignment](ptr, loaded);
+			});
 		}
 
 		raze_always_inline void operator()(predicated_tag) {
@@ -184,6 +173,7 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 
 /**
  * @ingroup raze_algo_batch
+ * @razeheader{raze/algorithm/batch/ForEach.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Applies a function object to each element of a range.

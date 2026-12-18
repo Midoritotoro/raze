@@ -18,6 +18,7 @@ struct is_tuple_impl<tuple<Ts...>> : std::true_type {};
 
 /**
  * @ingroup raze_meta_tuple_traits
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Evaluates to `true` if `std::remove_cvref_t<T>` is a specialization of `raze::meta::tuple`.
  * @tparam T Type to test (cv-qualifiers and references are ignored).
  */
@@ -50,6 +51,7 @@ consteval bool check_tuple_elements() noexcept {
 
 /**
  * @ingroup raze_meta_tuple_traits
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Concept satisfied by any type implementing the standard tuple protocol.
  *
  * Matches `raze::meta::tuple`, `std::tuple`, `std::pair`, `std::array`, `std::ranges::subrange`,
@@ -63,6 +65,7 @@ concept tuple_like = has_tuple_size<T> && check_tuple_elements<T>();
 
 /**
  * @ingroup raze_meta_tuple_traits
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Number of elements in a `tuple_like` type `T` (ignoring cv-qualifiers and references).
  * @tparam T A `tuple_like` type.
  */
@@ -71,6 +74,7 @@ inline constexpr sizetype size_v = std::tuple_size_v<std::remove_cvref_t<T>>;
 
 /**
  * @ingroup raze_meta_tuple_traits
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Declared `I`-th element type of a `tuple_like` type `T` (`std::tuple_element_t`).
  * @tparam I Zero-based element index.
  * @tparam T A `tuple_like` type.
@@ -80,6 +84,7 @@ using element_t = std::tuple_element_t<I, std::remove_cvref_t<T>>;
 
 /**
  * @ingroup raze_meta_tuple_traits
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Exact return type of `get<I>(std::declval<T>())` preserving cvref qualification of `T`.
  * @tparam I Zero-based element index.
  * @tparam T A `tuple_like` type (cvref-qualified).
@@ -89,6 +94,7 @@ using member_t = decltype(adl_get<I>(std::declval<T>()));
 
 /**
  * @ingroup raze_meta_tuple_traits
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Concept satisfied by `tuple_like` types with exactly `N` elements.
  * @tparam T Candidate type.
  * @tparam N Required element count.
@@ -98,6 +104,7 @@ concept sized_tuple_like = tuple_like<T> && (size_v<T> == N);
 
 /**
  * @ingroup raze_meta_tuple_traits
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Concept satisfied by `tuple_like` types containing at least one element (`size_v<T> > 0`).
  * @tparam T Candidate type.
  */
@@ -106,6 +113,7 @@ concept non_empty_tuple_like = tuple_like<T> && (size_v<T> > 0);
 
 /**
  * @ingroup raze_meta_tuple_traits
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Concept satisfied when `T` and all `Us...` are `tuple_like` and share the same `size_v`.
  * @tparam T First tuple-like type.
  * @tparam Us Additional tuple-like types to compare against `T`.
@@ -115,6 +123,7 @@ concept same_size_tuples = tuple_like<T> && (tuple_like<Us> && ...) && ((size_v<
 
 /**
  * @ingroup raze_meta_tuple_traits
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Number of occurrences of exact type `Target` among the elements of `T`.
  * @tparam Target Type to count.
  * @tparam T A `tuple_like` type.
@@ -126,6 +135,7 @@ inline constexpr sizetype count_type_v = [] <sizetype ... Is> (std::index_sequen
 
 /**
  * @ingroup raze_meta_tuple_traits
+ * @razeheader{raze/meta/Tuple.h}
  * @brief `true` if `Target` appears at least once among the element types of `T`.
  * @tparam Target Type to search for.
  * @tparam T A `tuple_like` type.
@@ -135,6 +145,7 @@ inline constexpr bool contains_type_v = (count_type_v<Target, T> > 0);
 
 /**
  * @ingroup raze_meta_tuple_traits
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Zero-based index of the unique occurrence of `Target` in `T`.
  *
  * Constrained on `count_type_v<Target, T> == 1`.
@@ -150,6 +161,7 @@ inline constexpr sizetype type_index_v = [] <sizetype ... Is> (std::index_sequen
 
 /**
  * @ingroup raze_meta_tuple_traits
+ * @razeheader{raze/meta/Tuple.h}
  * @brief `true` if every element type of `T` is distinct (`true` for empty tuples).
  * @tparam T A `tuple_like` type.
  */
@@ -160,6 +172,7 @@ inline constexpr bool all_unique_types_v = [] <sizetype ... Is> (std::index_sequ
 
 /**
  * @ingroup raze_meta_tuple_traits
+ * @razeheader{raze/meta/Tuple.h}
  * @brief `true` if `T` is non-empty and all of its element types are identical.
  * @tparam T A `tuple_like` type.
  */
@@ -178,6 +191,7 @@ struct apply_traits_impl<Trait, T, std::index_sequence<Is...>> {
 
 /**
  * @ingroup raze_meta_tuple_traits
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Applies a variadic metafunction `Trait<Ts...>::type` to the unpacked element types of `T`.
  * @tparam Trait Variadic trait template exposing a nested `::type`.
  * @tparam T A `tuple_like` type whose element types are unpacked into `Trait`.
@@ -195,6 +209,7 @@ struct map_traits_impl<Trait, T, std::index_sequence<Is...>> {
 
 /**
  * @ingroup raze_meta_tuple_traits
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Maps a unary metafunction `Trait<E>::type` over each element type of `T`, producing a `raze::meta::tuple`.
  * @tparam Trait Unary trait template exposing a nested `::type`.
  * @tparam T A `tuple_like` type.
@@ -222,6 +237,7 @@ struct as_tuple_impl<T, true> :
 
 /**
  * @ingroup raze_meta_tuple_traits
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Normalizes `T` to a `raze::meta::tuple` type: converts `tuple_like` types element-wise, or wraps scalars as `tuple<std::remove_cvref_t<T>>`.
  * @tparam T Any type (tuple-like or scalar).
  */

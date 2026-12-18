@@ -30,6 +30,7 @@ struct nearest_kernel {
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Rounds element-wise to the nearest integer using round-to-nearest-even (IEEE-754 default).

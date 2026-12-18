@@ -108,6 +108,7 @@ struct shuffle_t : Traits, dispatchable<shuffle_t<Traits>> {
 
 /**
  * @ingroup raze_algo_order
+ * @razeheader{raze/algorithm/order/Shuffle.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Randomly reorders elements in a range with uniform probability.

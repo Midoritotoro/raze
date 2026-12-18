@@ -29,6 +29,7 @@ struct fold_left_t : Traits {
 
 /**
  * @ingroup raze_algo_fold
+ * @razeheader{raze/algorithm/fold/FoldLeft.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Left-folds the elements of a range starting from an initial value (C++23).

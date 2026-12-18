@@ -52,6 +52,7 @@ struct inner_product_t : Traits {
 
 /**
  * @ingroup raze_algo_numeric
+ * @razeheader{raze/algorithm/numeric/InnerProduct.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Computes the sequential inner product (sum of element-wise products) of two ranges.

@@ -107,6 +107,7 @@ struct configurable_find_first_not_set_t: options::conditional_callable<configur
 
 /**
  * @ingroup raze_vx_mask_reduce
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Finds the index of the first unset lane in a SIMD mask.

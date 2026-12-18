@@ -38,6 +38,7 @@ struct contains_subrange_t : Traits {
 
 /**
  * @ingroup raze_algo_subrange
+ * @razeheader{raze/algorithm/find/ContainsSubrange.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Checks whether a range contains a given contiguous subsequence.

@@ -89,6 +89,7 @@ struct shift_left_t : Traits, dispatchable<shift_left_t<Traits>> {
 
 /**
  * @ingroup raze_algo_order
+ * @razeheader{raze/algorithm/order/ShiftLeft.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Shifts elements in a range left by `n` positions (C++23).

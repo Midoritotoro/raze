@@ -96,6 +96,7 @@ struct configurable_is_not_equal_t: options::conditional_callable<configurable_i
 
 /**
  * @ingroup raze_vx_compare
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Computes the element-wise inequality comparison of two SIMD vectors.

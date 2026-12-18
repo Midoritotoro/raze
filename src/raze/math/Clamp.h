@@ -59,6 +59,7 @@ struct configurable_clamp_t : options::conditional_callable<configurable_clamp_t
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Clamps a scalar or every lane of a SIMD vector to `[low, high]`.

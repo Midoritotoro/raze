@@ -197,6 +197,7 @@ struct generate_random_t : Traits, dispatchable<generate_random_t<Traits>> {
 
 /**
  * @ingroup raze_algo_fill
+ * @razeheader{raze/algorithm/fill/GenerateRandom.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Populates a range with random numbers from a uniform random bit generator or distribution (C++26 P1068).

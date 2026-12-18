@@ -33,6 +33,7 @@ struct binary_search_t : Traits {
 
 /**
  * @ingroup raze_algo_binary_search
+ * @razeheader{raze/algorithm/binary_search/BinarySearch.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Checks whether an element equivalent to a given value exists in a sorted range.

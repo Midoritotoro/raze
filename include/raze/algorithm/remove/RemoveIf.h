@@ -137,6 +137,7 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
 
 /**
  * @ingroup raze_algo_remove
+ * @razeheader{raze/algorithm/remove/RemoveIf.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Removes all elements satisfying a predicate from a range in-place.

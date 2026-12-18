@@ -170,6 +170,7 @@ struct configurable_or_t: options::conditional_callable<configurable_or_t, Optio
 
 /**
  * @ingroup raze_vx_bitwise
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Computes the element-wise bitwise OR of two SIMD vectors, masks, or scalars.

@@ -22,6 +22,7 @@ struct uninitialized_copy_n_t : Traits {
 
 /**
  * @ingroup raze_algo_uninitialized
+ * @razeheader{raze/algorithm/uninitialized/UninitializedCopyN.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Copy-constructs up to `n` objects into an uninitialized destination range.

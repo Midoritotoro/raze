@@ -42,6 +42,7 @@ raze_always_inline constexpr auto cat_ref_impl(std::index_sequence<Is...>, Ts&& 
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Concatenates zero or more `tuple_like` objects into a single flat `raze::meta::tuple` in one pass.
  *
  * Uses a compile-time lookup table to move/copy every element directly into its final slot without
@@ -65,6 +66,7 @@ raze_nodiscard raze_always_inline constexpr auto cat(Ts&& ... ts) {
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Creates a zero-copy forwarding-reference tuple view concatenating all elements of `ts...`.
  * @tparam Ts Zero or more `tuple_like` types.
  * @param ts Source tuple-like objects.

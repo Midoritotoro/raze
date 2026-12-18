@@ -94,6 +94,7 @@ struct transform_exclusive_scan_t : Traits, dispatchable<transform_exclusive_sca
 
 /**
  * @ingroup raze_algo_numeric
+ * @razeheader{raze/algorithm/numeric/TransformExclusiveScan.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Transforms each element via a unary operation and computes an exclusive prefix scan starting from `init`.

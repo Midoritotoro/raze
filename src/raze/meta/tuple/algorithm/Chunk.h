@@ -19,6 +19,7 @@ raze_always_inline constexpr auto chunks_ref_impl(std::index_sequence<Is...>, T&
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Partitions `t` into consecutive non-overlapping chunks of up to `K` elements (the last chunk may be shorter).
  * @tparam K Chunk size (`K > 0`).
  * @tparam T A `non_empty_tuple_like` type.
@@ -37,6 +38,7 @@ raze_nodiscard raze_always_inline constexpr auto chunks(T&& t)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `chunks<K>(t)` accepting an `index_t<K>` tag.
  * @tparam K Chunk size (`K > 0`).
  * @tparam T A `non_empty_tuple_like` type.
@@ -51,6 +53,7 @@ raze_nodiscard raze_always_inline constexpr auto chunks(T&& t, index_t<K>)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Partitions `t` into consecutive zero-copy reference-tuple chunks of up to `K` elements.
  * @tparam K Chunk size (`K > 0`).
  * @tparam T A `non_empty_tuple_like` type.
@@ -69,6 +72,7 @@ raze_nodiscard raze_always_inline constexpr auto chunks_ref(T&& t) noexcept
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `chunks_ref<K>(t)` accepting an `index_t<K>` tag.
  * @tparam K Chunk size (`K > 0`).
  * @tparam T A `non_empty_tuple_like` type.
@@ -95,6 +99,7 @@ raze_always_inline constexpr auto windows_ref_impl(std::index_sequence<Is...>, T
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Produces all overlapping contiguous sliding windows of width `W` over `t`.
  *
  * Copies elements safely even when `t` is an rvalue because elements are shared across adjacent windows.
@@ -114,6 +119,7 @@ raze_nodiscard raze_always_inline constexpr auto windows(T&& t)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `windows<W>(t)` accepting an `index_t<W>` tag.
  * @tparam W Window width (`0 < W <= size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -128,6 +134,7 @@ raze_nodiscard raze_always_inline constexpr auto windows(T&& t, index_t<W>)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Produces overlapping zero-copy reference-tuple sliding windows of width `W` over `t`.
  * @tparam W Window width (`0 < W <= size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -144,6 +151,7 @@ raze_nodiscard raze_always_inline constexpr auto windows_ref(T&& t) noexcept
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `windows_ref<W>(t)` accepting an `index_t<W>` tag.
  * @tparam W Window width (`0 < W <= size_v<T>`).
  * @tparam T A `tuple_like` type.

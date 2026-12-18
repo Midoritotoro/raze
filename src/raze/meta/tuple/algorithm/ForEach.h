@@ -47,6 +47,7 @@ raze_always_inline constexpr void adjacent_for_each_reversed_impl(std::index_seq
 
 /**
  * @ingroup raze_meta_tuple_visit
+ * @razeheader{raze/meta/Meta.h}
  * @brief Invokes `f` on corresponding elements across one or more equal-size `tuple_like` objects in ascending index order (`0 .. N-1`).
  * @tparam F Callable accepting `(member_t<I, T>, member_t<I, Ts>...)`.
  * @tparam T First `tuple_like` type.
@@ -67,6 +68,7 @@ raze_always_inline constexpr void for_each(F&& f, T&& t, Ts&& ... ts)
 
 /**
  * @ingroup raze_meta_tuple_visit
+ * @razeheader{raze/meta/Meta.h}
  * @brief Invokes `f` on corresponding elements across one or more equal-size `tuple_like` objects in reverse index order (`N-1 .. 0`).
  * @tparam F Callable accepting `(member_t<I, T>, member_t<I, Ts>...)`.
  * @tparam T First `tuple_like` type.
@@ -87,6 +89,7 @@ raze_always_inline constexpr void for_each_reversed(F&& f, T&& t, Ts&& ... ts)
 
 /**
  * @ingroup raze_meta_tuple_visit
+ * @razeheader{raze/meta/Meta.h}
  * @brief Invokes `f(index<I>, get<I>(t), get<I>(ts)...)` for each `I` from `0` to `N-1`.
  * @tparam F Callable accepting `(index_t<I>, member_t<I, T>, member_t<I, Ts>...)`.
  * @tparam T First `tuple_like` type.
@@ -107,6 +110,7 @@ raze_always_inline constexpr void for_each_index(F&& f, T&& t, Ts&& ... ts)
 
 /**
  * @ingroup raze_meta_tuple_visit
+ * @razeheader{raze/meta/Meta.h}
  * @brief Invokes `f(index<I>, get<I>(t), get<I>(ts)...)` in reverse index order (`N-1` down to `0`).
  * @tparam F Callable accepting `(index_t<I>, member_t<I, T>, member_t<I, Ts>...)`.
  * @tparam T First `tuple_like` type.
@@ -127,6 +131,7 @@ raze_always_inline constexpr void for_each_index_reversed(F&& f, T&& t, Ts&& ...
 
 /**
  * @ingroup raze_meta_tuple_visit
+ * @razeheader{raze/meta/Meta.h}
  * @brief Invokes `f(get<I>(t), get<I + 1>(t))` for every adjacent element pair from `I = 0` to `N - 2`.
  *
  * Does nothing if `size_v<T> < 2`.
@@ -144,6 +149,7 @@ raze_always_inline constexpr void adjacent_for_each(F&& f, T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_visit
+ * @razeheader{raze/meta/Meta.h}
  * @brief Invokes `f(get<I>(t), get<I + 1>(t))` for every adjacent pair in reverse order (`I = N - 2` down to `0`).
  *
  * Does nothing if `size_v<T> < 2`.

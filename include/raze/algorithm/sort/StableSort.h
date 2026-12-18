@@ -89,6 +89,7 @@ struct stable_sort_t : Traits, dispatchable<stable_sort_t<Traits>> {
 
 /**
  * @ingroup raze_algo_sort
+ * @razeheader{raze/algorithm/sort/StableSort.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Sorts elements in a random-access range while preserving relative order of equivalent elements (C++26 P2562 `constexpr`).

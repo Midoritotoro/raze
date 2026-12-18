@@ -82,6 +82,7 @@ struct configurable_cos_t: options::conditional_callable<configurable_cos_t, Opt
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Computes the element-wise cosine of a floating-point scalar or SIMD vector (in radians).

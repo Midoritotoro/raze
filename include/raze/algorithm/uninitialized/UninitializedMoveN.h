@@ -22,6 +22,7 @@ struct uninitialized_move_n_t : Traits {
 
 /**
  * @ingroup raze_algo_uninitialized
+ * @razeheader{raze/algorithm/uninitialized/UninitializedMoveN.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Move-constructs up to `n` objects into an uninitialized destination range.

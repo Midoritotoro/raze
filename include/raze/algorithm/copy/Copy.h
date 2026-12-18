@@ -160,6 +160,7 @@ struct copy_t : Traits, dispatchable<copy_t<Traits>> {
 
 /**
  * @ingroup raze_algo_copy
+ * @razeheader{raze/algorithm/copy/Copy.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Copies the elements in a range to another range.

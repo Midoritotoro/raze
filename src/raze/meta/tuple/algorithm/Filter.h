@@ -83,6 +83,7 @@ raze_always_inline constexpr auto filter_take_ref_impl(std::index_sequence<Is...
 
 /**
  * @ingroup raze_meta_tuple_filter
+ * @razeheader{raze/meta/Meta.h}
  * @brief Extracts all elements of `t` whose declared element type satisfies `Pred<E>::value` in a single flat pass.
  * @tparam Pred Unary type-trait template exposing `static constexpr bool value`.
  * @tparam T A `tuple_like` type.
@@ -97,6 +98,7 @@ raze_nodiscard raze_always_inline constexpr auto filter(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_filter
+ * @razeheader{raze/meta/Meta.h}
  * @brief Creates a zero-copy forwarding-reference view of elements in `t` satisfying `Pred<E>::value`.
  * @tparam Pred Unary type-trait template exposing `static constexpr bool value`.
  * @tparam T A `tuple_like` type.
@@ -111,6 +113,7 @@ raze_nodiscard raze_always_inline constexpr auto filter_ref(T&& t) noexcept {
 
 /**
  * @ingroup raze_meta_tuple_filter
+ * @razeheader{raze/meta/Meta.h}
  * @brief Extracts all elements of `t` whose declared element type does not satisfy `Pred<E>::value`.
  * @tparam Pred Unary type-trait template exposing `static constexpr bool value`.
  * @tparam T A `tuple_like` type.
@@ -127,6 +130,7 @@ raze_nodiscard raze_always_inline constexpr auto filter_not(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_filter
+ * @razeheader{raze/meta/Meta.h}
  * @brief Creates a zero-copy forwarding-reference view of elements in `t` not satisfying `Pred<E>::value`.
  * @tparam Pred Unary type-trait template exposing `static constexpr bool value`.
  * @tparam T A `tuple_like` type.
@@ -143,6 +147,7 @@ raze_nodiscard raze_always_inline constexpr auto filter_not_ref(T&& t) noexcept 
 
 /**
  * @ingroup raze_meta_tuple_filter
+ * @razeheader{raze/meta/Meta.h}
  * @brief Partitions `t` into a 2-tuple `(matching, non_matching)` according to compile-time type predicate `Pred<E>::value`.
  *
  * Move-safe: each element of `t` is forwarded exactly once into either the first or second partition.
@@ -163,6 +168,7 @@ raze_nodiscard raze_always_inline constexpr auto partition(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_filter
+ * @razeheader{raze/meta/Meta.h}
  * @brief Removes consecutive elements with identical declared types (analogous to `std::unique` on types), keeping the first element of each run.
  * @tparam T A `tuple_like` type.
  * @param t Source tuple-like object.
@@ -176,6 +182,7 @@ raze_nodiscard raze_always_inline constexpr auto unique_types(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_filter
+ * @razeheader{raze/meta/Meta.h}
  * @brief Removes all globally duplicate element types from `t`, retaining only the first occurrence of each distinct type.
  * @tparam T A `tuple_like` type.
  * @param t Source tuple-like object.

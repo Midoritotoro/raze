@@ -381,6 +381,7 @@ struct minmax_element_t : Traits, dispatchable<minmax_element_t<Traits>> {
 
 /**
  * @ingroup raze_algo_extreme
+ * @razeheader{raze/algorithm/extreme/MinmaxElement.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Finds iterators to both the smallest and largest elements in a range.

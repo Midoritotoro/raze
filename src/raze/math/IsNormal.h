@@ -37,6 +37,7 @@ struct is_normal_kernel {
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Checks element-wise whether a floating-point scalar or SIMD lane is normal (neither zero, subnormal, Inf, nor NaN).

@@ -112,6 +112,7 @@ struct configurable_vmax_t: options::conditional_callable<configurable_vmax_t, O
 
 /**
  * @ingroup raze_vx_arith
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Computes the element-wise maximum of two SIMD vectors or scalars.
@@ -209,6 +210,7 @@ constexpr inline auto vertical_max = options::functor<configurable_vmax_t>;
 
 /**
  * @ingroup raze_vx_arith
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Alias for `raze::vx::vertical_max`.

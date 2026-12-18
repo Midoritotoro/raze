@@ -72,6 +72,7 @@ struct accumulate_t : Traits, dispatchable<accumulate_t<Traits>> {
 
 /**
  * @ingroup raze_algo_numeric
+ * @razeheader{raze/algorithm/numeric/Accumulate.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Computes the left-to-right sum or generalized accumulation of elements in a range.

@@ -78,6 +78,7 @@ struct fold_right_last_t : Traits, dispatchable<fold_right_last_t<Traits>> {
 
 /**
  * @ingroup raze_algo_fold
+ * @razeheader{raze/algorithm/fold/FoldRightLast.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Right-folds a bidirectional range using its last element as the initial value (C++23).

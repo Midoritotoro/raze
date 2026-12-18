@@ -112,6 +112,7 @@ struct inclusive_scan_t : Traits, dispatchable<inclusive_scan_t<Traits>> {
 
 /**
  * @ingroup raze_algo_numeric
+ * @razeheader{raze/algorithm/numeric/InclusiveScan.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Computes an inclusive prefix scan over a range with an optional initial value.

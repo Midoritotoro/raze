@@ -330,6 +330,21 @@
  * @defgroup raze_math Math
  * @brief Vector and scalar math functions, rounding, classification, and options in `raze::math`.
  *
+ * All vector-capable functors support fixed-width (`simd`), VLA (`dsimd`), and scalar arithmetic
+ * inputs, as well as conditional execution (`[m]`, `[m, src]`, `[cond]`, `[cond, fallback]`).
+ *
+ * ### Categories
+ *
+ * | Category | Functions / Helpers |
+ * | :--- | :--- |
+ * | **Basic & Clamping** | `abs`, `min`, `max`, `clamp`, `copysign`, `saturating_cast` |
+ * | **Fused Multiply-Add** | `fma`, `fms`, `fnma`, `fnms` |
+ * | **Roots & Reciprocals** | `sqrt`, `rsqrt`, `rcp` (supports `math::raw`) |
+ * | **Rounding** | `floor`, `ceil`, `trunc`, `round`, `nearest` |
+ * | **Trigonometry** | `sin`, `cos`, `tan` |
+ * | **IEEE-754 Classification** | `is_nan`, `is_inf`, `is_finite`, `is_not_finite`, `is_normal`, `is_subnormal`, `is_zero`, `signbit`, `is_unordered` |
+ * | **Options & Bit Utilities** | `raw`, `bit_cast`, `pointer_to_integral` |
+ *
  * @see @ref math_precision
  * @see @ref mask_semantics
  */

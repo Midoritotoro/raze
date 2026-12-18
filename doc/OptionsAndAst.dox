@@ -53,10 +53,16 @@
  * ### 3. `unroll<N>`
  *
  * Controls manual SIMD loop unrolling factor (`unroll<1>` disables unrolling). Many algorithms
- * (`for_each`, `transform`, `reverse`, `reverse_copy`, `copy_backward`, etc.) already default to
- * `[raze::options::unroll<4>]`.
+ * (`for_each`, `transform`, `fill`, `copy`, `copy_backward`, `reverse`, `reverse_copy`, `find`,
+ * `count`, etc.) already default to `[raze::options::unroll<4>]`.
  * - Lowering to `[raze::options::unroll<1>]` can reduce register spills on register-constrained
  *   kernels or VLA loops with complex expressions.
+ * - **RISC-V RVV 1.0 `LMUL` scaling:** On RVV 1.0, opted-in memory-bound algorithms (`fill`, `copy`,
+ *   `copy_backward`, `reverse`, `reverse_copy`, `find` / `find_if`, `count` / `count_if`, `equal`,
+ *   `mismatch`) map `unroll<N>` directly to hardware vector register grouping (`LMUL` = `m1` / `m2` /
+ *   `m4` / `m8`; capped at `m4` for `reverse` because of index/offset registers) with a clean `m1`
+ *   tail epilogue. This widens throughput across consecutive vector registers without duplicating
+ *   loop instructions.
  * - Ignored by `fscalar`; forwarded as compiler unroll pragmas on `[fautovec]` where supported.
  *
  * ### 4. Parallel Scheduling (Reserved): `par`, `grain_size<N>`, `threads<N>`

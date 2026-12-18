@@ -70,6 +70,7 @@ struct sort_heap_t : Traits, dispatchable<sort_heap_t<Traits>> {
 
 /**
  * @ingroup raze_algo_heap
+ * @razeheader{raze/algorithm/heap/SortHeap.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Converts a max-heap into a sorted range in ascending order.

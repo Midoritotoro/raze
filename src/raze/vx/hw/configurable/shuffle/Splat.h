@@ -50,6 +50,7 @@ struct configurable_splat_t {
 
 /**
  * @ingroup raze_vx_shuffle
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Broadcasts a single element from a SIMD vector to all lanes.

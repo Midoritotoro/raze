@@ -8,6 +8,7 @@ __RAZE_META_NAMESPACE_BEGIN
 
 /**
  * @ingroup raze_meta_tuple_access
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Direct-initializes `Target` using the unpacked elements of `t` (`Target(get<Is>(t)...)`).
  * @tparam Target Type to construct.
  * @tparam T A `tuple_like` type.
@@ -21,6 +22,7 @@ raze_nodiscard raze_always_inline constexpr Target make_from_tuple(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_access
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Aggregate/brace-initializes `Target` using the unpacked elements of `t` (`Target{get<Is>(t)...}`).
  * @tparam Target Type to construct.
  * @tparam T A `tuple_like` type.
@@ -34,6 +36,7 @@ raze_nodiscard raze_always_inline constexpr Target from_tuple(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_access
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Invokes callable `f` with the unpacked elements of `t` as arguments.
  *
  * Supports functors, lambdas, function pointers, and member pointers, propagating exact

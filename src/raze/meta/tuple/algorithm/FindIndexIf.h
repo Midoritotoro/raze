@@ -14,6 +14,7 @@ raze_always_inline constexpr sizetype find_index_if_impl(std::index_sequence<Is.
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Finds the zero-based index of the first element in `t` satisfying `pred` (short-circuiting).
  * @tparam T A `tuple_like` type.
  * @tparam Pred Unary predicate callable.
@@ -28,6 +29,7 @@ raze_nodiscard raze_always_inline constexpr sizetype find_index_if(T&& t, Pred&&
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Alias for `find_index_if(t, pred)`.
  * @tparam T A `tuple_like` type.
  * @tparam Pred Unary predicate callable.

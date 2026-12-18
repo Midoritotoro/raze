@@ -116,6 +116,7 @@ struct shift_right_t : Traits, dispatchable<shift_right_t<Traits>> {
 
 /**
  * @ingroup raze_algo_order
+ * @razeheader{raze/algorithm/order/ShiftRight.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Shifts elements in a range right by `n` positions (C++23).

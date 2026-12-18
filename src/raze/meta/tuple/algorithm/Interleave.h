@@ -17,6 +17,7 @@ raze_always_inline constexpr auto stride_ref_impl(std::index_sequence<Is...>, T&
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Selects every `S`-th element of `t` starting from `Offset`: indices `Offset, Offset + S, Offset + 2*S, ...`.
  *
  * Returns `tuple<>{}` if `Offset >= size_v<T>`.
@@ -39,6 +40,7 @@ raze_nodiscard raze_always_inline constexpr auto stride(T&& t)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Creates a zero-copy forwarding-reference view of every `S`-th element of `t` starting from `Offset`.
  * @tparam S Stride step (`S > 0`).
  * @tparam Offset Initial element offset (defaults to `0`).
@@ -69,6 +71,7 @@ raze_always_inline constexpr auto interleave_ref_impl(std::index_sequence<Is...>
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Interleaves one or more equal-size `tuple_like` objects in round-robin order (`t0[0], t1[0], ..., t0[1], t1[1], ...`).
  * @tparam T0 First `tuple_like` type.
  * @tparam Ts Additional `tuple_like` types of the same size as `T0`.
@@ -89,6 +92,7 @@ raze_nodiscard raze_always_inline constexpr auto interleave(T0&& t0, Ts&& ... ts
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Creates a zero-copy forwarding-reference view interleaving `t0` and `ts...` in round-robin order.
  * @tparam T0 First `tuple_like` type.
  * @tparam Ts Additional `tuple_like` types of the same size as `T0`.
@@ -121,6 +125,7 @@ raze_always_inline constexpr auto deinterleave_ref_impl(std::index_sequence<Is..
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Inverse of `interleave`: separates `t` into a `K`-tuple of strided sub-tuples `(stride<K, 0>(t), ..., stride<K, K-1>(t))`.
  * @tparam K Number of interleaved channels (`K > 0`).
  * @tparam T A `tuple_like` type.
@@ -136,6 +141,7 @@ raze_nodiscard raze_always_inline constexpr auto deinterleave(T&& t)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `deinterleave<K>(t)` accepting an `index_t<K>` tag.
  * @tparam K Number of interleaved channels (`K > 0`).
  * @tparam T A `tuple_like` type.
@@ -150,6 +156,7 @@ raze_nodiscard raze_always_inline constexpr auto deinterleave(T&& t, index_t<K>)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Zero-copy reference-view inverse of `interleave`: returns a `K`-tuple of `stride_ref<K, g>(t)` views.
  * @tparam K Number of interleaved channels (`K > 0`).
  * @tparam T A `tuple_like` type.
@@ -165,6 +172,7 @@ raze_nodiscard raze_always_inline constexpr auto deinterleave_ref(T&& t) noexcep
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `deinterleave_ref<K>(t)` accepting an `index_t<K>` tag.
  * @tparam K Number of interleaved channels (`K > 0`).
  * @tparam T A `tuple_like` type.

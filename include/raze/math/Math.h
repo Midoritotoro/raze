@@ -1,5 +1,9 @@
 #ifndef RAZE_GUARD_INCLUDE_RAZE_MATH_MATH_H_
 #define RAZE_GUARD_INCLUDE_RAZE_MATH_MATH_H_
+/**
+ * @file
+ * @brief Umbrella header for `raze::math` vector and scalar mathematical operations.
+ */
 #include <src/raze/math/Options.h>
 #include <src/raze/math/MinMax.h>
 #include <src/raze/math/Abs.h>

@@ -128,6 +128,7 @@ struct push_heap_t : Traits, dispatchable<push_heap_t<Traits>> {
 
 /**
  * @ingroup raze_algo_heap
+ * @razeheader{raze/algorithm/heap/PushHeap.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Inserts the last element of a range into the max-heap formed by the preceding elements.

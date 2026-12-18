@@ -27,6 +27,7 @@ struct count_if_not_t : Traits {
 
 /**
  * @ingroup raze_algo_count
+ * @razeheader{raze/algorithm/find/CountIfNot.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Counts the elements in a range that do not satisfy a unary predicate.

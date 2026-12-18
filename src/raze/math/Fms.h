@@ -109,6 +109,7 @@ struct configurable_fms_t : options::conditional_callable<configurable_fms_t, Op
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Computes the element-wise fused multiply-subtract `(x * y) - z`.

@@ -150,6 +150,7 @@ struct is_permutation_t : Traits, dispatchable<is_permutation_t<Traits>> {
 
 /**
  * @ingroup raze_algo_order
+ * @razeheader{raze/algorithm/order/IsPermutation.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Checks whether one range is a permutation of another range.

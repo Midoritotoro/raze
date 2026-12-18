@@ -80,6 +80,7 @@ struct configurable_is_unordered_t : options::conditional_callable<configurable_
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Checks element-wise whether two floating-point operands are unordered (at least one is NaN).

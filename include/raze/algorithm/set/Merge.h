@@ -123,6 +123,7 @@ struct merge_t : Traits, dispatchable<merge_t<Traits>> {
 
 /**
  * @ingroup raze_algo_set
+ * @razeheader{raze/algorithm/set/Merge.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Merges two sorted ranges into a single sorted output range stably.

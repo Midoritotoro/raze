@@ -98,6 +98,7 @@ struct lexicographical_compare_t : Traits, dispatchable<lexicographical_compare_
 
 /**
  * @ingroup raze_algo_query
+ * @razeheader{raze/algorithm/find/LexicographicalCompare.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Checks whether one range is lexicographically less than another.

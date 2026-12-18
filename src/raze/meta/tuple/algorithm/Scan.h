@@ -47,6 +47,7 @@ raze_always_inline constexpr auto exc_scan_r(Op& op, T&& t, Cur cur, Acc ... acc
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Computes the left-to-right inclusive prefix scan of `t` under `op`.
  *
  * For `t = (a, b, c)`, produces `(a, op(a, b), op(op(a, b), c))`. Returns `tuple<>{}` for empty tuples.
@@ -68,6 +69,7 @@ raze_nodiscard raze_always_inline constexpr auto inclusive_scan_left(Op&& op, T&
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Computes the left-to-right inclusive prefix scan of `t` seeded with `init`.
  *
  * For `t = (a, b)`, produces `(op(init, a), op(op(init, a), b))`. Returns `tuple<>{}` for empty tuples.
@@ -91,6 +93,7 @@ raze_nodiscard raze_always_inline constexpr auto inclusive_scan_left(Op&& op, T&
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Computes the left-to-right exclusive prefix scan of `t` seeded with `init`.
  *
  * For `t = (a, b, c)`, produces `(init, op(init, a), op(op(init, a), b))`. Returns `tuple<>{}` for empty tuples.
@@ -111,6 +114,7 @@ raze_nodiscard raze_always_inline constexpr auto exclusive_scan_left(Op&& op, T&
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Computes the right-to-left inclusive suffix scan of `t` under `op`.
  *
  * For `t = (a, b, c)`, produces `(op(a, op(b, c)), op(b, c), c)`. Returns `tuple<>{}` for empty tuples.
@@ -134,6 +138,7 @@ raze_nodiscard raze_always_inline constexpr auto inclusive_scan_right(Op&& op, T
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Computes the right-to-left inclusive suffix scan of `t` seeded with `init`.
  *
  * For `t = (a, b)`, produces `(op(a, op(b, init)), op(b, init))`. Returns `tuple<>{}` for empty tuples.
@@ -159,6 +164,7 @@ raze_nodiscard raze_always_inline constexpr auto inclusive_scan_right(Op&& op, T
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Computes the right-to-left exclusive suffix scan of `t` seeded with `init`.
  *
  * For `t = (a, b, c)`, produces `(op(b, op(c, init)), op(c, init), init)`. Returns `tuple<>{}` for empty tuples.

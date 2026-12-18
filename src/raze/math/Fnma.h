@@ -109,6 +109,7 @@ struct configurable_fnma_t: options::conditional_callable<configurable_fnma_t, O
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Computes the element-wise fused negative multiply-add `-(x * y) + z` (`z - x * y`).

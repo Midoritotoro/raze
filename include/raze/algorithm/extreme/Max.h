@@ -310,6 +310,7 @@ struct max_t : Traits, dispatchable<max_t<Traits>> {
 
 /**
  * @ingroup raze_algo_extreme
+ * @razeheader{raze/algorithm/extreme/Max.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Returns the largest element in a range.

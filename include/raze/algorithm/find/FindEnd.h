@@ -600,6 +600,7 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
 
 /**
  * @ingroup raze_algo_subrange
+ * @razeheader{raze/algorithm/find/FindEnd.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Searches for the last occurrence of a subsequence in a range.

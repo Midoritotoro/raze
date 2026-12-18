@@ -284,6 +284,7 @@ struct min_element_t : Traits, dispatchable<min_element_t<Traits>> {
 
 /**
  * @ingroup raze_algo_extreme
+ * @razeheader{raze/algorithm/extreme/MinElement.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Finds an iterator to the smallest element in a range.

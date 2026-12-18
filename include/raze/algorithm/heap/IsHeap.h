@@ -30,6 +30,7 @@ struct is_heap_t : Traits {
 
 /**
  * @ingroup raze_algo_heap
+ * @razeheader{raze/algorithm/heap/IsHeap.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Checks whether a range satisfies the max-heap property.

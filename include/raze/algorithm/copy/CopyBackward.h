@@ -156,6 +156,7 @@ struct copy_backward_t : Traits, dispatchable<copy_backward_t<Traits>> {
 
 /**
  * @ingroup raze_algo_copy
+ * @razeheader{raze/algorithm/copy/CopyBackward.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Copies a range of elements in backward order.

@@ -62,6 +62,7 @@ struct destroy_at_t : Traits {
 
 /**
  * @ingroup raze_algo_uninitialized
+ * @razeheader{raze/algorithm/uninitialized/DestroyAt.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Destroys an object (or array of objects) at a given address.

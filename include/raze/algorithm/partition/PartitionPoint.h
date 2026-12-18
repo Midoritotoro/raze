@@ -82,6 +82,7 @@ struct partition_point_t : Traits, dispatchable<partition_point_t<Traits>> {
 
 /**
  * @ingroup raze_algo_partition
+ * @razeheader{raze/algorithm/partition/PartitionPoint.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Locates the first element in a partitioned range that does not satisfy a predicate.

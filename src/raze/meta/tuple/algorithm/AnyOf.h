@@ -26,6 +26,7 @@ raze_always_inline constexpr bool any_of_rev_truthy_impl(std::index_sequence<Is.
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Checks whether `pred(elem)` evaluates to `true` for at least one element of `t` (left-to-right, short-circuiting).
  * @tparam T A `tuple_like` type.
  * @tparam Pred Unary predicate callable.
@@ -40,6 +41,7 @@ raze_nodiscard raze_always_inline constexpr bool any_of(T&& t, Pred&& pred) {
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Checks whether `pred(get<I>(t), get<I>(ts)...)` evaluates to `true` for at least one index across equal-size tuples (left-to-right, short-circuiting).
  * @tparam Pred Predicate callable accepting `(member_t<I, T>, member_t<I, Ts>...)`.
  * @tparam T First `tuple_like` type.
@@ -59,6 +61,7 @@ raze_nodiscard raze_always_inline constexpr bool any_of(Pred&& pred, T&& t, Ts&&
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Checks whether at least one element of `t` is truthy (left-to-right, short-circuiting).
  * @tparam T A `tuple_like` type.
  * @param t Source tuple-like object.
@@ -71,6 +74,7 @@ raze_nodiscard raze_always_inline constexpr bool any_of(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Checks whether `pred(elem)` evaluates to `true` for at least one element of `t` in reverse order (short-circuiting).
  * @tparam T A `tuple_like` type.
  * @tparam Pred Unary predicate callable.
@@ -87,6 +91,7 @@ raze_nodiscard raze_always_inline constexpr bool any_of_reversed(T&& t, Pred&& p
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Checks whether `pred(get<I>(t), get<I>(ts)...)` evaluates to `true` for at least one index in reverse order (short-circuiting).
  * @tparam Pred Predicate callable accepting `(member_t<I, T>, member_t<I, Ts>...)`.
  * @tparam T First `tuple_like` type.
@@ -109,6 +114,7 @@ raze_nodiscard raze_always_inline constexpr bool any_of_reversed(Pred&& pred, T&
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Checks whether at least one element of `t` is truthy, evaluating in reverse order (short-circuiting).
  * @tparam T A `tuple_like` type.
  * @param t Source tuple-like object.

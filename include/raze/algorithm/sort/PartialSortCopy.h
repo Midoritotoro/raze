@@ -127,6 +127,7 @@ struct partial_sort_copy_t : Traits, dispatchable<partial_sort_copy_t<Traits>> {
 
 /**
  * @ingroup raze_algo_sort
+ * @razeheader{raze/algorithm/sort/PartialSortCopy.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Copies the smallest elements of a range into a destination range in sorted order.

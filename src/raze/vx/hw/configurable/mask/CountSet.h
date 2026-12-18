@@ -76,6 +76,7 @@ struct configurable_count_set_t: options::conditional_callable<configurable_coun
 
 /**
  * @ingroup raze_vx_mask_reduce
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Counts the number of set lanes in a SIMD mask.

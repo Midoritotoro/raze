@@ -94,6 +94,7 @@ struct partial_sort_t : Traits, dispatchable<partial_sort_t<Traits>> {
 
 /**
  * @ingroup raze_algo_sort
+ * @razeheader{raze/algorithm/sort/PartialSort.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Partially sorts a range so that the first `middle - first` elements are the smallest in sorted order.

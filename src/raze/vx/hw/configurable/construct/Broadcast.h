@@ -77,6 +77,7 @@ struct configurable_broadcast_t {
 
 /**
  * @ingroup raze_vx_construct
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Broadcasts a scalar value to every lane of a SIMD vector.

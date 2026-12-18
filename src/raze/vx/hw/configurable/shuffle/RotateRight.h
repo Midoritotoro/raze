@@ -77,6 +77,7 @@ struct configurable_rotate_right_t : options::conditional_callable<configurable_
 
 /**
  * @ingroup raze_vx_shuffle
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Rotates the elements of a SIMD vector to the right.

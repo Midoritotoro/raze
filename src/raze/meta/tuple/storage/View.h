@@ -46,6 +46,7 @@ raze_always_inline constexpr decltype(auto) apply_impl(std::index_sequence<Is...
 
 /**
  * @ingroup raze_meta_tuple_access
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Creates a zero-copy forwarding-reference tuple view over all elements of `t`.
  * @tparam T A `tuple_like` type.
  * @param t Source tuple-like object.
@@ -58,6 +59,7 @@ raze_nodiscard raze_always_inline constexpr auto to_ref(T&& t) noexcept {
 
 /**
  * @ingroup raze_meta_tuple_access
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Creates a zero-copy forwarding-reference tuple view over the elements of `t` in reverse order.
  * @tparam T A `tuple_like` type.
  * @param t Source tuple-like object.
@@ -70,6 +72,7 @@ raze_nodiscard raze_always_inline constexpr auto reversed_ref(T&& t) noexcept {
 
 /**
  * @ingroup raze_meta_tuple_access
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Materializes any `tuple_like` object (`std::tuple`, `std::pair`, `std::array`, etc.) into a `raze::meta::tuple`.
  * @tparam T A `tuple_like` type.
  * @param t Source tuple-like object.
@@ -82,6 +85,7 @@ raze_nodiscard raze_always_inline constexpr auto to_tuple(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_access
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Normalizes any value to a `raze::meta::tuple`.
  *
  * - If `T` is already a `raze::meta::tuple`, forwards `x` unchanged without copying.
@@ -102,6 +106,7 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) as_tuple(T&& x) {
 
 /**
  * @ingroup raze_meta_tuple_access
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Returns a reference to the first element (`index 0`) of a non-empty tuple-like object.
  * @tparam T A `non_empty_tuple_like` type.
  * @param t Source tuple-like object.
@@ -114,6 +119,7 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) front(T&& t) noexcept
 
 /**
  * @ingroup raze_meta_tuple_access
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Returns a reference to the last element (`size_v<T> - 1`) of a non-empty tuple-like object.
  * @tparam T A `non_empty_tuple_like` type.
  * @param t Source tuple-like object.

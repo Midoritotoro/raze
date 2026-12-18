@@ -129,6 +129,7 @@ struct set_symmetric_difference_t : Traits, dispatchable<set_symmetric_differenc
 
 /**
  * @ingroup raze_algo_set
+ * @razeheader{raze/algorithm/set/SetSymmetricDifference.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Computes the sorted symmetric difference of two sorted ranges.

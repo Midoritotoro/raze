@@ -164,6 +164,7 @@ struct sort_t : Traits, dispatchable<sort_t<Traits>> {
 
 /**
  * @ingroup raze_algo_sort
+ * @razeheader{raze/algorithm/sort/Sort.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Sorts elements in a random-access range into ascending order (unstable introsort).

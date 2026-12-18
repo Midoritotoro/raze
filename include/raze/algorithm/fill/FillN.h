@@ -20,6 +20,7 @@ struct fill_n_t : Traits {
 
 /**
  * @ingroup raze_algo_fill
+ * @razeheader{raze/algorithm/fill/FillN.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Assigns the given value to the first `n` elements of a sequence.

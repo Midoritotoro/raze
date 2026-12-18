@@ -170,6 +170,7 @@ struct configurable_xor_t: options::conditional_callable<configurable_xor_t, Opt
 
 /**
  * @ingroup raze_vx_bitwise
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Computes the element-wise bitwise XOR of two SIMD vectors, masks, or scalars.

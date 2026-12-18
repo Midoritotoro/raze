@@ -36,6 +36,7 @@ struct is_zero_kernel {
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Checks element-wise whether a floating-point scalar or SIMD lane is zero (`+0.0` or `-0.0`).

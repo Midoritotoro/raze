@@ -38,6 +38,7 @@ struct count_t : Traits {
 
 /**
  * @ingroup raze_algo_count
+ * @razeheader{raze/algorithm/find/Count.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Counts the elements in a range that are equal to a given value.

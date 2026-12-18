@@ -36,6 +36,7 @@ struct is_nan_kernel {
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Checks element-wise whether a floating-point scalar or SIMD lane is NaN.

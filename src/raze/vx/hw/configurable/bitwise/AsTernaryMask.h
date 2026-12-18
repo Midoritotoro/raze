@@ -13,6 +13,7 @@ struct as_ternary_mask_t {
 
 /**
  * @ingroup raze_vx_bitwise
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Generates a compile-time truth table immediate for `ternarylogic` from a symbolic logical expression.

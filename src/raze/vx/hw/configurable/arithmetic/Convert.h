@@ -38,6 +38,7 @@ struct ignore_unsupported_mode {};
 
 /**
  * @ingroup raze_vx_arith
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Option for `convert` enabling pass-through behavior for non-arithmetic `trivially_copyable` types.
@@ -53,6 +54,7 @@ struct saturated_mode {};
 
 /**
  * @ingroup raze_vx_arith
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Option for `convert` enabling saturating numeric conversions.
@@ -278,6 +280,7 @@ struct configurable_convert_t {
 
 /**
  * @ingroup raze_vx_arith
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Converts every lane of a SIMD vector, mask, or scalar to a different type, with optional saturation and pass-through.
@@ -385,6 +388,7 @@ constexpr inline auto convert = options::functor<configurable_convert_t<T>::temp
 
 /**
  * @ingroup raze_vx_concepts
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Heuristic hint: will `convert<To>` on this SIMD type emit native SIMD?

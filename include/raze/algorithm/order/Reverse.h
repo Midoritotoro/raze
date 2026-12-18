@@ -110,6 +110,7 @@ struct reverse_t : Traits, dispatchable<reverse_t<Traits>> {
 
 /**
  * @ingroup raze_algo_order
+ * @razeheader{raze/algorithm/order/Reverse.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Reverses the order of elements in a range in place.

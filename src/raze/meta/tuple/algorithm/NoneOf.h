@@ -6,6 +6,7 @@ __RAZE_META_NAMESPACE_BEGIN
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Checks whether no element of `t` satisfies `pred` (left-to-right, short-circuiting).
  * @tparam T A `tuple_like` type.
  * @tparam Pred Unary predicate callable.
@@ -20,6 +21,7 @@ raze_nodiscard raze_always_inline constexpr bool none_of(T&& t, Pred&& pred) {
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Checks whether no index position across equal-size tuples satisfies `pred` (left-to-right, short-circuiting).
  * @tparam Pred Predicate callable accepting `(member_t<I, T>, member_t<I, Ts>...)`.
  * @tparam T First `tuple_like` type.
@@ -38,6 +40,7 @@ raze_nodiscard raze_always_inline constexpr bool none_of(Pred&& pred, T&& t, Ts&
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Checks whether no element of `t` is truthy (left-to-right, short-circuiting).
  * @tparam T A `tuple_like` type.
  * @param t Source tuple-like object.
@@ -50,6 +53,7 @@ raze_nodiscard raze_always_inline constexpr bool none_of(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Checks whether no element of `t` satisfies `pred`, evaluating in reverse order (short-circuiting).
  * @tparam T A `tuple_like` type.
  * @tparam Pred Unary predicate callable.
@@ -64,6 +68,7 @@ raze_nodiscard raze_always_inline constexpr bool none_of_reversed(T&& t, Pred&& 
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Checks whether no index position across equal-size tuples satisfies `pred`, evaluating in reverse order (short-circuiting).
  * @tparam Pred Predicate callable accepting `(member_t<I, T>, member_t<I, Ts>...)`.
  * @tparam T First `tuple_like` type.
@@ -82,6 +87,7 @@ raze_nodiscard raze_always_inline constexpr bool none_of_reversed(Pred&& pred, T
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Checks whether no element of `t` is truthy, evaluating in reverse order (short-circuiting).
  * @tparam T A `tuple_like` type.
  * @param t Source tuple-like object.

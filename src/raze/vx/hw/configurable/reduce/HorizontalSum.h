@@ -75,6 +75,7 @@ struct configurable_hsum_t: options::conditional_callable<configurable_hsum_t, O
 
 /**
  * @ingroup raze_vx_reduce
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Computes the horizontal sum of a SIMD vector.
@@ -136,6 +137,7 @@ constexpr inline auto horizontal_sum = options::functor<configurable_hsum_t>;
 
 /**
  * @ingroup raze_vx_reduce
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Alias for `raze::vx::horizontal_sum`.

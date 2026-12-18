@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="doc/assets/raze-banner.png" width="200" alt="RAZE logo"/>
+</p>
+
 # raze
 
 **Rapid Algorithms & Zero-overhead Abstractions Extension** — a header-only **C++20 / C++23** library providing portable fixed-width and Variable-Length Array (VLA) SIMD vectors (`raze::vx`), scalar/vector mathematics (`raze::math`), compile-time aggregate tuple utilities (`raze::meta`), and runtime-dispatched STL-compatible algorithms (`raze::algorithm`).

@@ -9,6 +9,7 @@ __RAZE_META_NAMESPACE_BEGIN
 
 /**
  * @ingroup raze_meta_tags
+ * @razeheader{raze/meta/Meta.h}
  * @struct index_t raze/meta/Tuple.h <raze/meta/Tuple.h>
  * @brief Compile-time non-negative index tag carrying the value `I` in its type.
  *
@@ -46,6 +47,7 @@ struct index_t {
 
 /**
  * @ingroup raze_meta_tags
+ * @razeheader{raze/meta/Meta.h}
  * @brief Variable template instance of `index_t<I>`.
  * @tparam I Compile-time index value.
  */
@@ -54,6 +56,7 @@ inline constexpr index_t<I> index{};
 
 /**
  * @ingroup raze_meta_tags
+ * @razeheader{raze/meta/Meta.h}
  * @struct type_t raze/meta/Tuple.h <raze/meta/Tuple.h>
  * @brief Empty compile-time type tag carrying `T` without instantiating an object of type `T`.
  *
@@ -70,6 +73,7 @@ struct type_t {
 
 /**
  * @ingroup raze_meta_tags
+ * @razeheader{raze/meta/Meta.h}
  * @brief Variable template instance of `type_t<T>`.
  * @tparam T The wrapped type.
  */
@@ -91,6 +95,7 @@ constexpr raze_always_inline sizetype parse_index() noexcept {
 
 /**
  * @ingroup raze_meta_tags
+ * @razeheader{raze/meta/Meta.h}
  * @brief User-defined literal producing a compile-time `index_t<N>` tag.
  *
  * Parses base-10 integer literals (including C++ digit separators `'`, e.g., `0_c`, `3_c`, `1'000_c`)

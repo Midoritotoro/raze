@@ -7,6 +7,7 @@ __RAZE_META_NAMESPACE_BEGIN
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Reduces a non-empty `tuple_like` via a balanced binary tree to minimize dependency chain depth (ILP-friendly).
  * @tparam Op Associative binary reduction operator.
  * @tparam T A `non_empty_tuple_like` type.
@@ -21,6 +22,7 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) reduce(Op&& op, T&& t
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Reduces `t` via a balanced binary tree and combines the result with `init` via `op(init, tree_result)`.
  * @tparam Op Associative binary reduction operator.
  * @tparam T A `tuple_like` type.
@@ -38,6 +40,7 @@ raze_nodiscard raze_always_inline constexpr auto reduce(Op&& op, T&& t, Init&& i
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Fused transform and balanced binary-tree reduction across one or more equal-size non-empty tuples without intermediate tuple materialization.
  * @tparam F Element-wise transform callable.
  * @tparam Op Associative binary reduction operator.
@@ -58,6 +61,7 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) map_reduce(F&& f, Op&
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Computes the balanced tree sum (`+`) of all elements in a non-empty tuple-like object.
  * @tparam T A `non_empty_tuple_like` type.
  * @param t Source tuple-like object.
@@ -70,6 +74,7 @@ raze_nodiscard raze_always_inline constexpr auto sum(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Computes the balanced tree sum (`+`) of `init` and all elements in `t`.
  * @tparam T A `tuple_like` type.
  * @tparam Init Initial value type.
@@ -84,6 +89,7 @@ raze_nodiscard raze_always_inline constexpr auto sum(T&& t, Init&& init) {
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Computes the balanced tree product (`*`) of all elements in a non-empty tuple-like object.
  * @tparam T A `non_empty_tuple_like` type.
  * @param t Source tuple-like object.
@@ -96,6 +102,7 @@ raze_nodiscard raze_always_inline constexpr auto prod(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Computes the balanced tree product (`*`) of `init` and all elements in `t`.
  * @tparam T A `tuple_like` type.
  * @tparam Init Initial value type.
@@ -110,6 +117,7 @@ raze_nodiscard raze_always_inline constexpr auto prod(T&& t, Init&& init) {
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Computes the balanced tree bitwise AND (`&`) of all elements in `t`.
  * @tparam T A `non_empty_tuple_like` type.
  * @param t Source tuple-like object.
@@ -122,6 +130,7 @@ raze_nodiscard raze_always_inline constexpr auto bit_and(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Computes the balanced tree bitwise OR (`|`) of all elements in `t`.
  * @tparam T A `non_empty_tuple_like` type.
  * @param t Source tuple-like object.
@@ -134,6 +143,7 @@ raze_nodiscard raze_always_inline constexpr auto bit_or(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Computes the balanced tree bitwise XOR (`^`) of all elements in `t`.
  * @tparam T A `non_empty_tuple_like` type.
  * @param t Source tuple-like object.
@@ -146,6 +156,7 @@ raze_nodiscard raze_always_inline constexpr auto bit_xor(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Returns the minimum element of a non-empty tuple-like object using `<`.
  * @tparam T A `non_empty_tuple_like` type.
  * @param t Source tuple-like object.
@@ -158,6 +169,7 @@ raze_nodiscard raze_always_inline constexpr auto min(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Returns the minimum projected value `proj(elem)` across all elements of `t`.
  * @tparam T A `non_empty_tuple_like` type.
  * @tparam Proj Unary projection callable.
@@ -172,6 +184,7 @@ raze_nodiscard raze_always_inline constexpr auto min(T&& t, Proj&& proj) {
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Returns the maximum element of a non-empty tuple-like object using `<`.
  * @tparam T A `non_empty_tuple_like` type.
  * @param t Source tuple-like object.
@@ -184,6 +197,7 @@ raze_nodiscard raze_always_inline constexpr auto max(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Returns the maximum projected value `proj(elem)` across all elements of `t`.
  * @tparam T A `non_empty_tuple_like` type.
  * @tparam Proj Unary projection callable.
@@ -198,6 +212,7 @@ raze_nodiscard raze_always_inline constexpr auto max(T&& t, Proj&& proj) {
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Generalized inner product combining `prod_op(t1[i], t2[i])` via a balanced tree using `sum_op` and initial value `init`.
  * @tparam T1 First `tuple_like` type.
  * @tparam T2 Second `tuple_like` type (`size_v<T1> == size_v<T2>`).
@@ -222,6 +237,7 @@ raze_nodiscard raze_always_inline constexpr auto inner_product(T1&& t1, T2&& t2,
 
 /**
  * @ingroup raze_meta_tuple_reduce
+ * @razeheader{raze/meta/Meta.h}
  * @brief Computes the standard dot product `init + sum_i(t1[i] * t2[i])` using balanced tree reduction.
  * @tparam T1 First `tuple_like` type.
  * @tparam T2 Second `tuple_like` type (`size_v<T1> == size_v<T2>`).

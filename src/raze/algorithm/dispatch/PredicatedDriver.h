@@ -191,7 +191,10 @@ raze_nodiscard raze_always_inline decltype(auto) invoke_pred(F& fn, Args&&... ar
             else
                 return meta::eval_expr(fn(meta::placeholder<0>{}), vx::vla_unwrap(std::forward<Args>(args))...);
         }
-        else if constexpr (!has_ref || std::invocable<F&, Args...>) {
+        else if constexpr (!has_ref) {
+            return fn(std::forward<Args>(args)...);
+        }
+        else if constexpr (std::invocable<F&, Args&&...>) {
             return fn(std::forward<Args>(args)...);
         }
         else {
@@ -206,7 +209,10 @@ raze_nodiscard raze_always_inline decltype(auto) invoke_pred(F& fn, Args&&... ar
             else
                 return meta::eval_expr(fn(meta::placeholder<0>{}, meta::placeholder<1>{}), vx::vla_unwrap(std::forward<Args>(args))...);
         }
-        else if constexpr (!has_ref || std::invocable<F&, Args...>) {
+        else if constexpr (!has_ref) {
+            return fn(std::forward<Args>(args)...);
+        }
+        else if constexpr (std::invocable<F&, Args&&...>) {
             return fn(std::forward<Args>(args)...);
         }
         else {
@@ -219,6 +225,14 @@ raze_nodiscard raze_always_inline decltype(auto) invoke_pred(F& fn, Args&&... ar
     else {
         return fn(vx::vla_unwrap(std::forward<Args>(args))...);
     }
+}
+
+template <class Fn, class Proj, class Val, class StoreFn>
+raze_always_inline constexpr void apply_projected(Fn& fn, Proj& proj, Val&& val, StoreFn&& store_fn) {
+    auto&& projected = algorithm::invoke_pred(proj, val);
+    algorithm::invoke_pred(fn, projected);
+    if constexpr (std::is_lvalue_reference_v<decltype(projected)>)
+        std::forward<StoreFn>(store_fn)();
 }
 
 template <class PredTag, class Kernel>

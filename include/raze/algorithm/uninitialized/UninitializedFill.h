@@ -67,6 +67,7 @@ struct uninitialized_fill_t : Traits, dispatchable<uninitialized_fill_t<Traits>>
 
 /**
  * @ingroup raze_algo_uninitialized
+ * @razeheader{raze/algorithm/uninitialized/UninitializedFill.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Constructs copies of a value throughout an uninitialized memory range.

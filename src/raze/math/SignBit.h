@@ -36,6 +36,7 @@ struct signbit_kernel {
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Checks element-wise whether the IEEE-754 sign bit of a floating-point scalar or SIMD lane is set.

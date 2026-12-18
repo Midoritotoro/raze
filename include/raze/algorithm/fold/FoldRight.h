@@ -77,6 +77,7 @@ struct fold_right_t : Traits, dispatchable<fold_right_t<Traits>> {
 
 /**
  * @ingroup raze_algo_fold
+ * @razeheader{raze/algorithm/fold/FoldRight.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Right-folds the elements of a bidirectional range starting from an initial value (C++23).

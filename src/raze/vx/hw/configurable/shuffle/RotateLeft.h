@@ -77,6 +77,7 @@ struct configurable_rotate_left_t : options::conditional_callable<configurable_r
 
 /**
  * @ingroup raze_vx_shuffle
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Rotates the elements of a SIMD vector to the left.

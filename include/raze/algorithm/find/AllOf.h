@@ -141,6 +141,7 @@ struct all_of_t : Traits, dispatchable<all_of_t<Traits>> {
 
 /**
  * @ingroup raze_algo_query
+ * @razeheader{raze/algorithm/find/AllOf.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Checks if a unary predicate returns `true` for all elements in a range.

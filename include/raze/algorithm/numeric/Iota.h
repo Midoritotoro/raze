@@ -93,6 +93,7 @@ struct iota_t : Traits, dispatchable<iota_t<Traits>> {
 
 /**
  * @ingroup raze_algo_numeric
+ * @razeheader{raze/algorithm/numeric/Iota.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Fills a range with sequentially increasing values starting from `value` (C++23).

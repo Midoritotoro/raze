@@ -30,6 +30,7 @@ struct trunc_kernel {
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Rounds element-wise toward zero (truncation) for a floating-point scalar or SIMD vector.

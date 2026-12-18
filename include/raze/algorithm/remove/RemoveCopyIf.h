@@ -152,6 +152,7 @@ struct remove_copy_if_t : Traits, dispatchable<remove_copy_if_t<Traits>> {
 
 /**
  * @ingroup raze_algo_remove
+ * @razeheader{raze/algorithm/remove/RemoveCopyIf.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Copies elements from a range to another range, omitting elements satisfying a predicate.

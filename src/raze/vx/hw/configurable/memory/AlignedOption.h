@@ -10,6 +10,7 @@ struct aligned_mode {};
 
 /**
  * @ingroup raze_vx_memory
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Memory access option instructing `load` / `store` / `compress_store` to use aligned SIMD instructions.
@@ -29,6 +30,7 @@ struct safe_mode {};
 
 /**
  * @ingroup raze_vx_memory
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Memory access option guaranteeing that masked-out memory lanes are not touched.

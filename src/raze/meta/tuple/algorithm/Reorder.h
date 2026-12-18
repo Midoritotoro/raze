@@ -20,6 +20,7 @@ raze_always_inline constexpr auto reorder_dup_impl(std::index_sequence<Is...>, T
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Reorders, selects, or duplicates elements of `t` according to compile-time indices `Idxs...`.
  *
  * Move-safe even when indices repeat and `t` is an rvalue: earlier occurrences copy from `t` as
@@ -42,6 +43,7 @@ raze_nodiscard raze_always_inline constexpr auto reorder(T&& t)
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Overload of `reorder<Idxs...>(t)` accepting a `std::index_sequence<Idxs...>`.
  * @tparam Idxs Output source indices (each `< size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -56,6 +58,7 @@ raze_nodiscard raze_always_inline constexpr auto reorder(T&& t, std::index_seque
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `reorder<Idxs...>(t)` accepting `index_t<Idxs>...` tags (e.g., `reorder(t, 3_c, 0_c, 3_c)`).
  * @tparam Idxs Output source indices (each `< size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -70,6 +73,7 @@ raze_nodiscard raze_always_inline constexpr auto reorder(T&& t, index_t<Idxs>...
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Creates a zero-copy reference view reordering `t` according to `Idxs...`.
  *
  * When indices repeat, binds lvalue references (`get<Idxs>(t)`) to avoid multiple rvalue-reference
@@ -91,6 +95,7 @@ raze_nodiscard raze_always_inline constexpr auto reorder_ref(T&& t) noexcept
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Overload of `reorder_ref<Idxs...>(t)` accepting a `std::index_sequence<Idxs...>`.
  * @tparam Idxs Output source indices (each `< size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -105,6 +110,7 @@ raze_nodiscard raze_always_inline constexpr auto reorder_ref(T&& t, std::index_s
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `reorder_ref<Idxs...>(t)` accepting `index_t<Idxs>...` tags.
  * @tparam Idxs Output source indices (each `< size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -135,6 +141,7 @@ raze_always_inline constexpr auto permute_ref_impl(std::index_sequence<Is...>, T
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Compile-time pattern permutation producing an `OutN`-element `tuple`.
  *
  * Evaluates stateless `Pattern` at compile time for each output slot `I = 0 .. OutN - 1` via
@@ -162,6 +169,7 @@ raze_nodiscard raze_always_inline constexpr auto permute(T&& t, Pattern&&)
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Same-size compile-time pattern permutation (`OutN == size_v<T>`).
  * @tparam T A `tuple_like` type.
  * @tparam Pattern Stateless, default-constructible compile-time index mapping callable.
@@ -179,6 +187,7 @@ raze_nodiscard raze_always_inline constexpr auto permute(T&& t, Pattern&& patter
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched compile-time pattern permutation specifying output size via `index_t<OutN>` (e.g., `permute(t, 2_c, pattern)`).
  * @tparam OutN Output tuple length.
  * @tparam T A `tuple_like` type.
@@ -195,6 +204,7 @@ raze_nodiscard raze_always_inline constexpr auto permute(T&& t, index_t<OutN>, P
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Zero-copy reference-view version of `permute<OutN>(t, pattern)`.
  * @tparam OutN Output view length.
  * @tparam T A `tuple_like` type.
@@ -212,6 +222,7 @@ raze_nodiscard raze_always_inline constexpr auto permute_ref(T&& t, Pattern&&) n
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Same-size zero-copy reference-view version of `permute(t, pattern)`.
  * @tparam T A `tuple_like` type.
  * @tparam Pattern Stateless, default-constructible compile-time index mapping callable.
@@ -229,6 +240,7 @@ raze_nodiscard raze_always_inline constexpr auto permute_ref(T&& t, Pattern&& pa
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched zero-copy reference-view version of `permute(t, index<OutN>, pattern)`.
  * @tparam OutN Output view length.
  * @tparam T A `tuple_like` type.
@@ -255,6 +267,7 @@ raze_always_inline constexpr auto reverse_ref_impl(std::index_sequence<Is...>, T
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Returns a new `tuple` with the elements of `t` in reverse order.
  * @tparam T A `tuple_like` type.
  * @param t Source tuple-like object.
@@ -267,6 +280,7 @@ raze_nodiscard raze_always_inline constexpr auto reverse(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Creates a zero-copy forwarding-reference view with the elements of `t` in reverse order.
  * @tparam T A `tuple_like` type.
  * @param t Source tuple-like object.
@@ -290,6 +304,7 @@ raze_always_inline constexpr auto rotate_left_ref_impl(std::index_sequence<Is...
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Cyclically rotates `t` left by `R` positions (modulo `size_v<T>`).
  * @tparam R Number of positions to rotate left.
  * @tparam T A `tuple_like` type.
@@ -309,6 +324,7 @@ raze_nodiscard raze_always_inline constexpr auto rotate_left(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `rotate_left<R>(t)` accepting an `index_t<R>` tag.
  * @tparam R Number of positions to rotate left.
  * @tparam T A `tuple_like` type.
@@ -321,6 +337,7 @@ raze_nodiscard raze_always_inline constexpr auto rotate_left(T&& t, index_t<R>) 
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Creates a zero-copy forwarding-reference view cyclically rotated left by `R` positions.
  * @tparam R Number of positions to rotate left.
  * @tparam T A `tuple_like` type.
@@ -340,6 +357,7 @@ raze_nodiscard raze_always_inline constexpr auto rotate_left_ref(T&& t) noexcept
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `rotate_left_ref<R>(t)` accepting an `index_t<R>` tag.
  * @tparam R Number of positions to rotate left.
  * @tparam T A `tuple_like` type.
@@ -352,6 +370,7 @@ raze_nodiscard raze_always_inline constexpr auto rotate_left_ref(T&& t, index_t<
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Cyclically rotates `t` right by `R` positions (modulo `size_v<T>`).
  * @tparam R Number of positions to rotate right.
  * @tparam T A `tuple_like` type.
@@ -368,6 +387,7 @@ raze_nodiscard raze_always_inline constexpr auto rotate_right(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `rotate_right<R>(t)` accepting an `index_t<R>` tag.
  * @tparam R Number of positions to rotate right.
  * @tparam T A `tuple_like` type.
@@ -380,6 +400,7 @@ raze_nodiscard raze_always_inline constexpr auto rotate_right(T&& t, index_t<R>)
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Creates a zero-copy forwarding-reference view cyclically rotated right by `R` positions.
  * @tparam R Number of positions to rotate right.
  * @tparam T A `tuple_like` type.
@@ -396,6 +417,7 @@ raze_nodiscard raze_always_inline constexpr auto rotate_right_ref(T&& t) noexcep
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `rotate_right_ref<R>(t)` accepting an `index_t<R>` tag.
  * @tparam R Number of positions to rotate right.
  * @tparam T A `tuple_like` type.
@@ -420,6 +442,7 @@ raze_always_inline constexpr auto swap_adjacent_ref_impl(std::index_sequence<Is.
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Swaps every adjacent pair of `GroupSize`-element blocks (butterfly swap).
  *
  * For `GroupSize = 1`: `(a, b, c, d)` -> `(b, a, d, c)`.
@@ -439,6 +462,7 @@ raze_nodiscard raze_always_inline constexpr auto swap_adjacent(T&& t)
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `swap_adjacent<GroupSize>(t)` accepting an `index_t<GroupSize>` tag.
  * @tparam GroupSize Block size in elements.
  * @tparam T A `tuple_like` type.
@@ -453,6 +477,7 @@ raze_nodiscard raze_always_inline constexpr auto swap_adjacent(T&& t, index_t<Gr
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Zero-copy reference-view version of `swap_adjacent<GroupSize>(t)`.
  * @tparam GroupSize Block size in elements (`GroupSize > 0` and `size_v<T> % (2 * GroupSize) == 0`).
  * @tparam T A `tuple_like` type.

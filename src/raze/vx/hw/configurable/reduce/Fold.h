@@ -30,6 +30,7 @@ struct uniform_mode {};
 
 /**
  * @ingroup raze_vx_reduce
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Option for `fold` returning a uniform SIMD vector instead of a scalar.
@@ -148,6 +149,7 @@ struct configurable_fold_t : options::conditional_callable<configurable_fold_t, 
 
 /**
  * @ingroup raze_vx_reduce
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Reduces the elements of a SIMD vector to a single scalar or a uniform vector.

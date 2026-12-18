@@ -78,6 +78,7 @@ struct uninitialized_default_construct_t : Traits, dispatchable<uninitialized_de
 
 /**
  * @ingroup raze_algo_uninitialized
+ * @razeheader{raze/algorithm/uninitialized/UninitializedDefaultConstruct.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Default-constructs objects in an uninitialized memory range with strong exception safety.

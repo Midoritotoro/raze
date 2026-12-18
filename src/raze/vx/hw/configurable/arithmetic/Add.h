@@ -112,6 +112,7 @@ struct configurable_add_t: options::conditional_callable<configurable_add_t, Opt
 
 /**
  * @ingroup raze_vx_arith
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Computes the element-wise sum of two SIMD vectors or scalars.

@@ -138,6 +138,7 @@ struct configurable_rem_t : options::conditional_callable<configurable_rem_t, Op
 
 /**
  * @ingroup raze_vx_arith
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Computes the element-wise remainder of integer division of two SIMD vectors or scalars.

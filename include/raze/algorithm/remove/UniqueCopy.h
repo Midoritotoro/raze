@@ -136,6 +136,7 @@ struct unique_copy_t : Traits, dispatchable<unique_copy_t<Traits>> {
 
 /**
  * @ingroup raze_algo_remove
+ * @razeheader{raze/algorithm/remove/UniqueCopy.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Copies elements from a range while omitting consecutive equivalent elements.

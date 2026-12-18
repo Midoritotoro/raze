@@ -91,6 +91,7 @@ struct adjacent_difference_t : Traits, dispatchable<adjacent_difference_t<Traits
 
 /**
  * @ingroup raze_algo_numeric
+ * @razeheader{raze/algorithm/numeric/AdjacentDifference.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Computes differences between adjacent elements of a range.

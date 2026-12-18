@@ -39,6 +39,7 @@ struct replace_t : Traits {
 
 /**
  * @ingroup raze_algo_replace
+ * @razeheader{raze/algorithm/replace/Replace.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Replaces all elements equal to a given value in a range with a new value.

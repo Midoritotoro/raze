@@ -38,6 +38,7 @@ struct find_last_t : Traits {
 
 /**
  * @ingroup raze_algo_find
+ * @razeheader{raze/algorithm/find/FindLast.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Finds the last element in a range equal to a given value.

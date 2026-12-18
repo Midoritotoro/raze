@@ -153,6 +153,7 @@ struct fill_t : Traits, dispatchable<fill_t<Traits>> {
 
 /**
  * @ingroup raze_algo_fill
+ * @razeheader{raze/algorithm/fill/Fill.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Assigns the given value to elements in a range.

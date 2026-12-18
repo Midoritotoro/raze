@@ -94,6 +94,7 @@ struct nth_element_t : Traits, dispatchable<nth_element_t<Traits>> {
 
 /**
  * @ingroup raze_algo_sort
+ * @razeheader{raze/algorithm/sort/NthElement.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Partially sorts a range so that the `nth` element is in its final sorted position (introselect).

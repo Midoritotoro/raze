@@ -36,6 +36,7 @@ struct find_t : Traits {
 
 /**
  * @ingroup raze_algo_find
+ * @razeheader{raze/algorithm/find/Find.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Finds the first element in a range equal to a given value.

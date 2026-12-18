@@ -102,6 +102,7 @@ struct next_permutation_t : Traits, dispatchable<next_permutation_t<Traits>> {
 
 /**
  * @ingroup raze_algo_order
+ * @razeheader{raze/algorithm/order/NextPermutation.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Transforms a range into its next lexicographically greater permutation.

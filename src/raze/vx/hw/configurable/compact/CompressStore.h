@@ -22,6 +22,7 @@ struct unsafe_mode {};
 
 /**
  * @ingroup raze_vx_memory
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Option for `compress_store` allowing full-width SIMD stores past the compressed tail.
@@ -106,6 +107,7 @@ struct configurable_compress_store_t : options::conditional_callable<configurabl
 
 /**
  * @ingroup raze_vx_memory
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Compresses elements from a SIMD vector into contiguous memory according to an inverse mask.

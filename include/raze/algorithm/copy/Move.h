@@ -72,6 +72,7 @@ struct move_t : Traits, dispatchable<move_t<Traits>> {
 
 /**
  * @ingroup raze_algo_copy
+ * @razeheader{raze/algorithm/copy/Move.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Moves elements from a range to another range in forward order.

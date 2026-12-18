@@ -9,6 +9,7 @@ __RAZE_MATH_NAMESPACE_BEGIN
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @brief Converts a scalar arithmetic value to `R`, clamping out-of-range values to `R`'s representable bounds.
  *
  * ### Declarations

@@ -39,6 +39,7 @@ struct replace_copy_t : Traits {
 
 /**
  * @ingroup raze_algo_replace
+ * @razeheader{raze/algorithm/replace/ReplaceCopy.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Copies elements from a range to another range, replacing all elements equal to a given value with a new value.

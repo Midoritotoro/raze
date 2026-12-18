@@ -88,6 +88,7 @@ struct exclusive_scan_t : Traits, dispatchable<exclusive_scan_t<Traits>> {
 
 /**
  * @ingroup raze_algo_numeric
+ * @razeheader{raze/algorithm/numeric/ExclusiveScan.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Computes an exclusive prefix scan over a range starting from `init`.

@@ -20,6 +20,7 @@ struct for_each_n_t : Traits {
 
 /**
  * @ingroup raze_algo_batch
+ * @razeheader{raze/algorithm/batch/ForEachN.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Applies a function object to the first `n` elements of a sequence.

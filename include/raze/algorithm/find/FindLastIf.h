@@ -162,6 +162,7 @@ struct find_last_if_t : Traits, dispatchable<find_last_if_t<Traits>> {
 
 /**
  * @ingroup raze_algo_find
+ * @razeheader{raze/algorithm/find/FindLastIf.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Finds the last element in a range satisfying a unary predicate.

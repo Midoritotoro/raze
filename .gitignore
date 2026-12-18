@@ -20,6 +20,8 @@ mono_crash.*
 doc/xml/
 doc/html/
 doc/latex/
+doc/doxygen_xml_*.txt
+doc/doxygen.warnings.log
 # Build results
 [Dd]ebug/
 [Dd]ebugPublic/

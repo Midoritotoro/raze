@@ -88,6 +88,7 @@ struct is_heap_until_t : Traits, dispatchable<is_heap_until_t<Traits>> {
 
 /**
  * @ingroup raze_algo_heap
+ * @razeheader{raze/algorithm/heap/IsHeapUntil.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Finds the largest subrange beginning at the start of a range that forms a max-heap.

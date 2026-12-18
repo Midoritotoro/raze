@@ -83,6 +83,7 @@ struct configurable_sin_t: options::conditional_callable<configurable_sin_t, Opt
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Computes the element-wise sine of a floating-point scalar or SIMD vector (in radians).

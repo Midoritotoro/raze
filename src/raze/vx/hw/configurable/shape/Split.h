@@ -35,6 +35,7 @@ struct configurable_split_t : options::conditional_callable<configurable_split_t
 
 /**
  * @ingroup raze_vx_shape
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Splits a SIMD vector into two smaller SIMD vectors.

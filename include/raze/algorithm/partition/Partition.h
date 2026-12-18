@@ -127,6 +127,7 @@ struct partition_t : Traits, dispatchable<partition_t<Traits>> {
 
 /**
  * @ingroup raze_algo_partition
+ * @razeheader{raze/algorithm/partition/Partition.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Reorders elements so that all elements satisfying a predicate precede those that do not.

@@ -58,9 +58,7 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 			auto [first, last] = source_type::to_raw_range(_iterator, _sentinel);
 			first = align::template assume<0>(first);
 
-			std::conditional_t<traits::lightweight_callable<Predicate>, Predicate, Predicate&> pred = _predicate;
-			std::conditional_t<traits::lightweight_callable<Projection>, Projection, Projection&> proj = _proj;
-			std::conditional_t<std::is_trivially_copyable_v<Value> && sizeof(Value) <= sizeof(void*) * 2, Value, const Value&> newv = _new_value;
+			auto [pred, proj, newv] = algorithm::localize(_predicate, _proj, _new_value);
 
 			for_noalias(first, last, [&pred, &proj, &newv,
 				in = first](auto i) raze_always_inline_lambda {
@@ -161,6 +159,7 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 
 /**
  * @ingroup raze_algo_replace
+ * @razeheader{raze/algorithm/replace/ReplaceIf.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Replaces all elements satisfying a specific predicate in a range with a new value.

@@ -134,6 +134,7 @@ struct is_sorted_until_t : Traits, dispatchable<is_sorted_until_t<Traits>> {
 
 /**
  * @ingroup raze_algo_order
+ * @razeheader{raze/algorithm/order/IsSortedUntil.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Finds the largest sorted subrange starting at the beginning of a range.

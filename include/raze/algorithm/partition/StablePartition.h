@@ -203,6 +203,7 @@ struct stable_partition_t : Traits, dispatchable<stable_partition_t<Traits>> {
 
 /**
  * @ingroup raze_algo_partition
+ * @razeheader{raze/algorithm/partition/StablePartition.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Partitions a range by a predicate while preserving relative element order (C++26 P2562 `constexpr`).

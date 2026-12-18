@@ -97,6 +97,7 @@ struct includes_t : Traits, dispatchable<includes_t<Traits>> {
 
 /**
  * @ingroup raze_algo_set
+ * @razeheader{raze/algorithm/set/Includes.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Checks whether one sorted range is a subsequence (multiset subset) of another sorted range.

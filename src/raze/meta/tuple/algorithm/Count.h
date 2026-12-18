@@ -29,6 +29,7 @@ raze_always_inline constexpr sizetype count_truthy_impl(std::index_sequence<Is..
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Counts how many elements of `t` satisfy unary predicate `pred`.
  * @tparam T A `tuple_like` type.
  * @tparam Pred Unary predicate callable.
@@ -43,6 +44,7 @@ raze_nodiscard raze_always_inline constexpr sizetype count_if(T&& t, Pred&& pred
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Counts how many elements of `t` are contextually convertible to `true`.
  * @tparam T A `tuple_like` type.
  * @param t Source tuple-like object.
@@ -55,6 +57,7 @@ raze_nodiscard raze_always_inline constexpr sizetype count(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_query
+ * @razeheader{raze/meta/Meta.h}
  * @brief Counts how many elements of `t` compare equal to `v`.
  *
  * Heterogeneous elements whose type is not equality-comparable with `Value` safely evaluate to `false`

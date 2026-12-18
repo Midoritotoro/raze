@@ -73,6 +73,7 @@ struct configurable_reverse_t: options::conditional_callable<configurable_revers
 
 /**
  * @ingroup raze_vx_shuffle
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Reverses the order of elements in a SIMD vector.

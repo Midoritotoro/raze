@@ -192,6 +192,7 @@ struct transform_inclusive_scan_t : Traits, dispatchable<transform_inclusive_sca
 
 /**
  * @ingroup raze_algo_numeric
+ * @razeheader{raze/algorithm/numeric/TransformInclusiveScan.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Transforms each element via a unary operation and computes an inclusive prefix scan.

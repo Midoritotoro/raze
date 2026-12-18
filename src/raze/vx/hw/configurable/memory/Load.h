@@ -124,6 +124,7 @@ struct configurable_load_t {
 
 /**
  * @ingroup raze_vx_memory
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Loads a SIMD vector from memory.

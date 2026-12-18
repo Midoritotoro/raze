@@ -18,6 +18,7 @@ struct uninitialized_value_construct_n_t : Traits {
 
 /**
  * @ingroup raze_algo_uninitialized
+ * @razeheader{raze/algorithm/uninitialized/UninitializedValueConstructN.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Value-constructs `n` objects in uninitialized storage with strong exception safety.

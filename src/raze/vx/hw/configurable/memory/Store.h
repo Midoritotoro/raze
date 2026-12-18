@@ -112,6 +112,7 @@ struct configurable_store_t : options::conditional_callable<configurable_store_t
 
 /**
  * @ingroup raze_vx_memory
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Stores a SIMD vector to memory.

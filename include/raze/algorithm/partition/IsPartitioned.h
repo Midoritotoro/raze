@@ -79,6 +79,7 @@ struct is_partitioned_t : Traits, dispatchable<is_partitioned_t<Traits>> {
 
 /**
  * @ingroup raze_algo_partition
+ * @razeheader{raze/algorithm/partition/IsPartitioned.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Checks whether a range is partitioned with respect to a predicate.

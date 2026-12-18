@@ -39,6 +39,7 @@ struct remove_t : Traits {
 
 /**
  * @ingroup raze_algo_remove
+ * @razeheader{raze/algorithm/remove/Remove.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Removes all elements equal to a specific value from a range in-place.

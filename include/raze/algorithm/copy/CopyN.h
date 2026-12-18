@@ -19,6 +19,7 @@ struct copy_n_t : Traits {
 
 /**
  * @ingroup raze_algo_copy
+ * @razeheader{raze/algorithm/copy/CopyN.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Copies a specified number of elements from a range to another location.

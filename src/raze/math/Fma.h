@@ -109,6 +109,7 @@ struct configurable_fma_t: options::conditional_callable<configurable_fma_t, Opt
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Computes the element-wise fused multiply-add `(x * y) + z`.

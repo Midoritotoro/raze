@@ -88,6 +88,7 @@ struct upper_bound_t : Traits, dispatchable<upper_bound_t<Traits>> {
 
 /**
  * @ingroup raze_algo_binary_search
+ * @razeheader{raze/algorithm/binary_search/UpperBound.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Finds the first element in a partitioned/sorted range that is strictly greater than a given value.

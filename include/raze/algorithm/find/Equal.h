@@ -212,6 +212,7 @@ struct equal_t : Traits, dispatchable<equal_t<Traits>> {
 
 /**
  * @ingroup raze_algo_query
+ * @razeheader{raze/algorithm/find/Equal.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Determines if two ranges have the same length and element-wise equivalent elements.

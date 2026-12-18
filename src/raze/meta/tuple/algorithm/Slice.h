@@ -17,6 +17,7 @@ raze_always_inline constexpr auto slice_ref_impl(std::index_sequence<Is...>, T&&
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Extracts the half-open sub-tuple `[Begin, End)` from `t`.
  * @tparam Begin Inclusive start index (`Begin <= End`).
  * @tparam End Exclusive end index (`End <= size_v<T>`).
@@ -33,6 +34,7 @@ raze_nodiscard raze_always_inline constexpr auto slice(T&& t)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Creates a zero-copy forwarding-reference view of the half-open range `[Begin, End)` in `t`.
  * @tparam Begin Inclusive start index (`Begin <= End`).
  * @tparam End Exclusive end index (`End <= size_v<T>`).
@@ -49,6 +51,7 @@ raze_nodiscard raze_always_inline constexpr auto slice_ref(T&& t) noexcept
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched sub-tuple extraction over `[Begin, End)` (e.g., `extract(t, 1_c, 4_c)`).
  * @tparam Begin Inclusive start index (`Begin <= End`).
  * @tparam End Exclusive end index (`End <= size_v<T>`).
@@ -64,6 +67,7 @@ raze_nodiscard raze_always_inline constexpr auto extract(T&& t, index_t<Begin>, 
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched suffix extraction over `[Begin, size_v<T>)` (e.g., `extract(t, 2_c)`).
  * @tparam Begin Inclusive start index (`Begin <= size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -78,6 +82,7 @@ raze_nodiscard raze_always_inline constexpr auto extract(T&& t, index_t<Begin>)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched zero-copy reference view over `[Begin, End)` (e.g., `extract_ref(t, 1_c, 4_c)`).
  * @tparam Begin Inclusive start index (`Begin <= End`).
  * @tparam End Exclusive end index (`End <= size_v<T>`).
@@ -93,6 +98,7 @@ raze_nodiscard raze_always_inline constexpr auto extract_ref(T&& t, index_t<Begi
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched zero-copy reference view over `[Begin, size_v<T>)` (e.g., `extract_ref(t, 2_c)`).
  * @tparam Begin Inclusive start index (`Begin <= size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -107,6 +113,7 @@ raze_nodiscard raze_always_inline constexpr auto extract_ref(T&& t, index_t<Begi
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Returns a `tuple` containing the first `N` elements of `t`.
  * @tparam N Number of leading elements to take (`N <= size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -122,6 +129,7 @@ raze_nodiscard raze_always_inline constexpr auto take(T&& t)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `take<N>(t)` accepting an `index_t<N>` tag.
  * @tparam N Number of leading elements to take (`N <= size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -136,6 +144,7 @@ raze_nodiscard raze_always_inline constexpr auto take(T&& t, index_t<N>)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Creates a zero-copy forwarding-reference view of the first `N` elements of `t`.
  * @tparam N Number of leading elements (`N <= size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -151,6 +160,7 @@ raze_nodiscard raze_always_inline constexpr auto take_ref(T&& t) noexcept
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `take_ref<N>(t)` accepting an `index_t<N>` tag.
  * @tparam N Number of leading elements (`N <= size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -165,6 +175,7 @@ raze_nodiscard raze_always_inline constexpr auto take_ref(T&& t, index_t<N>) noe
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Returns a `tuple` with the first `N` elements of `t` removed (`[N, size_v<T>)`).
  * @tparam N Number of leading elements to drop (`N <= size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -180,6 +191,7 @@ raze_nodiscard raze_always_inline constexpr auto drop(T&& t)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `drop<N>(t)` accepting an `index_t<N>` tag.
  * @tparam N Number of leading elements to drop (`N <= size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -195,6 +207,7 @@ raze_nodiscard raze_always_inline constexpr auto drop(T&& t, index_t<N>)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Creates a zero-copy forwarding-reference view skipping the first `N` elements of `t`.
  * @tparam N Number of leading elements to skip (`N <= size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -210,6 +223,7 @@ raze_nodiscard raze_always_inline constexpr auto drop_ref(T&& t) noexcept
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `drop_ref<N>(t)` accepting an `index_t<N>` tag.
  * @tparam N Number of leading elements to skip (`N <= size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -224,6 +238,7 @@ raze_nodiscard raze_always_inline constexpr auto drop_ref(T&& t, index_t<N>) noe
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Splits `t` at index `At` into a 2-tuple `(slice<0, At>(t), slice<At, N>(t))`.
  * @tparam At Split position (`At <= size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -240,6 +255,7 @@ raze_nodiscard raze_always_inline constexpr auto split(T&& t)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `split<At>(t)` accepting an `index_t<At>` tag.
  * @tparam At Split position (`At <= size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -254,6 +270,7 @@ raze_nodiscard raze_always_inline constexpr auto split(T&& t, index_t<At>)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Splits `t` at index `At` into a 2-tuple of zero-copy reference views `(slice_ref<0, At>(t), slice_ref<At, N>(t))`.
  * @tparam At Split position (`At <= size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -270,6 +287,7 @@ raze_nodiscard raze_always_inline constexpr auto split_ref(T&& t) noexcept
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `split_ref<At>(t)` accepting an `index_t<At>` tag.
  * @tparam At Split position (`At <= size_v<T>`).
  * @tparam T A `tuple_like` type.
@@ -284,6 +302,7 @@ raze_nodiscard raze_always_inline constexpr auto split_ref(T&& t, index_t<At>) n
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Splits an even-sized `tuple_like` object into two equal halves `(lo, hi)`.
  * @tparam T A `tuple_like` type with `size_v<T> % 2 == 0`.
  * @param t Source tuple-like object.
@@ -298,6 +317,7 @@ raze_nodiscard raze_always_inline constexpr auto split_half(T&& t)
 
 /**
  * @ingroup raze_meta_tuple_structural
+ * @razeheader{raze/meta/Meta.h}
  * @brief Splits an even-sized `tuple_like` object into two equal-size zero-copy reference views `(lo_ref, hi_ref)`.
  * @tparam T A `tuple_like` type with `size_v<T> % 2 == 0`.
  * @param t Source tuple-like object.

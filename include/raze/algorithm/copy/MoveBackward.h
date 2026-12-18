@@ -78,6 +78,7 @@ struct move_backward_t : Traits, dispatchable<move_backward_t<Traits>> {
 
 /**
  * @ingroup raze_algo_copy
+ * @razeheader{raze/algorithm/copy/MoveBackward.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Moves elements from a range to another range in backward order.

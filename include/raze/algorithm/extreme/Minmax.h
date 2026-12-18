@@ -355,6 +355,7 @@ struct minmax_t : Traits, dispatchable<minmax_t<Traits>> {
 
 /**
  * @ingroup raze_algo_extreme
+ * @razeheader{raze/algorithm/extreme/Minmax.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Returns both the smallest and largest elements in a range.

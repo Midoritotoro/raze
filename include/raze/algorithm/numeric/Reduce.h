@@ -88,6 +88,7 @@ struct reduce_t : Traits, dispatchable<reduce_t<Traits>> {
 
 /**
  * @ingroup raze_algo_numeric
+ * @razeheader{raze/algorithm/numeric/Reduce.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Reduces a range of elements using a binary associative/commutative operation.

@@ -74,6 +74,7 @@ struct configurable_none_of_t: options::conditional_callable<configurable_none_o
 
 /**
  * @ingroup raze_vx_mask_reduce
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Checks if all active lanes of a SIMD mask are `false`.

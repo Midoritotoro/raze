@@ -96,6 +96,7 @@ struct configurable_split_by_t {
 
 /**
  * @ingroup raze_vx_shape
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Splits a SIMD vector into a tuple of smaller SIMD vectors.

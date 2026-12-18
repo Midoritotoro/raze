@@ -18,6 +18,7 @@ struct destroy_n_t : Traits {
 
 /**
  * @ingroup raze_algo_uninitialized
+ * @razeheader{raze/algorithm/uninitialized/DestroyN.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Destroys the first `n` objects in a sequence.

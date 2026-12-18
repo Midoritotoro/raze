@@ -96,6 +96,7 @@ struct configurable_is_less_equal_t: options::conditional_callable<configurable_
 
 /**
  * @ingroup raze_vx_compare
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Computes the element-wise less-or-equal comparison of two SIMD vectors.

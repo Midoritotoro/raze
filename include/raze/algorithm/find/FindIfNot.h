@@ -25,6 +25,7 @@ struct find_if_not_t : Traits {
 
 /**
  * @ingroup raze_algo_find
+ * @razeheader{raze/algorithm/find/FindIfNot.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Finds the first element in a range that does not satisfy a unary predicate.

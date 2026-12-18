@@ -71,6 +71,7 @@ struct pop_heap_t : Traits, dispatchable<pop_heap_t<Traits>> {
 
 /**
  * @ingroup raze_algo_heap
+ * @razeheader{raze/algorithm/heap/PopHeap.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Moves the largest element from a max-heap to the end of the range and restores the heap.

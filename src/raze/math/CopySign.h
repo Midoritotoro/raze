@@ -110,6 +110,7 @@ struct configurable_copysign_t : options::conditional_callable<configurable_copy
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Composes floating-point values element-wise with the magnitude of `x` and the sign bit of `y`.

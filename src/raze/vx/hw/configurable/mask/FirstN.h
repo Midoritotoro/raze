@@ -105,6 +105,7 @@ struct configurable_first_n_t : options::conditional_callable<configurable_first
 
 /**
  * @ingroup raze_vx_mask_reduce
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Creates a mask with the first `n` lanes set to `true`.

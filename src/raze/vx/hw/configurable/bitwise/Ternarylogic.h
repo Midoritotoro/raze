@@ -150,6 +150,7 @@ struct configurable_ternarylogic_t: options::conditional_callable<configurable_t
 
 /**
  * @ingroup raze_vx_bitwise
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Computes an arbitrary bitwise ternary logic operation across SIMD vectors, masks, or scalars.

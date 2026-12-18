@@ -101,6 +101,7 @@ struct unique_t : Traits, dispatchable<unique_t<Traits>> {
 
 /**
  * @ingroup raze_algo_remove
+ * @razeheader{raze/algorithm/remove/Unique.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Eliminates consecutive equivalent elements from a range in-place.

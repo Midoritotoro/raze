@@ -164,6 +164,7 @@ struct count_if_t : Traits, dispatchable<count_if_t<Traits>> {
 
 /**
  * @ingroup raze_algo_count
+ * @razeheader{raze/algorithm/find/CountIf.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Counts the elements in a range that satisfy a unary predicate.

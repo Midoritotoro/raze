@@ -97,6 +97,7 @@ struct configurable_abs_t: options::conditional_callable<configurable_abs_t, Opt
 
 /**
  * @ingroup raze_math
+ * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
  * @brief Computes the element-wise absolute value of an arithmetic scalar or SIMD vector.

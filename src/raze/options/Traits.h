@@ -118,9 +118,13 @@ constexpr inline auto index = std::integral_constant<sizetype, N>{};
 
 /**
  * @ingroup raze_options
- * @brief Option hint that sets the loop unrolling factor for manual SIMD loops to @p N.
+ * @brief Option hint that sets the loop unrolling factor (or RISC-V RVV LMUL scaling) for manual SIMD loops to @p N.
  *
- * Instructs the algorithm to duplicate the manual SIMD loop body @p N times per iteration.
+ * On fixed-width SIMD and ARM SVE targets, duplicates the manual SIMD loop body @p N times per
+ * iteration. On RISC-V RVV 1.0, opted-in memory-bound algorithms (`fill`, `copy`, `copy_backward`,
+ * `reverse`, `reverse_copy`, `find` / `find_if`, `count` / `count_if`, `equal`, `mismatch`) map
+ * @p N directly to hardware vector register grouping (`LMUL` = `m1`, `m2`, `m4`, or `m8`, capped
+ * at `m4` for `reverse`) with an `m1` tail epilogue.
  *
  * ### Declarations
  * ```cpp
@@ -129,14 +133,14 @@ constexpr inline auto index = std::integral_constant<sizetype, N>{};
  * ```
  *
  * ### Notes
- * - Applies as a hint only to explicit (manual) SIMD loops; it has no effect on scalar
- *   or compiler auto-vectorized (`autovec`) execution paths.
+ * - Applies as a hint to explicit (manual) SIMD loops; forwarded as unroll hints where supported
+ *   under `fautovec`, and ignored under `fscalar`.
  * - If not specified, algorithms provide their own default (typically `unroll<4>`).
- * - Setting `unroll<1>` disables manual SIMD loop unrolling.
+ * - Setting `unroll<1>` disables manual SIMD loop unrolling (and selects `LMUL=1` / `m1` on RVV).
  *
  * ### Example
  * ```cpp
- * // Execute with a manual SIMD unrolling factor of 2
+ * // Execute with a manual SIMD unrolling factor of 2 (LMUL=2 on RVV where supported)
  * raze::algorithm::replace[raze::options::unroll<2>](v, 0, 1);
  * ```
  */

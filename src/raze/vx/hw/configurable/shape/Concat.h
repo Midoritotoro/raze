@@ -53,6 +53,7 @@ struct configurable_concat_t: options::conditional_callable<configurable_concat_
 
 /**
  * @ingroup raze_vx_shape
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Concatenates multiple SIMD vectors into a single larger SIMD vector.

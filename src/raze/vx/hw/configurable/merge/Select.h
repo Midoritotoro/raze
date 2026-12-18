@@ -125,6 +125,7 @@ struct configurable_select_t: options::conditional_callable<configurable_select_
 
 /**
  * @ingroup raze_vx_merge
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Selects elements from SIMD vectors based on a mask.

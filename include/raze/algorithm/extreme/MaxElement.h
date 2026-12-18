@@ -284,6 +284,7 @@ struct max_element_t : Traits, dispatchable<max_element_t<Traits>> {
 
 /**
  * @ingroup raze_algo_extreme
+ * @razeheader{raze/algorithm/extreme/MaxElement.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Finds an iterator to the largest element in a range.

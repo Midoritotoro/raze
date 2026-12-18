@@ -593,6 +593,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
 
 /**
  * @ingroup raze_algo_subrange
+ * @razeheader{raze/algorithm/find/SearchN.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Searches a range for a consecutive sequence of identical elements.

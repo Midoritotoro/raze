@@ -153,6 +153,7 @@ struct reverse_copy_t : Traits, dispatchable<reverse_copy_t<Traits>> {
 
 /**
  * @ingroup raze_algo_order
+ * @razeheader{raze/algorithm/order/ReverseCopy.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Creates a reversed copy of a range.

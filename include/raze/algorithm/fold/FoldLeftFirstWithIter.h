@@ -76,6 +76,7 @@ struct fold_left_first_with_iter_t : Traits, dispatchable<fold_left_first_with_i
 
 /**
  * @ingroup raze_algo_fold
+ * @razeheader{raze/algorithm/fold/FoldLeftFirstWithIter.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Left-folds a range using its first element as initial value, returning end iterator and optional result (C++23).

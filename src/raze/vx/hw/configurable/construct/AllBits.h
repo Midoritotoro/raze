@@ -77,6 +77,7 @@ struct configurable_all_bits_t {
 
 /**
  * @ingroup raze_vx_construct
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Produces a SIMD vector with every bit set to `1`.

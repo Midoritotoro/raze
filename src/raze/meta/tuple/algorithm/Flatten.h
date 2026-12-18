@@ -18,6 +18,7 @@ raze_always_inline constexpr auto flatten_impl(std::index_sequence<Is...>, T&& t
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Flattens one level of nested `tuple_like` elements inside `t`, preserving non-tuple elements as-is.
  * @tparam T A `tuple_like` type.
  * @param t Source tuple-like object.
@@ -45,6 +46,7 @@ raze_always_inline constexpr auto flatten_all_impl(std::index_sequence<Is...>, T
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Recursively flattens all nested `tuple_like` layers inside `t` into a single 1D `tuple`.
  * @tparam T A `tuple_like` type.
  * @param t Source arbitrarily nested tuple-like object.

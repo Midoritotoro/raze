@@ -145,6 +145,7 @@ struct any_of_t : Traits, dispatchable<any_of_t<Traits>> {
 
 /**
  * @ingroup raze_algo_query
+ * @razeheader{raze/algorithm/find/AnyOf.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Checks if a unary predicate returns `true` for at least one element in a range.

@@ -4,6 +4,7 @@
 #include <src/raze/algorithm/DataSource.h>
 #include <src/raze/algorithm/Destination.h>
 #include <src/raze/algorithm/EqualTo.h>
+#include <src/raze/algorithm/Localize.h>
 #include <src/raze/algorithm/VectorizablePredicate.h>
 #include <src/raze/algorithm/dispatch/AlgoUnroller.h>
 #include <src/raze/algorithm/dispatch/BackwardDriver.h>

@@ -6,6 +6,7 @@ __RAZE_META_NAMESPACE_BEGIN
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Tag-dispatched overload of `swap_adjacent_ref<GroupSize>(t)` accepting an `index_t<GroupSize>` tag.
  * @tparam GroupSize Block size in elements.
  * @tparam T A `tuple_like` type.
@@ -42,6 +43,7 @@ raze_always_inline constexpr auto zip_ref_impl(std::index_sequence<Is...>, T0&& 
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Zips one or more equal-size `tuple_like` objects into a `tuple` of row tuples `(make_tuple(t0[i], ts[i]...)...)`.
  * @tparam T0 First `tuple_like` type.
  * @tparam Ts Additional `tuple_like` types of the same size as `T0`.
@@ -58,6 +60,7 @@ raze_nodiscard raze_always_inline constexpr auto zip(T0&& t0, Ts&& ... ts)
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Zero-copy reference-view version of `zip(t0, ts...)`.
  * @tparam T0 First `tuple_like` type.
  * @tparam Ts Additional `tuple_like` types of the same size as `T0`.
@@ -74,6 +77,7 @@ raze_nodiscard raze_always_inline constexpr auto zip_ref(T0&& t0, Ts&& ... ts) n
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Zips `tuple_like` objects of potentially differing lengths, truncating to `min(size_v<T0>, size_v<Ts>...)`.
  * @tparam T0 First `tuple_like` type.
  * @tparam Ts Additional `tuple_like` types.
@@ -123,6 +127,7 @@ raze_always_inline constexpr auto transpose_ref_impl(std::index_sequence<Is...>,
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Transposes a tuple of equal-length inner tuples (row-major to column-major).
  * @tparam T A `tuple_like` of `tuple_like` rows.
  * @param t Source matrix-like tuple.
@@ -136,6 +141,7 @@ raze_nodiscard raze_always_inline constexpr auto transpose(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Zero-copy reference-view transposition of a tuple of equal-length inner tuples.
  * @tparam T A `tuple_like` of `tuple_like` rows.
  * @param t Source matrix-like tuple.
@@ -149,6 +155,7 @@ raze_nodiscard raze_always_inline constexpr auto transpose_ref(T&& t) noexcept {
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Inverse of `zip`: unzips a tuple of row tuples into a tuple of column tuples (alias for `transpose`).
  * @tparam T A `tuple_like` of `tuple_like` rows.
  * @param t Source zipped tuple.
@@ -161,6 +168,7 @@ raze_nodiscard raze_always_inline constexpr auto unzip(T&& t) {
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Zero-copy reference-view inverse of `zip` (alias for `transpose_ref`).
  * @tparam T A `tuple_like` of `tuple_like` rows.
  * @param t Source zipped tuple.
@@ -216,6 +224,7 @@ raze_always_inline constexpr auto cartesian_impl(std::index_sequence<Is...>, Ts&
 
 /**
  * @ingroup raze_meta_tuple_permute
+ * @razeheader{raze/meta/Meta.h}
  * @brief Computes the lexicographical Cartesian product of zero or more `tuple_like` objects.
  *
  * Returns `tuple<>{}` if no tuples are supplied or if any input tuple is empty.

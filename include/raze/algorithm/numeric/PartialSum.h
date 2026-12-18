@@ -90,6 +90,7 @@ struct partial_sum_t : Traits, dispatchable<partial_sum_t<Traits>> {
 
 /**
  * @ingroup raze_algo_numeric
+ * @razeheader{raze/algorithm/numeric/PartialSum.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Computes sequential partial sums (inclusive prefix scan) of a range.

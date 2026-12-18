@@ -112,6 +112,7 @@ struct partition_copy_t : Traits, dispatchable<partition_copy_t<Traits>> {
 
 /**
  * @ingroup raze_algo_partition
+ * @razeheader{raze/algorithm/partition/PartitionCopy.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Copies elements from a range into two separate output ranges according to a predicate.

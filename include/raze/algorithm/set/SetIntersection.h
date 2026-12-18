@@ -124,6 +124,7 @@ struct set_intersection_t : Traits, dispatchable<set_intersection_t<Traits>> {
 
 /**
  * @ingroup raze_algo_set
+ * @razeheader{raze/algorithm/set/SetIntersection.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Computes the sorted intersection of two sorted ranges.

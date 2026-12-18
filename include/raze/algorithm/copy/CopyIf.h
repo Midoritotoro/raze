@@ -31,6 +31,7 @@ struct copy_if_t : Traits {
 
 /**
  * @ingroup raze_algo_copy
+ * @razeheader{raze/algorithm/copy/CopyIf.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Copies elements from a range that satisfy a predicate.

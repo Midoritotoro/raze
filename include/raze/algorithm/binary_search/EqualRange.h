@@ -123,6 +123,7 @@ struct equal_range_t : Traits, dispatchable<equal_range_t<Traits>> {
 
 /**
  * @ingroup raze_algo_binary_search
+ * @razeheader{raze/algorithm/binary_search/EqualRange.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Finds the subrange of all elements equivalent to a given value in a sorted range.

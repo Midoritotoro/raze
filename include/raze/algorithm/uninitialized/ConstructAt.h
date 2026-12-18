@@ -18,6 +18,7 @@ struct construct_at_t : Traits {
 
 /**
  * @ingroup raze_algo_uninitialized
+ * @razeheader{raze/algorithm/uninitialized/ConstructAt.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Constructs an object of type `T` in-place at the storage pointed to by `location`.

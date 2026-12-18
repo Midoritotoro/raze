@@ -7,6 +7,7 @@ __RAZE_META_NAMESPACE_BEGIN
 
 /**
  * @ingroup raze_meta_tuple
+ * @razeheader{raze/meta/Tuple.h}
  * @struct tuple raze/meta/Tuple.h <raze/meta/Tuple.h>
  * @brief Zero-overhead, ABI-friendly aggregate tuple with flat storage and full C++23 protocol support.
  *
@@ -386,6 +387,7 @@ struct tuple {
 
 /**
  * @ingroup raze_meta_tuple
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Empty specialization of `raze::meta::tuple` containing zero elements.
  */
 template <>
@@ -854,6 +856,7 @@ raze_nodiscard raze_always_inline constexpr auto operator<=>(const tuple<Ts...>&
 
 /**
  * @ingroup raze_meta_tuple
+ * @razeheader{raze/meta/Tuple.h}
  * @brief ADL-discoverable indexed element accessor for mutable lvalue `tuple`.
  * @tparam I Zero-based element index (`I < sizeof...(Ts)`).
  * @tparam Ts Element types of `t`.
@@ -869,6 +872,7 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) get(tuple<Ts...>& t) 
 
 /**
  * @ingroup raze_meta_tuple
+ * @razeheader{raze/meta/Tuple.h}
  * @brief ADL-discoverable indexed element accessor for `const` lvalue `tuple`.
  * @tparam I Zero-based element index (`I < sizeof...(Ts)`).
  * @tparam Ts Element types of `t`.
@@ -884,6 +888,7 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) get(const tuple<Ts...
 
 /**
  * @ingroup raze_meta_tuple
+ * @razeheader{raze/meta/Tuple.h}
  * @brief ADL-discoverable indexed element accessor for mutable rvalue `tuple`.
  * @tparam I Zero-based element index (`I < sizeof...(Ts)`).
  * @tparam Ts Element types of `t`.
@@ -899,6 +904,7 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) get(tuple<Ts...>&& t)
 
 /**
  * @ingroup raze_meta_tuple
+ * @razeheader{raze/meta/Tuple.h}
  * @brief ADL-discoverable indexed element accessor for `const` rvalue `tuple`.
  * @tparam I Zero-based element index (`I < sizeof...(Ts)`).
  * @tparam Ts Element types of `t`.
@@ -914,6 +920,7 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) get(const tuple<Ts...
 
 /**
  * @ingroup raze_meta_tuple
+ * @razeheader{raze/meta/Tuple.h}
  * @brief ADL-discoverable unique-type element accessor for mutable lvalue `tuple`.
  * @tparam T Unique element type present in `Ts...`.
  * @tparam Ts Element types of `t`.
@@ -929,6 +936,7 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) get(tuple<Ts...>& t) 
 
 /**
  * @ingroup raze_meta_tuple
+ * @razeheader{raze/meta/Tuple.h}
  * @brief ADL-discoverable unique-type element accessor for `const` lvalue `tuple`.
  * @tparam T Unique element type present in `Ts...`.
  * @tparam Ts Element types of `t`.
@@ -944,6 +952,7 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) get(const tuple<Ts...
 
 /**
  * @ingroup raze_meta_tuple
+ * @razeheader{raze/meta/Tuple.h}
  * @brief ADL-discoverable unique-type element accessor for mutable rvalue `tuple`.
  * @tparam T Unique element type present in `Ts...`.
  * @tparam Ts Element types of `t`.
@@ -959,6 +968,7 @@ raze_nodiscard raze_always_inline constexpr decltype(auto) get(tuple<Ts...>&& t)
 
 /**
  * @ingroup raze_meta_tuple
+ * @razeheader{raze/meta/Tuple.h}
  * @brief ADL-discoverable unique-type element accessor for `const` rvalue `tuple`.
  * @tparam T Unique element type present in `Ts...`.
  * @tparam Ts Element types of `t`.
@@ -982,6 +992,7 @@ struct repeat_tuple_impl<T, std::index_sequence<Is...>> {
 
 /**
  * @ingroup raze_meta_tuple
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Type alias producing a homogeneous `tuple<T, ..., T>` with `N` copies of `T`.
  * @tparam T Element type to repeat.
  * @tparam N Number of elements.
@@ -991,6 +1002,7 @@ using repeat_tuple_t = typename repeat_tuple_impl<T, std::make_index_sequence<N>
 
 /**
  * @ingroup raze_meta_tuple
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Constructs a `tuple<Ts...>` with exact explicitly specified element types.
  *
  * Unlike `make_tuple`, does not decay or unwrap `Ts...`, allowing exact construction of
@@ -1014,6 +1026,7 @@ raze_nodiscard raze_always_inline constexpr tuple<Ts...> make_tuple_exact(Args&&
 
 /**
  * @ingroup raze_meta_tuple
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Constructs a `tuple` by decaying arguments and unwrapping `std::reference_wrapper`.
  *
  * Equivalent to `make_tuple_exact<std::unwrap_ref_decay_t<Ts>...>(std::forward<Ts>(ts)...)`.
@@ -1031,6 +1044,7 @@ raze_nodiscard raze_always_inline constexpr auto make_tuple(Ts&& ... ts)
 
 /**
  * @ingroup raze_meta_tuple
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Constructs a tuple of lvalue references bound to `ts...`.
  * @tparam Ts Referent types.
  * @param ts Lvalues to bind.
@@ -1043,6 +1057,7 @@ raze_nodiscard raze_always_inline constexpr tuple<Ts&...> tie(Ts& ... ts) noexce
 
 /**
  * @ingroup raze_meta_tuple
+ * @razeheader{raze/meta/Tuple.h}
  * @brief Constructs a tuple of forwarding references preserving the exact value categories of `ts...`.
  * @tparam Ts Forwarded reference types.
  * @param ts Arguments to bind as forwarding references.

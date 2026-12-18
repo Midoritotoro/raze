@@ -173,6 +173,7 @@ struct mismatch_t : Traits, dispatchable<mismatch_t<Traits>> {
 
 /**
  * @ingroup raze_algo_query
+ * @razeheader{raze/algorithm/find/Mismatch.h}
  * @memberof raze::algorithm
  * @hideinitializer
  * @brief Finds the first position where two ranges differ.

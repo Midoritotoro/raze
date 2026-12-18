@@ -64,13 +64,13 @@ PROJECT_BRIEF          = "Rapid Algorithms & Zero-overhead Abstractions Extensio
 # пикселей, а максимальная ширина — 200 пикселей. Doxygen скопирует логотип в
 # выходной каталог.
 
-PROJECT_LOGO           =
+PROJECT_LOGO           = assets/raze-logo.png
 
 # С помощью тега PROJECT_ICON можно указать значок, который будет включен в
 # вкладки при отображении HTML-документа. Doxygen скопирует логотип в выходной
 # каталог.
 
-PROJECT_ICON           =
+PROJECT_ICON           = assets/raze-icon.png
 
 # Тег OUTPUT_DIRECTORY используется для указания (относительного или
 # абсолютного) пути, по которому будет записана сгенерированная документация.
@@ -288,7 +288,7 @@ TAB_SIZE               = 4
 # для них рекомендуется использовать вариант @{ и @} или использовать двойное
 # экранирование (\\{ и \\})
 
-ALIASES                = "headerfile{1}=<div class=\"headerfile\"><b>Header</b> <code>\#include &lt;\1&gt;</code></div>" \
+ALIASES                = "razeheader{1}=<div class=\"headerfile\"><b>Header</b> <code>\#include &lt;\1&gt;</code></div>" \
                          "concept{1}=[\\1](@ref \1)" \
                          "isa{1}=<span class=\"isa\">\1</span>"
 
@@ -1108,7 +1108,7 @@ RECURSIVE              = YES
 # Обратите внимание: относительные пути вычисляются относительно каталога, из
 # которого запускается Doxygen.
 
-EXCLUDE                =
+EXCLUDE                = ../src/raze/meta/tuple/Permute.h
 
 # Если тег EXCLUDE_SYMLINKS установлен в YES, символические ссылки (на файлы или
 # каталоги) будут исключены из входных данных.
@@ -1443,7 +1443,7 @@ HTML_HEADER            =
 # используемый Doxygen по умолчанию.
 # Этот тег требует, чтобы тег GENERATE_HTML был установлен в YES.
 
-HTML_FOOTER            =
+HTML_FOOTER            = raze-footer.html
 
 # Тег HTML_STYLESHEET можно использовать для указания пользовательской каскадной
 # таблицы стилей, используемой для каждой HTML-страницы. Её можно использовать
@@ -1475,7 +1475,7 @@ HTML_STYLESHEET        =
 # добавить явно.Пример см. в документации.
 # Этот тег требует, чтобы тег GENERATE_HTML был установлен в YES.
 
-HTML_EXTRA_STYLESHEET  = raze-telegram-dark.css
+HTML_EXTRA_STYLESHEET  = raze-theme.css
 
 # Тег HTML_EXTRA_FILES можно использовать для указания одного или нескольких
 # дополнительных изображений или других исходных файлов, которые должны быть
@@ -1486,7 +1486,7 @@ HTML_EXTRA_STYLESHEET  = raze-telegram-dark.css
 # файлы будут скопированы как есть; команды или теги недоступны.
 # Этот тег требует, чтобы тег GENERATE_HTML был установлен в YES.
 
-HTML_EXTRA_FILES       =
+HTML_EXTRA_FILES       = raze-ui.js
 
 # Тег HTML_COLORSTYLE можно использовать для указания, должен ли сгенерированный
 # HTML вывод быть представлен в темной или светлой теме.
@@ -1512,7 +1512,7 @@ HTML_COLORSTYLE        = DARK
 # 220.
 # Этот тег требует, чтобы тег GENERATE_HTML был установлен в YES.
 
-HTML_COLORSTYLE_HUE    = 220
+HTML_COLORSTYLE_HUE    = 2
 
 # Тег HTML_COLORSTYLE_SAT управляет чистотой (или насыщенностью) цветов в выводе
 # HTML. Значение 0 заставит вывод использовать только оттенки серого. Значение
@@ -1521,7 +1521,7 @@ HTML_COLORSTYLE_HUE    = 220
 # 100.
 # Этот тег требует, чтобы тег GENERATE_HTML был установлен в YES.
 
-HTML_COLORSTYLE_SAT    = 100
+HTML_COLORSTYLE_SAT    = 65
 
 # Тег HTML_COLORSTYLE_GAMMA управляет гамма-коррекцией, применяемой к компоненте
 # яркости цветов в выводе HTML. Значения ниже 100 постепенно делают вывод

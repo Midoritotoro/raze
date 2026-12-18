@@ -52,6 +52,7 @@ struct configurable_shuffle_t: options::conditional_callable<configurable_shuffl
 
 /**
  * @ingroup raze_vx_shuffle
+ * @razeheader{raze/vx/Algorithm.h}
  * @memberof raze::vx
  * @hideinitializer
  * @brief Permutes the elements of a SIMD vector.
