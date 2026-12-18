@@ -801,8 +801,11 @@ pre.fragment {
 
 div.fragment.raze-asm::before {
     content: attr(data-arch);
-    display: table;
-    margin: 0 0 8px 0;
+    position: static !important;
+    display: table !important;
+    top: auto !important;
+    left: auto !important;
+    margin: 0 0 8px 0 !important;
     background-color: #221617;
     color: #f0c47a;
     border: 1px solid #5c2624;
@@ -815,6 +818,14 @@ div.fragment.raze-asm::before {
     line-height: 1.4;
     pointer-events: none;
     user-select: none;
+}
+
+div.fragment.raze-asm div.line {
+    white-space: pre !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    text-indent: 0 !important;
+    padding-left: 0 !important;
 }
 
 div.line {
