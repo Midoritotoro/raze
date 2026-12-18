@@ -230,6 +230,7 @@ concept has_avx = arch::is_x86_isa<ISA> && static_cast<int>(ISA) >= static_cast<
 template <arch::ISA ISA>
 concept has_fma3 = arch::is_x86_isa<ISA> && (static_cast<int>(ISA) == static_cast<int>(arch::ISA::FMA3)
     || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX2FMA3)
+    || static_cast<int>(ISA) == static_cast<int>(arch::ISA::AVX2FASTBMI2)
     || static_cast<int>(ISA) >= static_cast<int>(arch::ISA::AVX512F));
 
 template <arch::ISA ISA>
@@ -305,6 +306,12 @@ constexpr inline bool __raze_cur_has_bmi2 = RAZE_TARGET_BMI2_OVERRIDE;
 constexpr inline bool __raze_cur_has_bmi2 = __RAZE_COMPILER_HAS_BMI2;
 #endif
 
+#if defined(RAZE_TARGET_FAST_BMI2_OVERRIDE)
+constexpr inline bool __raze_cur_has_fast_bmi2 = RAZE_TARGET_FAST_BMI2_OVERRIDE;
+#else
+constexpr inline bool __raze_cur_has_fast_bmi2 = (RAZE_HAS_FAST_BMI2_SUPPORT != 0);
+#endif
+
 #undef __RAZE_COMPILER_HAS_BMI1
 #undef __RAZE_COMPILER_HAS_BMI2
 
@@ -313,6 +320,14 @@ concept has_bmi1 = has_avx2<ISA> && __raze_cur_has_bmi1;
 
 template <arch::ISA ISA>
 concept has_bmi2 = has_avx2<ISA> && __raze_cur_has_bmi2;
+
+template <arch::ISA ISA>
+concept has_fast_bmi2 =
+#if defined(raze_cpp_msvc_only)
+    (ISA == arch::ISA::AVX2FASTBMI2 || has_avx512f<ISA> || (has_bmi2<ISA> && __raze_cur_has_fast_bmi2));
+#else
+    has_bmi2<ISA> && (ISA == arch::ISA::AVX2FASTBMI2 || has_avx512f<ISA> || __raze_cur_has_fast_bmi2);
+#endif
 
 template <arch::ISA ISA>
 concept has_neon = (RAZE_HAS_NEON_SUPPORT != 0) && arch::is_arm_neon_isa<ISA>;

@@ -2,18 +2,28 @@
 #define RAZE_GUARD_SRC_RAZE_VX_STORAGE_BESTCHUNK_H_
 #include <src/raze/vx/storage/ElementWise.h>
 #include <src/raze/vx/hw/cpu/Access.h>
-#include <src/raze/vx/hw/arm/neon/access/Insert.h>
-#include <src/raze/vx/hw/arm/sve/access/Insert.h>
-#include <src/raze/vx/hw/arm/neon/access/Extract.h>
-#include <src/raze/vx/hw/arm/sve/access/Extract.h>
-#include <src/raze/vx/hw/x86/access/Insert.h>
-#include <src/raze/vx/hw/x86/access/Extract.h>
-#include <src/raze/vx/hw/ppc/access/Insert.h>
-#include <src/raze/vx/hw/ppc/access/Extract.h>
-#include <src/raze/vx/hw/riscv/access/Insert.h>
-#include <src/raze/vx/hw/riscv/access/Extract.h>
-#include <src/raze/vx/hw/wasm/access/Insert.h>
-#include <src/raze/vx/hw/wasm/access/Extract.h>
+#if defined(raze_processor_arm_64)
+#  if RAZE_HAS_NEON_SUPPORT
+#    include <src/raze/vx/hw/arm/neon/access/Insert.h>
+#    include <src/raze/vx/hw/arm/neon/access/Extract.h>
+#  endif
+#  if __RAZE_CUR_HAS_SVE
+#    include <src/raze/vx/hw/arm/sve/access/Insert.h>
+#    include <src/raze/vx/hw/arm/sve/access/Extract.h>
+#  endif
+#elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+#  include <src/raze/vx/hw/ppc/access/Insert.h>
+#  include <src/raze/vx/hw/ppc/access/Extract.h>
+#elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#  include <src/raze/vx/hw/riscv/access/Insert.h>
+#  include <src/raze/vx/hw/riscv/access/Extract.h>
+#elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
+#  include <src/raze/vx/hw/wasm/access/Insert.h>
+#  include <src/raze/vx/hw/wasm/access/Extract.h>
+#elif defined(raze_processor_x86)
+#  include <src/raze/vx/hw/x86/access/Insert.h>
+#  include <src/raze/vx/hw/x86/access/Extract.h>
+#endif
 #include <src/raze/vx/Concepts.h>
 #include <raze/vx/Abi.h>
 

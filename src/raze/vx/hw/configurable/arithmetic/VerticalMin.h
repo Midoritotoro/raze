@@ -6,12 +6,22 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
-#include <src/raze/vx/hw/arm/neon/arithmetic/VerticalMin.h>
-#include <src/raze/vx/hw/arm/sve/arithmetic/VerticalMin.h>
-#include <src/raze/vx/hw/ppc/arithmetic/VerticalMin.h>
-#include <src/raze/vx/hw/riscv/arithmetic/VerticalMin.h>
-#include <src/raze/vx/hw/wasm/arithmetic/VerticalMin.h>
-#include <src/raze/vx/hw/x86/arithmetic/VerticalMin.h>
+#if defined(raze_processor_arm_64)
+#  if RAZE_HAS_NEON_SUPPORT
+#    include <src/raze/vx/hw/arm/neon/arithmetic/VerticalMin.h>
+#  endif
+#  if __RAZE_CUR_HAS_SVE
+#    include <src/raze/vx/hw/arm/sve/arithmetic/VerticalMin.h>
+#  endif
+#elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+#  include <src/raze/vx/hw/ppc/arithmetic/VerticalMin.h>
+#elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#  include <src/raze/vx/hw/riscv/arithmetic/VerticalMin.h>
+#elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
+#  include <src/raze/vx/hw/wasm/arithmetic/VerticalMin.h>
+#elif defined(raze_processor_x86)
+#  include <src/raze/vx/hw/x86/arithmetic/VerticalMin.h>
+#endif
 
 
 __RAZE_VX_NAMESPACE_BEGIN

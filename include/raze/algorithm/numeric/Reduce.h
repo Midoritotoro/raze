@@ -1,8 +1,6 @@
 #ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_REDUCE_H_
 #define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_REDUCE_H_
-#include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <src/raze/algorithm/DataSource.h>
 #include <raze/options/Options.h>
 #include <functional>
 #include <iterator>

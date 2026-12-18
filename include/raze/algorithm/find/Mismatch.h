@@ -3,10 +3,12 @@
 #if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_MISMATCH_H_ 1
 #endif
-#include <raze/vx/Algorithm.h>
-#include <src/raze/algorithm/RangesSize.h>
+#include <src/raze/vx/hw/configurable/mask/AllOf.h>
+#include <src/raze/vx/hw/configurable/mask/FindFirstNotSet.h>
+#include <src/raze/vx/hw/configurable/arithmetic/Convert.h>
+#include <src/raze/vx/hw/configurable/memory/Load.h>
+#include <src/raze/vx/VlaRef.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <src/raze/algorithm/DataSource.h>
 #include <src/raze/math/MinMax.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN

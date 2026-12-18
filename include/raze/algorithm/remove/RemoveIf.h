@@ -3,8 +3,6 @@
 #if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REMOVE_REMOVEIF_H_ 1
 #endif
-#include <src/raze/algorithm/RangesSize.h>
-#include <src/raze/algorithm/VectorizablePredicate.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <src/raze/vx/hw/configurable/compact/CompressStore.h>
 #include <src/raze/vx/hw/configurable/memory/Load.h>
@@ -107,7 +105,7 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
 		}
 
 		static consteval auto targets() {
-			if constexpr (sizeof(vector_value_type) >= 4) return algorithm::targets<arch::ISA::AVX512F, arch::ISA::AVX2, arch::ISA::SSSE3>{};
+			if constexpr (sizeof(vector_value_type) >= 4) return algorithm::targets<arch::ISA::AVX512F, arch::ISA::AVX2FASTBMI2, arch::ISA::AVX2, arch::ISA::SSSE3>{};
 			else return algorithm::targets<arch::ISA::AVX512VBMI2, arch::ISA::AVX2, arch::ISA::SSSE3>{};
 		}
 	};
@@ -117,7 +115,7 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
 		It first, Sent last, Pred pred, Proj proj = {}) const
 			requires(std::indirect_unary_predicate<Pred, std::projected<It, Proj>>)
 	{
-		auto found = find_if[options::drop_alignment(Traits::traits())](std::move(first), last, pred, proj);
+		auto found = ::raze::algorithm::find_if[options::drop_alignment(Traits::traits())](std::move(first), last, pred, proj);
 		if (found == last) return { found, found };
 		auto next = algorithm::next_iter(found);
 		auto src = get_source(std::move(next), std::move(last));
@@ -229,8 +227,9 @@ __RAZE_ALGORITHM_NAMESPACE_END
 #endif
 
 #if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_REMOVEIF_H_)
-#  define RAZE_ALGO_HEADER <raze/algorithm/remove/RemoveIf.h>
-#  define RAZE_ALGO_TPL    remove_if_t
+#  define RAZE_ALGO_HEADER       <raze/algorithm/remove/RemoveIf.h>
+#  define RAZE_ALGO_TPL          remove_if_t
+#  define RAZE_ALGO_AVX2FASTBMI2 1
 #  include <src/raze/arch/AutoMultiTarget.h>
 #  define RAZE_MT_REMOVEIF_H_ 1
 #endif

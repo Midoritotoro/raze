@@ -81,4 +81,3 @@ raze_always_inline decltype(auto) run_symmetric(Kernel& work) {
 
 __RAZE_ALGORITHM_NAMESPACE_END
 #endif
-

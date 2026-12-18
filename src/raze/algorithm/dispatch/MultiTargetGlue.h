@@ -268,4 +268,3 @@ raze_always_inline decltype(auto) rewrap_mt_result(RawRet&& raw, OrigArgsTuple&&
 
 __RAZE_ALGORITHM_NAMESPACE_END
 #endif
-

@@ -1,20 +1,9 @@
 #ifndef RAZE_GUARD_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_
 #define RAZE_GUARD_SRC_RAZE_ALGORITHM_UNCHECKEDALGORITHMS_H_
-#include <src/raze/algorithm/Autovectorizable.h>
-#include <src/raze/algorithm/DataSource.h>
-#include <src/raze/algorithm/Destination.h>
-#include <src/raze/algorithm/EqualTo.h>
 #include <src/raze/algorithm/Localize.h>
-#include <src/raze/algorithm/VectorizablePredicate.h>
-#include <src/raze/algorithm/dispatch/AlgoUnroller.h>
-#include <src/raze/algorithm/dispatch/BackwardDriver.h>
-#include <src/raze/algorithm/dispatch/KernelTraits.h>
 #include <src/raze/algorithm/dispatch/MultiTargetGlue.h>
 #include <src/raze/algorithm/dispatch/PredicatedDriver.h>
-#include <src/raze/algorithm/dispatch/SymmetricDriver.h>
 #include <src/raze/algorithm/dispatch/Targets.h>
-#include <src/raze/options/Unroller.h>
-#include <raze/meta/EvalExpr.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
@@ -213,7 +202,7 @@ public:
             using Invoker = ::raze::algorithm::extract_algo_invoker_t<F, Value>;
             if constexpr (!std::is_void_v<Invoker>) {
                 if constexpr (Invoker::is_exported) {
-                    using Plan = ::raze::algorithm::tier_plan<decltype(target_policy), Value>;
+                    using Plan = ::raze::algorithm::tier_plan<decltype(target_policy), Value, Invoker::extra_tiers>;
                     constexpr arch::ISA static_isa = target_policy.template resolve_static_isa<Value>();
                     constexpr bool need_mt = (Plan::active_count() > 1) ||
                         (Plan::active_count() == 1 &&

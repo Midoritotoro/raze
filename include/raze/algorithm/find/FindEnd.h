@@ -5,10 +5,7 @@
 #endif
 #include <raze/vx/Algorithm.h>
 #include <raze/algorithm/find/Equal.h>
-#include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <src/raze/algorithm/DataSource.h>
-#include <src/raze/algorithm/VectorizablePredicate.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 

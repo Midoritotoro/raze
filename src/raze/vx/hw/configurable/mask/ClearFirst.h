@@ -7,18 +7,28 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
-#include <src/raze/vx/hw/arm/neon/mask/operations/AnyOf.h>
-#include <src/raze/vx/hw/arm/sve/mask/operations/AnyOf.h>
-#include <src/raze/vx/hw/ppc/mask/operations/AnyOf.h>
-#include <src/raze/vx/hw/riscv/mask/operations/AnyOf.h>
-#include <src/raze/vx/hw/wasm/mask/operations/AnyOf.h>
-#include <src/raze/vx/hw/arm/neon/mask/operations/ClearFirst.h>
-#include <src/raze/vx/hw/arm/sve/mask/operations/ClearFirst.h>
-#include <src/raze/vx/hw/ppc/mask/operations/ClearFirst.h>
-#include <src/raze/vx/hw/riscv/mask/operations/ClearFirst.h>
-#include <src/raze/vx/hw/wasm/mask/operations/ClearFirst.h>
-#include <src/raze/vx/hw/x86/mask/operations/AnyOf.h>
-#include <src/raze/vx/hw/x86/mask/operations/ClearFirst.h>
+#if defined(raze_processor_arm_64)
+#  if RAZE_HAS_NEON_SUPPORT
+#    include <src/raze/vx/hw/arm/neon/mask/operations/AnyOf.h>
+#    include <src/raze/vx/hw/arm/neon/mask/operations/ClearFirst.h>
+#  endif
+#  if __RAZE_CUR_HAS_SVE
+#    include <src/raze/vx/hw/arm/sve/mask/operations/AnyOf.h>
+#    include <src/raze/vx/hw/arm/sve/mask/operations/ClearFirst.h>
+#  endif
+#elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+#  include <src/raze/vx/hw/ppc/mask/operations/AnyOf.h>
+#  include <src/raze/vx/hw/ppc/mask/operations/ClearFirst.h>
+#elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#  include <src/raze/vx/hw/riscv/mask/operations/AnyOf.h>
+#  include <src/raze/vx/hw/riscv/mask/operations/ClearFirst.h>
+#elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
+#  include <src/raze/vx/hw/wasm/mask/operations/AnyOf.h>
+#  include <src/raze/vx/hw/wasm/mask/operations/ClearFirst.h>
+#elif defined(raze_processor_x86)
+#  include <src/raze/vx/hw/x86/mask/operations/AnyOf.h>
+#  include <src/raze/vx/hw/x86/mask/operations/ClearFirst.h>
+#endif
 
 #include <src/raze/algorithm/TailMask.h>
 

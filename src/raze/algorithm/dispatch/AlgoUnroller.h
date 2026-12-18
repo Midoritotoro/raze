@@ -67,4 +67,3 @@ struct algo_unroller_t {
 
 __RAZE_ALGORITHM_NAMESPACE_END
 #endif
-

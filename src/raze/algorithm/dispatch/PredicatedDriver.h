@@ -266,4 +266,3 @@ raze_always_inline decltype(auto) run_predicated(Kernel& work) {
 
 __RAZE_ALGORITHM_NAMESPACE_END
 #endif
-

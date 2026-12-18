@@ -7,10 +7,6 @@
 #include <src/raze/vx/hw/configurable/memory/Store.h>
 #include <src/raze/vx/hw/configurable/arithmetic/Convert.h>
 
-#include <src/raze/algorithm/RangesSize.h>
-#include <src/raze/algorithm/VectorizablePredicate.h>
-#include <src/raze/algorithm/DataSource.h>
-#include <src/raze/algorithm/Destination.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <src/raze/algorithm/memory/Memmove.h>
 #include <raze/options/Options.h>

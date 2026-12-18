@@ -1,9 +1,6 @@
 #ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REMOVE_UNIQUECOPY_H_
 #define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REMOVE_UNIQUECOPY_H_
-#include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <src/raze/algorithm/DataSource.h>
-#include <src/raze/algorithm/Destination.h>
 #include <raze/options/Options.h>
 #include <algorithm>
 #include <functional>

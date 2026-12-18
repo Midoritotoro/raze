@@ -1,8 +1,6 @@
 #ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_BINARY_SEARCH_UPPERBOUND_H_
 #define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_BINARY_SEARCH_UPPERBOUND_H_
-#include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <src/raze/algorithm/DataSource.h>
 #include <src/raze/algorithm/ProjectedValue.h>
 #include <raze/options/Options.h>
 #include <utility>

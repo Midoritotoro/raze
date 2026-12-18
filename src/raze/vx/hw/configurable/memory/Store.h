@@ -9,25 +9,35 @@
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/configurable/Elementwise.h>
 #include <src/raze/vx/hw/cpu/Memory.h>
-#include <src/raze/vx/hw/arm/neon/memory/Store.h>
-#include <src/raze/vx/hw/arm/sve/memory/Store.h>
-#include <src/raze/vx/hw/ppc/memory/Store.h>
-#include <src/raze/vx/hw/riscv/memory/Store.h>
-#include <src/raze/vx/hw/wasm/memory/Store.h>
-#include <src/raze/vx/hw/arm/neon/memory/MaskStore.h>
-#include <src/raze/vx/hw/arm/sve/memory/MaskStore.h>
-#include <src/raze/vx/hw/ppc/memory/MaskStore.h>
-#include <src/raze/vx/hw/riscv/memory/MaskStore.h>
-#include <src/raze/vx/hw/wasm/memory/MaskStore.h>
-#include <src/raze/vx/hw/arm/neon/merge/Select.h>
-#include <src/raze/vx/hw/arm/sve/merge/Select.h>
-#include <src/raze/vx/hw/ppc/merge/Select.h>
-#include <src/raze/vx/hw/riscv/merge/Select.h>
-#include <src/raze/vx/hw/wasm/merge/Select.h>
 #include <src/raze/vx/hw/cpu/Merge.h>
-#include <src/raze/vx/hw/x86/memory/Store.h>
-#include <src/raze/vx/hw/x86/memory/MaskStore.h>
-#include <src/raze/vx/hw/x86/merge/Select.h>
+#if defined(raze_processor_arm_64)
+#  if RAZE_HAS_NEON_SUPPORT
+#    include <src/raze/vx/hw/arm/neon/memory/Store.h>
+#    include <src/raze/vx/hw/arm/neon/memory/MaskStore.h>
+#    include <src/raze/vx/hw/arm/neon/merge/Select.h>
+#  endif
+#  if __RAZE_CUR_HAS_SVE
+#    include <src/raze/vx/hw/arm/sve/memory/Store.h>
+#    include <src/raze/vx/hw/arm/sve/memory/MaskStore.h>
+#    include <src/raze/vx/hw/arm/sve/merge/Select.h>
+#  endif
+#elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+#  include <src/raze/vx/hw/ppc/memory/Store.h>
+#  include <src/raze/vx/hw/ppc/memory/MaskStore.h>
+#  include <src/raze/vx/hw/ppc/merge/Select.h>
+#elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#  include <src/raze/vx/hw/riscv/memory/Store.h>
+#  include <src/raze/vx/hw/riscv/memory/MaskStore.h>
+#  include <src/raze/vx/hw/riscv/merge/Select.h>
+#elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
+#  include <src/raze/vx/hw/wasm/memory/Store.h>
+#  include <src/raze/vx/hw/wasm/memory/MaskStore.h>
+#  include <src/raze/vx/hw/wasm/merge/Select.h>
+#elif defined(raze_processor_x86)
+#  include <src/raze/vx/hw/x86/memory/Store.h>
+#  include <src/raze/vx/hw/x86/memory/MaskStore.h>
+#  include <src/raze/vx/hw/x86/merge/Select.h>
+#endif
 
 
 __RAZE_VX_NAMESPACE_BEGIN

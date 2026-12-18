@@ -6,12 +6,22 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Reduce.h>
-#include <src/raze/vx/hw/arm/neon/reduce/HorizontalMin.h>
-#include <src/raze/vx/hw/arm/sve/reduce/HorizontalMin.h>
-#include <src/raze/vx/hw/ppc/reduce/HorizontalMin.h>
-#include <src/raze/vx/hw/riscv/reduce/HorizontalMin.h>
-#include <src/raze/vx/hw/wasm/reduce/HorizontalMin.h>
-#include <src/raze/vx/hw/x86/reduce/HorizontalMin.h>
+#if defined(raze_processor_arm_64)
+#  if RAZE_HAS_NEON_SUPPORT
+#    include <src/raze/vx/hw/arm/neon/reduce/HorizontalMin.h>
+#  endif
+#  if __RAZE_CUR_HAS_SVE
+#    include <src/raze/vx/hw/arm/sve/reduce/HorizontalMin.h>
+#  endif
+#elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+#  include <src/raze/vx/hw/ppc/reduce/HorizontalMin.h>
+#elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#  include <src/raze/vx/hw/riscv/reduce/HorizontalMin.h>
+#elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
+#  include <src/raze/vx/hw/wasm/reduce/HorizontalMin.h>
+#elif defined(raze_processor_x86)
+#  include <src/raze/vx/hw/x86/reduce/HorizontalMin.h>
+#endif
 
 
 __RAZE_VX_NAMESPACE_BEGIN

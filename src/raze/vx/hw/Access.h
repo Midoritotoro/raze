@@ -1,11 +1,22 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_ACCESS_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_ACCESS_H_
 #include <src/raze/compatibility/Compatibility.h>
+#include <src/raze/vx/Config.h>
 #include <src/raze/vx/hw/cpu/Access.h>
-#include <src/raze/vx/hw/arm/neon/Access.h>
-#include <src/raze/vx/hw/arm/sve/Access.h>
-#include <src/raze/vx/hw/ppc/Access.h>
-#include <src/raze/vx/hw/riscv/Access.h>
-#include <src/raze/vx/hw/wasm/Access.h>
-#include <src/raze/vx/hw/x86/Access.h>
+#if defined(raze_processor_arm_64)
+#  if RAZE_HAS_NEON_SUPPORT
+#    include <src/raze/vx/hw/arm/neon/Access.h>
+#  endif
+#  if __RAZE_CUR_HAS_SVE
+#    include <src/raze/vx/hw/arm/sve/Access.h>
+#  endif
+#elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+#  include <src/raze/vx/hw/ppc/Access.h>
+#elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#  include <src/raze/vx/hw/riscv/Access.h>
+#elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
+#  include <src/raze/vx/hw/wasm/Access.h>
+#elif defined(raze_processor_x86)
+#  include <src/raze/vx/hw/x86/Access.h>
+#endif
 #endif

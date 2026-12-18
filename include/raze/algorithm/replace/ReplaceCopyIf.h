@@ -3,12 +3,12 @@
 #if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REPLACE_REPLACECOPYIF_H_ 1
 #endif
-#include <src/raze/algorithm/RangesSize.h>
-#include <src/raze/algorithm/VectorizablePredicate.h>
-#include <src/raze/algorithm/EqualTo.h>
-#include <src/raze/algorithm/Destination.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <raze/vx/Algorithm.h>
+#include <src/raze/vx/hw/configurable/construct/Broadcast.h>
+#include <src/raze/vx/hw/configurable/arithmetic/Convert.h>
+#include <src/raze/vx/hw/configurable/memory/Load.h>
+#include <src/raze/vx/hw/configurable/merge/Select.h>
+#include <src/raze/vx/hw/configurable/memory/Store.h>
 #include <algorithm>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN

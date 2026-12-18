@@ -2,6 +2,7 @@
 #define RAZE_GUARD_SRC_RAZE_VX_HW_ARCHTAG_H_
 #include <src/raze/arch/CpuFeature.h>
 #include <src/raze/RazeNamespace.h>
+#include <src/raze/vx/Config.h>
 
 __RAZE_VX_NAMESPACE_BEGIN
 

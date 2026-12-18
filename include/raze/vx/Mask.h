@@ -4,14 +4,34 @@
 #include <src/raze/algorithm/AdvanceBytes.h>
 #include <src/raze/vx/hw/x86/memory/AlignmentPolicy.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
-#include <src/raze/vx/hw/arm/neon/Mask.h>
-#include <src/raze/vx/hw/arm/sve/Mask.h>
-#include <src/raze/vx/hw/ppc/Mask.h>
-#include <src/raze/vx/hw/riscv/Mask.h>
-#include <src/raze/vx/hw/wasm/Mask.h>
-#include <src/raze/vx/hw/x86/mask/operations/MaskBroadcast.h>
-#include <src/raze/vx/hw/x86/mask/operations/LoadMask.h>
-#include <src/raze/vx/hw/x86/mask/operations/StoreMask.h>
+#if defined(raze_processor_arm_64)
+#  if RAZE_HAS_NEON_SUPPORT
+#    include <src/raze/vx/hw/arm/neon/mask/operations/MaskBroadcast.h>
+#    include <src/raze/vx/hw/arm/neon/mask/operations/LoadMask.h>
+#    include <src/raze/vx/hw/arm/neon/mask/operations/StoreMask.h>
+#  endif
+#  if __RAZE_CUR_HAS_SVE
+#    include <src/raze/vx/hw/arm/sve/mask/operations/MaskBroadcast.h>
+#    include <src/raze/vx/hw/arm/sve/mask/operations/LoadMask.h>
+#    include <src/raze/vx/hw/arm/sve/mask/operations/StoreMask.h>
+#  endif
+#elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+#  include <src/raze/vx/hw/ppc/mask/operations/MaskBroadcast.h>
+#  include <src/raze/vx/hw/ppc/mask/operations/LoadMask.h>
+#  include <src/raze/vx/hw/ppc/mask/operations/StoreMask.h>
+#elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#  include <src/raze/vx/hw/riscv/mask/operations/MaskBroadcast.h>
+#  include <src/raze/vx/hw/riscv/mask/operations/LoadMask.h>
+#  include <src/raze/vx/hw/riscv/mask/operations/StoreMask.h>
+#elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
+#  include <src/raze/vx/hw/wasm/mask/operations/MaskBroadcast.h>
+#  include <src/raze/vx/hw/wasm/mask/operations/LoadMask.h>
+#  include <src/raze/vx/hw/wasm/mask/operations/StoreMask.h>
+#elif defined(raze_processor_x86)
+#  include <src/raze/vx/hw/x86/mask/operations/MaskBroadcast.h>
+#  include <src/raze/vx/hw/x86/mask/operations/LoadMask.h>
+#  include <src/raze/vx/hw/x86/mask/operations/StoreMask.h>
+#endif
 #include <src/raze/vx/hw/configurable/bitwise/And.h>
 #include <src/raze/vx/hw/configurable/bitwise/Or.h>
 #include <src/raze/vx/hw/configurable/bitwise/Xor.h>

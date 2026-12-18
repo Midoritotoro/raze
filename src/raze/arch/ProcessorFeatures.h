@@ -54,7 +54,7 @@ __RAZE_ARCH_NAMESPACE_BEGIN
 enum class features : u8 {
     ERMS, SSE, SSE2, SSE3, SSSE3, SSE41, SSE42, AVX, AVX2, FMA3,
     AVX512F, AVX512BW, AVX512PF, AVX512ER, AVX512CD, AVX512VL,
-    AVX512DQ, AVX512VBMI, AVX512VBMI2, POPCNT, BMI1, BMI2, LZCNT,
+    AVX512DQ, AVX512VBMI, AVX512VBMI2, POPCNT, BMI1, BMI2, FAST_BMI2, LZCNT,
     NEON, SVE, SVE2, VMX, VSX, VSX_P8, VSX_P9, VSX_P10,
     RVV10, RVV10_B, WASM_SIMD128, WASM_RELAXED_SIMD, UNKNOWN
 };
@@ -75,6 +75,7 @@ consteval u64 feature_mask_of(ISA isa) noexcept {
         case ISA::FMA3:           return bit(features::FMA3);
         case ISA::AVX2:           return bit(features::AVX2);
         case ISA::AVX2FMA3:       return bit(features::AVX2) | bit(features::FMA3);
+        case ISA::AVX2FASTBMI2:   return bit(features::AVX2) | bit(features::FMA3) | bit(features::BMI2) | bit(features::FAST_BMI2);
         case ISA::AVX512F:        return bit(features::AVX512F);
         case ISA::AVX512BW:       return bit(features::AVX512F) | bit(features::AVX512BW);
         case ISA::AVX512DQ:       return bit(features::AVX512F) | bit(features::AVX512DQ);
@@ -144,18 +145,20 @@ consteval features feature_of(ISA isa) noexcept {
 
 #if defined(raze_processor_x86)
 enum class dispatch_tier : u8 {
-    avx512_vbmi2 = 0,
-    avx512       = 1,
-    avx2         = 2,
-    sse42        = 3,
-    sse2         = 4
+    avx512_vbmi2  = 0,
+    avx512        = 1,
+    avx2_fastbmi2 = 2,
+    avx2          = 3,
+    sse42         = 4,
+    sse2          = 5
 };
 
-constexpr inline sizetype dispatch_tier_count = 5;
+constexpr inline sizetype dispatch_tier_count = 6;
 
 constexpr inline std::array<ISA, dispatch_tier_count> dispatch_tier_isas = {
     ISA::AVX512VBMI2VLDQ,
     ISA::AVX512VLBWDQ,
+    ISA::AVX2FASTBMI2,
     ISA::AVX2FMA3,
     ISA::SSE42,
     ISA::SSE2
@@ -261,6 +264,9 @@ consteval u64 tier_feature_mask(ISA tier) noexcept {
         case ISA::AVX2FMA3:
             return feature_mask_of(ISA::AVX2FMA3) |
                 bit(features::POPCNT) | bit(features::BMI1) | bit(features::BMI2) | bit(features::LZCNT);
+        case ISA::AVX2FASTBMI2:
+            return feature_mask_of(ISA::AVX2FASTBMI2) |
+                bit(features::POPCNT) | bit(features::BMI1) | bit(features::LZCNT);
         case ISA::AVX512VLBWDQ:
             return feature_mask_of(ISA::AVX512VLBWDQ) |
                 bit(features::AVX512CD) | bit(features::POPCNT) |
@@ -315,6 +321,7 @@ public:
     raze_nodiscard raze_always_inline static bool POPCNT()        noexcept;
     raze_nodiscard raze_always_inline static bool BMI1()          noexcept;
     raze_nodiscard raze_always_inline static bool BMI2()          noexcept;
+    raze_nodiscard raze_always_inline static bool FAST_BMI2()     noexcept;
     raze_nodiscard raze_always_inline static bool LZCNT()         noexcept;
     raze_nodiscard raze_always_inline static bool NEON()          noexcept;
     raze_nodiscard raze_always_inline static bool SVE()           noexcept;
@@ -379,6 +386,7 @@ private:
         bool _erms = false;
         bool _bmi1 = false;
         bool _bmi2 = false;
+        bool _fast_bmi2 = false;
         bool _lzcnt = false;
 
         bool _neon = false;
@@ -446,12 +454,21 @@ ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexce
 
     const auto leaf_count = highest_function_id(registers.data());
 
+    const bool is_intel = (registers[1] == 0x756e6547u && registers[3] == 0x49656e69u && registers[2] == 0x6c65746eu);
+    const bool is_amd   = (registers[1] == 0x68747541u && registers[3] == 0x69746e65u && registers[2] == 0x444d4163u);
+    u32 cpu_family = 0;
+
     bool avx_os_support = false;
     bool avx512_os_support = false;
 
     if (leaf_count >= 1) {
         std::memset(registers.data(), 0, registers.size() * sizeof(u32));
         cpuidex(registers.data(), 1, 0);
+
+        const u32 leaf1_eax   = registers[0];
+        const u32 base_family = (leaf1_eax >> 8) & 0xFu;
+        const u32 ext_family  = (leaf1_eax >> 20) & 0xFFu;
+        cpu_family            = (base_family == 0xFu) ? (base_family + ext_family) : base_family;
 
         const auto leaf1_ecx = registers[2];
 
@@ -492,6 +509,7 @@ ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexce
         _avx2           = _avx && (((leaf7_ebx >> 5) & 1) != 0);
         _bmi1           = ((leaf7_ebx >> 3) & 1) != 0;
         _bmi2           = ((leaf7_ebx >> 8) & 1) != 0;
+        _fast_bmi2      = _bmi2 && (is_intel || (is_amd && cpu_family >= 0x19u));
 
         _avx512f        = avx512_os_support && (((leaf7_ebx >> 16) & 1) != 0);
         _avx512dq       = _avx512f && (((leaf7_ebx >> 17) & 1) != 0);
@@ -536,20 +554,23 @@ ProcessorFeatures::ProcessorFeaturesInternal::ProcessorFeaturesInternal() noexce
         (u64(_erms) << static_cast<u32>(features::ERMS)) |
         (u64(_bmi1) << static_cast<u32>(features::BMI1)) |
         (u64(_bmi2) << static_cast<u32>(features::BMI2)) |
+        (u64(_fast_bmi2) << static_cast<u32>(features::FAST_BMI2)) |
         (u64(_lzcnt) << static_cast<u32>(features::LZCNT));
 
-    constexpr u64 sse42_mask  = tier_feature_mask(ISA::SSE42);
-    constexpr u64 avx2_mask   = tier_feature_mask(ISA::AVX2FMA3);
-    constexpr u64 avx512_mask = tier_feature_mask(ISA::AVX512VLBWDQ);
-    constexpr u64 vbmi2_mask  = tier_feature_mask(ISA::AVX512VBMI2VLDQ);
+    constexpr u64 sse42_mask         = tier_feature_mask(ISA::SSE42);
+    constexpr u64 avx2_mask          = tier_feature_mask(ISA::AVX2FMA3);
+    constexpr u64 avx2_fastbmi2_mask = tier_feature_mask(ISA::AVX2FASTBMI2);
+    constexpr u64 avx512_mask        = tier_feature_mask(ISA::AVX512VLBWDQ);
+    constexpr u64 vbmi2_mask         = tier_feature_mask(ISA::AVX512VBMI2VLDQ);
 
     const u64 uall = _all;
     _tier_mask =
-        (u32((uall & vbmi2_mask)  == vbmi2_mask)  << static_cast<u32>(dispatch_tier::avx512_vbmi2)) |
-        (u32((uall & avx512_mask) == avx512_mask) << static_cast<u32>(dispatch_tier::avx512)) |
-        (u32((uall & avx2_mask)   == avx2_mask)   << static_cast<u32>(dispatch_tier::avx2)) |
-        (u32((uall & sse42_mask)  == sse42_mask)  << static_cast<u32>(dispatch_tier::sse42)) |
-        (u32(_sse2)                               << static_cast<u32>(dispatch_tier::sse2));
+        (u32((uall & vbmi2_mask)         == vbmi2_mask)         << static_cast<u32>(dispatch_tier::avx512_vbmi2)) |
+        (u32((uall & avx512_mask)        == avx512_mask)        << static_cast<u32>(dispatch_tier::avx512)) |
+        (u32((uall & avx2_fastbmi2_mask) == avx2_fastbmi2_mask) << static_cast<u32>(dispatch_tier::avx2_fastbmi2)) |
+        (u32((uall & avx2_mask)          == avx2_mask)          << static_cast<u32>(dispatch_tier::avx2)) |
+        (u32((uall & sse42_mask)         == sse42_mask)         << static_cast<u32>(dispatch_tier::sse42)) |
+        (u32(_sse2)                                             << static_cast<u32>(dispatch_tier::sse2));
 #elif defined(raze_processor_arm_64)
     _neon = true;
 #  if defined(__linux__)
@@ -727,6 +748,7 @@ bool ProcessorFeatures::AVX512VBMI2() noexcept { return instance()._avx512vbmi2;
 bool ProcessorFeatures::POPCNT() noexcept { return instance()._popcnt; }
 bool ProcessorFeatures::BMI1() noexcept { return instance()._bmi1; }
 bool ProcessorFeatures::BMI2() noexcept { return instance()._bmi2; }
+bool ProcessorFeatures::FAST_BMI2() noexcept { return instance()._fast_bmi2; }
 bool ProcessorFeatures::LZCNT() noexcept { return instance()._lzcnt; }
 bool ProcessorFeatures::NEON() noexcept { return instance()._neon; }
 bool ProcessorFeatures::SVE() noexcept { return instance()._sve; }

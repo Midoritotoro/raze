@@ -208,4 +208,3 @@ raze_always_inline decltype(auto) run_backward_tail(sizetype tail_size, Kernel& 
 
 __RAZE_ALGORITHM_NAMESPACE_END
 #endif
-

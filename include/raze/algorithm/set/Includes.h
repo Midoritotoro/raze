@@ -1,8 +1,6 @@
 #ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_SET_INCLUDES_H_
 #define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_SET_INCLUDES_H_
-#include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <src/raze/algorithm/DataSource.h>
 #include <raze/options/Options.h>
 #include <utility>
 #include <functional>

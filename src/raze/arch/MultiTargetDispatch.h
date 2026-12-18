@@ -40,6 +40,7 @@ template <mt_cmp_kind K, class V> struct is_mt_bound_cmp_trait<mt_bound_cmp<K, V
 template <template <class> class AlgoTpl, class Dependent = void>
 struct multitarget_invoker {
     static constexpr bool is_exported = false;
+    static constexpr u32 extra_tiers = 0;
 };
 
 template <class F, class Dependent = void>
@@ -78,7 +79,7 @@ using __algo_param_t = std::conditional_t<
     std::remove_cvref_t<T>,
     const std::remove_cvref_t<T>&>;
 
-template <class TargetPolicy, class Value>
+template <class TargetPolicy, class Value, u32 ExtraTiers = 0>
 consteval std::array<bool, arch::dispatch_tier_count> make_tier_mask() noexcept {
     std::array<bool, arch::dispatch_tier_count> active{};
     arch::ISA prev = arch::ISA::None;
@@ -86,7 +87,7 @@ consteval std::array<bool, arch::dispatch_tier_count> make_tier_mask() noexcept 
 
     for (int i = static_cast<int>(arch::dispatch_tier_count) - 1; i >= 0; --i) {
         const auto idx = static_cast<sizetype>(i);
-        if (!vx_dispatch_detail::enabled_tiers[idx])
+        if (!vx_dispatch_detail::enabled_tiers[idx] && (((ExtraTiers >> idx) & 1u) == 0))
             continue;
         const arch::ISA resolved = TargetPolicy::template resolve_for_tier<Value>(arch::dispatch_tier_isas[idx]);
         if (!has_any || resolved != prev) {
@@ -98,9 +99,9 @@ consteval std::array<bool, arch::dispatch_tier_count> make_tier_mask() noexcept 
     return active;
 }
 
-template <class TargetPolicy, class Value>
+template <class TargetPolicy, class Value, u32 ExtraTiers = 0>
 struct tier_plan {
-    static constexpr auto mask = make_tier_mask<TargetPolicy, Value>();
+    static constexpr auto mask = make_tier_mask<TargetPolicy, Value, ExtraTiers>();
 
     static consteval sizetype lowest_tier() noexcept {
         for (int i = static_cast<int>(arch::dispatch_tier_count) - 1; i >= 0; --i)
@@ -124,9 +125,9 @@ struct tier_plan {
     static constexpr arch::ISA lowest_tier_isa = arch::dispatch_tier_isas[lowest_tier()];
 };
 
-template <class Binder, class TargetPolicy, class Value, class... ParamArgs>
+template <class Binder, class TargetPolicy, class Value, u32 ExtraTiers, class... ParamArgs>
 struct multitarget_dispatcher {
-    using Plan = tier_plan<TargetPolicy, Value>;
+    using Plan = tier_plan<TargetPolicy, Value, ExtraTiers>;
     static_assert(Plan::active_count() > 0);
 
     using FnPtr = decltype(

@@ -3,10 +3,10 @@
 #if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FILL_FILL_H_ 1
 #endif
-#include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <src/raze/algorithm/memory/Memset.h>
-#include <raze/vx/Algorithm.h>
+#include <src/raze/vx/hw/configurable/construct/Broadcast.h>
+#include <src/raze/vx/hw/configurable/memory/Store.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 

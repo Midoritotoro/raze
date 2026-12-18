@@ -7,7 +7,9 @@
 #include <src/raze/vx/hw/configurable/memory/Load.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
-#include <src/raze/vx/hw/x86/shape/Concat.h>
+#if defined(raze_processor_x86)
+#  include <src/raze/vx/hw/x86/shape/Concat.h>
+#endif
 
 
 __RAZE_VX_NAMESPACE_BEGIN

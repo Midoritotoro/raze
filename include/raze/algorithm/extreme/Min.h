@@ -4,11 +4,7 @@
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_EXTREME_MIN_H_ 1
 #endif
 #include <raze/vx/Algorithm.h>
-#include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <src/raze/algorithm/DataSource.h>
-#include <src/raze/algorithm/VectorizablePredicate.h>
-#include <src/raze/algorithm/Localize.h>
 #include <initializer_list>
 #include <optional>
 #include <functional>

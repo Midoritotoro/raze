@@ -9,24 +9,34 @@
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/configurable/Elementwise.h>
 #include <src/raze/vx/hw/cpu/Memory.h>
-#include <src/raze/vx/hw/arm/neon/memory/Load.h>
-#include <src/raze/vx/hw/arm/sve/memory/Load.h>
-#include <src/raze/vx/hw/ppc/memory/Load.h>
-#include <src/raze/vx/hw/riscv/memory/Load.h>
-#include <src/raze/vx/hw/wasm/memory/Load.h>
-#include <src/raze/vx/hw/arm/neon/memory/MaskLoad.h>
-#include <src/raze/vx/hw/arm/sve/memory/MaskLoad.h>
-#include <src/raze/vx/hw/ppc/memory/MaskLoad.h>
-#include <src/raze/vx/hw/riscv/memory/MaskLoad.h>
-#include <src/raze/vx/hw/wasm/memory/MaskLoad.h>
-#include <src/raze/vx/hw/arm/neon/memory/MaskzLoad.h>
-#include <src/raze/vx/hw/arm/sve/memory/MaskzLoad.h>
-#include <src/raze/vx/hw/ppc/memory/MaskzLoad.h>
-#include <src/raze/vx/hw/riscv/memory/MaskzLoad.h>
-#include <src/raze/vx/hw/wasm/memory/MaskzLoad.h>
-#include <src/raze/vx/hw/x86/memory/Load.h>
-#include <src/raze/vx/hw/x86/memory/MaskLoad.h>
-#include <src/raze/vx/hw/x86/memory/MaskzLoad.h>
+#if defined(raze_processor_arm_64)
+#  if RAZE_HAS_NEON_SUPPORT
+#    include <src/raze/vx/hw/arm/neon/memory/Load.h>
+#    include <src/raze/vx/hw/arm/neon/memory/MaskLoad.h>
+#    include <src/raze/vx/hw/arm/neon/memory/MaskzLoad.h>
+#  endif
+#  if __RAZE_CUR_HAS_SVE
+#    include <src/raze/vx/hw/arm/sve/memory/Load.h>
+#    include <src/raze/vx/hw/arm/sve/memory/MaskLoad.h>
+#    include <src/raze/vx/hw/arm/sve/memory/MaskzLoad.h>
+#  endif
+#elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+#  include <src/raze/vx/hw/ppc/memory/Load.h>
+#  include <src/raze/vx/hw/ppc/memory/MaskLoad.h>
+#  include <src/raze/vx/hw/ppc/memory/MaskzLoad.h>
+#elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#  include <src/raze/vx/hw/riscv/memory/Load.h>
+#  include <src/raze/vx/hw/riscv/memory/MaskLoad.h>
+#  include <src/raze/vx/hw/riscv/memory/MaskzLoad.h>
+#elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
+#  include <src/raze/vx/hw/wasm/memory/Load.h>
+#  include <src/raze/vx/hw/wasm/memory/MaskLoad.h>
+#  include <src/raze/vx/hw/wasm/memory/MaskzLoad.h>
+#elif defined(raze_processor_x86)
+#  include <src/raze/vx/hw/x86/memory/Load.h>
+#  include <src/raze/vx/hw/x86/memory/MaskLoad.h>
+#  include <src/raze/vx/hw/x86/memory/MaskzLoad.h>
+#endif
 
 
 __RAZE_VX_NAMESPACE_BEGIN

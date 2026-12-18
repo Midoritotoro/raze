@@ -7,9 +7,7 @@
 #include <src/raze/vx/hw/configurable/memory/Store.h>
 #include <src/raze/vx/hw/configurable/shuffle/Reverse.h>
 
-#include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <src/raze/algorithm/DataSource.h>
 #include <iterator>
 #include <tuple>
 #include <utility>

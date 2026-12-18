@@ -72,7 +72,9 @@ class targets {
     template <arch::ISA TierISA>
     static consteval arch::ISA resolve_tier_impl() noexcept {
         if constexpr (!has_arch_targets<TierISA>()) {
-            return (TierISA == arch::ISA::AVX512VBMI2VLDQ) ? arch::ISA::AVX512VLBWDQ : TierISA;
+            return (TierISA == arch::ISA::AVX512VBMI2VLDQ) ? arch::ISA::AVX512VLBWDQ
+                 : (TierISA == arch::ISA::AVX2FASTBMI2)    ? arch::ISA::AVX2FMA3
+                 : TierISA;
         }
         else {
             return find_best_supported_isa<TierISA, Features...>();
@@ -101,13 +103,16 @@ public:
     static consteval arch::ISA resolve_for_tier(arch::ISA tier) noexcept {
         if constexpr (std::same_as<T, void>) return arch::ISA::None;
         else if constexpr (sizeof...(Features) == 0) {
-            return (tier == arch::ISA::AVX512VBMI2VLDQ) ? arch::ISA::AVX512VLBWDQ : tier;
+            return (tier == arch::ISA::AVX512VBMI2VLDQ) ? arch::ISA::AVX512VLBWDQ
+                 : (tier == arch::ISA::AVX2FASTBMI2)    ? arch::ISA::AVX2FMA3
+                 : tier;
         }
         else {
             switch (tier) {
             case arch::ISA::SSE2:            return resolve_tier_impl<arch::ISA::SSE2>();
             case arch::ISA::SSE42:           return resolve_tier_impl<arch::ISA::SSE42>();
             case arch::ISA::AVX2FMA3:        return resolve_tier_impl<arch::ISA::AVX2FMA3>();
+            case arch::ISA::AVX2FASTBMI2:    return resolve_tier_impl<arch::ISA::AVX2FASTBMI2>();
             case arch::ISA::AVX512VLBWDQ:    return resolve_tier_impl<arch::ISA::AVX512VLBWDQ>();
             case arch::ISA::AVX512VBMI2VLDQ: return resolve_tier_impl<arch::ISA::AVX512VBMI2VLDQ>();
             case arch::ISA::NEON:            return resolve_tier_impl<arch::ISA::NEON>();
@@ -137,4 +142,3 @@ public:
 
 __RAZE_ALGORITHM_NAMESPACE_END
 #endif
-

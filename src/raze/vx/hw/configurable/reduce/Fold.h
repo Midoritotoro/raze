@@ -4,24 +4,33 @@
 #include <src/raze/options/Functor.h>
 #include <src/raze/vx/hw/configurable/Elementwise.h>
 #include <src/raze/traits/FunctionPass.h>
-#include <src/raze/algorithm/VectorizablePredicate.h>
 #include <src/raze/vx/hw/configurable/arithmetic/Add.h>
 #include <src/raze/vx/hw/configurable/reduce/HorizontalSum.h>
 #include <src/raze/vx/hw/configurable/shuffle/SwapAdjacent.h>
 #include <src/raze/vx/hw/configurable/merge/Select.h>
 #include <src/raze/vx/hw/cpu/Access.h>
-#include <src/raze/vx/hw/arm/sve/access/Extract.h>
-#include <src/raze/vx/hw/riscv/access/Extract.h>
 #include <bit>
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Reduce.h>
-#include <src/raze/vx/hw/arm/neon/reduce/Fold.h>
-#include <src/raze/vx/hw/arm/sve/reduce/Fold.h>
-#include <src/raze/vx/hw/ppc/reduce/Fold.h>
-#include <src/raze/vx/hw/riscv/reduce/Fold.h>
-#include <src/raze/vx/hw/wasm/reduce/Fold.h>
-#include <src/raze/vx/hw/x86/reduce/Fold.h>
+#if defined(raze_processor_arm_64)
+#  if RAZE_HAS_NEON_SUPPORT
+#    include <src/raze/vx/hw/arm/neon/reduce/Fold.h>
+#  endif
+#  if __RAZE_CUR_HAS_SVE
+#    include <src/raze/vx/hw/arm/sve/access/Extract.h>
+#    include <src/raze/vx/hw/arm/sve/reduce/Fold.h>
+#  endif
+#elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+#  include <src/raze/vx/hw/ppc/reduce/Fold.h>
+#elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#  include <src/raze/vx/hw/riscv/access/Extract.h>
+#  include <src/raze/vx/hw/riscv/reduce/Fold.h>
+#elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
+#  include <src/raze/vx/hw/wasm/reduce/Fold.h>
+#elif defined(raze_processor_x86)
+#  include <src/raze/vx/hw/x86/reduce/Fold.h>
+#endif
 
 
 __RAZE_VX_NAMESPACE_BEGIN

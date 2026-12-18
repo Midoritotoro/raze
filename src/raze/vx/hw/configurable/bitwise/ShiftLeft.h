@@ -6,12 +6,22 @@
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/configurable/Elementwise.h>
 #include <src/raze/vx/hw/cpu/Bitwise.h>
-#include <src/raze/vx/hw/arm/neon/bitwise/LeftShift.h>
-#include <src/raze/vx/hw/arm/sve/bitwise/LeftShift.h>
-#include <src/raze/vx/hw/ppc/bitwise/LeftShift.h>
-#include <src/raze/vx/hw/riscv/bitwise/LeftShift.h>
-#include <src/raze/vx/hw/wasm/bitwise/LeftShift.h>
-#include <src/raze/vx/hw/x86/bitwise/LeftShift.h>
+#if defined(raze_processor_arm_64)
+#  if RAZE_HAS_NEON_SUPPORT
+#    include <src/raze/vx/hw/arm/neon/bitwise/LeftShift.h>
+#  endif
+#  if __RAZE_CUR_HAS_SVE
+#    include <src/raze/vx/hw/arm/sve/bitwise/LeftShift.h>
+#  endif
+#elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+#  include <src/raze/vx/hw/ppc/bitwise/LeftShift.h>
+#elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#  include <src/raze/vx/hw/riscv/bitwise/LeftShift.h>
+#elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
+#  include <src/raze/vx/hw/wasm/bitwise/LeftShift.h>
+#elif defined(raze_processor_x86)
+#  include <src/raze/vx/hw/x86/bitwise/LeftShift.h>
+#endif
 
 
 __RAZE_VX_NAMESPACE_BEGIN

@@ -4,12 +4,22 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
-#include <src/raze/vx/hw/arm/neon/arithmetic/Trunc.h>
-#include <src/raze/vx/hw/arm/sve/arithmetic/Trunc.h>
-#include <src/raze/vx/hw/ppc/arithmetic/Trunc.h>
-#include <src/raze/vx/hw/riscv/arithmetic/Trunc.h>
-#include <src/raze/vx/hw/wasm/arithmetic/Trunc.h>
-#include <src/raze/vx/hw/x86/arithmetic/Trunc.h>
+#if defined(raze_processor_arm_64)
+#  if RAZE_HAS_NEON_SUPPORT
+#    include <src/raze/vx/hw/arm/neon/arithmetic/Trunc.h>
+#  endif
+#  if __RAZE_CUR_HAS_SVE
+#    include <src/raze/vx/hw/arm/sve/arithmetic/Trunc.h>
+#  endif
+#elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+#  include <src/raze/vx/hw/ppc/arithmetic/Trunc.h>
+#elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#  include <src/raze/vx/hw/riscv/arithmetic/Trunc.h>
+#elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
+#  include <src/raze/vx/hw/wasm/arithmetic/Trunc.h>
+#elif defined(raze_processor_x86)
+#  include <src/raze/vx/hw/x86/arithmetic/Trunc.h>
+#endif
 
 __RAZE_MATH_NAMESPACE_BEGIN
 

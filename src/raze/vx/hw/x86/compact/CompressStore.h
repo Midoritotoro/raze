@@ -14,21 +14,7 @@
 #include <src/raze/vx/hw/x86/mask/operations/FirstN.h>
 #include <utility>
 
-#if !defined(__RAZE_SLOW_BMI2)
-#  if defined(raze_cpp_msvc_only)
-#    define __RAZE_SLOW_BMI2 1 // For dynamic dispatch
-#  else
-#    if defined(__znver1__) || defined(__znver2__)
-#      define __RAZE_SLOW_BMI2 1
-#    else
-#      define __RAZE_SLOW_BMI2 0
-#    endif
-#  endif
-#endif
-
 __RAZE_VX_NAMESPACE_BEGIN
-
-constexpr auto __slow_bmi2 = __RAZE_SLOW_BMI2;
 
 // https://stackoverflow.com/questions/36932240/UQAqJ3KzD1l6VDGbaijIcsSeOss0FSBZggu_gmpy2kcvzuIE-based-on-a-mask/61431303#61431303
 
@@ -67,7 +53,8 @@ template <arch::ISA ISA, arithmetic_type T, bool Unsafe, intrin_type V, std::uns
 raze_always_inline void* compress_avx2_bmi2_(void* ptr, V x, CompressMask mask, Policy p) noexcept {
 	constexpr auto size = sizeof(V) / sizeof(T);
 
-	if constexpr (sizeof(T) >= 4 && has_bmi2<ISA>) {
+#if defined(raze_processor_x86_64)
+	if constexpr (sizeof(T) >= 4 && has_fast_bmi2<ISA>) {
 		static constexpr auto identity_vpermps = 0x0706050403020100ULL; // The identity shuffle for vpermps, packed to one index per byte
 		static constexpr auto expand = [] (auto m) raze_always_inline_lambda {
 			if constexpr (sizeof(T) == 8) return _pdep_u64(m, 0x1000100010001ULL) * 0xFFFF;
@@ -84,6 +71,12 @@ raze_always_inline void* compress_avx2_bmi2_(void* ptr, V x, CompressMask mask, 
 
 		return algorithm::bytes_pointer_offset(ptr, bytes);
 	}
+	else {
+		return compress_avx2_lut_<ISA, T, Unsafe>(ptr, x, mask, p);
+	}
+#else
+	return compress_avx2_lut_<ISA, T, Unsafe>(ptr, x, mask, p);
+#endif
 }
 
 template <arch::ISA ISA, arithmetic_type T, bool Unsafe, intrin_or_arithmetic_type V, raw_mask_type CompressMask, class Policy = unaligned_policy>
@@ -233,7 +226,7 @@ raze_always_inline void* compress_store_(x86_tag, void* ptr, V x, CompressMask c
 			}
 		}
 		if constexpr (sizeof(T) >= 4 && has_avx2<ISA> && !has_avx512vl<ISA>) {
-			if constexpr (!__slow_bmi2 && has_bmi2<ISA>) return compress_avx2_bmi2_<ISA, T, Unsafe>(ptr, x, int_mask, p);
+			if constexpr (sizeof(void*) == 8 && has_fast_bmi2<ISA>) return compress_avx2_bmi2_<ISA, T, Unsafe>(ptr, x, int_mask, p);
 			else return compress_avx2_lut_<ISA, T, Unsafe>(ptr, x, int_mask, p);
 		}
 	}

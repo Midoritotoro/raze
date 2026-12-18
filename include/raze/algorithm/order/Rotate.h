@@ -1,8 +1,6 @@
 #ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_ORDER_ROTATE_H_
 #define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_ORDER_ROTATE_H_
-#include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <src/raze/algorithm/DataSource.h>
 #include <src/raze/algorithm/memory/Memcpy.h>
 #include <src/raze/algorithm/memory/Memmove.h>
 #include <src/raze/algorithm/memory/Swap3Ranges.h>

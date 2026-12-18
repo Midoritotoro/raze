@@ -1,8 +1,6 @@
 #ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_SET_INPLACEMERGE_H_
 #define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_SET_INPLACEMERGE_H_
-#include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <src/raze/algorithm/DataSource.h>
 #include <raze/algorithm/order/Rotate.h>
 #include <raze/algorithm/partition/StablePartition.h>
 #include <raze/options/Options.h>

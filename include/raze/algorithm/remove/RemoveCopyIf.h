@@ -3,10 +3,7 @@
 #if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REMOVE_REMOVECOPYIF_H_ 1
 #endif
-#include <src/raze/algorithm/RangesSize.h>
-#include <src/raze/algorithm/VectorizablePredicate.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <src/raze/algorithm/Destination.h>
 #include <src/raze/vx/hw/configurable/compact/CompressStore.h>
 #include <src/raze/vx/hw/configurable/memory/Load.h>
 #include <raze/algorithm/find/FindIf.h>
@@ -113,7 +110,7 @@ struct remove_copy_if_t : Traits, dispatchable<remove_copy_if_t<Traits>> {
 		}
 
 		static consteval auto targets() {
-			if constexpr (sizeof(vector_value_type) >= 4) return algorithm::targets<arch::ISA::AVX512F, arch::ISA::AVX2, arch::ISA::SSSE3>{};
+			if constexpr (sizeof(vector_value_type) >= 4) return algorithm::targets<arch::ISA::AVX512F, arch::ISA::AVX2FASTBMI2, arch::ISA::AVX2, arch::ISA::SSSE3>{};
 			else return algorithm::targets<arch::ISA::AVX512VBMI2, arch::ISA::AVX2, arch::ISA::SSSE3>{};
 		}
 	};
@@ -126,8 +123,8 @@ struct remove_copy_if_t : Traits, dispatchable<remove_copy_if_t<Traits>> {
 				Pred, std::projected<It, Proj>>)
 	{
 		if constexpr (std::forward_iterator<It>) {
-			auto found = find_if[options::drop_alignment(Traits::traits())](first, last, pred, proj);
-			auto prefix = copy[Traits::traits()](std::move(first), found, std::move(out));
+			auto found = ::raze::algorithm::find_if[options::drop_alignment(Traits::traits())](first, last, pred, proj);
+			auto prefix = ::raze::algorithm::copy[Traits::traits()](std::move(first), found, std::move(out));
 			if (found == last) return { std::move(found), std::move(prefix.out) };
 			return this->dispatch(get_source(algorithm::next_iter(std::move(found)), std::move(last)),
 				get_destination(std::move(prefix.out)), traits::fwd_fn(pred), traits::fwd_fn(proj));
@@ -250,8 +247,9 @@ __RAZE_ALGORITHM_NAMESPACE_END
 #endif
 
 #if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_REMOVECOPYIF_H_)
-#  define RAZE_ALGO_HEADER <raze/algorithm/remove/RemoveCopyIf.h>
-#  define RAZE_ALGO_TPL    remove_copy_if_t
+#  define RAZE_ALGO_HEADER       <raze/algorithm/remove/RemoveCopyIf.h>
+#  define RAZE_ALGO_TPL          remove_copy_if_t
+#  define RAZE_ALGO_AVX2FASTBMI2 1
 #  include <src/raze/arch/AutoMultiTarget.h>
 #  define RAZE_MT_REMOVECOPYIF_H_ 1
 #endif

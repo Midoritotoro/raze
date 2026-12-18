@@ -20,29 +20,30 @@ consteval u64 to_feature_mask() {
     constexpr u64 f_avx = (1ull << 7) | f_sse42;
     constexpr u64 f_fma3 = (1ull << 8) | f_avx;
     constexpr u64 f_avx2 = (1ull << 9) | f_avx;
-    constexpr u64 f_avx512f = (1ull << 10) | f_avx2;
-    constexpr u64 f_avx512bw = (1ull << 11) | f_avx512f;
-    constexpr u64 f_avx512dq = (1ull << 12) | f_avx512f;
-    constexpr u64 f_avx512vl = (1ull << 13) | f_avx512f;
-    constexpr u64 f_avx512vbmi = (1ull << 14) | f_avx512bw;
-    constexpr u64 f_avx512vbmi2 = (1ull << 15) | f_avx512vbmi;
+    constexpr u64 f_avx2_fast_bmi2 = (1ull << 10) | f_avx2 | f_fma3;
+    constexpr u64 f_avx512f = (1ull << 11) | f_avx2_fast_bmi2;
+    constexpr u64 f_avx512bw = (1ull << 12) | f_avx512f;
+    constexpr u64 f_avx512dq = (1ull << 13) | f_avx512f;
+    constexpr u64 f_avx512vl = (1ull << 14) | f_avx512f;
+    constexpr u64 f_avx512vbmi = (1ull << 15) | f_avx512bw;
+    constexpr u64 f_avx512vbmi2 = (1ull << 16) | f_avx512vbmi;
 
-    constexpr u64 f_neon = (1ull << 16);
-    constexpr u64 f_neon_dot = (1ull << 17) | f_neon;
-    constexpr u64 f_sve = (1ull << 18) | f_neon;
-    constexpr u64 f_sve2 = (1ull << 19) | f_sve;
+    constexpr u64 f_neon = (1ull << 17);
+    constexpr u64 f_neon_dot = (1ull << 18) | f_neon;
+    constexpr u64 f_sve = (1ull << 19) | f_neon;
+    constexpr u64 f_sve2 = (1ull << 20) | f_sve;
 
-    constexpr u64 f_vmx = (1ull << 20);
-    constexpr u64 f_vsx = (1ull << 21) | f_vmx;
-    constexpr u64 f_vsx_p8 = (1ull << 22) | f_vsx;
-    constexpr u64 f_vsx_p9 = (1ull << 23) | f_vsx_p8;
-    constexpr u64 f_vsx_p10 = (1ull << 24) | f_vsx_p9;
+    constexpr u64 f_vmx = (1ull << 21);
+    constexpr u64 f_vsx = (1ull << 22) | f_vmx;
+    constexpr u64 f_vsx_p8 = (1ull << 23) | f_vsx;
+    constexpr u64 f_vsx_p9 = (1ull << 24) | f_vsx_p8;
+    constexpr u64 f_vsx_p10 = (1ull << 25) | f_vsx_p9;
 
-    constexpr u64 f_rvv10 = (1ull << 25);
-    constexpr u64 f_rvv10_b = (1ull << 26) | f_rvv10;
+    constexpr u64 f_rvv10 = (1ull << 26);
+    constexpr u64 f_rvv10_b = (1ull << 27) | f_rvv10;
 
-    constexpr u64 f_wasm_simd128 = (1ull << 27);
-    constexpr u64 f_wasm_relaxed_simd = (1ull << 28) | f_wasm_simd128;
+    constexpr u64 f_wasm_simd128 = (1ull << 28);
+    constexpr u64 f_wasm_relaxed_simd = (1ull << 29) | f_wasm_simd128;
 
     if constexpr (ISA == arch::ISA::None)            return f_none;
     else if constexpr (ISA == arch::ISA::SSE)             return f_sse;
@@ -55,6 +56,7 @@ consteval u64 to_feature_mask() {
     else if constexpr (ISA == arch::ISA::FMA3)            return f_fma3;
     else if constexpr (ISA == arch::ISA::AVX2)            return f_avx2;
     else if constexpr (ISA == arch::ISA::AVX2FMA3)        return f_avx2 | f_fma3;
+    else if constexpr (ISA == arch::ISA::AVX2FASTBMI2)    return f_avx2_fast_bmi2;
     else if constexpr (ISA == arch::ISA::AVX512F)         return f_avx512f;
     else if constexpr (ISA == arch::ISA::AVX512BW)        return f_avx512bw;
     else if constexpr (ISA == arch::ISA::AVX512DQ)        return f_avx512dq;

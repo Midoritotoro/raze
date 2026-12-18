@@ -10,12 +10,17 @@
 #include <src/raze/vx/hw/cpu/Construct.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
 #include <src/raze/vx/hw/cpu/Merge.h>
-#include <src/raze/vx/hw/arm/sve/construct/Broadcast.h>
-#include <src/raze/vx/hw/arm/sve/mask/operations/MaskBroadcast.h>
-#include <src/raze/vx/hw/arm/sve/merge/Select.h>
-#include <src/raze/vx/hw/riscv/construct/Broadcast.h>
-#include <src/raze/vx/hw/riscv/mask/operations/MaskBroadcast.h>
-#include <src/raze/vx/hw/riscv/merge/Select.h>
+#if defined(raze_processor_arm_64)
+#  if __RAZE_CUR_HAS_SVE
+#    include <src/raze/vx/hw/arm/sve/construct/Broadcast.h>
+#    include <src/raze/vx/hw/arm/sve/mask/operations/MaskBroadcast.h>
+#    include <src/raze/vx/hw/arm/sve/merge/Select.h>
+#  endif
+#elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#  include <src/raze/vx/hw/riscv/construct/Broadcast.h>
+#  include <src/raze/vx/hw/riscv/mask/operations/MaskBroadcast.h>
+#  include <src/raze/vx/hw/riscv/merge/Select.h>
+#endif
 
 
 __RAZE_VX_NAMESPACE_BEGIN

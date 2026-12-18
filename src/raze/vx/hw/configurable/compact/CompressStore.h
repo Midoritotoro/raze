@@ -9,12 +9,22 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Compact.h>
-#include <src/raze/vx/hw/arm/neon/compact/CompressStore.h>
-#include <src/raze/vx/hw/arm/sve/compact/CompressStore.h>
-#include <src/raze/vx/hw/ppc/compact/CompressStore.h>
-#include <src/raze/vx/hw/riscv/compact/CompressStore.h>
-#include <src/raze/vx/hw/wasm/compact/CompressStore.h>
-#include <src/raze/vx/hw/x86/compact/CompressStore.h>
+#if defined(raze_processor_arm_64)
+#  if RAZE_HAS_NEON_SUPPORT
+#    include <src/raze/vx/hw/arm/neon/compact/CompressStore.h>
+#  endif
+#  if __RAZE_CUR_HAS_SVE
+#    include <src/raze/vx/hw/arm/sve/compact/CompressStore.h>
+#  endif
+#elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+#  include <src/raze/vx/hw/ppc/compact/CompressStore.h>
+#elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#  include <src/raze/vx/hw/riscv/compact/CompressStore.h>
+#elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
+#  include <src/raze/vx/hw/wasm/compact/CompressStore.h>
+#elif defined(raze_processor_x86)
+#  include <src/raze/vx/hw/x86/compact/CompressStore.h>
+#endif
 
 __RAZE_VX_NAMESPACE_BEGIN
 

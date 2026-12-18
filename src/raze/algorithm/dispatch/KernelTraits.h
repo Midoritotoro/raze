@@ -78,4 +78,3 @@ concept tail_tag = requires { typename T::original_type; } && !vx::simd_type<T>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
 #endif
-

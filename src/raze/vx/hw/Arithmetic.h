@@ -10,16 +10,6 @@
 #include <src/raze/vx/hw/configurable/arithmetic/VerticalMin.h>
 #include <src/raze/vx/hw/configurable/arithmetic/Convert.h>
 
-
-#include <src/raze/vx/hw/cpu/Arithmetic.h>
-#include <src/raze/vx/hw/arm/neon/Arithmetic.h>
-#include <src/raze/vx/hw/arm/sve/Arithmetic.h>
-#include <src/raze/vx/hw/ppc/Arithmetic.h>
-#include <src/raze/vx/hw/riscv/Arithmetic.h>
-#include <src/raze/vx/hw/wasm/Arithmetic.h>
-#include <src/raze/vx/hw/cpu/Convert.h>
-#include <src/raze/vx/hw/x86/Arithmetic.h>
-
 __RAZE_VX_NAMESPACE_BEGIN
 
 

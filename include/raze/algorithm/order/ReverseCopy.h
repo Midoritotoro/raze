@@ -8,10 +8,7 @@
 #include <src/raze/vx/hw/configurable/shuffle/Reverse.h>
 #include <src/raze/vx/hw/configurable/arithmetic/Convert.h>
 
-#include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <src/raze/algorithm/DataSource.h>
-#include <src/raze/algorithm/Destination.h>
 #include <algorithm>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN

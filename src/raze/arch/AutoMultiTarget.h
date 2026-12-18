@@ -22,9 +22,22 @@ namespace raze::algorithm {
 #    define __RAZE_MT_ENTRY(NS, Fn, ...) \
         (&NS::algorithm::Fn<NS::algorithm::RAZE_ALGO_TPL, __VA_ARGS__>)
 
+#    if defined(raze_processor_x86) && (__RAZE_RUN_AVX2FASTBMI2_ALWAYS || \
+        (__RAZE_CAN_OPT_IN_AVX2FASTBMI2 && (defined(RAZE_ALGO_AVX2FASTBMI2) || defined(RAZE_ENABLE_AVX2FASTBMI2))))
+#      define __RAZE_MT_HAS_AVX2FASTBMI2 1
+#    else
+#      define __RAZE_MT_HAS_AVX2FASTBMI2 0
+#    endif
+
 template <class Dependent>
 struct multitarget_invoker<::raze::algorithm::RAZE_ALGO_TPL, Dependent> {
     static constexpr bool is_exported = true;
+    static constexpr u32 extra_tiers =
+#    if __RAZE_MT_HAS_AVX2FASTBMI2 && !__RAZE_RUN_AVX2FASTBMI2_ALWAYS
+        (1u << static_cast<u32>(::raze::arch::dispatch_tier::avx2_fastbmi2));
+#    else
+        0u;
+#    endif
 
     template <class TraitsObj>
     struct stateless_binder {
@@ -56,6 +69,10 @@ struct multitarget_invoker<::raze::algorithm::RAZE_ALGO_TPL, Dependent> {
                 return __RAZE_MT_ENTRY(__RAZE_NS_AVX512VBMI2VLDQ, __run_algo_target_stateless, TraitsObj, CallArgs...);
             else if constexpr (Tier == ::raze::arch::dispatch_tier::avx512)
                 return __RAZE_MT_ENTRY(__RAZE_NS_AVX512VLBWDQ, __run_algo_target_stateless, TraitsObj, CallArgs...);
+#if __RAZE_MT_HAS_AVX2FASTBMI2
+            else if constexpr (Tier == ::raze::arch::dispatch_tier::avx2_fastbmi2)
+                return __RAZE_MT_ENTRY(::raze::N_AVX2FASTBMI2, __run_algo_target_stateless, TraitsObj, CallArgs...);
+#endif
             else if constexpr (Tier == ::raze::arch::dispatch_tier::avx2)
                 return __RAZE_MT_ENTRY(__RAZE_NS_AVX2FMA3, __run_algo_target_stateless, TraitsObj, CallArgs...);
             else if constexpr (Tier == ::raze::arch::dispatch_tier::sse42)
@@ -95,6 +112,10 @@ struct multitarget_invoker<::raze::algorithm::RAZE_ALGO_TPL, Dependent> {
                 return __RAZE_MT_ENTRY(__RAZE_NS_AVX512VBMI2VLDQ, __run_algo_target_stateful, TraitsObj, CallArgs...);
             else if constexpr (Tier == ::raze::arch::dispatch_tier::avx512)
                 return __RAZE_MT_ENTRY(__RAZE_NS_AVX512VLBWDQ, __run_algo_target_stateful, TraitsObj, CallArgs...);
+#if __RAZE_MT_HAS_AVX2FASTBMI2
+            else if constexpr (Tier == ::raze::arch::dispatch_tier::avx2_fastbmi2)
+                return __RAZE_MT_ENTRY(::raze::N_AVX2FASTBMI2, __run_algo_target_stateful, TraitsObj, CallArgs...);
+#endif
             else if constexpr (Tier == ::raze::arch::dispatch_tier::avx2)
                 return __RAZE_MT_ENTRY(__RAZE_NS_AVX2FMA3, __run_algo_target_stateful, TraitsObj, CallArgs...);
             else if constexpr (Tier == ::raze::arch::dispatch_tier::sse42)
@@ -111,17 +132,18 @@ struct multitarget_invoker<::raze::algorithm::RAZE_ALGO_TPL, Dependent> {
 
         if constexpr (std::is_empty_v<CleanTraits> && std::is_default_constructible_v<CleanTraits>) {
             using D = multitarget_dispatcher<
-                stateless_binder<CleanTraits>, TargetPolicy, Value, std::remove_cvref_t<CallArgs>...>;
+                stateless_binder<CleanTraits>, TargetPolicy, Value, extra_tiers, std::remove_cvref_t<CallArgs>...>;
             return D::invoke(args...);
         }
         else {
             using D = multitarget_dispatcher<
-                stateful_binder, TargetPolicy, Value, CleanTraits, std::remove_cvref_t<CallArgs>...>;
+                stateful_binder, TargetPolicy, Value, extra_tiers, CleanTraits, std::remove_cvref_t<CallArgs>...>;
             return D::invoke(traits_obj, args...);
         }
     }
 };
 
+#    undef __RAZE_MT_HAS_AVX2FASTBMI2
 #    undef __RAZE_MT_ENTRY
 
 } // namespace raze::algorithm
@@ -134,4 +156,7 @@ struct multitarget_invoker<::raze::algorithm::RAZE_ALGO_TPL, Dependent> {
 #endif
 #if defined(RAZE_ALGO_HEADER) && !defined(RAZE_ALGO_EXPORT_ONLY)
 #  undef RAZE_ALGO_HEADER
+#endif
+#if defined(RAZE_ALGO_AVX2FASTBMI2) && !defined(RAZE_ALGO_EXPORT_ONLY)
+#  undef RAZE_ALGO_AVX2FASTBMI2
 #endif

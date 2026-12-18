@@ -70,10 +70,11 @@
 
 #if defined(raze_processor_x86)
 
-#  define __RAZE_STATIC_VBMI2  (RAZE_HAS_AVX512VBMI2_SUPPORT && RAZE_HAS_AVX512VL_SUPPORT && RAZE_HAS_AVX512DQ_SUPPORT && RAZE_HAS_AVX512BW_SUPPORT)
-#  define __RAZE_STATIC_AVX512 (__RAZE_STATIC_VBMI2 || (RAZE_HAS_AVX512F_SUPPORT && RAZE_HAS_AVX512BW_SUPPORT && RAZE_HAS_AVX512DQ_SUPPORT && RAZE_HAS_AVX512VL_SUPPORT))
-#  define __RAZE_STATIC_AVX2   (__RAZE_STATIC_AVX512 || (RAZE_HAS_AVX2_SUPPORT && RAZE_HAS_FMA3_SUPPORT))
-#  define __RAZE_STATIC_SSE42  (__RAZE_STATIC_AVX2 || RAZE_HAS_SSE42_SUPPORT)
+#  define __RAZE_STATIC_VBMI2           (RAZE_HAS_AVX512VBMI2_SUPPORT && RAZE_HAS_AVX512VL_SUPPORT && RAZE_HAS_AVX512DQ_SUPPORT && RAZE_HAS_AVX512BW_SUPPORT)
+#  define __RAZE_STATIC_AVX512          (__RAZE_STATIC_VBMI2 || (RAZE_HAS_AVX512F_SUPPORT && RAZE_HAS_AVX512BW_SUPPORT && RAZE_HAS_AVX512DQ_SUPPORT && RAZE_HAS_AVX512VL_SUPPORT))
+#  define __RAZE_STATIC_AVX2_FAST_BMI2  (__RAZE_STATIC_AVX512 || (RAZE_HAS_AVX2_SUPPORT && RAZE_HAS_FMA3_SUPPORT && RAZE_HAS_FAST_BMI2_SUPPORT))
+#  define __RAZE_STATIC_AVX2            (__RAZE_STATIC_AVX2_FAST_BMI2 || (RAZE_HAS_AVX2_SUPPORT && RAZE_HAS_FMA3_SUPPORT))
+#  define __RAZE_STATIC_SSE42           (__RAZE_STATIC_AVX2 || RAZE_HAS_SSE42_SUPPORT)
 
 #  if !defined(RAZE_DISABLE_SSE2) && !__RAZE_STATIC_SSE42
 #    define __RAZE_RUN_SSE2 1
@@ -87,10 +88,23 @@
 #    define __RAZE_RUN_SSE42 0
 #  endif
 
-#  if !defined(RAZE_DISABLE_AVX2) && !__RAZE_STATIC_AVX512
+#  if !defined(RAZE_DISABLE_AVX2) && !__RAZE_STATIC_AVX2_FAST_BMI2
 #    define __RAZE_RUN_AVX2FMA3 1
 #  else
 #    define __RAZE_RUN_AVX2FMA3 0
+#  endif
+
+#  if !defined(RAZE_DISABLE_AVX2) && !defined(RAZE_DISABLE_AVX2FASTBMI2) && !__RAZE_STATIC_AVX512
+#    if __RAZE_STATIC_AVX2_FAST_BMI2 || defined(RAZE_ENABLE_AVX2FASTBMI2)
+#      define __RAZE_RUN_AVX2FASTBMI2_ALWAYS 1
+#      define __RAZE_CAN_OPT_IN_AVX2FASTBMI2 0
+#    else
+#      define __RAZE_RUN_AVX2FASTBMI2_ALWAYS 0
+#      define __RAZE_CAN_OPT_IN_AVX2FASTBMI2 1
+#    endif
+#  else
+#    define __RAZE_RUN_AVX2FASTBMI2_ALWAYS 0
+#    define __RAZE_CAN_OPT_IN_AVX2FASTBMI2 0
 #  endif
 
 #  if !defined(RAZE_DISABLE_AVX512) && !__RAZE_STATIC_VBMI2
@@ -106,11 +120,13 @@
 #  endif
 
 #else
-#  define __RAZE_RUN_SSE2            0
-#  define __RAZE_RUN_SSE42           0
-#  define __RAZE_RUN_AVX2FMA3        0
-#  define __RAZE_RUN_AVX512VLBWDQ    0
-#  define __RAZE_RUN_AVX512VBMI2VLDQ 0
+#  define __RAZE_RUN_SSE2                0
+#  define __RAZE_RUN_SSE42               0
+#  define __RAZE_RUN_AVX2FMA3            0
+#  define __RAZE_RUN_AVX2FASTBMI2_ALWAYS 0
+#  define __RAZE_CAN_OPT_IN_AVX2FASTBMI2 0
+#  define __RAZE_RUN_AVX512VLBWDQ        0
+#  define __RAZE_RUN_AVX512VBMI2VLDQ     0
 #endif
 
 #if defined(raze_processor_power) && RAZE_HAS_VSX_SUPPORT
@@ -196,7 +212,7 @@
 #endif
 
 #if defined(raze_processor_x86)
-#  if (__RAZE_RUN_SSE2 + __RAZE_RUN_SSE42 + __RAZE_RUN_AVX2FMA3 + __RAZE_RUN_AVX512VLBWDQ + __RAZE_RUN_AVX512VBMI2VLDQ) == 1
+#  if (__RAZE_RUN_SSE2 + __RAZE_RUN_SSE42 + __RAZE_RUN_AVX2FMA3 + __RAZE_RUN_AVX2FASTBMI2_ALWAYS + __RAZE_RUN_AVX512VLBWDQ + __RAZE_RUN_AVX512VBMI2VLDQ) == 1 && !__RAZE_CAN_OPT_IN_AVX2FASTBMI2
 #    define __RAZE_SINGLE_TARGET 1
 #  else
 #    define __RAZE_SINGLE_TARGET 0
@@ -239,12 +255,22 @@
 #  define __RAZE_NS_AVX512VLBWDQ __RAZE_NS_AVX512VBMI2VLDQ
 #endif
 
+#if __RAZE_RUN_AVX2FASTBMI2_ALWAYS
+#  define __RAZE_LAST_RUN_AVX2FASTBMI2 1
+#  define __RAZE_CHOOSE_AVX2FASTBMI2(fn) &N_AVX2FASTBMI2::fn
+#  define __RAZE_NS_AVX2FASTBMI2_BASE ::raze::N_AVX2FASTBMI2
+#else
+#  define __RAZE_LAST_RUN_AVX2FASTBMI2 0
+#  define __RAZE_CHOOSE_AVX2FASTBMI2(fn) nullptr
+#  define __RAZE_NS_AVX2FASTBMI2_BASE __RAZE_NS_AVX512VLBWDQ
+#endif
+
 #if __RAZE_RUN_AVX2FMA3
 #  define __RAZE_CHOOSE_AVX2FMA3(fn) &N_AVX2FMA3::fn
 #  define __RAZE_NS_AVX2FMA3 ::raze::N_AVX2FMA3
 #else
 #  define __RAZE_CHOOSE_AVX2FMA3(fn) nullptr
-#  define __RAZE_NS_AVX2FMA3 __RAZE_NS_AVX512VLBWDQ
+#  define __RAZE_NS_AVX2FMA3 __RAZE_NS_AVX2FASTBMI2_BASE
 #endif
 
 #if __RAZE_RUN_SSE42
@@ -351,11 +377,12 @@ namespace raze::vx_dispatch_detail {
 
 #if defined(raze_processor_x86)
 constexpr inline std::array<bool, ::raze::arch::dispatch_tier_count> enabled_tiers = {
-    __RAZE_RUN_AVX512VBMI2VLDQ != 0,
-    __RAZE_RUN_AVX512VLBWDQ    != 0,
-    __RAZE_RUN_AVX2FMA3        != 0,
-    __RAZE_RUN_SSE42           != 0,
-    __RAZE_RUN_SSE2            != 0
+    __RAZE_RUN_AVX512VBMI2VLDQ     != 0,
+    __RAZE_RUN_AVX512VLBWDQ        != 0,
+    __RAZE_RUN_AVX2FASTBMI2_ALWAYS != 0,
+    __RAZE_RUN_AVX2FMA3            != 0,
+    __RAZE_RUN_SSE42               != 0,
+    __RAZE_RUN_SSE2                != 0
 };
 #elif defined(raze_processor_arm_64)
 constexpr inline std::array<bool, ::raze::arch::dispatch_tier_count> enabled_tiers = {
@@ -399,6 +426,10 @@ inline bool supports_sse42(u64 all) noexcept {
 
 inline bool supports_avx2fma3(u64 all) noexcept {
     return supports_tier<::raze::arch::ISA::AVX2FMA3>(all);
+}
+
+inline bool supports_avx2fastbmi2(u64 all) noexcept {
+    return supports_tier<::raze::arch::ISA::AVX2FASTBMI2>(all);
 }
 
 inline bool supports_avx512vlbwdq(u64 all) noexcept {
@@ -452,7 +483,10 @@ struct cached_fn<ExportTag, R(*)(Args...) noexcept> {
     static inline std::atomic<Fn> ptr{ &init_and_call };
 
     raze_always_inline R operator()(Args... args) const noexcept {
-        return ptr.load(std::memory_order_relaxed)(static_cast<Args&&>(args)...);
+        if constexpr (ExportTag::is_single)
+            return ExportTag::single()(static_cast<Args&&>(args)...);
+        else
+            return ptr.load(std::memory_order_relaxed)(static_cast<Args&&>(args)...);
     }
 };
 
@@ -471,7 +505,10 @@ struct cached_fn<ExportTag, R(*)(Args...)> {
     static inline std::atomic<Fn> ptr{ &init_and_call };
 
     raze_always_inline R operator()(Args... args) const {
-        return ptr.load(std::memory_order_relaxed)(static_cast<Args&&>(args)...);
+        if constexpr (ExportTag::is_single)
+            return ExportTag::single()(static_cast<Args&&>(args)...);
+        else
+            return ptr.load(std::memory_order_relaxed)(static_cast<Args&&>(args)...);
     }
 };
 
@@ -497,6 +534,7 @@ R cached_fn<ExportTag, R(*)(Args...)>::init_and_call(Args... args) {
 #if defined(raze_processor_power)
 #  define RAZE_EXPORT(fn)                                                                      \
     struct _raze_export_##fn {                                                                 \
+        static constexpr bool is_single = (__RAZE_SINGLE_TARGET != 0);                         \
         using FnPtr = decltype(                                                                \
             __RAZE_RUN_VSX_P10 ? __RAZE_CHOOSE_VSX_P10(fn) :                                   \
             __RAZE_RUN_VSX_P9  ? __RAZE_CHOOSE_VSX_P9(fn) :                                    \
@@ -531,6 +569,7 @@ R cached_fn<ExportTag, R(*)(Args...)>::init_and_call(Args... args) {
 #elif defined(raze_processor_arm_64)
 #  define RAZE_EXPORT(fn)                                                                      \
     struct _raze_export_##fn {                                                                 \
+        static constexpr bool is_single = (__RAZE_SINGLE_TARGET != 0);                         \
         using FnPtr = decltype(                                                                \
             __RAZE_RUN_SVE2 ? __RAZE_CHOOSE_SVE2(fn) :                                         \
             __RAZE_RUN_SVE  ? __RAZE_CHOOSE_SVE(fn) :                                          \
@@ -559,6 +598,7 @@ R cached_fn<ExportTag, R(*)(Args...)>::init_and_call(Args... args) {
 #elif defined(raze_processor_riscv)
 #  define RAZE_EXPORT(fn)                                                                      \
     struct _raze_export_##fn {                                                                 \
+        static constexpr bool is_single = (__RAZE_SINGLE_TARGET != 0);                         \
         using FnPtr = decltype(                                                                \
             __RAZE_RUN_RVV10_B ? __RAZE_CHOOSE_RVV10_B(fn) :                                   \
                                  __RAZE_CHOOSE_RVV10(fn));                                     \
@@ -581,15 +621,21 @@ R cached_fn<ExportTag, R(*)(Args...)>::init_and_call(Args... args) {
 #else
 #  define RAZE_EXPORT(fn)                                                                      \
     struct _raze_export_##fn {                                                                 \
+        static constexpr bool is_single =                                                      \
+            ((__RAZE_RUN_SSE2 + __RAZE_RUN_SSE42 + __RAZE_RUN_AVX2FMA3 +                       \
+              __RAZE_LAST_RUN_AVX2FASTBMI2 + __RAZE_RUN_AVX512VLBWDQ +                         \
+              __RAZE_RUN_AVX512VBMI2VLDQ) == 1);                                               \
         using FnPtr = decltype(                                                                \
-            __RAZE_RUN_AVX512VBMI2VLDQ ? __RAZE_CHOOSE_AVX512VBMI2VLDQ(fn) :                   \
-            __RAZE_RUN_AVX512VLBWDQ    ? __RAZE_CHOOSE_AVX512VLBWDQ(fn) :                      \
-            __RAZE_RUN_AVX2FMA3        ? __RAZE_CHOOSE_AVX2FMA3(fn) :                          \
-            __RAZE_RUN_SSE42           ? __RAZE_CHOOSE_SSE42(fn) :                             \
-                                         __RAZE_CHOOSE_SSE2(fn));                              \
+            __RAZE_RUN_AVX512VBMI2VLDQ   ? __RAZE_CHOOSE_AVX512VBMI2VLDQ(fn) :                 \
+            __RAZE_RUN_AVX512VLBWDQ      ? __RAZE_CHOOSE_AVX512VLBWDQ(fn) :                    \
+            __RAZE_LAST_RUN_AVX2FASTBMI2 ? __RAZE_CHOOSE_AVX2FASTBMI2(fn) :                    \
+            __RAZE_RUN_AVX2FMA3          ? __RAZE_CHOOSE_AVX2FMA3(fn) :                        \
+            __RAZE_RUN_SSE42             ? __RAZE_CHOOSE_SSE42(fn) :                           \
+                                           __RAZE_CHOOSE_SSE2(fn));                            \
         static constexpr FnPtr single() noexcept {                                             \
             if constexpr (__RAZE_RUN_AVX512VBMI2VLDQ) return __RAZE_CHOOSE_AVX512VBMI2VLDQ(fn); \
             else if constexpr (__RAZE_RUN_AVX512VLBWDQ) return __RAZE_CHOOSE_AVX512VLBWDQ(fn); \
+            else if constexpr (__RAZE_LAST_RUN_AVX2FASTBMI2) return __RAZE_CHOOSE_AVX2FASTBMI2(fn); \
             else if constexpr (__RAZE_RUN_AVX2FMA3) return __RAZE_CHOOSE_AVX2FMA3(fn);         \
             else if constexpr (__RAZE_RUN_SSE42) return __RAZE_CHOOSE_SSE42(fn);               \
             else return __RAZE_CHOOSE_SSE2(fn);                                                \
@@ -603,6 +649,10 @@ R cached_fn<ExportTag, R(*)(Args...)>::init_and_call(Args... args) {
             if constexpr (__RAZE_RUN_AVX512VLBWDQ) {                                           \
                 if (::raze::vx_dispatch_detail::supports_avx512vlbwdq(all))                    \
                     return __RAZE_CHOOSE_AVX512VLBWDQ(fn);                                     \
+            }                                                                                  \
+            if constexpr (__RAZE_LAST_RUN_AVX2FASTBMI2) {                                      \
+                if (::raze::vx_dispatch_detail::supports_avx2fastbmi2(all))                    \
+                    return __RAZE_CHOOSE_AVX2FASTBMI2(fn);                                     \
             }                                                                                  \
             if constexpr (__RAZE_RUN_AVX2FMA3) {                                               \
                 if (::raze::vx_dispatch_detail::supports_avx2fma3(all))                        \

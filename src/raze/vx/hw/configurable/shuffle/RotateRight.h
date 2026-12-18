@@ -6,12 +6,22 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/cpu/Shuffle.h>
-#include <src/raze/vx/hw/arm/neon/shuffle/RotateRight.h>
-#include <src/raze/vx/hw/arm/sve/shuffle/RotateRight.h>
-#include <src/raze/vx/hw/ppc/shuffle/RotateRight.h>
-#include <src/raze/vx/hw/riscv/shuffle/RotateRight.h>
-#include <src/raze/vx/hw/wasm/shuffle/RotateRight.h>
-#include <src/raze/vx/hw/x86/shuffle/RotateRight.h>
+#if defined(raze_processor_arm_64)
+#  if RAZE_HAS_NEON_SUPPORT
+#    include <src/raze/vx/hw/arm/neon/shuffle/RotateRight.h>
+#  endif
+#  if __RAZE_CUR_HAS_SVE
+#    include <src/raze/vx/hw/arm/sve/shuffle/RotateRight.h>
+#  endif
+#elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+#  include <src/raze/vx/hw/ppc/shuffle/RotateRight.h>
+#elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#  include <src/raze/vx/hw/riscv/shuffle/RotateRight.h>
+#elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
+#  include <src/raze/vx/hw/wasm/shuffle/RotateRight.h>
+#elif defined(raze_processor_x86)
+#  include <src/raze/vx/hw/x86/shuffle/RotateRight.h>
+#endif
 
 
 __RAZE_VX_NAMESPACE_BEGIN

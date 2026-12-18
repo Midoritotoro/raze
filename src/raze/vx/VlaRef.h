@@ -1,6 +1,6 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_VLAREF_H_
 #define RAZE_GUARD_SRC_RAZE_VX_VLAREF_H_
-#include <raze/vx/Algorithm.h>
+#include <raze/vx/Simd.h>
 
 __RAZE_VX_NAMESPACE_BEGIN
 
@@ -228,9 +228,9 @@ struct vla_ref {
     raze_nodiscard friend raze_always_inline auto operator>=(S a, const vla_ref& b) noexcept { return b._apply(vx::is_greater_equal, static_cast<value_type>(a), b._raw); }
 };
 
-template <bool Enable = true, class V, class Pred>
+template <class V, class Pred>
 raze_nodiscard raze_always_inline decltype(auto) vla_wrap(V& v, const Pred& pg) noexcept {
-    if constexpr (Enable && vla_simd_type<V>)
+    if constexpr (vla_simd_type<V>)
         return vla_ref<V>{ v, pg };
     else
         return (v);

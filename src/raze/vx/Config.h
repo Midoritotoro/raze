@@ -129,6 +129,24 @@
 #  error "RAZE: inconsistent AVX-512 VBMI feature detection: VBMI2 is enabled but VBMI is not"
 #endif
 
+#if !defined(RAZE_HAS_FAST_BMI2_SUPPORT)
+#  if defined(__RAZE_SLOW_BMI2) && (__RAZE_SLOW_BMI2 != 0)
+#    define RAZE_HAS_FAST_BMI2_SUPPORT 0
+#  elif defined(__BMI2__) && (RAZE_HAS_AVX512F_SUPPORT || \
+        defined(__core_avx2__) || defined(__skylake__) || defined(__skylake_avx512__) || \
+        defined(__cannonlake__) || defined(__icelake_client__) || defined(__icelake_server__) || \
+        defined(__cascadelake__) || defined(__cooperlake__) || defined(__tigerlake__) || \
+        defined(__sapphirerapids__) || defined(__alderlake__) || defined(__rocketlake__) || \
+        defined(__raptorlake__) || defined(__meteorlake__) || defined(__arrowlake__) || \
+        defined(__lunarlake__) || defined(__emeraldrapids__) || defined(__graniterapids__) || \
+        defined(__sierraforest__) || defined(__grandridge__) || defined(__pantherlake__) || \
+        defined(__znver3__) || defined(__znver4__) || defined(__znver5__))
+#    define RAZE_HAS_FAST_BMI2_SUPPORT 1
+#  else
+#    define RAZE_HAS_FAST_BMI2_SUPPORT 0
+#  endif
+#endif
+
 #if !defined(RAZE_HAS_NEON_SUPPORT)
 #  if defined(raze_processor_arm_64) && (defined(__ARM_NEON) || defined(__ARM_NEON__) || (defined(_M_ARM64) && defined(raze_cpp_msvc_only)))
 #    define RAZE_HAS_NEON_SUPPORT 1
@@ -329,6 +347,8 @@ constexpr raze_always_inline arch::ISA target_isa() noexcept {
     return arch::ISA::AVX512BW;
 #elif RAZE_HAS_AVX512F_SUPPORT
     return arch::ISA::AVX512F;
+#elif RAZE_HAS_AVX2_SUPPORT && RAZE_HAS_FMA3_SUPPORT && RAZE_HAS_FAST_BMI2_SUPPORT
+    return arch::ISA::AVX2FASTBMI2;
 #elif RAZE_HAS_AVX2_SUPPORT && RAZE_HAS_FMA3_SUPPORT
     return arch::ISA::AVX2FMA3;
 #elif RAZE_HAS_AVX2_SUPPORT

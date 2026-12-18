@@ -7,30 +7,39 @@
 #include <src/raze/vx/Storage.h>
 #include <utility>
 #include <type_traits>
-#include <bit>
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/configurable/Elementwise.h>
 #include <src/raze/vx/hw/cpu/Convert.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
-#include <src/raze/vx/hw/arm/neon/arithmetic/Convert.h>
-#include <src/raze/vx/hw/arm/sve/arithmetic/Convert.h>
-#include <src/raze/vx/hw/ppc/arithmetic/Convert.h>
-#include <src/raze/vx/hw/riscv/arithmetic/Convert.h>
-#include <src/raze/vx/hw/wasm/arithmetic/Convert.h>
-#include <src/raze/vx/hw/arm/neon/mask/operations/ToMask.h>
-#include <src/raze/vx/hw/arm/sve/mask/operations/ToMask.h>
-#include <src/raze/vx/hw/ppc/mask/operations/ToMask.h>
-#include <src/raze/vx/hw/riscv/mask/operations/ToMask.h>
-#include <src/raze/vx/hw/wasm/mask/operations/ToMask.h>
-#include <src/raze/vx/hw/arm/neon/mask/operations/ToVector.h>
-#include <src/raze/vx/hw/arm/sve/mask/operations/ToVector.h>
-#include <src/raze/vx/hw/ppc/mask/operations/ToVector.h>
-#include <src/raze/vx/hw/riscv/mask/operations/ToVector.h>
-#include <src/raze/vx/hw/wasm/mask/operations/ToVector.h>
-#include <src/raze/vx/hw/x86/arithmetic/Convert.h>
-#include <src/raze/vx/hw/x86/mask/operations/ToMask.h>
-#include <src/raze/vx/hw/x86/mask/operations/ToVector.h>
+#if defined(raze_processor_arm_64)
+#  if RAZE_HAS_NEON_SUPPORT
+#    include <src/raze/vx/hw/arm/neon/arithmetic/Convert.h>
+#    include <src/raze/vx/hw/arm/neon/mask/operations/ToMask.h>
+#    include <src/raze/vx/hw/arm/neon/mask/operations/ToVector.h>
+#  endif
+#  if __RAZE_CUR_HAS_SVE
+#    include <src/raze/vx/hw/arm/sve/arithmetic/Convert.h>
+#    include <src/raze/vx/hw/arm/sve/mask/operations/ToMask.h>
+#    include <src/raze/vx/hw/arm/sve/mask/operations/ToVector.h>
+#  endif
+#elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
+#  include <src/raze/vx/hw/ppc/arithmetic/Convert.h>
+#  include <src/raze/vx/hw/ppc/mask/operations/ToMask.h>
+#  include <src/raze/vx/hw/ppc/mask/operations/ToVector.h>
+#elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#  include <src/raze/vx/hw/riscv/arithmetic/Convert.h>
+#  include <src/raze/vx/hw/riscv/mask/operations/ToMask.h>
+#  include <src/raze/vx/hw/riscv/mask/operations/ToVector.h>
+#elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
+#  include <src/raze/vx/hw/wasm/arithmetic/Convert.h>
+#  include <src/raze/vx/hw/wasm/mask/operations/ToMask.h>
+#  include <src/raze/vx/hw/wasm/mask/operations/ToVector.h>
+#elif defined(raze_processor_x86)
+#  include <src/raze/vx/hw/x86/arithmetic/Convert.h>
+#  include <src/raze/vx/hw/x86/mask/operations/ToMask.h>
+#  include <src/raze/vx/hw/x86/mask/operations/ToVector.h>
+#endif
 
 __RAZE_VX_NAMESPACE_BEGIN
 

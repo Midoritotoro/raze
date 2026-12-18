@@ -3,17 +3,13 @@
 #if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_BATCH_FOREACH_H_ 1
 #endif
+
 #include <algorithm>
-#include <src/raze/algorithm/RangesSize.h>
-#include <src/raze/algorithm/VectorizablePredicate.h>
-#include <src/raze/algorithm/EqualTo.h>
-#include <src/raze/algorithm/Destination.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <raze/vx/Algorithm.h>
 #include <src/raze/vx/VlaRef.h>
-#include <cstring>
+#include <src/raze/vx/hw/configurable/memory/Load.h>
+#include <src/raze/vx/hw/configurable/memory/Store.h>
 #include <src/raze/utility/Assert.h>
-#include <memory>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
@@ -121,10 +117,7 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 			constexpr auto alignment = align::template policy_for<0, Tag>;
 			auto* ptr = algorithm::to_address(_iterator) + offset;
 			auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr);
-			constexpr bool wrap_vla =
-				!meta::is_lazy_callable<std::remove_cvref_t<F>> &&
-				!meta::is_lazy_callable<std::remove_cvref_t<Proj>>;
-			algorithm::apply_projected(_f, _proj, vx::vla_wrap<wrap_vla>(loaded, pg), [&]() raze_always_inline_lambda {
+			algorithm::apply_projected(_f, _proj, vx::vla_wrap(loaded, pg), [&]() raze_always_inline_lambda {
 				vx::store[vx::safe][pg][alignment](ptr, loaded);
 			});
 		}

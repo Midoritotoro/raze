@@ -4,9 +4,7 @@
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_SEARCHN_H_ 1
 #endif
 #include <raze/vx/Algorithm.h>
-#include <src/raze/algorithm/RangesSize.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <src/raze/algorithm/DataSource.h>
 #include <src/raze/algorithm/ProjectedValue.h>
 
 #include <utility>
