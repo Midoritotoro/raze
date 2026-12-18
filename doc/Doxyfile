@@ -1475,7 +1475,7 @@ HTML_STYLESHEET        =
 # добавить явно.Пример см. в документации.
 # Этот тег требует, чтобы тег GENERATE_HTML был установлен в YES.
 
-HTML_EXTRA_STYLESHEET  =
+HTML_EXTRA_STYLESHEET  = raze-telegram-dark.css
 
 # Тег HTML_EXTRA_FILES можно использовать для указания одного или нескольких
 # дополнительных изображений или других исходных файлов, которые должны быть
@@ -1500,7 +1500,7 @@ HTML_EXTRA_FILES       =
 # Значение по умолчанию: AUTO_LIGHT.
 # Этот тег требует, чтобы тег GENERATE_HTML был установлен в YES.
 
-HTML_COLORSTYLE        = AUTO_LIGHT
+HTML_COLORSTYLE        = DARK
 
 # Тег HTML_COLORSTYLE_HUE управляет цветом вывода HTML. Doxygen настроит цвета в
 # таблице стилей и фоновом изображении на основе этого цвета. Оттенок
@@ -1817,7 +1817,7 @@ ECLIPSE_DOC_ID         = org.doxygen.Project
 # Значение по умолчанию: NO.
 # Этот тег требует, чтобы тег GENERATE_HTML был установлен в YES.
 
-DISABLE_INDEX          = YES
+DISABLE_INDEX          = NO
 
 # Тег GENERATE_TREEVIEW используется для указания, следует ли генерировать
 # древовидную индексную структуру для отображения иерархической информации. Если

@@ -1,0 +1,643 @@
+/*
+ * Telegram Dark (Night Blue) theme for Doxygen 1.15+ / 1.18+
+ * Compatible with Doxygen's native treeview, right outline (#page-nav), and search bar.
+ */
+
+:root,
+html,
+html.dark-mode,
+html:not(.dark-mode) {
+    color-scheme: dark;
+
+    /* Base Telegram Night Blue surfaces */
+    --page-background-color: #0e1621;
+    --page-foreground-color: #e8eef5;
+    --page-link-color: #6ab2f2;
+    --page-visited-link-color: #6ab2f2;
+    --page-external-link-color: #7ec0f8;
+
+    /* Index */
+    --index-odd-item-bg-color: #131d29;
+    --index-even-item-bg-color: #0e1621;
+    --index-header-color: #f5f8fc;
+    --index-separator-color: #242f3d;
+
+    /* Header & groups */
+    --header-background-color: #17212b;
+    --header-separator-color: #242f3d;
+    --group-header-separator-color: #242f3d;
+    --group-header-color: #f5f8fc;
+
+    --footer-foreground-color: #7f91a4;
+    --citation-label-color: #6ab2f2;
+    --glow-color: #5288c1;
+
+    --title-background-color: #17212b;
+    --title-separator-color: #242f3d;
+
+    --blockquote-background-color: #152230;
+    --blockquote-border-color: #5288c1;
+
+    --scrollbar-thumb-color: #2b3949;
+    --scrollbar-background-color: #0e1621;
+
+    /* Icons */
+    --icon-background-color: #2b5278;
+    --icon-foreground-color: #e8eef5;
+    --icon-folder-open-fill-color: #2b5278;
+    --icon-folder-fill-color: #233345;
+    --icon-folder-border-color: #6ab2f2;
+    --icon-doc-fill-color: #1e2c3a;
+    --icon-doc-border-color: #6ab2f2;
+
+    /* Brief member declarations */
+    --memdecl-background-color: #17212b;
+    --memdecl-foreground-color: #c5d1de;
+    --memdecl-template-color: #6ab2f2;
+    --memdecl-border-color: #242f3d;
+
+    /* Detailed member definitions */
+    --memdef-border-color: #242f3d;
+    --memdef-title-background-color: #1b2735;
+    --memdef-proto-background-color: #17212b;
+    --memdef-proto-text-color: #e8eef5;
+    --memdef-param-name-color: #ffab70;
+    --memdef-template-color: #6ab2f2;
+
+    /* Tables */
+    --table-cell-border-color: #242f3d;
+    --table-header-background-color: #1c2938;
+    --table-header-foreground-color: #f5f8fc;
+
+    /* Labels */
+    --label-background-color: #1e334a;
+    --label-left-top-border-color: #2b5278;
+    --label-right-bottom-border-color: #242f3d;
+    --label-foreground-color: #dbeafe;
+
+    /* Sidebars, breadcrumbs & top nav */
+    --nav-background-color: #17212b;
+    --nav-foreground-color: #b8c7d9;
+    --nav-border-color: #242f3d;
+    --nav-breadcrumb-separator-color: #242f3d;
+    --nav-breadcrumb-active-bg: #233345;
+    --nav-breadcrumb-color: #6ab2f2;
+    --nav-splitbar-bg-color: #1f2c3a;
+    --nav-splitbar-handle-color: #5288c1;
+    --nav-text-normal-color: #c5d1de;
+    --nav-menu-button-color: #e8eef5;
+    --nav-menu-background-color: #17212b;
+    --nav-menu-foreground-color: #e8eef5;
+    --nav-menu-active-bg: #2b5278;
+    --nav-menu-active-color: #ffffff;
+    --nav-arrow-color: #5288c1;
+    --nav-arrow-selected-color: #ffffff;
+
+    /* Sync icon */
+    --sync-icon-border-color: #2b3949;
+    --sync-icon-background-color: #17212b;
+    --sync-icon-selected-background-color: #2b5278;
+    --sync-icon-color: #6ab2f2;
+    --sync-icon-selected-color: #ffffff;
+
+    /* Table of contents & page outline */
+    --toc-background-color: #17212b;
+    --toc-border-color: #242f3d;
+    --toc-header-color: #f5f8fc;
+
+    /* Search */
+    --search-background-color: #0e1621;
+    --search-foreground-color: #e8eef5;
+    --search-active-color: #ffffff;
+    --search-filter-background-color: #17212b;
+    --search-filter-foreground-color: #e8eef5;
+    --search-filter-backdrop-filter: none;
+    --search-filter-border-color: #2b3949;
+    --search-filter-highlight-text-color: #ffffff;
+    --search-filter-highlight-bg-color: #2b5278;
+    --search-results-background-color: #17212b;
+    --search-results-foreground-color: #e8eef5;
+    --search-results-backdrop-filter: none;
+    --search-results-border-color: #2b3949;
+    --search-box-border-color: #2b3949;
+    --search-close-icon-bg-color: #7f91a4;
+    --search-close-icon-fg-color: #0e1621;
+
+    /* Code & syntax highlighting */
+    --code-keyword-color: #7ab8f5;
+    --code-type-keyword-color: #64d2ff;
+    --code-flow-keyword-color: #ffab70;
+    --code-comment-color: #6c7f92;
+    --code-preprocessor-color: #c792ea;
+    --code-string-literal-color: #85e89d;
+    --code-char-literal-color: #79e2f2;
+    --code-xml-cdata-color: #e8eef5;
+    --fragment-foreground-color: #e8eef5;
+    --fragment-background-color: #131c26;
+    --fragment-border-color: #242f3d;
+    --fragment-lineno-border-color: #242f3d;
+    --fragment-lineno-background-color: #0e1621;
+    --fragment-lineno-foreground-color: #6c7f92;
+    --fragment-lineno-link-fg-color: #7f91a4;
+    --fragment-lineno-link-bg-color: #17212b;
+    --fragment-lineno-link-hover-fg-color: #e8eef5;
+    --fragment-lineno-link-hover-bg-color: #233345;
+    --fragment-copy-ok-color: #64d2ff;
+    --tooltip-foreground-color: #e8eef5;
+    --tooltip-background-color: #17212b;
+    --tooltip-arrow-background-color: #17212b;
+    --tooltip-backdrop-filter: none;
+    --tooltip-border-color: #2b3949;
+    --tooltip-doc-color: #e8eef5;
+    --tooltip-declaration-color: #85e89d;
+    --tooltip-link-color: #6ab2f2;
+    --tooltip-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    --fold-line-color: #3a4a5c;
+
+    /* Callouts */
+    --warning-color-bg: #2b1a1f;
+    --warning-color-hl: #e05d68;
+    --warning-color-text: #f6c2c7;
+    --note-color-bg: #152536;
+    --note-color-hl: #5288c1;
+    --note-color-text: #d4e4f4;
+    --todo-color-bg: #152a38;
+    --todo-color-hl: #6ab2f2;
+    --todo-color-text: #d4ecfa;
+    --deprecated-color-bg: #1c2430;
+    --deprecated-color-hl: #7f91a4;
+    --deprecated-color-text: #b8c7d9;
+    --bug-color-bg: #241b30;
+    --bug-color-hl: #b392f0;
+    --bug-color-text: #d9ccf8;
+    --invariant-color-bg: #142a25;
+    --invariant-color-hl: #56c28b;
+    --invariant-color-text: #cdeee0;
+}
+
+/* Global typography & Telegram Night canvas */
+html,
+body {
+    background-color: #0e1621 !important;
+    color: #e8eef5 !important;
+}
+
+#doc-content {
+    background-color: #0e1621 !important;
+    color: #e8eef5;
+}
+
+div.contents {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 20px 32px 48px;
+}
+
+div.contents p,
+div.contents li,
+div.contents dd {
+    font-size: 15px;
+    line-height: 1.62;
+    color: #e8eef5;
+}
+
+div.contents h1,
+div.contents h2,
+div.contents h3,
+div.contents h4,
+.headertitle .title {
+    color: #f5f8fc;
+    font-weight: 600;
+}
+
+div.contents h1 {
+    margin-top: 28px;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #242f3d;
+}
+
+div.contents h2 {
+    margin-top: 28px;
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #242f3d;
+}
+
+div.contents h3 {
+    margin-top: 22px;
+    margin-bottom: 10px;
+}
+
+div.contents h4 {
+    margin-top: 16px;
+    margin-bottom: 8px;
+    color: #d4e4f4;
+}
+
+div.contents hr {
+    border: 0;
+    border-top: 1px solid #242f3d;
+    margin: 24px 0;
+}
+
+a,
+a.el,
+a.el:visited {
+    color: #6ab2f2;
+    text-decoration: none;
+}
+
+a:hover,
+a.el:hover {
+    color: #8bc6fb;
+    text-decoration: underline;
+}
+
+/* Top navigation & title area */
+#top {
+    background-color: #17212b !important;
+    border-bottom: 1px solid #242f3d;
+}
+
+#titlearea {
+    background-color: #17212b !important;
+    border-bottom: 1px solid #242f3d !important;
+    padding: 8px 16px !important;
+}
+
+#projectname {
+    color: #f5f8fc;
+    font-weight: 700;
+}
+
+#projectnumber {
+    color: #6ab2f2;
+    font-size: 0.72em;
+    margin-left: 6px;
+}
+
+#projectbrief {
+    color: #7f91a4;
+}
+
+#main-nav,
+.tabs,
+.tabs2,
+.tabs3 {
+    background: #17212b !important;
+    border-bottom: 1px solid #242f3d;
+}
+
+.tablist li {
+    background: transparent !important;
+    background-image: none !important;
+}
+
+.tablist a {
+    color: #b8c7d9 !important;
+    text-shadow: none !important;
+    background-image: none !important;
+    border-radius: 6px;
+    padding: 0 12px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tablist a:hover {
+    background: #202b36 !important;
+    color: #ffffff !important;
+}
+
+.tablist li.current a {
+    background: #2b5278 !important;
+    color: #ffffff !important;
+}
+
+/* Search bar & results dropdown */
+#MSearchBox {
+    background: #0e1621 !important;
+    border: 1px solid #2b3949 !important;
+    border-radius: 999px !important;
+    padding: 1px 8px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#MSearchBox:focus-within {
+    border-color: #5288c1 !important;
+    box-shadow: 0 0 0 2px rgba(82, 136, 193, 0.25);
+}
+
+#MSearchField {
+    color: #e8eef5 !important;
+    background: transparent !important;
+}
+
+#MSearchField::placeholder {
+    color: #7f91a4;
+}
+
+#MSearchSelectWindow,
+#MSearchResultsWindow {
+    background-color: #17212b !important;
+    border: 1px solid #2b3949 !important;
+    border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+
+/* Left navigation tree & right outline (#page-nav) */
+#side-nav,
+#nav-tree,
+#nav-tree .item,
+#page-nav,
+#page-nav-tree {
+    background-color: #17212b !important;
+    color: #c5d1de !important;
+}
+
+#side-nav {
+    border-right: 1px solid #242f3d;
+}
+
+#page-nav {
+    border-left: 1px solid #242f3d !important;
+    padding: 10px 8px;
+}
+
+#nav-tree .item {
+    border-radius: 6px;
+    margin: 1px 6px;
+}
+
+#nav-tree .item:hover {
+    background-color: #202b36 !important;
+}
+
+#nav-tree .selected,
+#nav-tree .selected:hover {
+    background-color: #2b5278 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    text-shadow: none !important;
+}
+
+#nav-tree .selected a,
+#nav-tree .selected span {
+    color: #ffffff !important;
+}
+
+#page-nav a {
+    color: #9ab0c7;
+    border-radius: 6px;
+    padding: 3px 8px;
+    display: block;
+}
+
+#page-nav a:hover {
+    background-color: #202b36;
+    color: #ffffff;
+    text-decoration: none;
+}
+
+#page-nav .selected a,
+#page-nav a.selected {
+    background-color: #233345;
+    color: #6ab2f2;
+    font-weight: 600;
+}
+
+#nav-path ul {
+    background: #17212b !important;
+    background-image: none !important;
+    border-top: 1px solid #242f3d !important;
+    color: #7f91a4 !important;
+}
+
+#nav-path li.navelem a {
+    color: #6ab2f2 !important;
+    text-shadow: none !important;
+}
+
+/* Fix inline code pills & keep sidebars / labels / code blocks clean */
+code,
+span.tt,
+code.literal {
+    background-color: #1e2c3a;
+    color: #dbeafe;
+    border: 1px solid #2b3949;
+    border-radius: 5px;
+    padding: 1px 6px;
+    font-family: var(--font-family-monospace);
+    font-size: 0.9em;
+}
+
+#side-nav code,
+#side-nav span.tt,
+#page-nav code,
+#page-nav span.tt,
+.label span.tt,
+.memproto code,
+.memproto span.tt,
+pre code,
+div.fragment span.tt,
+h1 code,
+h2 code,
+h3 code,
+h4 code {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    color: inherit;
+}
+
+/* Code blocks */
+div.fragment,
+pre.fragment {
+    background-color: #131c26 !important;
+    border: 1px solid #242f3d !important;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin: 12px 0;
+    overflow-x: auto;
+    color: #e8eef5;
+}
+
+div.line {
+    font-family: var(--font-family-monospace);
+    font-size: 13.5px;
+    line-height: 1.55;
+    min-height: 1.55em;
+}
+
+.clipboard {
+    background-color: #1e2c3a !important;
+    border: 1px solid #2b3949 !important;
+    border-radius: 6px !important;
+}
+
+.clipboard:hover {
+    background-color: #2b5278 !important;
+    border-color: #5288c1 !important;
+}
+
+/* Tables */
+table.markdownTable,
+table.doxtable {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0 18px;
+    background-color: #131c26;
+    border: 1px solid #242f3d;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+table.markdownTable th,
+table.doxtable th {
+    background-color: #1c2938 !important;
+    color: #f5f8fc !important;
+    font-weight: 600;
+    text-align: left;
+    padding: 9px 12px !important;
+    border: 1px solid #242f3d !important;
+}
+
+table.markdownTable td,
+table.doxtable td {
+    padding: 8px 12px !important;
+    border: 1px solid #242f3d !important;
+    color: #e8eef5;
+    vertical-align: top;
+}
+
+table.markdownTable tr:nth-child(even) td,
+table.doxtable tr:nth-child(even) td {
+    background-color: #101822;
+}
+
+table.markdownTable tr:hover td,
+table.doxtable tr:hover td {
+    background-color: #192534;
+}
+
+/* Member declaration & definition cards */
+table.memberdecls {
+    background-color: #17212b;
+    border: 1px solid #242f3d;
+    border-radius: 8px;
+    width: 100%;
+}
+
+.memitem {
+    border: 1px solid #242f3d !important;
+    border-radius: 8px !important;
+    background-color: #17212b !important;
+    box-shadow: none !important;
+    margin-bottom: 16px;
+}
+
+.memproto {
+    background-color: #1c2938 !important;
+    background-image: none !important;
+    border-bottom: 1px solid #242f3d !important;
+    border-radius: 8px 8px 0 0 !important;
+    color: #e8eef5 !important;
+    text-shadow: none !important;
+}
+
+.memdoc {
+    background-color: #131c26 !important;
+    background-image: none !important;
+    border-radius: 0 0 8px 8px !important;
+    color: #e8eef5 !important;
+}
+
+.memtitle {
+    background-color: #17212b !important;
+    background-image: none !important;
+    border: 1px solid #242f3d !important;
+    border-bottom: none !important;
+    border-radius: 8px 8px 0 0 !important;
+    color: #f5f8fc !important;
+}
+
+/* Blockquotes & callouts */
+blockquote,
+div.contents blockquote {
+    background-color: #152230;
+    border-left: 4px solid #5288c1;
+    border-radius: 0 8px 8px 0;
+    padding: 10px 16px;
+    margin: 14px 0;
+    color: #d4e4f4;
+}
+
+dl.warning,
+dl.attention,
+dl.important,
+dl.note,
+dl.remark,
+dl.todo,
+dl.deprecated {
+    border-radius: 0 8px 8px 0;
+    padding: 12px 16px !important;
+}
+
+/* Custom raze aliases (.headerfile / .isa) */
+.headerfile {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background-color: #17212b;
+    border: 1px solid #2b3949;
+    border-left: 4px solid #5288c1;
+    border-radius: 6px;
+    padding: 6px 12px;
+    margin: 8px 0 12px;
+    color: #e8eef5;
+}
+
+.isa {
+    display: inline-block;
+    background-color: #1e334a;
+    color: #7ec0f8;
+    border: 1px solid #2b5278;
+    border-radius: 5px;
+    padding: 1px 7px;
+    font-family: var(--font-family-monospace);
+    font-size: 0.85em;
+    font-weight: 600;
+}
+
+/* Directory & index tables */
+table.directory tr.even {
+    background-color: #131c26 !important;
+}
+
+table.directory tr.odd {
+    background-color: #0e1621 !important;
+}
+
+/* Telegram dark scrollbars */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #2b3949 #0e1621;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #0e1621;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #2b3949;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #3d5166;
+}
+
