@@ -1486,7 +1486,7 @@ HTML_EXTRA_STYLESHEET  = raze-theme.css
 # файлы будут скопированы как есть; команды или теги недоступны.
 # Этот тег требует, чтобы тег GENERATE_HTML был установлен в YES.
 
-HTML_EXTRA_FILES       = raze-ui.js
+HTML_EXTRA_FILES       = raze-ui.js raze-highlight.js
 
 # Тег HTML_COLORSTYLE можно использовать для указания, должен ли сгенерированный
 # HTML вывод быть представлен в темной или светлой теме.

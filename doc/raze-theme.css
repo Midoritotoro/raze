@@ -599,7 +599,7 @@ ul.page-outline div.item,
     white-space: normal !important;
     overflow-wrap: anywhere;
     word-break: break-word;
-    line-height: 1.4 !important;
+    line-height: 18px !important;
 }
 
 ul.page-outline li,
@@ -614,8 +614,14 @@ ul.page-outline div.item {
 }
 
 ul.page-outline span.arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     flex: 0 0 auto;
-    padding-top: 4px;
+    height: 24px;
+    box-sizing: content-box;
+    padding-top: 0;
+    line-height: 1;
 }
 
 #nav-tree .item {
@@ -629,11 +635,39 @@ ul.page-outline span.arrow {
     padding: 2px 6px 2px 4px;
 }
 
-#nav-tree .item > span.arrow,
-#nav-tree .item > a.arrow {
+#nav-tree .item > a {
+    display: inline-flex;
+    align-items: center;
     flex: 0 0 auto;
-    line-height: 1.38;
-    padding-top: 2px;
+    height: 22px;
+}
+
+#nav-tree .item span.arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    height: 22px;
+    width: 16px;
+    box-sizing: content-box;
+    padding-top: 0;
+    line-height: 1;
+}
+
+span.arrowhead {
+    margin: 0 !important;
+    border-right-color: #c99236 !important;
+    border-bottom-color: #c99236 !important;
+    transform: translateX(-1px) rotate(-45deg);
+}
+
+span.arrowhead.opened {
+    transform: translateY(-2px) rotate(45deg);
+}
+
+#nav-tree .selected span.arrowhead {
+    border-right-color: #f5f1ea !important;
+    border-bottom-color: #f5f1ea !important;
 }
 
 #nav-tree .label {
@@ -643,7 +677,7 @@ ul.page-outline span.arrow {
     white-space: normal !important;
     overflow-wrap: anywhere;
     word-break: break-word;
-    line-height: 1.38 !important;
+    line-height: 18px !important;
     padding: 2px 0;
 }
 
@@ -752,9 +786,10 @@ h4 span.tt {
     color: inherit;
 }
 
-/* Code blocks */
+/* Code blocks & syntax highlighting (C++ + multi-arch ASM) */
 div.fragment,
 pre.fragment {
+    position: relative;
     background-color: #121418 !important;
     border: 1px solid #2a2d35 !important;
     border-radius: 6px;
@@ -764,11 +799,179 @@ pre.fragment {
     color: #e6e2dc;
 }
 
+div.fragment.raze-asm {
+    padding-top: 34px;
+}
+
+div.fragment.raze-asm::before {
+    content: attr(data-arch);
+    position: absolute;
+    top: 7px;
+    left: 12px;
+    background-color: #221617;
+    color: #f0c47a;
+    border: 1px solid #5c2624;
+    border-radius: 4px;
+    padding: 1px 7px;
+    font-family: var(--font-family-monospace);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+    pointer-events: none;
+    user-select: none;
+}
+
 div.line {
     font-family: var(--font-family-monospace);
     font-size: 13.5px;
     line-height: 1.55;
     min-height: 1.55em;
+}
+
+/* Override Doxygen 1.18 hardcoded C++ token colors */
+div.fragment span.keyword,
+span.keyword {
+    color: #e06c65 !important;
+    font-weight: 500;
+}
+
+div.fragment span.keywordflow,
+span.keywordflow {
+    color: #f05d5e !important;
+    font-weight: 600;
+}
+
+div.fragment span.keywordtype,
+span.keywordtype {
+    color: #e5b567 !important;
+}
+
+div.fragment span.preprocessor,
+span.preprocessor {
+    color: #d19a66 !important;
+}
+
+div.fragment span.stringliteral,
+span.stringliteral {
+    color: #8ec07c !important;
+}
+
+div.fragment span.charliteral,
+span.charliteral {
+    color: #98c379 !important;
+}
+
+div.fragment span.comment,
+span.comment {
+    color: #78756f !important;
+    font-style: italic;
+}
+
+.raze-cpp-num {
+    color: #d99262;
+}
+
+.cpp-type,
+div.fragment a.code.hl_class,
+div.fragment a.code.hl_struct,
+div.fragment a.code.hl_union,
+div.fragment a.code.hl_typedef,
+div.fragment a.code.hl_enumeration {
+    color: #e5b567 !important;
+}
+
+.cpp-concept,
+div.fragment a.code.hl_concept {
+    color: #d99b66 !important;
+}
+
+.cpp-fn,
+div.fragment a.code.hl_function {
+    color: #73b8d9 !important;
+}
+
+.cpp-ns,
+div.fragment a.code.hl_namespace {
+    color: #a49cb5 !important;
+}
+
+.cpp-macro,
+div.fragment a.code.hl_define,
+div.fragment a.code.hl_enumvalue {
+    color: #e0826b !important;
+}
+
+.cpp-punct {
+    color: #8c8882;
+}
+
+div.fragment a.code,
+div.fragment a.code:visited {
+    color: #e0a84b;
+}
+
+div.fragment a.code.hl_variable {
+    color: #e0826b;
+}
+
+div.fragment a.code:hover {
+    text-decoration: underline;
+}
+
+/* Multi-architecture ASM syntax tokens */
+.asm-comment {
+    color: #78756f;
+    font-style: italic;
+}
+
+.asm-label {
+    color: #e5b567;
+    font-weight: 600;
+}
+
+.asm-simd-op {
+    color: #f05c56;
+    font-weight: 600;
+}
+
+.asm-flow-op {
+    color: #e69148;
+    font-weight: 600;
+}
+
+.asm-bit-op {
+    color: #d482eb;
+    font-weight: 600;
+}
+
+.asm-op {
+    color: #5ec4b6;
+    font-weight: 500;
+}
+
+.asm-sym {
+    color: #c9a97c;
+}
+
+.asm-vec-reg {
+    color: #f0c47a;
+}
+
+.asm-reg {
+    color: #7ab3cc;
+}
+
+.asm-meta {
+    color: #a79ac2;
+}
+
+.asm-num {
+    color: #8ec07c;
+}
+
+.asm-punct {
+    color: #8c8882;
 }
 
 .clipboard {
@@ -780,6 +983,14 @@ div.line {
     .clipboard:hover {
         background-color: #7a1c1c !important;
         border-color: #b82925 !important;
+    }
+
+    .clipboard.success {
+        border-color: #e0a84b !important;
+    }
+
+    .clipboard.success svg {
+        fill: #e0a84b !important;
     }
 
 /* Tables */
