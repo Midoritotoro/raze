@@ -14,12 +14,7 @@ template <arch::ISA ISA, rvv_any_vec_type V, arithmetic_type T, bool Safe, rvv_a
 raze_nodiscard raze_always_inline V maskz_loadu_(riscv_tag, const void* mem, M mask, std::size_t vl) noexcept {
     if constexpr (vla_pred_type<M>) {
         (void)vl;
-        const std::size_t mvl = static_cast<std::size_t>(mask.vl);
-
-        if constexpr (sizeof(T) == 1) return rvv_ret<V>(__riscv_vle8_v_u8m1(static_cast<const std::uint8_t*>(mem), mvl));
-        else if constexpr (sizeof(T) == 2) return rvv_ret<V>(__riscv_vle16_v_u16m1(static_cast<const std::uint16_t*>(mem), mvl));
-        else if constexpr (sizeof(T) == 4) return rvv_ret<V>(__riscv_vle32_v_u32m1(static_cast<const std::uint32_t*>(mem), mvl));
-        else return rvv_ret<V>(__riscv_vle64_v_u64m1(static_cast<const std::uint64_t*>(mem), mvl));
+        return rvv_ret<V>(rvv_vle_u<T, rvv_lmul_v<V>>(mem, static_cast<std::size_t>(mask.vl)));
     }
     else {
         const auto pred = rvv_to_pred<T>(mask, vl);

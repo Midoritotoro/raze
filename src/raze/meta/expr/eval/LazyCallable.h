@@ -29,6 +29,12 @@ struct target_equal_to {
     }
 };
 
+template <class T>
+concept target_equal_to_like =
+    std::same_as<std::remove_cvref_t<T>, std::equal_to<>> ||
+    std::same_as<std::remove_cvref_t<T>, std::ranges::equal_to> ||
+    std::same_as<std::remove_cvref_t<T>, target_equal_to>;
+
 struct target_not_equal_to {
     using is_transparent = void;
     template <class A, class B>

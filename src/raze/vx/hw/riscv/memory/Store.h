@@ -11,18 +11,18 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <rvv_any_vec_type V>
 raze_always_inline void storeu_(riscv_tag, void* mem, V x, std::size_t byte_vl) noexcept {
-    __riscv_vse8_v_u8m1(static_cast<std::uint8_t*>(mem), rvv_u8(x), byte_vl);
+    __riscv_vse8(static_cast<std::uint8_t*>(mem), rvv_u8(x), byte_vl);
 }
 
 template <rvv_any_vec_type V>
 raze_always_inline void storeu_(riscv_tag, void* mem, V x) noexcept {
     if constexpr (rvv_sizeless_type<V>) {
         using Elem = vla_value_type_t<V>;
-        const std::size_t vl = rvv_vlmax<Elem>();
-        if constexpr (sizeof(Elem) == 1)      __riscv_vse8_v_u8m1(static_cast<std::uint8_t*>(mem), rvv_u8(x), vl);
-        else if constexpr (sizeof(Elem) == 2) __riscv_vse16_v_u16m1(static_cast<std::uint16_t*>(mem), rvv_u16(x), vl);
-        else if constexpr (sizeof(Elem) == 4) __riscv_vse32_v_u32m1(static_cast<std::uint32_t*>(mem), rvv_u32(x), vl);
-        else                                   __riscv_vse64_v_u64m1(static_cast<std::uint64_t*>(mem), rvv_u64(x), vl);
+        const std::size_t vl = rvv_vlmax<Elem, rvv_lmul_v<V>>();
+        if constexpr (sizeof(Elem) == 1)      __riscv_vse8(static_cast<std::uint8_t*>(mem), rvv_u8(x), vl);
+        else if constexpr (sizeof(Elem) == 2) __riscv_vse16(static_cast<std::uint16_t*>(mem), rvv_u16(x), vl);
+        else if constexpr (sizeof(Elem) == 4) __riscv_vse32(static_cast<std::uint32_t*>(mem), rvv_u32(x), vl);
+        else                                   __riscv_vse64(static_cast<std::uint64_t*>(mem), rvv_u64(x), vl);
     }
     else {
         storeu_(riscv_tag{}, mem, x, rvv_bytes_vl_for<V>());

@@ -64,6 +64,14 @@ raze_always_inline decltype(auto) run_symmetric(Kernel& work) {
     SourceType::from_ptr(front_it, front);
     SourceType::from_ptr(back_it, back);
 
+    if constexpr (vx::vla_tag_type<Tag> && (Tag::lmul > 1)) {
+        if (front != back) {
+            using M1Tag = vx::vla_tag<typename Tag::value_type, Tag::isa, 1>;
+            using M1Traits = options::rebind_unroll_t<1, Traits>;
+            return run_symmetric<M1Traits, M1Tag>(work);
+        }
+    }
+
     if (front != back) work();
 
     if constexpr (requires { work.result(); }) return algorithm::kernel_result(work);

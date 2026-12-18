@@ -13,10 +13,9 @@ raze_nodiscard raze_always_inline bool all_of_(riscv_tag, M x, std::size_t vl) n
     if constexpr (vla_pred_type<M>) {
         return static_cast<std::size_t>(x.vl) >= vl;
     }
-    else if constexpr (sizeof(T) == 1) return __riscv_vcpop_m_b8(rvv_to_pred<T>(x, vl), vl) == vl;
-    else if constexpr (sizeof(T) == 2) return __riscv_vcpop_m_b16(rvv_to_pred<T>(x, vl), vl) == vl;
-    else if constexpr (sizeof(T) == 4) return __riscv_vcpop_m_b32(rvv_to_pred<T>(x, vl), vl) == vl;
-    else return __riscv_vcpop_m_b64(rvv_to_pred<T>(x, vl), vl) == vl;
+    else {
+        return __riscv_vcpop(rvv_to_pred<T>(x, vl), vl) == vl;
+    }
 }
 
 template <arch::ISA ISA, sizetype N, arithmetic_type T, rvv_any_mask_type M>
@@ -35,21 +34,9 @@ raze_nodiscard raze_always_inline bool all_of_(riscv_tag, M x, ControlMask mask,
         (void)vl;
         return all_of_<ISA, N, T>(riscv_tag{}, x, static_cast<std::size_t>(mask.vl));
     }
-    else if constexpr (sizeof(T) == 1) {
-        const auto pm = rvv_to_pred<T>(mask, vl);
-        return __riscv_vcpop_m_b8(__riscv_vmand_mm_b8(rvv_to_pred<T>(x, vl), pm, vl), vl) == __riscv_vcpop_m_b8(pm, vl);
-    }
-    else if constexpr (sizeof(T) == 2) {
-        const auto pm = rvv_to_pred<T>(mask, vl);
-        return __riscv_vcpop_m_b16(__riscv_vmand_mm_b16(rvv_to_pred<T>(x, vl), pm, vl), vl) == __riscv_vcpop_m_b16(pm, vl);
-    }
-    else if constexpr (sizeof(T) == 4) {
-        const auto pm = rvv_to_pred<T>(mask, vl);
-        return __riscv_vcpop_m_b32(__riscv_vmand_mm_b32(rvv_to_pred<T>(x, vl), pm, vl), vl) == __riscv_vcpop_m_b32(pm, vl);
-    }
     else {
         const auto pm = rvv_to_pred<T>(mask, vl);
-        return __riscv_vcpop_m_b64(__riscv_vmand_mm_b64(rvv_to_pred<T>(x, vl), pm, vl), vl) == __riscv_vcpop_m_b64(pm, vl);
+        return __riscv_vcpop(__riscv_vmand(rvv_to_pred<T>(x, vl), pm, vl), vl) == __riscv_vcpop(pm, vl);
     }
 }
 

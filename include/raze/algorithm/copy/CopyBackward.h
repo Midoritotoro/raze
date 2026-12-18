@@ -57,6 +57,8 @@ struct copy_backward_t : Traits, dispatchable<copy_backward_t<Traits>> {
 				std::same_as<vt_in, vt_out>;
 		}
 
+		static consteval sizetype rvv_max_lmul() noexcept { return std::same_as<vt_in, vt_out> ? 8 : 1; }
+
 		source_type _source;
 		destination_type _dest;
 		unchecked_iterator_type _in_iterator;

@@ -54,6 +54,13 @@ struct equal_t : Traits, dispatchable<equal_t<Traits>> {
                     projected_simd_t<unchecked_iterator2_type, Projection2>>;
         }
 
+        static consteval sizetype rvv_max_lmul() noexcept {
+            return ((meta::target_equal_to_like<Predicate> ||
+                     std::same_as<std::remove_cvref_t<Predicate>, std::equal_to<vector_value_type>>) &&
+                    meta::target_identity_like<Projection1> &&
+                    meta::target_identity_like<Projection2>) ? 4 : 1;
+        }
+
         constexpr explicit kernel(Source1&& src1, Source2&& src2,
             Predicate pred, Projection1 proj1, Projection2 proj2)
             : _source1(std::forward<Source1>(src1)),
@@ -140,20 +147,10 @@ struct equal_t : Traits, dispatchable<equal_t<Traits>> {
             auto* ptr2 = algorithm::to_address(_iterator2) + offset;
             const auto d1 = vx::load<Tag>[vx::safe][pg](ptr1);
             const auto d2 = vx::load<Tag>[vx::safe][pg](ptr2);
-            const auto mask = [&]() raze_always_inline_lambda {
-                if constexpr (vx::vla_tag_type<Tag>) {
-                    const auto p1 = vx::vla_unwrap(algorithm::invoke_pred(_proj1, vx::vla_ref<const decltype(d1)>{ d1, pg }));
-                    const auto p2 = vx::vla_unwrap(algorithm::invoke_pred(_proj2, vx::vla_ref<const decltype(d2)>{ d2, pg }));
-                    return vx::convert<vector_value_type>(algorithm::invoke_pred(_predicate,
-                        vx::vla_ref<const decltype(p1)>{ p1, pg },
-                        vx::vla_ref<const decltype(p2)>{ p2, pg }));
-                }
-                else {
-                    return vx::convert<vector_value_type>(algorithm::invoke_pred(_predicate,
-                        algorithm::invoke_pred(_proj1, d1),
-                        algorithm::invoke_pred(_proj2, d2)));
-                }
-            }();
+            const auto p1 = vx::vla_unwrap(algorithm::invoke_pred(_proj1, vx::vla_wrap(d1, pg)));
+            const auto p2 = vx::vla_unwrap(algorithm::invoke_pred(_proj2, vx::vla_wrap(d2, pg)));
+            const auto mask = vx::convert<vector_value_type>(
+                algorithm::invoke_pred(_predicate, vx::vla_wrap(p1, pg), vx::vla_wrap(p2, pg)));
 
             if (!vx::all_of[pg](mask)) {
                 _result = false;

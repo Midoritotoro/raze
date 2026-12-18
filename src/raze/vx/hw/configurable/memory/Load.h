@@ -46,7 +46,7 @@ struct configurable_load_t {
             using Mask = options::fetch_t<options::condition_key, Options>;
             if constexpr (vla_tag_type<V> || vla_simd_type<V>) {
                 using Elem = std::conditional_t<vla_tag_type<V>, typename V::value_type, vla_value_type_t<V>>;
-                using RawV = vla_raw_simd_t<Elem>;
+                using RawV = vla_raw_simd_t<Elem, vla_lmul_v<V>>;
                 constexpr auto isa = target_isa();
                 constexpr bool is_safe = Options::contains(safe);
                 auto mem = algorithm::to_address(it);

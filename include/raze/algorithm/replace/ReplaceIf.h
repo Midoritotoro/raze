@@ -115,19 +115,15 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 			constexpr auto alignment = align::template policy_for<0, Tag>;
 			auto* ptr = algorithm::to_address(_iterator) + offset;
 			const auto data = vx::load<Tag>[vx::safe][pg][alignment](ptr);
+			decltype(auto) ref = vx::vla_wrap(data, pg);
+			const auto hit = vx::convert<vector_value_type>(
+				algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, ref)));
 			if constexpr (vx::vla_tag_type<Tag>) {
-				vx::vla_ref<const decltype(data)> ref{ data, pg };
-				const auto hit = vx::convert<vector_value_type>(
-					algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, ref)));
 				const auto replaced = vx::select[hit][data](vx::broadcast<Tag>(static_cast<vector_value_type>(_new_value)));
 				vx::store[vx::safe][pg][alignment](ptr, replaced);
 			}
 			else {
-				const auto mask = vx::bit_and(
-					vx::convert<vector_value_type>(
-						algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, data))),
-					pg);
-				vx::store[vx::safe][mask][alignment](ptr, vx::broadcast<Tag>(static_cast<vector_value_type>(_new_value)));
+				vx::store[vx::safe][vx::bit_and(hit, pg)][alignment](ptr, vx::broadcast<Tag>(static_cast<vector_value_type>(_new_value)));
 			}
 		}
 

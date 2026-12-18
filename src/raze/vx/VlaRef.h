@@ -11,11 +11,11 @@ struct vla_ref {
 
     V& _raw;
 #if __RAZE_RVV_VLA_ACTIVE
-    vla_pred<value_type> _pg;
+    vla_pred<value_type, vla_lmul_v<V>> _pg;
 
-    template <class PredT>
+    template <class PredT, sizetype PredLmul>
         requires (sizeof(PredT) == sizeof(value_type))
-    raze_always_inline explicit vla_ref(V& raw, const vla_pred<PredT>& pg) noexcept
+    raze_always_inline explicit vla_ref(V& raw, const vla_pred<PredT, PredLmul>& pg) noexcept
         : _raw(raw), _pg{ static_cast<decltype(_pg.vl)>(pg.vl) }
     {}
 #else
@@ -227,6 +227,14 @@ struct vla_ref {
     template <arithmetic_type S> requires (!std::same_as<std::remove_cvref_t<S>, bool>)
     raze_nodiscard friend raze_always_inline auto operator>=(S a, const vla_ref& b) noexcept { return b._apply(vx::is_greater_equal, static_cast<value_type>(a), b._raw); }
 };
+
+template <bool Enable = true, class V, class Pred>
+raze_nodiscard raze_always_inline decltype(auto) vla_wrap(V& v, const Pred& pg) noexcept {
+    if constexpr (Enable && vla_simd_type<V>)
+        return vla_ref<V>{ v, pg };
+    else
+        return (v);
+}
 
 __RAZE_VX_NAMESPACE_END
 #endif

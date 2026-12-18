@@ -39,6 +39,10 @@ struct count_if_t : Traits, dispatchable<count_if_t<Traits>> {
                 && vectorizable_unary_predicate<Predicate, projected_simd_t<unchecked_iterator_type, Projection>>;
         }
 
+        static consteval sizetype rvv_max_lmul() noexcept {
+            return (is_algo_equal_to_v<Predicate> && meta::target_identity_like<Projection>) ? 4 : 1;
+        }
+
         constexpr explicit kernel(Source&& src, Predicate pred, Projection proj)
             : _source(std::forward<Source>(src)),
               _iterator(_source.ubegin()),
@@ -119,16 +123,9 @@ struct count_if_t : Traits, dispatchable<count_if_t<Traits>> {
         {
             auto* ptr = algorithm::to_address(_iterator) + offset;
             const auto loaded = vx::load<Tag>[vx::safe][pg](ptr);
-            const auto pred_hit = [&]() raze_always_inline_lambda {
-                if constexpr (vx::vla_tag_type<Tag>) {
-                    vx::vla_ref<const decltype(loaded)> ref{ loaded, pg };
-                    return algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, ref));
-                }
-                else {
-                    return algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, loaded));
-                }
-            }();
-            const auto hit = vx::convert<vector_value_type>(pred_hit);
+            decltype(auto) ref = vx::vla_wrap(loaded, pg);
+            const auto hit = vx::convert<vector_value_type>(
+                algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, ref)));
             _count += static_cast<difference_type>(vx::count_set[pg](hit));
         }
 

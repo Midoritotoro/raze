@@ -31,7 +31,7 @@ struct configurable_broadcast_t {
         static raze_always_inline auto deferred_call(auto opts, T x) noexcept {
             using Mask = options::fetch_t<options::condition_key, Options>;
             using Elem = tag_value_type_t<V>;
-            using RawV = vla_raw_simd_t<Elem>;
+            using RawV = vla_raw_simd_t<Elem, vla_lmul_v<V>>;
             constexpr auto isa = target_isa();
 
             if constexpr (options::complete_mask<Mask>) {

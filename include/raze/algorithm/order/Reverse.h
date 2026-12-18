@@ -45,6 +45,8 @@ struct reverse_t : Traits, dispatchable<reverse_t<Traits>> {
                 && sizeof(in_t) <= 8 && ((sizeof(in_t) & (sizeof(in_t) - 1)) == 0);
         }
 
+        static consteval sizetype rvv_max_lmul() noexcept { return 4; }
+
         source_type _source;
         unchecked_iterator_type _front;
         unchecked_iterator_type _back;

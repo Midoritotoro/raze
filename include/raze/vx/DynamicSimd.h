@@ -54,10 +54,18 @@ raze_nodiscard raze_always_inline constexpr sizetype size() noexcept {
 #if __RAZE_SVE_VLA_ACTIVE
         return static_cast<sizetype>(svcntb() / sizeof(Elem));
 #elif __RAZE_RVV_VLA_ACTIVE
-        if constexpr (sizeof(Elem) == 1)      return static_cast<sizetype>(__riscv_vsetvlmax_e8m1());
-        else if constexpr (sizeof(Elem) == 2) return static_cast<sizetype>(__riscv_vsetvlmax_e16m1());
-        else if constexpr (sizeof(Elem) == 4) return static_cast<sizetype>(__riscv_vsetvlmax_e32m1());
-        else                                  return static_cast<sizetype>(__riscv_vsetvlmax_e64m1());
+        if constexpr (vla_mask_type<Clean>) {
+            if constexpr (std::is_same_v<Clean, vbool1_t>)       return static_cast<sizetype>(__riscv_vsetvlmax_e8m8());
+            else if constexpr (std::is_same_v<Clean, vbool2_t>)  return static_cast<sizetype>(__riscv_vsetvlmax_e8m4());
+            else if constexpr (std::is_same_v<Clean, vbool4_t>)  return static_cast<sizetype>(__riscv_vsetvlmax_e8m2());
+            else if constexpr (std::is_same_v<Clean, vbool8_t>)  return static_cast<sizetype>(__riscv_vsetvlmax_e8m1());
+            else if constexpr (std::is_same_v<Clean, vbool16_t>) return static_cast<sizetype>(__riscv_vsetvlmax_e16m1());
+            else if constexpr (std::is_same_v<Clean, vbool32_t>) return static_cast<sizetype>(__riscv_vsetvlmax_e32m1());
+            else                                                 return static_cast<sizetype>(__riscv_vsetvlmax_e64m1());
+        }
+        else {
+            return static_cast<sizetype>(vla_ptrue_cnt<Elem, vla_lmul_v<Clean>>());
+        }
 #else
         return 0;
 #endif
@@ -98,10 +106,19 @@ raze_always_inline constexpr sizetype resize(sizetype remaining) noexcept {
         const sizetype vlmax = __RAZE_VX_NS::size<Clean>();
         return remaining < vlmax ? remaining : vlmax;
 #  else
-        if constexpr (sizeof(Elem) == 1)      return static_cast<sizetype>(__riscv_vsetvl_e8m1(remaining));
-        else if constexpr (sizeof(Elem) == 2) return static_cast<sizetype>(__riscv_vsetvl_e16m1(remaining));
-        else if constexpr (sizeof(Elem) == 4) return static_cast<sizetype>(__riscv_vsetvl_e32m1(remaining));
-        else                                  return static_cast<sizetype>(__riscv_vsetvl_e64m1(remaining));
+        constexpr sizetype Lmul = vla_lmul_v<Clean>;
+#define RAZE_DS_VSETVL_CASE(L) \
+        if constexpr (Lmul == L) { \
+            if constexpr (sizeof(Elem) == 1)      return static_cast<sizetype>(__riscv_vsetvl_e8m##L(remaining)); \
+            else if constexpr (sizeof(Elem) == 2) return static_cast<sizetype>(__riscv_vsetvl_e16m##L(remaining)); \
+            else if constexpr (sizeof(Elem) == 4) return static_cast<sizetype>(__riscv_vsetvl_e32m##L(remaining)); \
+            else                                  return static_cast<sizetype>(__riscv_vsetvl_e64m##L(remaining)); \
+        }
+        RAZE_DS_VSETVL_CASE(1)
+        else RAZE_DS_VSETVL_CASE(2)
+        else RAZE_DS_VSETVL_CASE(4)
+        else RAZE_DS_VSETVL_CASE(8)
+#undef RAZE_DS_VSETVL_CASE
 #  endif
     }
     else {
@@ -119,9 +136,9 @@ struct rebind_tag {
     using type = simd<NewElem, resize_abi_t<typename Tag::abi_type, Tag::size()>>;
 };
 
-template <class NewElem, class T, arch::ISA ISA>
-struct rebind_tag<NewElem, vla_tag<T, ISA>> {
-    using type = vla_tag<NewElem, ISA>;
+template <class NewElem, class T, arch::ISA ISA, sizetype Lmul>
+struct rebind_tag<NewElem, vla_tag<T, ISA, Lmul>> {
+    using type = vla_tag<NewElem, ISA, Lmul>;
 };
 
 template <class NewElem, class Tag>
@@ -141,10 +158,10 @@ raze_nodiscard raze_always_inline auto vla_first_n(sizetype remaining) noexcept 
     else if constexpr (sizeof(Elem) == 4) return svwhilelt_b32_u64(0ull, static_cast<u64>(remaining));
     else                                  return svwhilelt_b64_u64(0ull, static_cast<u64>(remaining));
 #elif __RAZE_RVV_VLA_ACTIVE
-    return vla_pred<Elem>{ __RAZE_VX_NS::resize<Tag>(remaining) };
+    return vla_pred<Elem, Tag::lmul>{ __RAZE_VX_NS::resize<Tag>(remaining) };
 #else
     (void)remaining;
-    return vla_pred<Elem>{ 0 };
+    return vla_pred<Elem, Tag::lmul>{ 0 };
 #endif
 }
 
@@ -160,7 +177,7 @@ raze_nodiscard raze_always_inline auto vla_whilelt(sizetype i, sizetype n) noexc
     return vla_first_n<Tag>(n - i);
 #else
     (void)i; (void)n;
-    return vla_pred<Elem>{ 0 };
+    return vla_pred<Elem, Tag::lmul>{ 0 };
 #endif
 }
 
@@ -173,9 +190,9 @@ raze_nodiscard raze_always_inline auto vla_all_true() noexcept {
     else if constexpr (sizeof(Elem) == 4) return svptrue_b32();
     else                                  return svptrue_b64();
 #elif __RAZE_RVV_VLA_ACTIVE
-    return vla_pred<Elem>{ __RAZE_VX_NS::size<Tag>() };
+    return vla_pred<Elem, Tag::lmul>{ __RAZE_VX_NS::size<Tag>() };
 #else
-    return vla_pred<Elem>{ 0 };
+    return vla_pred<Elem, Tag::lmul>{ 0 };
 #endif
 }
 

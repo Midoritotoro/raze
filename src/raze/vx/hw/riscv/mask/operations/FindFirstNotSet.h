@@ -14,13 +14,7 @@ raze_nodiscard raze_always_inline i32 find_first_not_set_(riscv_tag, M x, std::s
         return static_cast<i32>(static_cast<std::size_t>(x.vl) < vl ? static_cast<std::size_t>(x.vl) : vl);
     }
     else {
-        long idx = -1;
-
-        if constexpr (sizeof(T) == 1) idx = __riscv_vfirst_m_b8(__riscv_vmnot_m_b8(rvv_to_pred<T>(x, vl), vl), vl);
-        else if constexpr (sizeof(T) == 2) idx = __riscv_vfirst_m_b16(__riscv_vmnot_m_b16(rvv_to_pred<T>(x, vl), vl), vl);
-        else if constexpr (sizeof(T) == 4) idx = __riscv_vfirst_m_b32(__riscv_vmnot_m_b32(rvv_to_pred<T>(x, vl), vl), vl);
-        else idx = __riscv_vfirst_m_b64(__riscv_vmnot_m_b64(rvv_to_pred<T>(x, vl), vl), vl);
-
+        const long idx = __riscv_vfirst(__riscv_vmnot(rvv_to_pred<T>(x, vl), vl), vl);
         return (idx < 0) ? static_cast<i32>(vl) : static_cast<i32>(idx);
     }
 }
@@ -41,12 +35,7 @@ raze_nodiscard raze_always_inline i32 find_first_not_set_(riscv_tag, M x, Contro
         const std::size_t mvl = static_cast<std::size_t>(mask.vl);
         if constexpr (Unsafe) {
             (void)vl;
-            long idx = -1;
-            if constexpr (sizeof(T) == 1)      idx = __riscv_vfirst_m_b8(__riscv_vmnot_m_b8(rvv_to_pred<T>(x, mvl), mvl), mvl);
-            else if constexpr (sizeof(T) == 2) idx = __riscv_vfirst_m_b16(__riscv_vmnot_m_b16(rvv_to_pred<T>(x, mvl), mvl), mvl);
-            else if constexpr (sizeof(T) == 4) idx = __riscv_vfirst_m_b32(__riscv_vmnot_m_b32(rvv_to_pred<T>(x, mvl), mvl), mvl);
-            else                               idx = __riscv_vfirst_m_b64(__riscv_vmnot_m_b64(rvv_to_pred<T>(x, mvl), mvl), mvl);
-            return static_cast<i32>(idx);
+            return static_cast<i32>(__riscv_vfirst(__riscv_vmnot(rvv_to_pred<T>(x, mvl), mvl), mvl));
         }
         else {
             const i32 res = find_first_not_set_<ISA, N, T, Unsafe>(riscv_tag{}, x, mvl);
@@ -54,11 +43,7 @@ raze_nodiscard raze_always_inline i32 find_first_not_set_(riscv_tag, M x, Contro
         }
     }
     else {
-        long idx = -1;
-        if constexpr (sizeof(T) == 1)      idx = __riscv_vfirst_m_b8(__riscv_vmandn_mm_b8(rvv_to_pred<T>(mask, vl), rvv_to_pred<T>(x, vl), vl), vl);
-        else if constexpr (sizeof(T) == 2) idx = __riscv_vfirst_m_b16(__riscv_vmandn_mm_b16(rvv_to_pred<T>(mask, vl), rvv_to_pred<T>(x, vl), vl), vl);
-        else if constexpr (sizeof(T) == 4) idx = __riscv_vfirst_m_b32(__riscv_vmandn_mm_b32(rvv_to_pred<T>(mask, vl), rvv_to_pred<T>(x, vl), vl), vl);
-        else                               idx = __riscv_vfirst_m_b64(__riscv_vmandn_mm_b64(rvv_to_pred<T>(mask, vl), rvv_to_pred<T>(x, vl), vl), vl);
+        const long idx = __riscv_vfirst(__riscv_vmandn(rvv_to_pred<T>(mask, vl), rvv_to_pred<T>(x, vl), vl), vl);
         return (idx < 0) ? static_cast<i32>(vl) : static_cast<i32>(idx);
     }
 }

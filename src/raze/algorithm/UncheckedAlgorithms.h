@@ -21,23 +21,45 @@ __RAZE_ALGORITHM_NAMESPACE_BEGIN
 #pragma strict_gs_check(off)
 #endif
 
-template <bool Elig, class Value, arch::ISA Isa, class Kernel>
-concept vla_symmetric_ok = Elig && symmetric_kernel_for<Kernel, vx::vla_tag<Value, Isa>>;
+template <bool Elig, class Value, arch::ISA Isa, sizetype Lmul, class Kernel>
+concept vla_symmetric_ok = Elig && symmetric_kernel_for<Kernel, vx::vla_tag<Value, Isa, Lmul>>;
 
-template <bool Elig, class Value, arch::ISA Isa, class Kernel>
-concept vla_backward_ok = Elig && backward_kernel_for<Kernel, vx::vla_tag<Value, Isa>>;
+template <bool Elig, class Value, arch::ISA Isa, sizetype Lmul, class Kernel>
+concept vla_backward_ok = Elig && backward_kernel_for<Kernel, vx::vla_tag<Value, Isa, Lmul>>;
 
-template <bool Elig, class Value, arch::ISA Isa, class Kernel>
-concept vla_pred_2arg_ok = Elig && requires(Kernel& w, vx::vla_tag<Value, Isa> tag) {
+template <bool Elig, class Value, arch::ISA Isa, sizetype Lmul, class Kernel>
+concept vla_pred_2arg_ok = Elig && requires(Kernel& w, vx::vla_tag<Value, Isa, Lmul> tag) {
     w(predicated_tag{}, tag);
 };
 
-template <bool Elig, class Value, arch::ISA Isa, class Kernel>
+template <bool Elig, class Value, arch::ISA Isa, sizetype Lmul, class Kernel>
 concept vla_pred_4arg_ok = Elig && requires(
-    Kernel& w, vx::vla_tag<Value, Isa> tag, sizetype off, const typename vx::vla_tag<Value, Isa>::mask_type& pg)
+    Kernel& w, vx::vla_tag<Value, Isa, Lmul> tag, sizetype off, const typename vx::vla_tag<Value, Isa, Lmul>::mask_type& pg)
 {
     w(predicated_tag{}, tag, off, pg);
 };
+
+template <class Kernel>
+consteval sizetype kernel_rvv_max_lmul() noexcept {
+    if constexpr (requires { Kernel::rvv_max_lmul(); }) return Kernel::rvv_max_lmul();
+    else return 1;
+}
+
+template <class Traits, arch::ISA Isa, class Kernel>
+consteval sizetype select_vla_lmul() noexcept {
+    if constexpr (vx::has_rvv<Isa> && !RAZE_RVV_FIXED_VLEN) {
+        constexpr sizetype max_lmul = kernel_rvv_max_lmul<Kernel>();
+        constexpr sizetype u = options::get_unrolling<Traits>();
+        constexpr sizetype capped = (u < max_lmul) ? u : max_lmul;
+        if constexpr (capped >= 8)      return 8;
+        else if constexpr (capped >= 4) return 4;
+        else if constexpr (capped >= 2) return 2;
+        else                            return 1;
+    }
+    else {
+        return 1;
+    }
+}
 
 template <class Kernel>
 concept kernel_has_native = requires(Kernel& w) {
@@ -88,27 +110,28 @@ class dispatchable {
                  (vx::has_rvv<static_isa> && !RAZE_RVV_FIXED_VLEN)) &&
                 !std::is_void_v<vx::vla_norm_t<Value>>;
 
-            constexpr bool use_vla_symmetric = vla_symmetric_ok<is_vla_eligible, Value, static_isa, Kernel>;
-            constexpr bool use_vla_backward  = vla_backward_ok<is_vla_eligible, Value, static_isa, Kernel>;
-            constexpr bool use_vla_2arg      = vla_pred_2arg_ok<is_vla_eligible, Value, static_isa, Kernel>;
-            constexpr bool use_vla_4arg      = vla_pred_4arg_ok<is_vla_eligible, Value, static_isa, Kernel>;
+            constexpr sizetype vla_lmul = select_vla_lmul<Traits, static_isa, Kernel>();
+            constexpr bool use_vla_symmetric = vla_symmetric_ok<is_vla_eligible, Value, static_isa, vla_lmul, Kernel>;
+            constexpr bool use_vla_backward  = vla_backward_ok<is_vla_eligible, Value, static_isa, vla_lmul, Kernel>;
+            constexpr bool use_vla_2arg      = vla_pred_2arg_ok<is_vla_eligible, Value, static_isa, vla_lmul, Kernel>;
+            constexpr bool use_vla_4arg      = vla_pred_4arg_ok<is_vla_eligible, Value, static_isa, vla_lmul, Kernel>;
+
+            using VlaTag = vx::vla_tag<Value, static_isa, vla_lmul>;
+            using EffTraits = std::conditional_t<(vla_lmul > 1),
+                options::rebind_unroll_t<(options::get_unrolling<Traits>() / vla_lmul), Traits>, Traits>;
 
             if constexpr (use_vla_symmetric) {
-                using VlaTag = vx::vla_tag<Value, static_isa>;
-                return algorithm::run_symmetric<Traits, VlaTag>(work);
+                return algorithm::run_symmetric<EffTraits, VlaTag>(work);
             }
             else if constexpr (use_vla_backward) {
-                using VlaTag = vx::vla_tag<Value, static_isa>;
-                return algorithm::run_backward<Traits, VlaTag>(work);
+                return algorithm::run_backward<EffTraits, VlaTag>(work);
             }
             else if constexpr (use_vla_2arg) {
-                using VlaTag = vx::vla_tag<Value, static_isa>;
                 work(predicated_tag{}, VlaTag{});
                 if constexpr (requires { work.result(); }) return algorithm::kernel_result(work);
                 else return;
             }
             else if constexpr (use_vla_4arg) {
-                using VlaTag = vx::vla_tag<Value, static_isa>;
                 return algorithm::run_predicated<VlaTag>(work);
             }
             else if constexpr (is_fstatic && has_supported_isa && (vx::has_sve<static_isa> || vx::has_rvv<static_isa>)) {

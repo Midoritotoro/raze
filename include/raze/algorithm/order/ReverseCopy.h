@@ -68,6 +68,8 @@ struct reverse_copy_t : Traits, dispatchable<reverse_copy_t<Traits>> {
                         && std::is_trivially_copy_assignable_v<in_t>));
         }
 
+        static consteval sizetype rvv_max_lmul() noexcept { return std::same_as<in_t, out_t> ? 4 : 1; }
+
         source_type _source;
         destination_type _dest;
         unchecked_iterator_type _front;

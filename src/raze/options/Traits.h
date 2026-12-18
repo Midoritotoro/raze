@@ -64,6 +64,7 @@ using ::raze::options::is_strict_types;
 using ::raze::options::drop_alignment;
 using ::raze::options::rebind_alignment;
 using ::raze::options::select_alignment;
+using ::raze::options::rebind_unroll_t;
 #else
 template <class Settings>
 struct traits_t : Settings {
@@ -648,6 +649,10 @@ raze_nodiscard constexpr raze_always_inline auto select_alignment(const traits_t
 {
     return rebind_alignment<alignment_of<traits_t<Settings>, Indices, Arity>()...>(tr);
 }
+
+template <sizetype N, class Traits>
+    requires (N != 0 && (N & (N - 1)) == 0)
+using rebind_unroll_t = traits_t<decltype(merge(settings(unroll<N>), std::declval<std::remove_cvref_t<unwrap_traits_t<Traits>>>()))>;
 #endif // !defined(RAZE_TARGET_NAMESPACE)
 
 template <template <class> class F, class Traits>

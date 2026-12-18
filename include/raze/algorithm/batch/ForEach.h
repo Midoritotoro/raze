@@ -130,21 +130,14 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 			constexpr auto alignment = align::template policy_for<0, Tag>;
 			auto* ptr = algorithm::to_address(_iterator) + offset;
 			auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr);
-			if constexpr (vx::vla_tag_type<Tag> &&
-						  !meta::is_lazy_callable<std::remove_cvref_t<F>> &&
-						  !meta::is_lazy_callable<std::remove_cvref_t<Proj>>) {
-				vx::vla_ref<decltype(loaded)> ref{ loaded, pg };
-				auto&& projected = algorithm::invoke_pred(_proj, ref);
-				algorithm::invoke_pred(_f, projected);
-				if constexpr (std::is_lvalue_reference_v<decltype(projected)>)
-					vx::store[vx::safe][pg][alignment](ptr, loaded);
-			}
-			else {
-				auto&& projected = algorithm::invoke_pred(_proj, loaded);
-				algorithm::invoke_pred(_f, projected);
-				if constexpr (std::is_lvalue_reference_v<decltype(projected)>)
-					vx::store[vx::safe][pg][alignment](ptr, loaded);
-			}
+			constexpr bool wrap_vla =
+				!meta::is_lazy_callable<std::remove_cvref_t<F>> &&
+				!meta::is_lazy_callable<std::remove_cvref_t<Proj>>;
+			decltype(auto) ref = vx::vla_wrap<wrap_vla>(loaded, pg);
+			auto&& projected = algorithm::invoke_pred(_proj, ref);
+			algorithm::invoke_pred(_f, projected);
+			if constexpr (std::is_lvalue_reference_v<decltype(projected)>)
+				vx::store[vx::safe][pg][alignment](ptr, loaded);
 		}
 
 		raze_always_inline void operator()(predicated_tag) {

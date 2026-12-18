@@ -98,16 +98,9 @@ struct all_of_t : Traits, dispatchable<all_of_t<Traits>> {
         {
             auto* ptr = algorithm::to_address(_iterator) + offset;
             const auto loaded = vx::load<Tag>[vx::safe][pg](ptr);
-            const auto pred_mask = [&]() raze_always_inline_lambda {
-                if constexpr (vx::vla_tag_type<Tag>) {
-                    vx::vla_ref<const decltype(loaded)> ref{ loaded, pg };
-                    return algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, ref));
-                }
-                else {
-                    return algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, loaded));
-                }
-            }();
-            const auto mask = vx::convert<vector_value_type>(pred_mask);
+            decltype(auto) ref = vx::vla_wrap(loaded, pg);
+            const auto mask = vx::convert<vector_value_type>(
+                algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, ref)));
 
             if (!vx::all_of[pg](mask)) {
                 _result = false;

@@ -126,5 +126,9 @@ raze_always_inline constexpr decltype(auto) with_equal_to(const T& value, Fn&& f
     return fn(equal_to<DecayedVal>(value));
 }
 
+template <class P> struct is_algo_equal_to : std::false_type {};
+template <class T> struct is_algo_equal_to<equal_to<T>> : std::true_type {};
+template <class P> inline constexpr bool is_algo_equal_to_v = is_algo_equal_to<std::remove_cvref_t<P>>::value;
+
 __RAZE_ALGORITHM_NAMESPACE_END
 #endif

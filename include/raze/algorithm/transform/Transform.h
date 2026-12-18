@@ -243,15 +243,9 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			auto* in_ptr  = algorithm::to_address(_in_iterator) + offset;
 			auto* out_ptr = algorithm::to_address(_out_iterator) + offset;
 			const auto data = vx::load<Tag>[vx::safe][pg][in_policy](in_ptr);
-			if constexpr (vx::vla_tag_type<Tag>) {
-				vx::vla_ref<const decltype(data)> ref{ data, pg };
-				vx::store[vx::safe][pg][out_policy](out_ptr, vx::convert<vt_out>(vx::vla_unwrap(
-					algorithm::invoke_pred(_function, algorithm::invoke_pred(_proj, ref)))));
-			}
-			else {
-				vx::store[vx::safe][pg][out_policy](out_ptr, vx::convert<vt_out>(
-					algorithm::invoke_pred(_function, algorithm::invoke_pred(_proj, data))));
-			}
+			decltype(auto) ref = vx::vla_wrap(data, pg);
+			vx::store[vx::safe][pg][out_policy](out_ptr, vx::convert<vt_out>(vx::vla_unwrap(
+				algorithm::invoke_pred(_function, algorithm::invoke_pred(_proj, ref)))));
 		}
 
 		raze_always_inline void operator()(predicated_tag) {
@@ -490,22 +484,10 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			auto* out_ptr = algorithm::to_address(_out_iterator) + offset;
 			const auto data1 = vx::load<Tag>[vx::safe][pg][in1_policy](in1_ptr);
 			const auto data2 = vx::load<Tag>[vx::safe][pg][in2_policy](in2_ptr);
-			if constexpr (vx::vla_tag_type<Tag>) {
-				const auto p1 = vx::vla_unwrap(algorithm::invoke_pred(_proj1, vx::vla_ref<const decltype(data1)>{ data1, pg }));
-				const auto p2 = vx::vla_unwrap(algorithm::invoke_pred(_proj2, vx::vla_ref<const decltype(data2)>{ data2, pg }));
-				const auto c1 = vx::convert<CommonT>(p1);
-				const auto c2 = vx::convert<CommonT>(p2);
-				vx::store[vx::safe][pg][out_policy](out_ptr, vx::convert<vt_out>(vx::vla_unwrap(
-					algorithm::invoke_pred(_function,
-						vx::vla_ref<const decltype(c1)>{ c1, pg },
-						vx::vla_ref<const decltype(c2)>{ c2, pg }))));
-			}
-			else {
-				vx::store[vx::safe][pg][out_policy](out_ptr, vx::convert<vt_out>(
-					algorithm::invoke_pred(_function,
-						vx::convert<CommonT>(algorithm::invoke_pred(_proj1, data1)),
-						vx::convert<CommonT>(algorithm::invoke_pred(_proj2, data2)))));
-			}
+			const auto c1 = vx::convert<CommonT>(vx::vla_unwrap(algorithm::invoke_pred(_proj1, vx::vla_wrap(data1, pg))));
+			const auto c2 = vx::convert<CommonT>(vx::vla_unwrap(algorithm::invoke_pred(_proj2, vx::vla_wrap(data2, pg))));
+			vx::store[vx::safe][pg][out_policy](out_ptr, vx::convert<vt_out>(vx::vla_unwrap(
+				algorithm::invoke_pred(_function, vx::vla_wrap(c1, pg), vx::vla_wrap(c2, pg)))));
 		}
 
 		raze_always_inline void operator()(predicated_tag) {

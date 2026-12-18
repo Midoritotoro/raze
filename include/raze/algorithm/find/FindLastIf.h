@@ -101,9 +101,10 @@ struct find_last_if_t : Traits, dispatchable<find_last_if_t<Traits>> {
             requires(!vx::vla_tag_type<Tag> || vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
         {
             auto* const ptr = algorithm::to_address(_iterator) + offset;
+            const auto loaded = vx::load<Tag>[vx::safe][pg](ptr);
+            decltype(auto) ref = vx::vla_wrap(loaded, pg);
             const auto hit = vx::convert<vector_value_type>(
-                algorithm::invoke_pred(_predicate,
-                    algorithm::invoke_pred(_proj, vx::load<Tag>[vx::safe][pg](ptr))));
+                algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, ref)));
 
             if (vx::any_of[pg](hit)) {
                 source_type::from_ptr(_back, ptr + algorithm::last_set_in_pg<Tag>(hit, pg, active));

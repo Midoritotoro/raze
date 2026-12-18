@@ -42,6 +42,8 @@ struct fill_t : Traits, dispatchable<fill_t<Traits>> {
 				vectorizable_fill_target<value_type, vector_value_type, iterator_type, T>;
 		}
 
+		static consteval sizetype rvv_max_lmul() noexcept { return 8; }
+
 		raze_no_unique_address source_type _source;
 		raze_no_unique_address unchecked_iterator_type _iterator;
 		raze_no_unique_address unchecked_sentinel_type _sentinel;
