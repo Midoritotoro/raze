@@ -11,6 +11,7 @@
 #include <src/raze/vx/hw/configurable/merge/Select.h>
 #include <src/raze/vx/hw/configurable/memory/Store.h>
 #include <src/raze/vx/VlaRef.h>
+#include <src/raze/concurrency/ParallelDispatch.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
@@ -142,6 +143,17 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 			requires(std::indirect_unary_predicate<Predicate, std::projected<Iterator, Projection>> &&
 				std::indirectly_writable<Iterator, const Value&>)
 	{
+		if constexpr (options::is_par<Traits>() && par::can_iter<Iterator, Sentinel> && std::is_copy_constructible_v<Value>) {
+			if (!std::is_constant_evaluated()) {
+				const auto dist = sent - first;
+				if (dist <= 0)
+					return;
+
+				par::map1_proj<replace_if_t>(
+					this->traits(), first, static_cast<sizetype>(dist), std::move(proj), std::move(pred), Value(new_value));
+				return;
+			}
+		}
 		this->dispatch(get_source(std::move(first), std::move(sent)),
 			traits::fwd_fn(pred), traits::fwd_fn(proj), new_value);
 	}
@@ -153,10 +165,17 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 			requires(std::indirect_unary_predicate<Predicate, std::projected<std::ranges::iterator_t<Range>, Projection>> &&
 				std::indirectly_writable<std::ranges::iterator_t<Range>, const Value&>)
 	{
+		if constexpr (options::is_par<Traits>() && par::can_range<Range> && std::is_copy_constructible_v<Value>) {
+			if (!std::is_constant_evaluated()) {
+				(*this)(std::ranges::begin(r), std::ranges::end(r), traits::fwd_fn(pred), new_value, traits::fwd_fn(proj));
+				return;
+			}
+		}
 		this->dispatch(get_source(r),
 			traits::fwd_fn(pred), traits::fwd_fn(proj), new_value);
 	}
 };
+
 
 /**
  * @ingroup raze_algo_replace

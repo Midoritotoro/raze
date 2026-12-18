@@ -4,6 +4,7 @@
 #include <raze/options/Options.h>
 #include <functional>
 #include <iterator>
+#include <src/raze/concurrency/ParallelDispatch.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
@@ -50,8 +51,7 @@ struct reduce_t : Traits, dispatchable<reduce_t<Traits>> {
 	operator()(It first, Sent last) const
 		requires(std::default_initializable<std::iter_value_t<It>>)
 	{
-		return this->dispatch(get_source(std::move(first), std::move(last)),
-			std::iter_value_t<It>{}, std::plus<>{});
+		return (*this)(std::move(first), std::move(last), std::iter_value_t<It>{}, std::plus<>{});
 	}
 
 	template <std::ranges::input_range R>
@@ -59,8 +59,7 @@ struct reduce_t : Traits, dispatchable<reduce_t<Traits>> {
 	operator()(R&& r) const
 		requires(std::default_initializable<std::ranges::range_value_t<R>>)
 	{
-		return this->dispatch(get_source(std::forward<R>(r)),
-			std::ranges::range_value_t<R>{}, std::plus<>{});
+		return (*this)(std::forward<R>(r), std::ranges::range_value_t<R>{}, std::plus<>{});
 	}
 
 	template <std::input_iterator It, std::sentinel_for<It> Sent,
@@ -69,6 +68,29 @@ struct reduce_t : Traits, dispatchable<reduce_t<Traits>> {
 	operator()(It first, Sent last, T init, BinaryOp op = {}) const
 		requires(std::invocable<BinaryOp&, T, std::iter_reference_t<It>>)
 	{
+		if constexpr (options::is_par<Traits>() && par::can_read_iter<It, Sent> &&
+			std::is_constructible_v<T, std::iter_reference_t<It>>)
+		{
+			if (!std::is_constant_evaluated()) {
+				const auto dist = last - first;
+				if (dist <= 0)
+					return init;
+
+				const bool ran_par = par::reduce_if_large<T, sizeof(std::iter_value_t<It>)>(
+					this->traits(), static_cast<sizetype>(dist),
+					[first, op](sizetype off, sizetype cnt) mutable -> T {
+						using diff_t = std::iter_difference_t<It>;
+						T acc = static_cast<T>(first[static_cast<diff_t>(off)]);
+						for (sizetype i = 1; i < cnt; ++i)
+							acc = algorithm::invoke(op, std::move(acc), first[static_cast<diff_t>(off + i)]);
+						return acc;
+					},
+					init, op);
+
+				if (ran_par)
+					return init;
+			}
+		}
 		return this->dispatch(get_source(std::move(first), std::move(last)),
 			std::move(init), traits::fwd_fn(op));
 	}
@@ -79,6 +101,10 @@ struct reduce_t : Traits, dispatchable<reduce_t<Traits>> {
 	operator()(R&& r, T init, BinaryOp op = {}) const
 		requires(std::invocable<BinaryOp&, T, std::ranges::range_reference_t<R>>)
 	{
+		if constexpr (options::is_par<Traits>() && par::can_read_range<R>) {
+			if (!std::is_constant_evaluated())
+				return (*this)(std::ranges::begin(r), std::ranges::end(r), std::move(init), traits::fwd_fn(op));
+		}
 		return this->dispatch(get_source(std::forward<R>(r)),
 			std::move(init), traits::fwd_fn(op));
 	}

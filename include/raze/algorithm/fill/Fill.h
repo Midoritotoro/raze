@@ -7,6 +7,7 @@
 #include <src/raze/algorithm/memory/Memset.h>
 #include <src/raze/vx/hw/configurable/construct/Broadcast.h>
 #include <src/raze/vx/hw/configurable/memory/Store.h>
+#include <src/raze/concurrency/ParallelDispatch.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
@@ -139,6 +140,18 @@ struct fill_t : Traits, dispatchable<fill_t<Traits>> {
 	constexpr raze_always_inline It operator()(It first, Sent last, const T& value) const
 		requires(std::output_iterator<It, const T&>)
 	{
+		if constexpr (options::is_par<Traits>() && par::can_iter<It, Sent> && std::is_copy_constructible_v<T>) {
+			if (!std::is_constant_evaluated()) {
+				const auto dist = last - first;
+				if (dist <= 0)
+					return std::move(first);
+
+				const sizetype total_size = static_cast<sizetype>(dist);
+				constexpr sizetype elem_sz = std::is_void_v<iter_value_or_void_t<It>> ? sizeof(T) : sizeof(iter_value_or_void_t<It>);
+				par::map1<fill_t, elem_sz>(this->traits(), first, total_size, T(value));
+				return first + static_cast<std::iter_difference_t<It>>(total_size);
+			}
+		}
 		return this->dispatch(get_source(std::move(first), std::move(last)), value);
 	}
 
@@ -147,9 +160,14 @@ struct fill_t : Traits, dispatchable<fill_t<Traits>> {
 		R&& r, const T& value) const
 			requires(std::ranges::output_range<R, const T&>)
 	{
+		if constexpr (options::is_par<Traits>() && par::can_range<R> && std::is_copy_constructible_v<T>) {
+			if (!std::is_constant_evaluated())
+				return (*this)(std::ranges::begin(r), std::ranges::end(r), value);
+		}
 		return this->dispatch(get_source(std::forward<R>(r)), value);
 	}
 };
+
 
 /**
  * @ingroup raze_algo_fill

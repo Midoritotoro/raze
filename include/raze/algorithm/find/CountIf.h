@@ -6,6 +6,7 @@
 #include <raze/vx/Algorithm.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <src/raze/algorithm/NotFn.h>
+#include <src/raze/concurrency/ParallelDispatch.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
@@ -147,6 +148,19 @@ struct count_if_t : Traits, dispatchable<count_if_t<Traits>> {
     operator()(It first, Sent sent, Predicate pred, Projection proj = {}) const
         requires(std::indirect_unary_predicate<Predicate, std::projected<It, Projection>>)
     {
+        if constexpr (options::is_par<Traits>() && par::can_read_iter<It, Sent>) {
+            if (!std::is_constant_evaluated()) {
+                using diff_t = std::iter_difference_t<It>;
+                const auto dist = sent - first;
+                if (dist <= 0)
+                    return diff_t{ 0 };
+
+                diff_t total = 0;
+                par::reduce1_proj<count_if_t>(
+                    this->traits(), first, static_cast<sizetype>(dist), total, std::plus<diff_t>{}, std::move(proj), std::move(pred));
+                return total;
+            }
+        }
         return this->dispatch(get_source(std::move(first), std::move(sent)), traits::fwd_fn(pred), traits::fwd_fn(proj));
     }
 
@@ -155,9 +169,14 @@ struct count_if_t : Traits, dispatchable<count_if_t<Traits>> {
     operator()(R&& r, Predicate pred, Projection proj = {}) const
         requires(std::indirect_unary_predicate<Predicate, std::projected<std::ranges::iterator_t<R>, Projection>>)
     {
+        if constexpr (options::is_par<Traits>() && par::can_read_range<R>) {
+            if (!std::is_constant_evaluated())
+                return (*this)(std::ranges::begin(r), std::ranges::end(r), traits::fwd_fn(pred), traits::fwd_fn(proj));
+        }
         return this->dispatch(get_source(std::forward<R>(r)), traits::fwd_fn(pred), traits::fwd_fn(proj));
     }
 };
+
 
 /**
  * @ingroup raze_algo_count

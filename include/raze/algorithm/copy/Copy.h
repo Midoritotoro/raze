@@ -11,6 +11,7 @@
 #include <src/raze/algorithm/memory/Memmove.h>
 #include <raze/options/Options.h>
 #include <algorithm>
+#include <src/raze/concurrency/ParallelDispatch.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
@@ -143,6 +144,26 @@ struct copy_t : Traits, dispatchable<copy_t<Traits>> {
 	constexpr raze_always_inline std::ranges::in_out_result<InIt, OutIt> operator()(InIt first, 
 		Sent last, OutIt result) const requires(std::indirectly_copyable<InIt, OutIt>)
 	{
+		if constexpr (options::is_par<Traits>() && par::can_read_iter<InIt, Sent> && par::writable_it<OutIt>) {
+			if (!std::is_constant_evaluated()) {
+				const auto dist = last - first;
+				if (dist <= 0)
+					return { std::move(first), std::move(result) };
+
+				const sizetype total_size = static_cast<sizetype>(dist);
+				auto chunk_tr = options::drop_par(Traits::traits());
+
+				if (par::disjoint_or_same(first, result, total_size)) {
+					par::map2<copy_t>(this->traits(), first, result, total_size);
+					return {
+						first + static_cast<std::iter_difference_t<InIt>>(total_size),
+						result + static_cast<std::iter_difference_t<OutIt>>(total_size)
+					};
+				}
+				return options::rebind_algo<copy_t>(chunk_tr)(
+					std::move(first), std::move(last), std::move(result));
+			}
+		}
 		return this->dispatch(get_source(std::move(first), std::move(last)), get_destination(std::move(result)));
 	}
 
@@ -150,9 +171,14 @@ struct copy_t : Traits, dispatchable<copy_t<Traits>> {
 	constexpr raze_always_inline std::ranges::in_out_result<std::ranges::borrowed_iterator_t<R>, OutIt>
 		operator()(R&& r, OutIt result) const requires(std::indirectly_copyable<std::ranges::iterator_t<R>, OutIt>)
 	{
+		if constexpr (options::is_par<Traits>() && par::can_read_range<R> && par::writable_it<OutIt>) {
+			if (!std::is_constant_evaluated())
+				return (*this)(std::ranges::begin(r), std::ranges::end(r), std::move(result));
+		}
 		return this->dispatch(get_source(std::forward<R>(r)), get_destination(std::move(result)));
 	}
 };
+
 
 /**
  * @ingroup raze_algo_copy

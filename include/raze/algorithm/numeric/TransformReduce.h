@@ -4,6 +4,7 @@
 #include <raze/options/Options.h>
 #include <functional>
 #include <iterator>
+#include <src/raze/concurrency/ParallelDispatch.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
@@ -144,6 +145,28 @@ struct transform_reduce_t : Traits, dispatchable<transform_reduce_t<Traits>> {
 		requires(std::invocable<UnaryOp&, std::iter_reference_t<It>> &&
 			std::invocable<BinaryOp&, T, std::invoke_result_t<UnaryOp&, std::iter_reference_t<It>>>)
 	{
+		if constexpr (options::is_par<Traits>() && par::can_read_iter<It, Sent>) {
+			if (!std::is_constant_evaluated()) {
+				const auto dist = last - first;
+				if (dist <= 0)
+					return init;
+
+				const bool ran_par = par::reduce_if_large<T, sizeof(std::iter_value_t<It>)>(
+					this->traits(), static_cast<sizetype>(dist),
+					[first, reduce_op, transform_op](sizetype off, sizetype cnt) mutable -> T {
+						using diff_t = std::iter_difference_t<It>;
+						T acc = static_cast<T>(algorithm::invoke(transform_op, first[static_cast<diff_t>(off)]));
+						for (sizetype i = 1; i < cnt; ++i)
+							acc = algorithm::invoke(reduce_op, std::move(acc),
+								algorithm::invoke(transform_op, first[static_cast<diff_t>(off + i)]));
+						return acc;
+					},
+					init, reduce_op);
+
+				if (ran_par)
+					return init;
+			}
+		}
 		auto src = get_source(std::move(first), std::move(last));
 		auto work = unary_kernel<decltype(src), T, decltype(traits::fwd_fn(reduce_op)),
 			decltype(traits::fwd_fn(transform_op))>(
@@ -158,6 +181,12 @@ struct transform_reduce_t : Traits, dispatchable<transform_reduce_t<Traits>> {
 		requires(std::invocable<UnaryOp&, std::ranges::range_reference_t<R>> &&
 			std::invocable<BinaryOp&, T, std::invoke_result_t<UnaryOp&, std::ranges::range_reference_t<R>>>)
 	{
+		if constexpr (options::is_par<Traits>() && par::can_read_range<R>) {
+			if (!std::is_constant_evaluated()) {
+				return (*this)(std::ranges::begin(r), std::ranges::end(r),
+					std::move(init), traits::fwd_fn(reduce_op), traits::fwd_fn(transform_op));
+			}
+		}
 		auto src = get_source(std::forward<R>(r));
 		auto work = unary_kernel<decltype(src), T, decltype(traits::fwd_fn(reduce_op)),
 			decltype(traits::fwd_fn(transform_op))>(
@@ -176,6 +205,35 @@ struct transform_reduce_t : Traits, dispatchable<transform_reduce_t<Traits>> {
 				std::invocable<BinaryOp1&, T,
 					std::invoke_result_t<BinaryOp2&, std::iter_reference_t<It1>, std::iter_reference_t<It2>>>)
 	{
+		if constexpr (options::is_par<Traits>() &&
+			par::can_read_iter<It1, Sent1> && std::random_access_iterator<It2>)
+		{
+			if (!std::is_constant_evaluated()) {
+				const auto dist = last1 - first1;
+				if (dist <= 0)
+					return init;
+
+				constexpr sizetype s1 = sizeof(std::iter_value_t<It1>);
+				constexpr sizetype s2 = sizeof(std::iter_value_t<It2>);
+				const bool ran_par = par::reduce_if_large<T, (s1 < s2 ? s1 : s2)>(
+					this->traits(), static_cast<sizetype>(dist),
+					[first1, first2, reduce_op, transform_op](sizetype off, sizetype cnt) mutable -> T {
+						using d1_t = std::iter_difference_t<It1>;
+						using d2_t = std::iter_difference_t<It2>;
+						T acc = static_cast<T>(algorithm::invoke(transform_op,
+							first1[static_cast<d1_t>(off)], first2[static_cast<d2_t>(off)]));
+						for (sizetype i = 1; i < cnt; ++i)
+							acc = algorithm::invoke(reduce_op, std::move(acc),
+								algorithm::invoke(transform_op,
+									first1[static_cast<d1_t>(off + i)], first2[static_cast<d2_t>(off + i)]));
+						return acc;
+					},
+					init, reduce_op);
+
+				if (ran_par)
+					return init;
+			}
+		}
 		auto src1 = get_source(std::move(first1), std::move(last1));
 		auto work = binary_iter_kernel<decltype(src1), It2, T, decltype(traits::fwd_fn(reduce_op)),
 			decltype(traits::fwd_fn(transform_op))>(
@@ -195,6 +253,22 @@ struct transform_reduce_t : Traits, dispatchable<transform_reduce_t<Traits>> {
 				std::invocable<BinaryOp1&, T,
 					std::invoke_result_t<BinaryOp2&, std::iter_reference_t<It1>, std::iter_reference_t<It2>>>)
 	{
+		if constexpr (options::is_par<Traits>() &&
+			par::can_read_iter<It1, Sent1> && par::can_read_iter<It2, Sent2>)
+		{
+			if (!std::is_constant_evaluated()) {
+				const auto d1 = last1 - first1;
+				const auto d2 = last2 - first2;
+				if (d1 <= 0 || d2 <= 0)
+					return init;
+
+				const sizetype n = (static_cast<sizetype>(d1) < static_cast<sizetype>(d2))
+					? static_cast<sizetype>(d1)
+					: static_cast<sizetype>(d2);
+				return (*this)(first1, first1 + static_cast<std::iter_difference_t<It1>>(n),
+					first2, std::move(init), traits::fwd_fn(reduce_op), traits::fwd_fn(transform_op));
+			}
+		}
 		auto src1 = get_source(std::move(first1), std::move(last1));
 		auto src2 = get_source(std::move(first2), std::move(last2));
 		auto work = binary_range_kernel<decltype(src1), decltype(src2), T,
@@ -213,6 +287,13 @@ struct transform_reduce_t : Traits, dispatchable<transform_reduce_t<Traits>> {
 			std::invocable<BinaryOp1&, T,
 				std::invoke_result_t<BinaryOp2&, std::ranges::range_reference_t<R1>, std::ranges::range_reference_t<R2>>>)
 	{
+		if constexpr (options::is_par<Traits>() && par::can_read_range<R1> && par::can_read_range<R2>) {
+			if (!std::is_constant_evaluated()) {
+				return (*this)(std::ranges::begin(r1), std::ranges::end(r1),
+					std::ranges::begin(r2), std::ranges::end(r2),
+					std::move(init), traits::fwd_fn(reduce_op), traits::fwd_fn(transform_op));
+			}
+		}
 		auto src1 = get_source(std::forward<R1>(r1));
 		auto src2 = get_source(std::forward<R2>(r2));
 		auto work = binary_range_kernel<decltype(src1), decltype(src2), T,

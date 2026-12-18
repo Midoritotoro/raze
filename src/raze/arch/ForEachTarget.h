@@ -6,6 +6,7 @@
 #endif
 
 #include <src/raze/arch/TargetDispatchCore.h>
+#include <src/raze/concurrency/ParallelFwd.h>
 
 #undef __RAZE_LAST_RUN_AVX2FASTBMI2
 #undef __RAZE_CHOOSE_AVX2FASTBMI2

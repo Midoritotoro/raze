@@ -187,6 +187,13 @@ endif()
 
 raze_link_clang_rt_builtins(raze)
 
+if(NOT EMSCRIPTEN)
+    find_package(Threads QUIET)
+    if(Threads_FOUND)
+        target_link_libraries(raze INTERFACE Threads::Threads)
+    endif()
+endif()
+
 message(STATUS "RAZE compiler: ${CMAKE_CXX_COMPILER_ID}")
 message(STATUS "RAZE system processor: ${CMAKE_SYSTEM_PROCESSOR}")
 

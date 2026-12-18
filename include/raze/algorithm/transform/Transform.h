@@ -10,6 +10,7 @@
 #include <src/raze/math/MinMax.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <algorithm>
+#include <src/raze/concurrency/ParallelDispatch.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
@@ -517,6 +518,26 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 		InIt first, Sent last, OutIt out, Function f, Proj proj = {}) const
 			requires(std::indirectly_writable<OutIt, std::indirect_result_t<Function, std::projected<InIt, Proj>>>)
 	{
+		if constexpr (options::is_par<Traits>() && par::can_read_iter<InIt, Sent> && par::writable_it<OutIt>) {
+			if (!std::is_constant_evaluated()) {
+				const auto dist = last - first;
+				if (dist <= 0)
+					return { std::move(first), std::move(out) };
+
+				const sizetype total_size = static_cast<sizetype>(dist);
+				auto chunk_tr = options::drop_par(Traits::traits());
+
+				if (par::disjoint_or_same(first, out, total_size)) {
+					par::map2_proj<transform_t>(this->traits(), first, out, total_size, std::move(proj), std::move(f));
+					return {
+						first + static_cast<std::iter_difference_t<InIt>>(total_size),
+						out + static_cast<std::iter_difference_t<OutIt>>(total_size)
+					};
+				}
+				return options::rebind_algo<transform_t>(chunk_tr)(
+					std::move(first), std::move(last), std::move(out), traits::fwd_fn(f), traits::fwd_fn(proj));
+			}
+		}
 		return this->dispatch(get_source(std::move(first), std::move(last)),
 			get_destination(std::move(out)), traits::fwd_fn(f), traits::fwd_fn(proj));
 	}
@@ -528,6 +549,10 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			requires(std::indirectly_writable<OutIt, std::indirect_result_t<Function,
 				std::projected<std::ranges::iterator_t<R>, Proj>>>)
 	{
+		if constexpr (options::is_par<Traits>() && par::can_read_range<R> && par::writable_it<OutIt>) {
+			if (!std::is_constant_evaluated())
+				return (*this)(std::ranges::begin(r), std::ranges::end(r), std::move(out), traits::fwd_fn(f), traits::fwd_fn(proj));
+		}
 		return this->dispatch(get_source(r),
 			get_destination(std::move(out)), traits::fwd_fn(f), traits::fwd_fn(proj));
 	}
@@ -541,6 +566,34 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			requires(std::indirectly_writable<OutIt, std::indirect_result_t<Function,
 				std::projected<InIt1, Proj1>, std::projected<InIt2, Proj2>>>)
 	{
+		if constexpr (options::is_par<Traits>() &&
+			par::can_read_iter<InIt1, Sent1> && par::can_read_iter<InIt2, Sent2> && par::writable_it<OutIt>)
+		{
+			if (!std::is_constant_evaluated()) {
+				const auto d1 = last1 - first1;
+				const auto d2 = last2 - first2;
+				if (d1 <= 0 || d2 <= 0)
+					return { std::move(first1), std::move(first2), std::move(out) };
+
+				const sizetype n1 = static_cast<sizetype>(d1);
+				const sizetype n2 = static_cast<sizetype>(d2);
+				const sizetype total_size = (n1 < n2) ? n1 : n2;
+				auto chunk_tr = options::drop_par(Traits::traits());
+
+				if (par::disjoint_or_same(first1, out, total_size) && par::disjoint_or_same(first2, out, total_size)) {
+					par::map3_proj2<transform_t>(
+						this->traits(), first1, first2, out, total_size, std::move(proj1), std::move(proj2), std::move(f));
+					return {
+						first1 + static_cast<std::iter_difference_t<InIt1>>(total_size),
+						first2 + static_cast<std::iter_difference_t<InIt2>>(total_size),
+						out + static_cast<std::iter_difference_t<OutIt>>(total_size)
+					};
+				}
+				return options::rebind_algo<transform_t>(chunk_tr)(
+					std::move(first1), std::move(last1), std::move(first2), std::move(last2),
+					std::move(out), traits::fwd_fn(f), traits::fwd_fn(proj1), traits::fwd_fn(proj2));
+			}
+		}
 		return this->dispatch(get_source(std::move(first1), std::move(last1)),
 			get_source(std::move(first2), std::move(last2)), get_destination(std::move(out)),
 			traits::fwd_fn(f), traits::fwd_fn(proj1), traits::fwd_fn(proj2));
@@ -555,10 +608,20 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			requires(std::indirectly_writable<OutIt, std::indirect_result_t<Function,
 				std::projected<std::ranges::iterator_t<R1>, Proj1>, std::projected<std::ranges::iterator_t<R2>, Proj2>>>)
 	{
+		if constexpr (options::is_par<Traits>() &&
+			par::can_read_range<R1> && par::can_read_range<R2> && par::writable_it<OutIt>)
+		{
+			if (!std::is_constant_evaluated()) {
+				return (*this)(std::ranges::begin(r1), std::ranges::end(r1),
+					std::ranges::begin(r2), std::ranges::end(r2),
+					std::move(out), traits::fwd_fn(f), traits::fwd_fn(proj1), traits::fwd_fn(proj2));
+			}
+		}
 		return this->dispatch(get_source(r1), get_source(r2),
 			get_destination(std::move(out)), traits::fwd_fn(f), traits::fwd_fn(proj1), traits::fwd_fn(proj2));
 	}
 };
+
 
 /**
  * @ingroup raze_algo_transform

@@ -11,6 +11,10 @@
 #include <ranges>
 #include <utility>
 
+namespace raze::concurrency {
+class thread_pool;
+}
+
 __RAZE_OPTIONS_NAMESPACE_BEGIN
 
 #if defined(RAZE_TARGET_NAMESPACE)
@@ -46,6 +50,9 @@ using ::raze::options::grain_size;
 using ::raze::options::threads_key_t;
 using ::raze::options::threads_key;
 using ::raze::options::threads;
+using ::raze::options::pool_key_t;
+using ::raze::options::pool_key;
+using ::raze::options::pool;
 using ::raze::options::strict_types_mode;
 using ::raze::options::strict_types;
 using ::raze::options::no_traits;
@@ -58,10 +65,15 @@ using ::raze::options::is_fscalar;
 using ::raze::options::is_fautovec;
 using ::raze::options::is_fstatic;
 using ::raze::options::is_par;
+using ::raze::options::has_static_grain_size;
+using ::raze::options::has_static_threads;
+using ::raze::options::is_static_single_thread;
 using ::raze::options::get_grain_size;
 using ::raze::options::get_threads;
+using ::raze::options::get_pool;
 using ::raze::options::is_strict_types;
 using ::raze::options::drop_alignment;
+using ::raze::options::drop_par;
 using ::raze::options::rebind_alignment;
 using ::raze::options::select_alignment;
 using ::raze::options::rebind_unroll_t;
@@ -409,7 +421,8 @@ struct par_mode {};
  *   - `[par][fscalar]` — parallel across threads, strictly scalar inside each chunk.
  *   - `[par][fautovec]` — parallel across threads with compiler auto-vectorization inside each chunk.
  *   - `[par][fstatic]` — parallel across threads without runtime ISA dynamic dispatch.
- * - Partitioning granularity and concurrency can be tuned with `grain_size<N>` and `threads<N>`.
+ * - Partitioning granularity and concurrency can be tuned with `grain_size<N>` / `grain_size(n)`
+ *   and `threads<N>` / `threads(n)`. Specifying any of these options implies `par`.
  * - **Execution contract**: elements and chunks may be processed concurrently in arbitrary order.
  *   User-provided callables, predicates, and projections must be thread-safe and free of data races
  *   and loop-carried dependencies.
@@ -429,8 +442,8 @@ constexpr inline auto par = flag(par_mode{});
 
 struct grain_size_key_t : as_keyword<grain_size_key_t> {
     template <class Value>
-    constexpr auto operator=(const Value&) const noexcept {
-        return option<grain_size_key_t, Value>{};
+    constexpr auto operator=(const Value& v) const noexcept {
+        return option<grain_size_key_t, Value>{ v };
     }
 };
 
@@ -438,41 +451,57 @@ constexpr inline grain_size_key_t grain_size_key;
 
 /**
  * @ingroup raze_options
- * @brief Option decorator that sets the minimum parallel chunk size (in elements) to @p N.
+ * @brief Option decorator that sets the minimum parallel chunk size (in elements).
  *
- * Controls work partitioning granularity when parallel execution (`par`) is enabled.
+ * Controls work partitioning granularity for parallel execution.
+ * Specifying `grain_size` implies `raze::options::par` without needing to pass `par` separately.
  * Ranges smaller than the threshold execute on the calling thread to avoid synchronization overhead.
  *
  * ### Declarations
  * ```cpp
+ * // Compile-time threshold (N > 0); keeps static .rodata dispatch descriptor
  * template< sizetype N >
  *   requires(N > 0)
- * constexpr inline *unspecified* grain_size;
+ * constexpr *unspecified* grain_size();
+ *
+ * // Runtime threshold (0 falls back to the default heuristic)
+ * constexpr *unspecified* grain_size( sizetype n );
  * ```
  *
  * ### Notes
- * - Has an effect only when combined with `raze::options::par`.
+ * - Both `algo[raze::options::grain_size<4096>]` and `algo[raze::options::grain_size<4096>()]`
+ *   are supported for the compile-time form.
+ * - Implies `raze::options::par` (consistent with `raze::options::pool(p)`).
  * - Larger values reduce scheduling overhead for lightweight element operations; smaller values
  *   improve load balancing for expensive callables or uneven workloads.
- * - If not specified, `get_grain_size()` returns `0`, instructing the algorithm to use its
- *   default partitioning heuristic.
+ * - If not specified (or `0` is passed at runtime), `get_grain_size()` returns `0`, instructing
+ *   the algorithm to use its default partitioning heuristic.
  *
  * ### Example
  * ```cpp
- * // Require at least 8192 elements per parallel chunk
- * raze::algorithm::transform[raze::options::par]
- *                           [raze::options::grain_size<8192>](
+ * // Compile-time grain size
+ * raze::algorithm::transform[raze::options::grain_size<8192>](
+ *     src, dst.begin(), [](auto x) { return x + 1; });
+ *
+ * // Runtime grain size
+ * raze::algorithm::transform[raze::options::grain_size(chunk)](
  *     src, dst.begin(), [](auto x) { return x + 1; });
  * ```
  */
 template <sizetype N>
     requires (N > 0)
-constexpr inline auto grain_size = (grain_size_key = index<N>);
+constexpr raze_always_inline auto grain_size() noexcept {
+    return (grain_size_key = index<N>);
+}
+
+constexpr raze_always_inline auto grain_size(sizetype n) noexcept {
+    return (grain_size_key = n);
+}
 
 struct threads_key_t : as_keyword<threads_key_t> {
     template <class Value>
-    constexpr auto operator=(const Value&) const noexcept {
-        return option<threads_key_t, Value>{};
+    constexpr auto operator=(const Value& v) const noexcept {
+        return option<threads_key_t, Value>{ v };
     }
 };
 
@@ -480,34 +509,70 @@ constexpr inline threads_key_t threads_key;
 
 /**
  * @ingroup raze_options
- * @brief Option decorator that sets the maximum number of threads for parallel execution to @p N.
+ * @brief Option decorator that sets the maximum number of threads for parallel execution.
  *
- * Constrains the degree of concurrency used when parallel execution (`par`) is enabled.
+ * Constrains the degree of concurrency used for parallel execution.
+ * Specifying `threads` implies `raze::options::par` without needing to pass `par` separately.
  *
  * ### Declarations
  * ```cpp
+ * // Compile-time thread limit (N > 0); keeps static .rodata dispatch descriptor
  * template< sizetype N >
  *   requires(N > 0)
- * constexpr inline *unspecified* threads;
+ * constexpr *unspecified* threads();
+ *
+ * // Runtime thread limit (0 defers to hardware concurrency / pool size)
+ * constexpr *unspecified* threads( sizetype n );
  * ```
  *
  * ### Notes
- * - Has an effect only when combined with `raze::options::par`.
+ * - Both `algo[raze::options::threads<4>]` and `algo[raze::options::threads<4>()]`
+ *   are supported for the compile-time form.
+ * - Implies `raze::options::par` (consistent with `raze::options::pool(p)`).
  * - Fewer than @p N threads may be used if the input size and `grain_size` yield fewer chunks.
- * - Setting `threads<1>` restricts execution to a single thread.
- * - If not specified, `get_threads()` returns `0`, deferring the thread count to the runtime
- *   or hardware concurrency.
+ * - Setting `threads<1>` or `threads(1)` restricts execution to a single thread.
+ * - If not specified (or `0` is passed at runtime), `get_threads()` returns `0`, deferring the
+ *   thread count to the runtime or hardware concurrency.
  *
  * ### Example
  * ```cpp
- * // Parallelize across at most 4 threads
- * raze::algorithm::for_each[raze::options::par]
- *                          [raze::options::threads<4>](
+ * // Parallelize across at most 4 threads (compile-time)
+ * raze::algorithm::for_each[raze::options::threads<4>](
+ *     v, [](auto& x) { x *= 2; });
+ *
+ * // Parallelize across at most n threads (runtime)
+ * raze::algorithm::for_each[raze::options::threads(n)](
  *     v, [](auto& x) { x *= 2; });
  * ```
  */
-template <sizetype N> requires (N > 0)
-constexpr inline auto threads = (threads_key = index<N>);
+template <sizetype N>
+    requires (N > 0)
+constexpr raze_always_inline auto threads() noexcept {
+    return (threads_key = index<N>);
+}
+
+constexpr raze_always_inline auto threads(sizetype n) noexcept {
+    return (threads_key = n);
+}
+
+struct pool_key_t : as_keyword<pool_key_t> {
+    template <class Value>
+    constexpr auto operator=(const Value& v) const noexcept {
+        return option<pool_key_t, Value>{ v };
+    }
+};
+
+constexpr inline pool_key_t pool_key;
+
+/**
+ * @ingroup raze_options
+ * @brief Option decorator that binds a custom `raze::concurrency::thread_pool` to parallel execution.
+ *
+ * Implies `raze::options::par` without needing to specify both flags.
+ */
+constexpr raze_always_inline auto pool(::raze::concurrency::thread_pool& p) noexcept {
+    return (pool_key = &p);
+}
 
 struct strict_types_mode {};
 
@@ -604,20 +669,93 @@ constexpr bool is_fstatic() noexcept {
 
 template <class Traits>
 constexpr bool is_par() noexcept {
+#if defined(RAZE_TARGET_NAMESPACE)
+    return false;
+#else
     using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
-    return Raw::contains(par);
+    return Raw::contains(par) || Raw::contains(pool_key) ||
+           Raw::contains(threads_key) || Raw::contains(grain_size_key);
+#endif
+}
+
+template <class T>
+struct __is_static_size : std::false_type {};
+
+template <sizetype N>
+struct __is_static_size<std::integral_constant<sizetype, N>> : std::true_type {};
+
+template <class Traits>
+constexpr bool has_static_grain_size() noexcept {
+    using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
+    return __is_static_size<fetch_t<(grain_size_key | index<0>), Raw>>::value;
 }
 
 template <class Traits>
+constexpr bool has_static_threads() noexcept {
+    using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
+    return __is_static_size<fetch_t<(threads_key | index<0>), Raw>>::value;
+}
+
+template <class Traits>
+    requires (has_static_grain_size<Traits>())
 constexpr sizetype get_grain_size() noexcept {
     using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
-    return fetch_t<(grain_size_key | index<0>), Raw>{};
+    return fetch_t<(grain_size_key | index<0>), Raw>::value;
+}
+
+template <class Settings>
+raze_nodiscard constexpr raze_always_inline sizetype get_grain_size(
+    const traits_t<Settings>& tr) noexcept
+{
+    if constexpr (traits_t<Settings>::contains(grain_size_key)) {
+        if constexpr (has_static_grain_size<traits_t<Settings>>())
+            return get_grain_size<traits_t<Settings>>();
+        else
+            return fetch(grain_size_key, tr);
+    }
+    else {
+        return sizetype{ 0 };
+    }
 }
 
 template <class Traits>
+    requires (has_static_threads<Traits>())
 constexpr sizetype get_threads() noexcept {
     using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
-    return fetch_t<(threads_key | index<0>), Raw>{};
+    return fetch_t<(threads_key | index<0>), Raw>::value;
+}
+
+template <class Settings>
+raze_nodiscard constexpr raze_always_inline sizetype get_threads(
+    const traits_t<Settings>& tr) noexcept
+{
+    if constexpr (traits_t<Settings>::contains(threads_key)) {
+        if constexpr (has_static_threads<traits_t<Settings>>())
+            return get_threads<traits_t<Settings>>();
+        else
+            return fetch(threads_key, tr);
+    }
+    else {
+        return sizetype{ 0 };
+    }
+}
+
+template <class Traits>
+constexpr bool is_static_single_thread() noexcept {
+    if constexpr (has_static_threads<Traits>())
+        return get_threads<Traits>() == 1;
+    else
+        return false;
+}
+
+template <class Settings>
+raze_nodiscard constexpr raze_always_inline ::raze::concurrency::thread_pool* get_pool(
+    const traits_t<Settings>& tr) noexcept
+{
+    if constexpr (traits_t<Settings>::contains(pool_key))
+        return fetch(pool_key, tr);
+    else
+        return nullptr;
 }
 
 template <class Traits>
@@ -630,6 +768,31 @@ template <class Settings>
 raze_nodiscard constexpr raze_always_inline auto drop_alignment(const traits_t<Settings>& tr) noexcept {
     if constexpr (traits_t<Settings>::contains(aligned_key)) return traits_t(drop(aligned_key, tr));
     else return tr;
+}
+
+template <class Settings>
+raze_nodiscard constexpr raze_always_inline auto drop_par(const traits_t<Settings>& tr) noexcept {
+    if constexpr (traits_t<Settings>::contains(par))
+        return drop_par(traits_t(drop(par, tr)));
+    else if constexpr (traits_t<Settings>::contains(grain_size_key))
+        return drop_par(traits_t(drop(grain_size_key, tr)));
+    else if constexpr (traits_t<Settings>::contains(threads_key))
+        return drop_par(traits_t(drop(threads_key, tr)));
+    else if constexpr (traits_t<Settings>::contains(pool_key))
+        return drop_par(traits_t(drop(pool_key, tr)));
+    else
+        return tr;
+}
+
+template <class ChunkTraits, sizetype DefaultUnroll = 4>
+consteval bool is_default_par_traits() noexcept {
+    return (get_unrolling<ChunkTraits>() == DefaultUnroll) &&
+           alignment_pack_of<ChunkTraits>::is_unaligned() &&
+           !is_fscalar<ChunkTraits>() &&
+           !is_fautovec<ChunkTraits>() &&
+           !is_fstatic<ChunkTraits>() &&
+           !is_strict_types<ChunkTraits>() &&
+           std::is_same_v<std::remove_cvref_t<decltype(get_strategy<ChunkTraits>())>, algorithm::strategy<>>;
 }
 
 template <class Traits>
@@ -685,12 +848,29 @@ struct supports_traits {
     raze_always_inline constexpr auto operator[](Trait tr) const {
         return operator[](::raze::options::traits_t<::raze::options::settings<Trait>>(tr));
     }
+
+    template <class OptFn>
+        requires (!::raze::options::concepts::option<OptFn> &&
+                  requires(OptFn fn) { { fn() } -> ::raze::options::concepts::option; })
+    raze_always_inline constexpr auto operator[](OptFn fn) const {
+        using Opt = std::remove_cvref_t<decltype(fn())>;
+        if constexpr (::raze::options::concepts::stateless_option<Opt>)
+            return operator[](Opt{});
+        else
+            return operator[](fn());
+    }
 private:
     raze_no_unique_address Traits _traits;
 };
 
 template <template <class> class F>
 static inline constexpr auto function_with_traits = F<supports_traits<F, decltype(no_traits)>>();
+
+template <template <class> class F, class Settings>
+raze_nodiscard constexpr raze_always_inline auto rebind_algo(const traits_t<Settings>& tr) noexcept {
+    using ReboundType = supports_traits<F, traits_t<Settings>>;
+    return F<ReboundType>(ReboundType(tr));
+}
 
 template <vx::simd_type V, sizetype N>
 constexpr inline auto aligned_for = []() consteval {

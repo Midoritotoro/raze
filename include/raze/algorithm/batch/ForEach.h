@@ -3,13 +3,13 @@
 #if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_BATCH_FOREACH_H_ 1
 #endif
-
 #include <algorithm>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <src/raze/vx/VlaRef.h>
 #include <src/raze/vx/hw/configurable/memory/Load.h>
 #include <src/raze/vx/hw/configurable/memory/Store.h>
 #include <src/raze/utility/Assert.h>
+#include <src/raze/concurrency/ParallelDispatch.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
@@ -152,6 +152,18 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 		InIt first, Sent sent, F f, Proj proj = {}) const
 			requires(std::indirectly_unary_invocable<F, std::projected<InIt, Proj>>)
 	{
+		if constexpr (options::is_par<Traits>() && par::can_iter<InIt, Sent>) {
+			if (!std::is_constant_evaluated()) {
+				const auto dist = sent - first;
+				if (dist <= 0)
+					return { std::move(first), std::move(f) };
+
+				const sizetype total_size = static_cast<sizetype>(dist);
+				auto out_f = par::map1_proj_ret<for_each_t>(
+					this->traits(), first, total_size, std::move(proj), std::move(f));
+				return { first + static_cast<std::iter_difference_t<InIt>>(total_size), std::move(out_f) };
+			}
+		}
 		return this->dispatch(get_source(std::move(first), std::move(sent)),
 			std::move(f), traits::fwd_fn(proj));
 	}
@@ -160,9 +172,14 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 	constexpr raze_always_inline std::ranges::for_each_result<std::ranges::borrowed_iterator_t<R>, F> operator()(
 		R&& r, F f, Proj proj = {}) const requires(std::indirectly_unary_invocable<F, std::projected<std::ranges::iterator_t<R>, Proj>>)
 	{
+		if constexpr (options::is_par<Traits>() && par::can_range<R>) {
+			if (!std::is_constant_evaluated())
+				return (*this)(std::ranges::begin(r), std::ranges::end(r), std::move(f), traits::fwd_fn(proj));
+		}
 		return this->dispatch(get_source(std::forward<R>(r)), std::move(f), traits::fwd_fn(proj));
 	}
 };
+
 
 /**
  * @ingroup raze_algo_batch
