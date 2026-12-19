@@ -2,7 +2,7 @@
  * @page vectorization_semantics Execution Policies & Vectorization Semantics
  *
  * `raze` decouples the **iteration schedule** (sequential scalar, SIMD unsequenced, or
- * reserved parallel policy) from the **instruction set target** selected at compile
+ * parallel `par_unseq` policy) from the **instruction set target** selected at compile
  * time or runtime (@ref dynamic_dispatch). Understanding these rules ensures callables
  * vectorize cleanly without subtle undefined behavior.
  *
@@ -20,7 +20,7 @@
  * | Option | Execution Policy | Vectorization | Threading |
  * | :--- | :--- | :--- | :--- |
  * | *(default)* | Equivalent to `std::execution::unseq` | Full SIMD or `native_tag` fast path | Single-threaded |
- * | `options::par` | Reserved (`par_unseq` placeholder) | Executes single-threaded (not yet wired) | Reserved (`grain_size<N>`, `threads<N>`) |
+ * | `options::par` | Equivalent to `std::execution::par_unseq` | Full SIMD/VLA (or `native_tag` / `autovec` / `fscalar`) per chunk | Multi-threaded (`thread_pool`; tuned via `grain_size`, `threads`, `pool`) |
  * | `options::fautovec` | Unsequenced compiler-vectorized loop | Per-ISA compiler auto-vec (GCC / Clang) | Single-threaded |
  * | `options::fscalar` | Equivalent to `std::execution::seq` | Disabled (**Tier 4**, no compiler auto-vec) | Single-threaded |
  *
@@ -41,9 +41,17 @@
  *   `fill`, `dispatchable` takes the `native_tag` path (`__raze_memmove` / `__raze_memset`)
  *   ahead of both manual SIMD and multi-target dispatch. Attaching `[fscalar]` or `[fautovec]`
  *   (or using `options::strategy` with `scalar`/`autovec`) disables `native_tag`.
- * - **Reserved parallel options (`options::par`):** `par`, `grain_size<N>`, and `threads<N>`
- *   are currently **reserved placeholders** — calls compile normally, but execute single-threaded
- *   until the multi-threaded backend is wired in.
+ * - **Parallel execution (`options::par`, `grain_size`, `threads`, `pool`):** Supported
+ *   algorithms (`for_each`, `fill`, `copy`, `replace`, `replace_if`, `transform`, `count_if`,
+ *   `reduce`, `transform_reduce`) partition random-access ranges across a cross-platform
+ *   work-stealing `raze::concurrency::thread_pool` and run the selected SIMD/VLA (or
+ *   `fautovec`/`fscalar`) path inside each chunk. Passing `grain_size`, `threads`, or `pool`
+ *   implies `par`. Execution automatically stays on the calling thread when the range is smaller
+ *   than or equal to the active grain size (default `2048`), in `if consteval` contexts, for
+ *   non-random-access iterators, when `threads<1>` / `threads(1)` is set, when source/destination
+ *   ranges partially overlap (for `copy`/`transform`), or when `-DRAZE_NO_THREADS` is defined.
+ *   User callables must be thread-safe and free of data races; an escaping exception terminates
+ *   the process via `std::abort()`.
  *
  * ---
  *

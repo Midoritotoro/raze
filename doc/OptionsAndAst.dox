@@ -65,17 +65,69 @@
  *   loop instructions.
  * - Ignored by `fscalar`; forwarded as compiler unroll pragmas on `[fautovec]` where supported.
  *
- * ### 4. Parallel Scheduling (Reserved): `par`, `grain_size<N>`, `threads<N>`
+ * ### 4. Parallel Scheduling: `par`, `grain_size`, `threads`, `pool`
  *
- * - **`par`:** Reserved decorator for multi-threaded chunked execution with SIMD inside each
- *   chunk (`par_unseq` semantics). Orthogonal to `[fstatic]`, `[fautovec]`, and `[fscalar]`.
- * - **`grain_size<N>` (`N > 0`):** Reserved decorator for minimum chunk size in elements.
- * - **`threads<N>` (`N > 0`):** Reserved decorator for upper bound on worker thread count.
+ * `raze` provides cross-platform multi-threaded execution via a work-stealing
+ * `raze::concurrency::thread_pool` (Win32, POSIX, and `std::thread` fallback backends).
+ * Parallel scheduling is orthogonal to `[fstatic]`, `[fautovec]`, `[fscalar]`, `[unroll<N>]`,
+ * and `[aligned<Ns...>]`.
  *
- * @note **Current status:** `par`, `grain_size<N>`, and `threads<N>` are currently **reserved
- * API placeholders** — they compile and compose in `raze::options`, but the multi-threaded
- * execution backend is not yet wired into algorithm kernels, so calls currently execute
- * single-threaded.
+ * | Option | Form | Meaning |
+ * | :--- | :--- | :--- |
+ * | **`par`** | flag | Enables multi-threaded chunked execution (`par_unseq` semantics) on the default global pool using default tuning (`threads = 0`, `grain_size = 2048`). |
+ * | **`grain_size<N>`** | compile-time (`N > 0`) | Sets minimum chunk size in elements. Both `[grain_size<4096>]` and `[grain_size<4096>()]` are accepted. **Implies `par`.** |
+ * | **`grain_size(n)`** | runtime (`sizetype`) | Sets minimum chunk size at runtime (`0` falls back to `2048`). **Implies `par`.** |
+ * | **`threads<N>`** | compile-time (`N > 0`) | Caps worker thread count (`threads<1>` forces single-threaded execution). Both `[threads<4>]` and `[threads<4>()]` are accepted. **Implies `par`.** |
+ * | **`threads(n)`** | runtime (`sizetype`) | Caps worker thread count at runtime (`0` defers to hardware concurrency / pool size; `1` runs single-threaded). **Implies `par`.** |
+ * | **`pool(p)`** | runtime (`thread_pool&`) | Dispatches chunks onto custom pool `p` instead of `thread_pool::default_pool()`. **Implies `par`.** |
+ *
+ * #### Key Semantics & Codegen Notes
+ * - **Supported parallel algorithms:** `for_each`, `fill`, `copy`, `replace`, `replace_if`,
+ *   `transform`, `count_if`, `reduce`, and `transform_reduce`.
+ * - **Implied `par` & override order:** Passing `grain_size`, `threads`, or `pool` enables
+ *   parallel execution without needing `[par]`. Repeating a keyed option overrides the previous
+ *   value in either direction — e.g. `[grain_size<4096>][grain_size(n)]` becomes runtime `n`,
+ *   while `[grain_size(n)][grain_size<4096>]` becomes compile-time `4096`.
+ * - **Static vs. runtime descriptor:** When both `threads` and `grain_size` are compile-time
+ *   (or omitted), the dispatcher passes a static `.rodata` descriptor (`raze::par::cfg` /
+ *   `raze::par::cfg_ex`). When either is supplied at runtime (`grain_size(n)` or `threads(n)`),
+ *   a compact 16-byte `parallel_desc` is constructed on the stack.
+ * - **Automatic sequential fallback:** Execution stays on the calling thread when
+ *   `size <= grain_size` (default `2048`), `threads == 1`, inside `if consteval`, for
+ *   non-random-access iterators (e.g. `std::list`), when `copy`/`transform` buffers overlap
+ *   non-identically, or when `-DRAZE_NO_THREADS` is defined.
+ * - **Alignment preservation:** With `[aligned<Ns...>]`, each parallel chunk checks whether its
+ *   starting offset preserves the requested alignment; unaligned chunk boundaries automatically
+ *   drop the alignment hint for that chunk.
+ * - **Example:**
+ *   ```cpp
+ *   #include <iostream>
+ *   #include <vector>
+ *   #include <raze/algorithm/batch/ForEach.h>
+ *   #include <raze/algorithm/numeric/Reduce.h>
+ *   #include <raze/concurrency/Concurrency.h>
+ *
+ *   int main() {
+ *       std::vector<int> v(10000, 1);
+ *       const raze::sizetype chunk = 512;
+ *
+ *       // Compile-time tuning (implies par; static .rodata descriptor)
+ *       raze::algorithm::for_each[raze::options::threads<4>]
+ *                                [raze::options::grain_size<1024>](
+ *           v, [](auto& x) noexcept { x *= 3; });
+ *
+ *       // Runtime tuning with a custom thread pool (implies par)
+ *       raze::concurrency::thread_pool pool(2);
+ *       const auto sum = raze::algorithm::reduce[raze::options::pool(pool)]
+ *                                               [raze::options::grain_size(chunk)](v, 0LL);
+ *       std::cout << sum << '\n';
+ *   }
+ *   ```
+ *
+ *   Possible output:
+ *   ```text
+ *   30000
+ *   ```
  *
  * ### 5. Per-Compiler Strategy: `options::strategy<...>`
  *
@@ -204,6 +256,7 @@
  * | Macro | Architecture | Effect |
  * | :--- | :--- | :--- |
  * | `RAZE_NO_AUTO_MULTITARGET` | All | Disables all multi-pass `target(...)` instantiation in the TU; locks to compile-time `-march` |
+ * | `RAZE_NO_THREADS` | All | Disables worker thread spawning in `raze::concurrency`; parallel options (`par`, `threads`, `grain_size`, `pool`) execute on the calling thread |
  * | `RAZE_DISABLE_SSE2` / `RAZE_DISABLE_SSE42` / `RAZE_DISABLE_AVX2` / `RAZE_DISABLE_AVX512` / `RAZE_DISABLE_AVX512VBMI2` | x86 / x86-64 | Omits specific x86 target passes from binary |
  * | `RAZE_DISABLE_NEON` / `RAZE_DISABLE_SVE` / `RAZE_DISABLE_SVE2` | ARM64 | Omits NEON, SVE, or SVE2 passes |
  * | `RAZE_DISABLE_RVV10` / `RAZE_DISABLE_RVV10_B` | RISC-V | Omits RVV 1.0 or RVV 1.0 + Zba/Zbb passes (Clang) |

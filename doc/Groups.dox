@@ -206,9 +206,10 @@
  * | `raze::options::aligned<Ns...>` | Declares minimum byte alignment(s) for contiguous range pointers (broadcast `aligned<N>` or positional `aligned<N1, ...>`). Supported only on algorithms that document it. |
  * | `raze::options::unaligned` | Readable alias for `1` inside positional `aligned<...>` lists. |
  * | `raze::options::strict_types` | Disables implicit `std::common_type_t` promotion in mixed-type binary SIMD algorithms (e.g., binary `transform`). |
- * | `raze::options::par` | Enables multi-threaded parallel execution (orthogonal to `fscalar`, `fautovec`, `fstatic`). |
- * | `raze::options::grain_size<N>` | Minimum parallel chunk size in elements (effective with `par`). |
- * | `raze::options::threads<N>` | Maximum worker thread count (effective with `par`). |
+ * | `raze::options::par` | Enables multi-threaded parallel execution (`par_unseq` semantics; orthogonal to `fscalar`, `fautovec`, `fstatic`). |
+ * | `raze::options::grain_size<N>` / `grain_size(n)` | Minimum parallel chunk size in elements (compile-time `<N>` or `<N>()` with `N > 0`, or runtime `(n)` where `0` falls back to `2048`). Implies `par`. |
+ * | `raze::options::threads<N>` / `threads(n)` | Maximum worker thread count (compile-time `<N>` or `<N>()` with `N > 0`, or runtime `(n)` where `0` defers to hardware concurrency / pool size). Implies `par`. |
+ * | `raze::options::pool(p)` | Binds a custom `raze::concurrency::thread_pool` instead of the default global pool. Implies `par`. |
  *
  * @see @ref dynamic_dispatch
  * @see @ref vectorization_semantics

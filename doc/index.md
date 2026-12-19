@@ -8,7 +8,7 @@
 
 - **Zero-Configuration Runtime Dispatch:** Portable baseline builds (e.g., x86-64 `-O3` without `-mavx2` or ARMv8-A without `-march=...+sve`) automatically execute AVX2, AVX-512VBMI2, ARM SVE/SVE2, POWER10 VSX, or RISC-V RVV 1.0+Zba/Zbb kernels when supported by the host CPU.
 - **Unified Fixed-Width & VLA Model:** Supports both compile-time vector types (`raze::vx::simd<T, fixed_abi<N>>`) and hardware-width-agnostic VLA execution (`ARM SVE`/`SVE2`, `RISC-V RVV 1.0`).
-- **Orthogonal Compile-Time Options (`[...]`):** Customize unrolling (`unroll<N>`), buffer alignments (`aligned<N>`), per-compiler execution strategy (`strategy<...>`), type promotion (`strict_types`), compiler auto-vectorization (`fautovec`), static baseline (`fstatic`), or scalar sequential fallback (`fscalar`) — plus reserved parallel options (`par`, `grain_size<N>`, `threads<N>`).
+- **Orthogonal Options (`[...]`):** Customize unrolling (`unroll<N>`), buffer alignments (`aligned<N>`), per-compiler execution strategy (`strategy<...>`), type promotion (`strict_types`), compiler auto-vectorization (`fautovec`), static baseline (`fstatic`), scalar sequential fallback (`fscalar`), and multi-threaded parallel execution (`par`, `threads<N>` / `threads(n)`, `grain_size<N>` / `grain_size(n)`, `pool(p)`).
 
 ---
 
@@ -43,6 +43,7 @@ target_link_libraries(your_target PRIVATE raze::raze)
 | **Algorithms** | `<raze/algorithm/Algorithm.h>` | e.g. `<raze/algorithm/find/Find.h>`, `<raze/algorithm/transform/Transform.h>` |
 | **SIMD (`raze::vx`)** | `<raze/vx/Algorithm.h>` | `<raze/vx/Simd.h>`, `<raze/vx/Mask.h>`, `<raze/vx/DynamicSimd.h>` |
 | **Math (`raze::math`)** | `<raze/math/Math.h>` | `<raze/math/BitCast.h>` |
+| **Concurrency (`raze::concurrency`)** | `<raze/concurrency/Concurrency.h>` | `<raze/concurrency/ThreadPool.h>`, `<raze/concurrency/Thread.h>`, `<raze/concurrency/SpinLatch.h>` |
 | **Options (`raze::options`)** | `<raze/options/Options.h>` | Included automatically by algorithm/`vx`/`math` headers |
 
 > [!TIP]
@@ -89,7 +90,7 @@ found idx: 2
 - @ref vectorization_semantics — `unseq` / `fscalar` execution policies, `fautovec`, `native_tag`, and `constexpr` evaluation rules.
 - @ref codegen_examples — real C++ to ASM benchmarks on GCC 14, Clang 18, Intel ICPX, and MSVC (x86-64, ARM64 SVE, RISC-V RVV).
 - @ref simd_and_abi — `simd`, `simd_mask`, `dsimd`, ABI descriptors (`fixed_abi`, `native_abi`, `runtime_abi`), and `{...}` initialization vs triviality.
-- @ref options_and_ast — `aligned`, `strict_types`, `unroll`, `strategy`, reserved `par`, `meta::ast_pack` capture rules, and compile-time `RAZE_*` macros.
+- @ref options_and_ast — `aligned`, `strict_types`, `unroll`, `strategy`, parallel scheduling (`par`, `threads`, `grain_size`, `pool`), `meta::ast_pack` capture rules, and compile-time `RAZE_*` macros.
 - @ref math_precision — accuracy, rounding modes (`round` vs `nearest`), `math::raw`, FMA fusion, and IEEE-754 special values.
 - @ref cookbook_and_troubleshooting — practical end-to-end SIMD/VLA recipes, compile-time vectorizability checks, and troubleshooting FAQ.
 - @ref building_and_benchmarking — CMake options, presets, QEMU cross-testing, `PlotBenchmarks.py`, Termux benchmarks, and building Doxygen docs.
@@ -102,7 +103,7 @@ found idx: 2
 - @ref raze_algo — all STL-compatible vectorized algorithms.
 - @ref raze_vx — fixed-width & VLA SIMD operations (construction, arithmetic, bitwise, memory, shuffles, reductions).
 - @ref raze_vx_options — compile-time modifiers for `raze::vx` functors (`aligned`, `safe`, `unsafe`, `not_null`, `uniform`, `saturated`, `ignore_unsupported`).
-- @ref raze_options — compile-time option decorators (`fscalar`, `fstatic`, `fautovec`, `aligned`, `unroll`, `strict_types`, `strategy`, reserved `par`).
+- @ref raze_options — option decorators (`fscalar`, `fstatic`, `fautovec`, `aligned`, `unroll`, `strict_types`, `strategy`, `par`, `threads`, `grain_size`, `pool`).
 - @ref raze_math — SIMD & scalar mathematical functions.
 - @ref raze_meta — compile-time utilities, tags, and `raze::meta::tuple`.
 

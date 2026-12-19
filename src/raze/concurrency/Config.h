@@ -134,6 +134,7 @@ raze_always_inline auto invoke_guarded([[maybe_unused]] const char* where, F&& f
 			return std::invoke(std::forward<F>(f), std::forward<Args>(args)...);
 	}
 	else {
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
 		try {
 			if constexpr (std::is_void_v<result_type>)
 				std::invoke(std::forward<F>(f), std::forward<Args>(args)...);
@@ -146,8 +147,24 @@ raze_always_inline auto invoke_guarded([[maybe_unused]] const char* where, F&& f
 		catch (...) {
 			fatal_error(where, "unknown exception escaped user callback");
 		}
+#else
+		if constexpr (std::is_void_v<result_type>)
+			std::invoke(std::forward<F>(f), std::forward<Args>(args)...);
+		else
+			return std::invoke(std::forward<F>(f), std::forward<Args>(args)...);
+#endif
 	}
 }
+
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+#  define __RAZE_PAR_TRY try
+#  define __RAZE_PAR_CATCH(where_str) \
+	catch (const std::exception& __raze_e) { ::raze::concurrency::__detail::fatal_error((where_str), __raze_e.what()); } \
+	catch (...) { ::raze::concurrency::__detail::fatal_error((where_str), "unknown exception escaped user callback"); }
+#else
+#  define __RAZE_PAR_TRY
+#  define __RAZE_PAR_CATCH(where_str)
+#endif
 
 raze_always_inline u32 fast_rand(u32& state) noexcept {
 	u32 x = state;

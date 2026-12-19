@@ -196,11 +196,12 @@ raze_never_inline void map1_fn(void* raw, sizetype off, sizetype cnt) noexcept {
 	using diff_t = std::iter_difference_t<It>;
 	const auto b = c->a + static_cast<diff_t>(off);
 	const auto e = b + static_cast<diff_t>(cnt);
-	concurrency::__detail::invoke_guarded("raze::par::map1", [&] {
-		c->with_tail1([&](auto&... tail) {
+	__RAZE_PAR_TRY {
+		c->with_tail1([&](auto&... tail) raze_always_inline_lambda {
 			options::rebind_algo<Algo>(default_tr_t{})(b, e, tail...);
 		});
-	});
+	}
+	__RAZE_PAR_CATCH("raze::par::map1")
 }
 
 template <template <class> class Algo, class It, class ChunkTraits, sizetype ReqAlign, sizetype ElemSz, class... Args>
@@ -210,8 +211,8 @@ raze_never_inline void map1_ex_fn(void* raw, sizetype off, sizetype cnt) noexcep
 	using diff_t = std::iter_difference_t<It>;
 	const auto b = c->a + static_cast<diff_t>(off);
 	const auto e = b + static_cast<diff_t>(cnt);
-	concurrency::__detail::invoke_guarded("raze::par::map1", [&] {
-		c->with_tail1([&](auto&... tail) {
+	__RAZE_PAR_TRY {
+		c->with_tail1([&](auto&... tail) raze_always_inline_lambda {
 			if constexpr (ReqAlign > 1) {
 				if ((off * ElemSz) % ReqAlign == 0)
 					options::rebind_algo<Algo>(ChunkTraits{})(b, e, tail...);
@@ -222,7 +223,8 @@ raze_never_inline void map1_ex_fn(void* raw, sizetype off, sizetype cnt) noexcep
 				options::rebind_algo<Algo>(ChunkTraits{})(b, e, tail...);
 			}
 		});
-	});
+	}
+	__RAZE_PAR_CATCH("raze::par::map1")
 }
 
 // ---------------------------------------------------------------------------
@@ -236,11 +238,12 @@ raze_never_inline void map2_fn(void* raw, sizetype off, sizetype cnt) noexcept {
 	const auto b = c->a + static_cast<in_diff_t>(off);
 	const auto e = b + static_cast<in_diff_t>(cnt);
 	const auto o = c->b + static_cast<out_diff_t>(off);
-	concurrency::__detail::invoke_guarded("raze::par::map2", [&] {
-		c->with_tail2([&](auto&... tail) {
+	__RAZE_PAR_TRY {
+		c->with_tail2([&](auto&... tail) raze_always_inline_lambda {
 			options::rebind_algo<Algo>(default_tr_t{})(b, e, o, tail...);
 		});
-	});
+	}
+	__RAZE_PAR_CATCH("raze::par::map2")
 }
 
 template <template <class> class Algo, class InIt, class OutIt, class ChunkTraits, sizetype A0, sizetype A1, class... Args>
@@ -254,8 +257,8 @@ raze_never_inline void map2_ex_fn(void* raw, sizetype off, sizetype cnt) noexcep
 	const auto b = c->a + static_cast<in_diff_t>(off);
 	const auto e = b + static_cast<in_diff_t>(cnt);
 	const auto o = c->b + static_cast<out_diff_t>(off);
-	concurrency::__detail::invoke_guarded("raze::par::map2", [&] {
-		c->with_tail2([&](auto&... tail) {
+	__RAZE_PAR_TRY {
+		c->with_tail2([&](auto&... tail) raze_always_inline_lambda {
 			if constexpr (A0 > 1 || A1 > 1) {
 				const bool ok0 = (A0 <= 1) || ((off * in_sz) % A0 == 0);
 				const bool ok1 = (A1 <= 1) || ((off * out_sz) % A1 == 0);
@@ -268,7 +271,8 @@ raze_never_inline void map2_ex_fn(void* raw, sizetype off, sizetype cnt) noexcep
 				options::rebind_algo<Algo>(ChunkTraits{})(b, e, o, tail...);
 			}
 		});
-	});
+	}
+	__RAZE_PAR_CATCH("raze::par::map2")
 }
 
 // ---------------------------------------------------------------------------
@@ -285,11 +289,12 @@ raze_never_inline void map3_fn(void* raw, sizetype off, sizetype cnt) noexcept {
 	const auto b2 = c->b + static_cast<d2_t>(off);
 	const auto e2 = b2 + static_cast<d2_t>(cnt);
 	const auto o  = c->c + static_cast<do_t>(off);
-	concurrency::__detail::invoke_guarded("raze::par::map3", [&] {
-		c->with_tail3([&](auto&... tail) {
+	__RAZE_PAR_TRY {
+		c->with_tail3([&](auto&... tail) raze_always_inline_lambda {
 			options::rebind_algo<Algo>(default_tr_t{})(b1, e1, b2, e2, o, tail...);
 		});
-	});
+	}
+	__RAZE_PAR_CATCH("raze::par::map3")
 }
 
 template <template <class> class Algo, class InIt1, class InIt2, class OutIt,
@@ -308,8 +313,8 @@ raze_never_inline void map3_ex_fn(void* raw, sizetype off, sizetype cnt) noexcep
 	const auto b2 = c->b + static_cast<d2_t>(off);
 	const auto e2 = b2 + static_cast<d2_t>(cnt);
 	const auto o  = c->c + static_cast<do_t>(off);
-	concurrency::__detail::invoke_guarded("raze::par::map3", [&] {
-		c->with_tail3([&](auto&... tail) {
+	__RAZE_PAR_TRY {
+		c->with_tail3([&](auto&... tail) raze_always_inline_lambda {
 			if constexpr (A0 > 1 || A1 > 1 || A2 > 1) {
 				const bool ok0 = (A0 <= 1) || ((off * s0) % A0 == 0);
 				const bool ok1 = (A1 <= 1) || ((off * s1) % A1 == 0);
@@ -323,7 +328,8 @@ raze_never_inline void map3_ex_fn(void* raw, sizetype off, sizetype cnt) noexcep
 				options::rebind_algo<Algo>(ChunkTraits{})(b1, e1, b2, e2, o, tail...);
 			}
 		});
-	});
+	}
+	__RAZE_PAR_CATCH("raze::par::map3")
 }
 
 // ---------------------------------------------------------------------------
@@ -377,21 +383,19 @@ raze_always_inline void dispatch_map(
 	void* ctx,
 	concurrency::map_fn_t fn
 ) noexcept {
-	auto* custom_pool = options::get_pool(tr);
+	constexpr bool has_pool = std::remove_cvref_t<TraitsObj>::contains(options::pool_key);
 	if constexpr (options::has_static_threads<TraitsObj>() && options::has_static_grain_size<TraitsObj>()) {
-		run_map<options::get_threads<TraitsObj>(), options::get_grain_size<TraitsObj>(), ElemSize, AlignBytes>(
-			custom_pool, total_size, ctx, fn);
+		run_map<options::get_threads<TraitsObj>(), options::get_grain_size<TraitsObj>(), ElemSize, AlignBytes, has_pool>(
+			options::get_pool(tr), total_size, ctx, fn);
 	}
 	else if constexpr (options::is_static_single_thread<TraitsObj>()) {
 		fn(ctx, sizetype{ 0 }, total_size);
 	}
 	else {
-		const sizetype req_grain   = options::get_grain_size(tr);
-		const sizetype req_threads = options::get_threads(tr);
-		const sizetype eff_grain   = (req_grain > 0) ? req_grain : sizetype{ 2048 };
-		const concurrency::parallel_desc desc{ req_threads, eff_grain, ElemSize, AlignBytes };
-		if (custom_pool != nullptr)
-			::raze_par_map_pool(custom_pool, ctx, fn, total_size, &desc);
+		const auto desc = concurrency::parallel_desc::make(
+			options::get_threads(tr), options::get_grain_size(tr), ElemSize, AlignBytes);
+		if constexpr (has_pool)
+			::raze_par_map_pool(options::get_pool(tr), ctx, fn, total_size, &desc);
 		else
 			::raze_par_map(ctx, fn, total_size, &desc);
 	}
@@ -405,11 +409,11 @@ raze_always_inline void dispatch_reduce_run(
 	T& init,
 	CombineOp&& combine_op
 ) noexcept {
-	auto* custom_pool = options::get_pool(tr);
+	constexpr bool has_pool = std::remove_cvref_t<TraitsObj>::contains(options::pool_key);
 	if constexpr (options::has_static_threads<TraitsObj>() && options::has_static_grain_size<TraitsObj>()) {
 		concurrency::parallel_executor::parallel_reduce_run<
-			T, options::get_threads<TraitsObj>(), options::get_grain_size<TraitsObj>(), ElemSize, AlignBytes>(
-			custom_pool, total_size, chunk_fn, init, combine_op);
+			T, options::get_threads<TraitsObj>(), options::get_grain_size<TraitsObj>(), ElemSize, AlignBytes, has_pool>(
+			options::get_pool(tr), total_size, chunk_fn, init, combine_op);
 	}
 	else {
 		if (total_size == 0)
@@ -419,17 +423,29 @@ raze_always_inline void dispatch_reduce_run(
 			concurrency::parallel_executor::__reduce_single<T>(total_size, chunk_fn, init, combine_op);
 		}
 		else {
-			const sizetype req_grain   = options::get_grain_size(tr);
-			const sizetype req_threads = options::get_threads(tr);
-			const sizetype eff_grain   = (req_grain > 0) ? req_grain : sizetype{ 2048 };
-			const concurrency::parallel_desc desc{ req_threads, eff_grain, ElemSize, AlignBytes };
-			if (custom_pool != nullptr) {
-				concurrency::parallel_executor::__parallel_reduce_with_pool<T>(
-					custom_pool, total_size, &desc, chunk_fn, init, combine_op);
+			const auto desc = concurrency::parallel_desc::make(
+				options::get_threads(tr), options::get_grain_size(tr), ElemSize, AlignBytes);
+			if constexpr (concurrency::parallel_executor::__use_stateless_val_reduce<T, CombineOp>) {
+				if constexpr (has_pool) {
+					init = concurrency::parallel_executor::__parallel_reduce_with_pool_s<
+						T, std::remove_reference_t<ChunkFn>, CombineOp>(
+						options::get_pool(tr), total_size, &desc, chunk_fn, init);
+				}
+				else {
+					init = concurrency::parallel_executor::__parallel_reduce_default_s<
+						T, std::remove_reference_t<ChunkFn>, CombineOp>(
+						total_size, &desc, chunk_fn, init);
+				}
 			}
 			else {
-				concurrency::parallel_executor::__parallel_reduce_default<T>(
-					total_size, &desc, chunk_fn, init, combine_op);
+				if constexpr (has_pool) {
+					concurrency::parallel_executor::__parallel_reduce_with_pool<T>(
+						options::get_pool(tr), total_size, &desc, chunk_fn, init, combine_op);
+				}
+				else {
+					concurrency::parallel_executor::__parallel_reduce_default<T>(
+						total_size, &desc, chunk_fn, init, combine_op);
+				}
 			}
 		}
 	}
@@ -615,12 +631,12 @@ template <class T, sizetype ElemSz, class TraitsObj, class ChunkFn, class Combin
 raze_always_inline bool reduce_if_large(
 	const TraitsObj& tr, sizetype n, ChunkFn&& chunk_fn, T& init, CombineOp&& combine_op
 ) noexcept {
-	auto* custom_pool = options::get_pool(tr);
+	constexpr bool has_pool = std::remove_cvref_t<TraitsObj>::contains(options::pool_key);
 	if constexpr (options::has_static_threads<TraitsObj>() && options::has_static_grain_size<TraitsObj>()) {
 		return concurrency::parallel_executor::parallel_reduce_if_large<
 			T, options::get_threads<TraitsObj>(), options::get_grain_size<TraitsObj>(),
-			ElemSz, concurrency::cache_line_size>(
-			custom_pool, n, std::forward<ChunkFn>(chunk_fn), init, std::forward<CombineOp>(combine_op));
+			ElemSz, concurrency::cache_line_size, has_pool>(
+			options::get_pool(tr), n, std::forward<ChunkFn>(chunk_fn), init, std::forward<CombineOp>(combine_op));
 	}
 	else {
 		if (n == 0)
@@ -636,14 +652,31 @@ raze_always_inline bool reduce_if_large(
 			if (n <= eff_grain || req_threads == 1)
 				return false;
 
-			const concurrency::parallel_desc desc{ req_threads, eff_grain, ElemSz, concurrency::cache_line_size };
-			if (custom_pool != nullptr) {
-				concurrency::parallel_executor::__parallel_reduce_with_pool<T>(
-					custom_pool, n, &desc, chunk_fn, init, combine_op);
+			const auto desc = concurrency::parallel_desc::make(
+				req_threads, eff_grain, ElemSz, concurrency::cache_line_size);
+			if constexpr (concurrency::parallel_executor::__use_stateless_val_reduce<T, CombineOp>) {
+				if constexpr (has_pool) {
+					init = concurrency::parallel_executor::__parallel_reduce_with_pool_s<
+						T, std::remove_reference_t<ChunkFn>, CombineOp>(
+						options::get_pool(tr), n, &desc, chunk_fn, init);
+				}
+				else {
+					init = concurrency::parallel_executor::__parallel_reduce_default_s<
+						T, std::remove_reference_t<ChunkFn>, CombineOp>(
+						n, &desc, chunk_fn, init);
+				}
 			}
 			else {
-				concurrency::parallel_executor::__parallel_reduce_default<T>(
-					n, &desc, chunk_fn, init, combine_op);
+				T acc = std::move(init);
+				if constexpr (has_pool) {
+					concurrency::parallel_executor::__parallel_reduce_with_pool<T>(
+						options::get_pool(tr), n, &desc, chunk_fn, acc, combine_op);
+				}
+				else {
+					concurrency::parallel_executor::__parallel_reduce_default<T>(
+						n, &desc, chunk_fn, acc, combine_op);
+				}
+				init = std::move(acc);
 			}
 			return true;
 		}
