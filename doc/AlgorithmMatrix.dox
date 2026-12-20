@@ -1,0 +1,143 @@
+/**
+ * @page algorithm_matrix Algorithm Vectorization & Option Matrix
+ *
+ * This page summarizes execution capabilities, parallelism, alignment guarantees,
+ * RVV `LMUL` scaling, and algorithm-specific @ref raze_options across all 21 categories
+ * of `raze::algorithm`.
+ *
+ * ### Universal Modifiers
+ * Every algorithm with a manual SIMD, VLA, or `autovec` kernel accepts the standard
+ * execution and codegen modifiers documented in @ref raze_options and @ref options_and_ast :
+ * `fscalar`, `fstatic`, `fautovec`, `max_width<Bits>`, `unroll<N>`, `compact`,
+ * `small` / `small_range`, `no_native`, and `strategy<...>`.
+ *
+ * ### Legend
+ * - **SIMD** — explicit `raze::vx` fixed-width kernel.
+ * - **VLA** — hardware-width-agnostic predicated kernel (`ARM SVE`/`SVE2`, `RISC-V RVV 1.0`).
+ * - **MT** — automatic multi-target dynamic dispatch (`multitarget_dispatcher`).
+ * - **AVEC** — compiler auto-vectorization kernel (`autovectorizable_tag` / `fautovec`).
+ * - **NAT** — native C library fast path (`memcpy`, `memmove`, `memset`), bypassed with `no_native`.
+ * - **PAR** — multi-threaded execution via `options::par` / `threads` / `grain_size` / `pool`.
+ * - **→ X** — delegates directly to `X`, inheriting its SIMD/VLA/MT/PAR capabilities and forwarding options.
+ * - **Scalar** — currently scalar baseline implementation (accepts `fscalar`/options for uniform API).
+ * - **`aligned<N>` arity** — exact positional argument count allowed in `aligned<N1, ...>` (`1` broadcast is always valid when supported).
+ *
+ * ---
+ *
+ * @section algo_matrix_core Vectorized & Delegating Categories
+ *
+ * ### Batch (`raze_algo_batch`)
+ * | Algorithm | Path | `par` | `aligned` arity | RVV `LMUL` | Extra Options |
+ * | :--- | :--- | :---: | :---: | :---: | :--- |
+ * | `for_each` | SIMD, VLA, MT, AVEC | Yes | `1` | `m1` | `prefetch` |
+ * | `for_each_n` | → `for_each` | Yes | `1` | `m1` | `prefetch` |
+ *
+ * ### Copy & Move (`raze_algo_copy`)
+ * | Algorithm | Path | `par` | `aligned` arity | RVV `LMUL` | Extra Options |
+ * | :--- | :--- | :---: | :---: | :---: | :--- |
+ * | `copy` | SIMD, VLA, MT, NAT | Yes | — | `m8` (same type) | `prefetch`, `restrict` |
+ * | `copy_n` | → `copy` | Yes | — | `m8` (same type) | `prefetch`, `restrict` |
+ * | `copy_backward` | SIMD, VLA, MT, NAT | No | — | `m8` (same type) | — |
+ * | `copy_if` | → `remove_copy_if` | No | — | `m1` | `dense`/`sparse`, `prefetch` |
+ * | `move` | NAT (`memmove`/`memcpy`) | No | — | — | `restrict` |
+ * | `move_backward` | Scalar | No | — | — | — |
+ *
+ * ### Fill & Generate (`raze_algo_fill`)
+ * | Algorithm | Path | `par` | `aligned` arity | RVV `LMUL` | Extra Options |
+ * | :--- | :--- | :---: | :---: | :---: | :--- |
+ * | `fill` | SIMD, VLA, MT, AVEC, NAT | Yes | `1` | `m8` | `prefetch` |
+ * | `fill_n` | → `fill` | Yes | `1` | `m8` | `prefetch` |
+ * | `generate`, `generate_n`, `generate_random` | Scalar | No | — | — | — |
+ *
+ * ### Transform (`raze_algo_transform`)
+ * | Algorithm | Path | `par` | `aligned` arity | RVV `LMUL` | Extra Options |
+ * | :--- | :--- | :---: | :---: | :---: | :--- |
+ * | `transform` | SIMD, VLA, MT, AVEC | Yes | `2` (unary) / `3` (binary) | `m1` | `prefetch`, `restrict`, `strict_types` |
+ *
+ * ### Replace (`raze_algo_replace`)
+ * | Algorithm | Path | `par` | `aligned` arity | RVV `LMUL` | Extra Options |
+ * | :--- | :--- | :---: | :---: | :---: | :--- |
+ * | `replace_if` | SIMD, VLA, MT, AVEC | Yes | `1` | `m1` | `dense`/`sparse`, `prefetch` |
+ * | `replace` | → `replace_if` | Yes | `1` | `m1` | `dense`/`sparse`, `prefetch` |
+ * | `replace_copy_if` | SIMD, VLA, MT, AVEC | No | `2` | `m1` | — |
+ * | `replace_copy` | → `replace_copy_if` | No | `2` | `m1` | — |
+ *
+ * ### Remove (`raze_algo_remove`)
+ * | Algorithm | Path | `par` | `aligned` arity | RVV `LMUL` | Extra Options |
+ * | :--- | :--- | :---: | :---: | :---: | :--- |
+ * | `remove_if` | SIMD, VLA, MT | No | — | `m1` | `dense`/`sparse`, `prefetch` |
+ * | `remove` | → `remove_if` | No | — | `m1` | `dense`/`sparse`, `prefetch` |
+ * | `remove_copy_if` | SIMD, VLA, MT | No | — | `m1` | `dense`/`sparse`, `prefetch` |
+ * | `remove_copy` | → `remove_copy_if` | No | — | `m1` | `dense`/`sparse`, `prefetch` |
+ * | `unique`, `unique_copy` | Scalar | No | — | — | — |
+ *
+ * ### Query, Find, Subrange & Count (`raze_algo_query`, `raze_algo_find`, `raze_algo_subrange`, `raze_algo_count`)
+ * | Algorithm | Path | `par` | `aligned` arity | RVV `LMUL` | Extra Options |
+ * | :--- | :--- | :---: | :---: | :---: | :--- |
+ * | `all_of`, `any_of`, `none_of` | SIMD, VLA, MT, AVEC | No | — | `m1` | — |
+ * | `contains` | → `any_of` | No | — | `m1` | — |
+ * | `equal` | SIMD, VLA, MT | No | — | `m4` (eq + id proj) | — |
+ * | `ends_with` | → `equal` | No | — | `m4` (eq + id proj) | — |
+ * | `mismatch` | SIMD, VLA, MT | No | — | `m4` (eq + id proj) | — |
+ * | `starts_with` | → `mismatch` | No | — | `m4` (eq + id proj) | — |
+ * | `find_if` | SIMD, VLA, MT, AVEC | No | — | `m4` (eq + id proj) | `prefetch` |
+ * | `find`, `find_if_not` | → `find_if` | No | — | `m4` (eq + id proj) | `prefetch` |
+ * | `find_last_if` | SIMD, VLA, MT | No | — | `m1` | — |
+ * | `find_last`, `find_last_if_not` | → `find_last_if` | No | — | `m1` | — |
+ * | `count_if` | SIMD, VLA, MT, AVEC | Yes | — | `m4` (eq + id proj) | `prefetch` |
+ * | `count`, `count_if_not` | → `count_if` | Yes | — | `m4` (eq + id proj) | `prefetch` |
+ * | `adjacent_find` | SIMD, VLA, MT | No | — | `m1` | — |
+ * | `search` | SIMD, VLA, MT | No | `2` | `m1` | `mid_anchor`, `prefetch` |
+ * | `contains_subrange` | → `search` | No | `2` | `m1` | `mid_anchor`, `prefetch` |
+ * | `find_end` | SIMD, VLA, MT | No | `2` | `m1` | `mid_anchor` |
+ * | `search_n` | SIMD, VLA, MT | No | — | `m1` | — |
+ * | `find_first_of`, `lexicographical_compare`, `lexicographical_compare_three_way` | Scalar | No | — | — | — |
+ *
+ * ### Extreme (`raze_algo_extreme`)
+ * | Algorithm | Path | `par` | `aligned` arity | RVV `LMUL` | Extra Options |
+ * | :--- | :--- | :---: | :---: | :---: | :--- |
+ * | `min`, `max`, `minmax` | SIMD, VLA, MT, AVEC | No | `1` | `m1` | — |
+ * | `min_element`, `max_element`, `minmax_element` | SIMD, VLA, MT | No | `1` | `m1` | — |
+ * | `clamp` | Scalar | No | — | — | — |
+ *
+ * ### Order & Swap (`raze_algo_order`, `raze_algo_swap`)
+ * | Algorithm | Path | `par` | `aligned` arity | RVV `LMUL` | Extra Options |
+ * | :--- | :--- | :---: | :---: | :---: | :--- |
+ * | `is_sorted`, `is_sorted_until` | SIMD, VLA, MT | No | — | `m1` | — |
+ * | `reverse` | SIMD, VLA, MT | No | — | `m4` | — |
+ * | `reverse_copy` | SIMD, VLA, MT | No | — | `m4` (same type) | — |
+ * | `rotate`, `rotate_copy` | NAT (`swap_3_ranges` / `copy`) | No | — | — | — |
+ * | `swap_ranges` | SIMD, VLA, MT | No | — | `m1` | — |
+ * | `is_permutation`, `next_permutation`, `prev_permutation`, `sample`, `shift_left`, `shift_right`, `shuffle` | Scalar | No | — | — | — |
+ *
+ * ### Numeric (`raze_algo_numeric`)
+ * | Algorithm | Path | `par` | `aligned` arity | RVV `LMUL` | Extra Options |
+ * | :--- | :--- | :---: | :---: | :---: | :--- |
+ * | `reduce` | SIMD, VLA, MT | Yes | `1` | `m1` | `associative` / `strict` |
+ * | `accumulate` | SIMD, VLA, MT | No | `1` | `m1` | `associative` / `strict` |
+ * | `transform_reduce` | VLA, MT | Yes | `2` | `m1` | `associative` / `strict` |
+ * | `inner_product` | → `transform_reduce` | No | `2` | `m1` | `associative` / `strict` |
+ * | `iota`, `partial_sum`, `inclusive_scan`, `exclusive_scan`, `transform_inclusive_scan`, `transform_exclusive_scan`, `adjacent_difference` | Scalar | No | — | — | — |
+ *
+ * @note Floating-point `reduce`, `accumulate`, `transform_reduce`, and `inner_product` require
+ *       `options::associative` (auto-enabled under `-ffast-math` / `/fp:fast`) to re-associate
+ *       across SIMD lanes; `options::strict` guarantees exact IEEE-754 left-to-right order and
+ *       disables FMA contraction even under global `-ffast-math` / `/fp:fast`.
+ *
+ * ---
+ *
+ * @section algo_matrix_scalar Currently Scalar Categories
+ *
+ * The following categories implement full STL/C++23 semantics and `constexpr` support today,
+ * and do not yet have dedicated manual SIMD kernels:
+ *
+ * | Category | Algorithms |
+ * | :--- | :--- |
+ * | **Binary Search** (`raze_algo_binary_search`) | `binary_search`, `equal_range`, `lower_bound`, `upper_bound` |
+ * | **Partition** (`raze_algo_partition`) | `is_partitioned`, `partition`, `partition_copy`, `partition_point`, `stable_partition` |
+ * | **Sort** (`raze_algo_sort`) | `sort`, `stable_sort`, `partial_sort`, `partial_sort_copy`, `nth_element` |
+ * | **Set / Merge** (`raze_algo_set`) | `includes`, `inplace_merge`, `merge`, `set_difference`, `set_intersection`, `set_symmetric_difference`, `set_union` |
+ * | **Heap** (`raze_algo_heap`) | `is_heap`, `is_heap_until`, `make_heap`, `pop_heap`, `push_heap`, `sort_heap` |
+ * | **Fold** (`raze_algo_fold`) | `fold_left`, `fold_left_first`, `fold_left_with_iter`, `fold_left_first_with_iter`, `fold_right`, `fold_right_last` |
+ * | **Uninitialized** (`raze_algo_uninitialized`) | `construct_at`, `destroy`, `destroy_at`, `destroy_n`, `uninitialized_copy*`, `uninitialized_move*`, `uninitialized_fill*`, `uninitialized_default_construct*`, `uninitialized_value_construct*` |
+ */

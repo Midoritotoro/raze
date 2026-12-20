@@ -4,6 +4,7 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+/// @cond
 template <sizetype Pos, sizetype ... Idxs, class T>
 raze_always_inline constexpr decltype(auto) reorder_dup_elem(T&& t) noexcept {
     constexpr sizetype idx = nth_index<Pos, Idxs...>();
@@ -17,6 +18,7 @@ raze_always_inline constexpr auto reorder_dup_impl(std::index_sequence<Is...>, T
     using ret_t = tuple<element_t<Idxs, T>...>;
     __RAZE_RETURN_TUPLE_BRACED(ret_t, reorder_dup_elem<Is, Idxs...>(std::forward<T>(t)))
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_permute
@@ -123,6 +125,7 @@ raze_nodiscard raze_always_inline constexpr auto reorder_ref(T&& t, index_t<Idxs
     return meta::reorder_ref<Idxs...>(std::forward<T>(t));
 }
 
+/// @cond
 template <class Pattern, sizetype I, sizetype N>
 consteval sizetype eval_pattern_index() noexcept {
     if constexpr (std::invocable<Pattern, index_t<I>, index_t<N>>) return static_cast<sizetype>(Pattern{}(index<I>, index<N>));
@@ -138,6 +141,7 @@ template <class Pattern, sizetype InN, class T, sizetype ... Is>
 raze_always_inline constexpr auto permute_ref_impl(std::index_sequence<Is...>, T&& t) noexcept {
     return meta::reorder_ref<eval_pattern_index<Pattern, Is, InN>()...>(std::forward<T>(t));
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_permute
@@ -255,6 +259,7 @@ raze_nodiscard raze_always_inline constexpr auto permute_ref(T&& t, index_t<OutN
     return meta::permute_ref<OutN>(std::forward<T>(t), std::forward<Pattern>(pattern));
 }
 
+/// @cond
 template <sizetype N, class T, sizetype ... Is>
 raze_always_inline constexpr auto reverse_impl(std::index_sequence<Is...>, T&& t) {
     return meta::reorder<(N - 1 - Is)...>(std::forward<T>(t));
@@ -264,6 +269,7 @@ template <sizetype N, class T, sizetype ... Is>
 raze_always_inline constexpr auto reverse_ref_impl(std::index_sequence<Is...>, T&& t) noexcept {
     return meta::reorder_ref<(N - 1 - Is)...>(std::forward<T>(t));
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_permute
@@ -292,6 +298,7 @@ raze_nodiscard raze_always_inline constexpr auto reverse_ref(T&& t) noexcept {
     return reverse_ref_impl<n>(std::make_index_sequence<n>{}, std::forward<T>(t));
 }
 
+/// @cond
 template <sizetype S, sizetype N, class T, sizetype ... Is>
 raze_always_inline constexpr auto rotate_left_impl(std::index_sequence<Is...>, T&& t) {
     return meta::reorder<((Is + S) % N)...>(std::forward<T>(t));
@@ -301,6 +308,7 @@ template <sizetype S, sizetype N, class T, sizetype ... Is>
 raze_always_inline constexpr auto rotate_left_ref_impl(std::index_sequence<Is...>, T&& t) noexcept {
     return meta::reorder_ref<((Is + S) % N)...>(std::forward<T>(t));
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_permute
@@ -428,6 +436,7 @@ raze_nodiscard raze_always_inline constexpr auto rotate_right_ref(T&& t, index_t
     return meta::rotate_right_ref<R>(std::forward<T>(t));
 }
 
+/// @cond
 template <sizetype GroupSize, class T, sizetype ... Is>
 raze_always_inline constexpr auto swap_adjacent_impl(std::index_sequence<Is...>, T&& t) {
     return meta::reorder<(((Is / GroupSize) ^ sizetype{ 1 }) * GroupSize + (Is % GroupSize))...>(
@@ -439,6 +448,7 @@ raze_always_inline constexpr auto swap_adjacent_ref_impl(std::index_sequence<Is.
     return meta::reorder_ref<(((Is / GroupSize) ^ sizetype{ 1 }) * GroupSize + (Is % GroupSize))...>(
         std::forward<T>(t));
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_permute

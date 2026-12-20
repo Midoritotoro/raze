@@ -77,6 +77,7 @@ struct count_if_t : Traits, dispatchable<count_if_t<Traits>> {
 
             if constexpr (!vx::counter<Tag>::needs_chunking()) {
                 raze_disable_unrolling do {
+                    algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(ptr);
                     counter.count(vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>(ptr)))));
                     advance_bytes(ptr, sizeof(Tag));
                 } while (ptr != aligned_end);
@@ -96,6 +97,7 @@ struct count_if_t : Traits, dispatchable<count_if_t<Traits>> {
                     const auto chunk_end = bytes_pointer_offset(ptr, portion_bytes);
 
                     raze_disable_unrolling do {
+                        algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(ptr);
                         counter.count(vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>(ptr)))));
                         advance_bytes(ptr, sizeof(Tag));
                     } while (ptr != chunk_end);
@@ -120,11 +122,21 @@ struct count_if_t : Traits, dispatchable<count_if_t<Traits>> {
             requires(vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
         {
             auto* ptr = algorithm::to_address(_iterator) + offset;
+            algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(ptr);
             const auto loaded = vx::load<Tag>[vx::safe][pg](ptr);
             decltype(auto) ref = vx::vla_wrap(loaded, pg);
             const auto hit = vx::convert<vector_value_type>(
                 algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, ref)));
             _count += static_cast<difference_type>(vx::count_set[pg](hit));
+        }
+
+        template <class ParTraits>
+        raze_always_inline void operator()(parallel_tag, const ParTraits& tr, sizetype count)
+            requires(par::can_read_iter<unchecked_iterator_type, unchecked_sentinel_type> &&
+                std::is_copy_constructible_v<Predicate> && std::is_copy_constructible_v<Projection>)
+        {
+            par::reduce1_proj<count_if_t>(
+                tr, _iterator, count, _count, std::plus<difference_type>{}, _proj, _predicate);
         }
 
         raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size() noexcept
@@ -148,19 +160,6 @@ struct count_if_t : Traits, dispatchable<count_if_t<Traits>> {
     operator()(It first, Sent sent, Predicate pred, Projection proj = {}) const
         requires(std::indirect_unary_predicate<Predicate, std::projected<It, Projection>>)
     {
-        if constexpr (options::is_par<Traits>() && par::can_read_iter<It, Sent>) {
-            if (!std::is_constant_evaluated()) {
-                using diff_t = std::iter_difference_t<It>;
-                const auto dist = sent - first;
-                if (dist <= 0)
-                    return diff_t{ 0 };
-
-                diff_t total = 0;
-                par::reduce1_proj<count_if_t>(
-                    this->traits(), first, static_cast<sizetype>(dist), total, std::plus<diff_t>{}, std::move(proj), std::move(pred));
-                return total;
-            }
-        }
         return this->dispatch(get_source(std::move(first), std::move(sent)), traits::fwd_fn(pred), traits::fwd_fn(proj));
     }
 
@@ -169,10 +168,6 @@ struct count_if_t : Traits, dispatchable<count_if_t<Traits>> {
     operator()(R&& r, Predicate pred, Projection proj = {}) const
         requires(std::indirect_unary_predicate<Predicate, std::projected<std::ranges::iterator_t<R>, Projection>>)
     {
-        if constexpr (options::is_par<Traits>() && par::can_read_range<R>) {
-            if (!std::is_constant_evaluated())
-                return (*this)(std::ranges::begin(r), std::ranges::end(r), traits::fwd_fn(pred), traits::fwd_fn(proj));
-        }
         return this->dispatch(get_source(std::forward<R>(r)), traits::fwd_fn(pred), traits::fwd_fn(proj));
     }
 };

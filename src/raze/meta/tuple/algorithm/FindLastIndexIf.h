@@ -4,6 +4,7 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+/// @cond
 template <sizetype N, class T, class Pred, sizetype ... Is>
 raze_always_inline constexpr sizetype find_last_index_if_impl(std::index_sequence<Is...>, T&& t, Pred& pred) {
     sizetype result = N;
@@ -11,6 +12,7 @@ raze_always_inline constexpr sizetype find_last_index_if_impl(std::index_sequenc
         ? (result = N - 1 - Is, true) : false) || ...);
     return result;
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_query

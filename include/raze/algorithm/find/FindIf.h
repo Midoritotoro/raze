@@ -75,6 +75,7 @@ struct find_if_t : Traits, dispatchable<find_if_t<Traits>> {
             const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
 
             raze_disable_unrolling do {
+                algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(ptr);
                 const auto mask = _predicate(_proj(vx::load<Tag>(ptr)));
 
                 if (vx::any_of(mask)) {
@@ -104,6 +105,7 @@ struct find_if_t : Traits, dispatchable<find_if_t<Traits>> {
             requires(vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
         {
             auto* ptr = algorithm::to_address(_iterator) + offset;
+            algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(ptr);
             const auto loaded = vx::load<Tag>[vx::safe][pg](ptr);
             decltype(auto) ref = vx::vla_wrap(loaded, pg);
             const auto hit = vx::convert<vector_value_type>(

@@ -207,30 +207,42 @@ struct parallel_executor {
 			CombineOp*      combine_op;
 		};
 
+		static constexpr bool copy_combine =
+			!std::is_empty_v<std::remove_cvref_t<CombineOp>> &&
+			std::is_copy_constructible_v<std::remove_cvref_t<CombineOp>>;
+
 		static constexpr bool chunk_nothrow =
 			std::is_nothrow_invocable_v<ChunkFn&, sizetype, sizetype> &&
 			std::is_nothrow_constructible_v<T, std::invoke_result_t<ChunkFn&, sizetype, sizetype>> &&
+			(!copy_combine || std::is_nothrow_copy_constructible_v<std::remove_cvref_t<CombineOp>>) &&
 			std::is_nothrow_invocable_v<CombineOp&, T&&, T&&> &&
 			std::is_nothrow_move_assignable_v<T>;
+
+		raze_always_inline static void __invoke_body(context& c, sizetype wid, sizetype offset, sizetype count) {
+			T partial = std::invoke(*c.chunk_fn, offset, count);
+			auto& slot = c.slots[wid];
+			if (slot.has_value()) {
+				if constexpr (copy_combine) {
+					auto local_combine = *c.combine_op;
+					slot.value() = std::invoke(local_combine, std::move(slot.value()), std::move(partial));
+				}
+				else {
+					slot.value() = std::invoke(*c.combine_op, std::move(slot.value()), std::move(partial));
+				}
+			}
+			else {
+				slot.emplace(std::move(partial));
+			}
+		}
 
 		static void call(void* raw, sizetype wid, sizetype offset, sizetype count) noexcept {
 			auto& c = *static_cast<context*>(raw);
 			if constexpr (chunk_nothrow) {
-				T partial = std::invoke(*c.chunk_fn, offset, count);
-				auto& slot = c.slots[wid];
-				if (slot.has_value())
-					slot.value() = std::invoke(*c.combine_op, std::move(slot.value()), std::move(partial));
-				else
-					slot.emplace(std::move(partial));
+				__invoke_body(c, wid, offset, count);
 			}
 			else {
 				__RAZE_PAR_TRY {
-					T partial = std::invoke(*c.chunk_fn, offset, count);
-					auto& slot = c.slots[wid];
-					if (slot.has_value())
-						slot.value() = std::invoke(*c.combine_op, std::move(slot.value()), std::move(partial));
-					else
-						slot.emplace(std::move(partial));
+					__invoke_body(c, wid, offset, count);
 				}
 				__RAZE_PAR_CATCH("parallel_executor::parallel_reduce")
 			}

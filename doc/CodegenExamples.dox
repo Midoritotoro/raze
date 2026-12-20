@@ -19,6 +19,7 @@
  * - @ref codegen_riscv_vla — RISC-V RVV 1.0 (`GCC` static VLA, `Clang` dispatch, and @ref codegen_powerpc)
  * - @ref codegen_autovec — Branched loops with `[raze::options::fautovec]`
  * - @ref codegen_policies — Execution modifiers (`fstatic`, `fscalar`, `aligned<64>`, and mutating `auto&`)
+ * - @ref codegen_option_modifiers — Option modifier diffs (`small_range`, `no_native`, `restrict`, `prefetch<512>`, `associative`, `dense` vs `sparse`, `mid_anchor`, `compact`)
  *
  * @see @ref dynamic_dispatch for the architectural rules behind these tiers.
  * @see @ref vectorization_semantics for execution policies (`unseq`, `par`, `fscalar`) and `fautovec`.
@@ -1585,4 +1586,605 @@
  * mutating loops into runtime multi-ISA dispatch, whereas on **MSVC 19.52** single-pass inline
  * CPUID dispatch already vectorizes even plain mutating `auto&` loops across SSE2, AVX2, and
  * AVX-512 inside the same function body.
+ *
+ * ---
+ *
+ * @section codegen_option_modifiers Algorithm Option Modifiers (Codegen Impact)
+ *
+ * All snippets below are verbatim `clang++ -O3 -std=c++23 -fno-exceptions -masm=intel`
+ * output (baseline SSE2 for `small_range`, `-mavx2 -mfma` for the remaining pairs).
+ *
+ * ### A. `options::small` / `options::small_range` — Eliminating Multi-Target Dispatch
+ *
+ * ```cpp
+ * const int* find_portable(const int* first, const int* last, int v) {
+ *     return raze::algorithm::find_if(first, last, [v](auto x) { return x == v; });
+ * }
+ * const int* find_small(const int* first, const int* last, int v) {
+ *     return raze::algorithm::find_if[raze::options::small_range](first, last, [v](auto x) { return x == v; });
+ * }
+ * ```
+ *
+ * ```asm
+ * ; Default: indirect dispatch through multitarget_dispatcher<find_if_t>::ptr
+ * small_find_portable(int const*, int const*, int):
+ *     sub     rsp, 56
+ *     mov     qword ptr [rsp + 40], rcx
+ *     mov     qword ptr [rsp + 48], rdx
+ *     mov     eax, r8d
+ *     mov     rdx, rax
+ *     shl     rdx, 32
+ *     or      rdx, rax
+ *     mov     rax, qword ptr [rip + multitarget_dispatcher<find_if_t>::ptr]
+ *     lea     rcx, [rsp + 40]
+ *     call    rax
+ *     add     rsp, 56
+ *     ret
+ *
+ * ; With [options::small_range]: fully inlined SSE2 loop, zero indirect calls
+ * small_find_small(int const*, int const*, int):
+ *     mov     rax, rcx
+ *     mov     rcx, rdx
+ *     sub     rcx, rax
+ *     cmp     rcx, 15
+ *     jbe     .LBB1_1
+ *     and     rcx, -16
+ *     lea     r9, [rax + rcx]
+ *     movd    xmm0, r8d
+ *     pshufd  xmm0, xmm0, 0
+ * .LBB1_5:
+ *     movdqu  xmm1, xmmword ptr [rax]
+ *     pcmpeqd xmm1, xmm0
+ *     movmskps r10d, xmm1
+ *     test    r10d, r10d
+ *     jne     .LBB1_11
+ *     add     rax, 16
+ *     add     rcx, -16
+ *     jne     .LBB1_5
+ *     mov     rax, r9
+ *     cmp     r9, rdx
+ *     je      .LBB1_10
+ * .LBB1_8:
+ *     cmp     dword ptr [rax], r8d
+ *     je      .LBB1_10
+ *     add     rax, 4
+ *     cmp     rax, rdx
+ *     jne     .LBB1_8
+ * .LBB1_10:
+ *     ret
+ * .LBB1_1:
+ *     cmp     rax, rdx
+ *     je      .LBB1_10
+ *     cmp     dword ptr [rax], r8d
+ *     je      .LBB1_10
+ *     add     rax, 4
+ *     jmp     .LBB1_1
+ * .LBB1_11:
+ *     movzx   ecx, r10b
+ *     rep bsf ecx, ecx
+ *     lea     rax, [rax + 4*rcx]
+ *     ret
+ * ```
+ *
+ * ### B. `options::no_native` — Explicit SIMD Instead of `memset`
+ *
+ * ```asm
+ * ; Default: native_tag tail-calls memset
+ * opt_fill_native(unsigned char*, unsigned char*, unsigned char):
+ *     mov     rax, rdx
+ *     sub     rax, rcx
+ *     je      .LBB4_1
+ *     mov     edx, r8d
+ *     mov     r8, rax
+ *     jmp     memset
+ * .LBB4_1:
+ *     ret
+ *
+ * ; With [options::no_native][options::fstatic]: explicit AVX2 broadcast + vmovdqu loop
+ * opt_fill_no_native(unsigned char*, unsigned char*, unsigned char):
+ *     mov     rax, rdx
+ *     sub     rax, rcx
+ *     cmp     rax, 31
+ *     jbe     .LBB5_1
+ *     mov     r10, rax
+ *     and     r10, -32
+ *     lea     r9, [rcx + r10]
+ *     vmovd   xmm0, r8d
+ *     vpbroadcastb ymm0, xmm0
+ *     xor     r11d, r11d
+ * .LBB5_4:
+ *     vmovdqu ymmword ptr [rcx + r11], ymm0
+ *     add     r11, 32
+ *     cmp     r10, r11
+ *     jne     .LBB5_4
+ *     cmp     r9, rdx
+ *     je      .LBB5_7
+ *     and     eax, 31
+ *     mov     rcx, r9
+ *     mov     edx, r8d
+ *     mov     r8, rax
+ *     vzeroupper
+ *     jmp     memset
+ * .LBB5_1:
+ *     cmp     rcx, rdx
+ *     je      .LBB5_7
+ *     mov     edx, r8d
+ *     mov     r8, rax
+ *     jmp     memset
+ * .LBB5_7:
+ *     vzeroupper
+ *     ret
+ * ```
+ *
+ * ### C. `options::restrict` — `memmove` to `memcpy` & Removing Parallel Overlap Checks
+ *
+ * ```asm
+ * ; Native copy: memmove -> memcpy
+ * opt_copy_default(int const*, int const*, int*):
+ *     mov     rax, rdx
+ *     sub     rax, rcx
+ *     je      .LBB6_1
+ *     mov     rdx, rcx
+ *     mov     rcx, r8
+ *     mov     r8, rax
+ *     jmp     memmove
+ * .LBB6_1:
+ *     ret
+ *
+ * opt_copy_restrict(int const*, int const*, int*):
+ *     mov     rax, rdx
+ *     sub     rax, rcx
+ *     je      .LBB7_1
+ *     mov     rdx, rcx
+ *     mov     rcx, r8
+ *     mov     r8, rax
+ *     jmp     memcpy
+ * .LBB7_1:
+ *     ret
+ *
+ * ; Parallel copy: default emits runtime overlap check + memmove fallback
+ * opt_copy_par_default(int const*, int const*, int*):
+ *     sub     rsp, 56
+ *     sub     rdx, rcx
+ *     je      .LBB8_6
+ *     mov     rax, rdx
+ *     shr     rax, 2
+ *     je      .LBB8_5
+ *     cmp     rcx, r8
+ *     je      .LBB8_5
+ *     mov     r9, rdx
+ *     and     r9, -4
+ *     lea     r10, [r9 + r8]
+ *     cmp     r10, rcx
+ *     jbe     .LBB8_5
+ *     add     r9, rcx
+ *     cmp     r9, r8
+ *     jbe     .LBB8_5
+ *     mov     rax, rcx
+ *     mov     rcx, r8
+ *     mov     r8, rdx
+ *     mov     rdx, rax
+ *     add     rsp, 56
+ *     jmp     memmove
+ * .LBB8_5:
+ *     mov     qword ptr [rsp + 40], rcx
+ *     mov     qword ptr [rsp + 48], r8
+ *     lea     rdx, [rip + raze::par::map2_fn<copy_t>]
+ *     lea     r9, [rip + raze::par::cfg<4>]
+ *     lea     rcx, [rsp + 40]
+ *     mov     r8, rax
+ *     call    raze_par_map
+ * .LBB8_6:
+ *     add     rsp, 56
+ *     ret
+ *
+ * ; With [options::par][options::restrict]: overlap check completely eliminated
+ * opt_copy_par_restrict(int const*, int const*, int*):
+ *     sub     rsp, 56
+ *     sub     rdx, rcx
+ *     je      .LBB9_2
+ *     shr     rdx, 2
+ *     mov     qword ptr [rsp + 40], rcx
+ *     mov     qword ptr [rsp + 48], r8
+ *     lea     rax, [rip + raze::par::map2_ex_fn<copy_t, restrict>]
+ *     lea     r9, [rip + raze::par::cfg<4>]
+ *     lea     rcx, [rsp + 40]
+ *     mov     r8, rdx
+ *     mov     rdx, rax
+ *     call    raze_par_map
+ * .LBB9_2:
+ *     add     rsp, 56
+ *     ret
+ * ```
+ *
+ * ### D. `options::prefetch<512>` — Software Read Prefetching
+ *
+ * ```asm
+ * opt_foreach_prefetch(float*, float*, float):
+ *     sub     rdx, rcx
+ *     cmp     rdx, 32
+ *     jb      .LBB10_4
+ *     mov     r8, rdx
+ *     and     r8, -32
+ *     lea     rax, [rcx + r8]
+ *     vbroadcastss ymm0, xmm2
+ *     xor     r9d, r9d
+ * .LBB10_2:
+ *     vaddps  ymm1, ymm0, ymmword ptr [rcx + r9]
+ *     prefetcht0 byte ptr [rcx + r9 + 512]
+ *     vmovups ymmword ptr [rcx + r9], ymm1
+ *     add     r9, 32
+ *     cmp     r8, r9
+ *     jne     .LBB10_2
+ *     and     edx, 28
+ *     lea     rcx, [rip + first_n_mask_table]
+ *     sub     rcx, rdx
+ *     vmovups ymm1, ymmword ptr [rcx + 32]
+ *     vmaskmovps ymm2, ymm1, ymmword ptr [rax]
+ *     vaddps  ymm0, ymm0, ymm2
+ *     vmaskmovps ymmword ptr [rax], ymm1, ymm0
+ *     vzeroupper
+ *     ret
+ * .LBB10_4:
+ *     and     edx, 28
+ *     lea     rax, [rip + first_n_mask_table]
+ *     sub     rax, rdx
+ *     vmovups ymm0, ymmword ptr [rax + 32]
+ *     vmaskmovps ymm1, ymm0, ymmword ptr [rcx]
+ *     vbroadcastss ymm2, xmm2
+ *     vaddps  ymm1, ymm2, ymm1
+ *     vmaskmovps ymmword ptr [rcx], ymm0, ymm1
+ *     vzeroupper
+ *     ret
+ * ```
+ *
+ * ### E. `options::associative` & `options::strict` — Auto-SIMD Under `-ffast-math` vs Strict IEEE-754
+ *
+ * When compiled with `-O3 -std=c++23 -ffast-math -mavx2 -mfma` (`RAZE_FAST_MATH == 1`),
+ * `associative` activates automatically — `accumulate` and `inner_product` emit full AVX2 /
+ * FMA3 loops without needing `[options::associative]`. Attaching `[options::strict]` overrides
+ * global `-ffast-math`, disabling SIMD re-association and FMA contraction:
+ *
+ * ```asm
+ * ; Under -ffast-math -mavx2 -mfma: default inner_product auto-enables associative FMA3
+ * fm_dot_default(float const*, float const*, float const*):
+ *     mov     rax, rdx
+ *     sub     rax, rcx
+ *     cmp     rax, 31
+ *     jbe     .LBB2_1
+ *     mov     r9, rax
+ *     and     r9, -32
+ *     lea     r10, [rcx + r9]
+ *     vxorps  xmm0, xmm0, xmm0
+ *     xor     r11d, r11d
+ * .LBB2_4:
+ *     vmovups     ymm1, ymmword ptr [r8 + r11]
+ *     vfmadd231ps ymm0, ymm1, ymmword ptr [rcx + r11]
+ *     add         r11, 32
+ *     cmp         r9, r11
+ *     jne         .LBB2_4
+ *     vextractf128 xmm1, ymm0, 1
+ *     vhaddps xmm0, xmm0, xmm1
+ *     vhaddps xmm0, xmm0, xmm0
+ *     vhaddps xmm0, xmm0, xmm0
+ *     cmp     r10, rdx
+ *     je      .LBB2_13
+ *     cmp     r9, rax
+ *     je      .LBB2_13
+ *     add     r8, r9
+ *     sub     rax, r9
+ *     add     rax, -4
+ *     add     rcx, r9
+ *     add     rcx, 4
+ * .LBB2_8:
+ *     vmovaps     xmm1, xmm0
+ *     vmovss      xmm0, dword ptr [r8]
+ *     vfmadd132ss xmm0, xmm1, dword ptr [rcx - 4]
+ *     cmp         rcx, rdx
+ *     je          .LBB2_13
+ *     add         r8, 4
+ *     add         rcx, 4
+ *     test        rax, rax
+ *     lea         rax, [rax - 4]
+ *     jne         .LBB2_8
+ *     jmp         .LBB2_13
+ * .LBB2_1:
+ *     cmp         rdx, rcx
+ *     je          .LBB2_2
+ *     add         rcx, 4
+ *     vxorps      xmm0, xmm0, xmm0
+ *     mov         r9d, 4
+ * .LBB2_11:
+ *     vmovaps     xmm1, xmm0
+ *     vmovss      xmm0, dword ptr [r8 + r9 - 4]
+ *     vfmadd132ss xmm0, xmm1, dword ptr [rcx - 4]
+ *     cmp         rcx, rdx
+ *     je          .LBB2_13
+ *     add         rcx, 4
+ *     cmp         rax, r9
+ *     lea         r9, [r9 + 4]
+ *     jne         .LBB2_11
+ * .LBB2_13:
+ *     vzeroupper
+ *     ret
+ * .LBB2_2:
+ *     vxorps      xmm0, xmm0, xmm0
+ *     ret
+ *
+ * ; With [options::strict] under the same -ffast-math -mavx2 -mfma TU:
+ * ; zero re-association, zero FMA contraction (separate vmulss + vaddss)
+ * strict_transform_reduce_binary_loop(float const*&, float const*, float const*&, float&, ...):
+ *     mov     r10, qword ptr [rcx]
+ *     cmp     r10, rdx
+ *     je      .LBB6_3
+ *     mov     rax, qword ptr [r8]
+ * .LBB6_2:
+ *     vmovss  xmm0, dword ptr [r10]
+ *     vmovss  xmm1, dword ptr [rax]
+ *     vmulss  xmm0, xmm0, xmm1
+ *     vaddss  xmm0, xmm0, dword ptr [r9]
+ *     vmovss  dword ptr [r9], xmm0
+ *     vmovss  dword ptr [r9], xmm0
+ *     add     qword ptr [rcx], 4
+ *     mov     rax, qword ptr [r8]
+ *     add     rax, 4
+ *     mov     qword ptr [r8], rax
+ *     mov     r10, qword ptr [rcx]
+ *     cmp     r10, rdx
+ *     jne     .LBB6_2
+ * .LBB6_3:
+ *     ret
+ * ```
+ *
+ * Without `-ffast-math`, `accumulate` stays strict scalar (`vaddss`) and only switches to
+ * AVX2 `vaddps` + `vhaddps` when `[options::associative]` is attached explicitly:
+ *
+ * ```asm
+ * ; Default accumulate(float*, float*, 0.0f) without -ffast-math: strict sequential IEEE order
+ * opt_accum_default(float const*, float const*):
+ *     vxorps  xmm0, xmm0, xmm0
+ *     cmp     rcx, rdx
+ *     je      .LBB11_3
+ * .LBB11_1:
+ *     vaddss  xmm0, xmm0, dword ptr [rcx]
+ *     add     rcx, 4
+ *     cmp     rcx, rdx
+ *     jne     .LBB11_1
+ * .LBB11_3:
+ *     ret
+ *
+ * ; With [options::associative][options::fstatic][options::compact]: AVX2 vector sum + hsum
+ * opt_accum_associative(float const*, float const*):
+ *     mov     r8, rdx
+ *     sub     r8, rcx
+ *     cmp     r8, 31
+ *     jbe     .LBB12_1
+ *     and     r8, -32
+ *     lea     rax, [rcx + r8]
+ *     vxorps  xmm0, xmm0, xmm0
+ *     xor     r9d, r9d
+ * .LBB12_5:
+ *     vaddps  ymm0, ymm0, ymmword ptr [rcx + r9]
+ *     add     r9, 32
+ *     cmp     r8, r9
+ *     jne     .LBB12_5
+ *     vextractf128 xmm1, ymm0, 1
+ *     vhaddps xmm0, xmm0, xmm1
+ *     vhaddps xmm0, xmm0, xmm0
+ *     vhaddps xmm0, xmm0, xmm0
+ *     vxorps  xmm1, xmm1, xmm1
+ *     vaddss  xmm0, xmm0, xmm1
+ *     cmp     rax, rdx
+ *     je      .LBB12_9
+ * .LBB12_7:
+ *     vaddss  xmm0, xmm0, dword ptr [rax]
+ *     add     rax, 4
+ *     cmp     rax, rdx
+ *     jne     .LBB12_7
+ * .LBB12_9:
+ *     vzeroupper
+ *     ret
+ * .LBB12_1:
+ *     vxorps  xmm0, xmm0, xmm0
+ *     cmp     rcx, rdx
+ *     je      .LBB12_9
+ * .LBB12_3:
+ *     vaddss  xmm0, xmm0, dword ptr [rcx]
+ *     add     rcx, 4
+ *     cmp     rcx, rdx
+ *     jne     .LBB12_3
+ *     jmp     .LBB12_9
+ * ```
+ *
+ * ### F. `options::dense` vs `options::sparse` — Branchless Store vs `vtestps` Skip
+ *
+ * ```asm
+ * ; [options::dense]: unconditional blended store (ideal for high/unpredictable match rates)
+ * .LBB14_2:
+ *     vmovdqu   ymm2, ymmword ptr [rcx + r8]
+ *     vpcmpeqd  ymm3, ymm1, ymm2
+ *     vblendvps ymm2, ymm2, ymm0, ymm3
+ *     vmovups   ymmword ptr [rcx + r8], ymm2
+ *     add       r8, 32
+ *     cmp       r10, r8
+ *     jne       .LBB14_2
+ *
+ * ; [options::sparse]: vtestps skips the entire store when no lane matches
+ * .LBB15_2:
+ *     add       r8, 32
+ *     cmp       r10, r8
+ *     je        .LBB15_7
+ * .LBB15_3:
+ *     vmovdqu   ymm2, ymmword ptr [rcx + r8]
+ *     vpcmpeqd  ymm3, ymm1, ymm2
+ *     vtestps   ymm3, ymm3
+ *     je        .LBB15_2
+ *     vblendvps ymm2, ymm2, ymm0, ymm3
+ *     vmovups   ymmword ptr [rcx + r8], ymm2
+ *     jmp       .LBB15_2
+ * .LBB15_7:
+ *     test      al, 31
+ *     je        .LBB15_9
+ *     and       eax, 28
+ *     lea       rcx, [rip + first_n_mask_table]
+ *     sub       rcx, rax
+ *     vmovdqu   ymm2, ymmword ptr [rcx + 32]
+ *     vpmaskmovd ymm3, ymm2, ymmword ptr [rdx]
+ *     vpcmpeqd  ymm1, ymm1, ymm3
+ *     vpand     ymm1, ymm1, ymm2
+ *     vpmaskmovd ymmword ptr [rdx], ymm1, ymm0
+ * .LBB15_9:
+ *     vzeroupper
+ *     ret
+ * ```
+ *
+ * Note that on `remove_if` / `remove_copy_if` / `copy_if`, `[options::dense]`,
+ * `[options::compact]`, and `[options::small]` also skip the leading `find_if` prefix scan
+ * (dropping `remove_if` AVX2 codegen from **162 lines** with `sparse` to **83 lines** with `dense`).
+ *
+ * ### G. `options::mid_anchor` — 3-Anchor Filtering in `search` & `find_end`
+ *
+ * In `search[options::mid_anchor]` and `find_end[options::mid_anchor]`, needles of length
+ * `>= 3` add a third vector comparison at `needle[needle_len / 2]` before verifying the interior:
+ *
+ * ```asm
+ * ; Inside the AVX2 candidate loop after matching needle[0] and needle[len - 1]
+ *     vpcmpeqd     ymm4, ymm1, ymmword ptr [r12 + rcx - 4]
+ *     vpand        ymm3, ymm3, ymm4
+ *     vextracti128 xmm4, ymm3, 1
+ *     vpackssdw    xmm3, xmm3, xmm4
+ *     cmp          rbp, 3
+ *     jb           .LBB17_19
+ *     vpcmpeqd     ymm4, ymm2, ymmword ptr [r12 + 4*r15]   ; needle[len / 2]
+ *     vextracti128 xmm5, ymm4, 1
+ *     vpackssdw    xmm4, xmm4, xmm5
+ *     vpand        xmm3, xmm3, xmm4
+ * .LBB17_19:
+ *     vpmovzxwd    ymm4, xmm3
+ * ```
+ *
+ * ### H. `options::compact` — Single-Vector & Unified VLA Loops
+ *
+ * `[options::compact]` overrides `unroll<N>` by forcing effective unrolling to `1`, caps
+ * RISC-V RVV `LMUL` to `m1` (using a single unified `vsetvl` loop instead of separate
+ * aligned and tail loops), and skips leading `find_if` prefix scans in `remove_if` /
+ * `remove_copy_if`. On fixed-width x86-64 builds, `for_each[fstatic][compact]` emits the
+ * same single-vector loop without extra unrolled prologues.
+ *
+ * ### I. `options::max_width<Bits>` — Capping Register Width Per Call Site
+ *
+ * Compiled with `clang++ -O3 -std=c++23 -mavx512f -mavx512bw -mavx512dq -mavx512vl`
+ * (`for_each[options::compact](first, last, [](auto& x) { x += 1.0f; })`):
+ *
+ * ```asm
+ * ; Default (uncapped): 512-bit zmm loop + masked zmm tail
+ * mw_default(float*, float*):
+ *     sub          rdx, rcx
+ *     cmp          rdx, 64
+ *     jb           .LBB0_4
+ *     mov          r8, rdx
+ *     and          r8, -64
+ *     lea          rax, [rcx + r8]
+ *     xor          r9d, r9d
+ *     vbroadcastss zmm0, dword ptr [rip + .LCPI0_0]
+ * .LBB0_2:
+ *     vaddps       zmm1, zmm0, zmmword ptr [rcx + r9]
+ *     vmovups      zmmword ptr [rcx + r9], zmm1
+ *     add          r9, 64
+ *     cmp          r8, r9
+ *     jne          .LBB0_2
+ *     shr          edx, 2
+ *     and          edx, 15
+ *     jmp          .LBB0_5
+ * .LBB0_4:
+ *     shr          rdx, 2
+ *     mov          rax, rcx
+ * .LBB0_5:
+ *     mov          r8d, -1
+ *     mov          ecx, edx
+ *     shl          r8d, cl
+ *     not          r8d
+ *     kmovd        k1, r8d
+ *     vmovups      zmm0 {k1} {z}, zmmword ptr [rax]
+ *     vaddps       zmm0, zmm0, dword ptr [rip + .LCPI0_0]{1to16}
+ *     vmovups      zmmword ptr [rax] {k1}, zmm0
+ *     vzeroupper
+ *     ret
+ *
+ * ; [options::max_width<256>]: 256-bit EVEX ymm loop + masked ymm tail (zero zmm)
+ * mw_cap_256(float*, float*):
+ *     sub          rdx, rcx
+ *     cmp          rdx, 32
+ *     jb           .LBB1_4
+ *     mov          r8, rdx
+ *     and          r8, -32
+ *     lea          rax, [rcx + r8]
+ *     xor          r9d, r9d
+ *     vbroadcastss ymm0, dword ptr [rip + .LCPI1_0]
+ * .LBB1_2:
+ *     vaddps       ymm1, ymm0, ymmword ptr [rcx + r9]
+ *     vmovups      ymmword ptr [rcx + r9], ymm1
+ *     add          r9, 32
+ *     cmp          r8, r9
+ *     jne          .LBB1_2
+ *     shr          edx, 2
+ *     and          edx, 7
+ *     jmp          .LBB1_5
+ * .LBB1_4:
+ *     shr          rdx, 2
+ *     mov          rax, rcx
+ * .LBB1_5:
+ *     mov          r8d, -1
+ *     mov          ecx, edx
+ *     shl          r8d, cl
+ *     not          r8b
+ *     kmovd        k1, r8d
+ *     vmovups      ymm0 {k1} {z}, ymmword ptr [rax]
+ *     vaddps       ymm0, ymm0, dword ptr [rip + .LCPI1_0]{1to8}
+ *     vmovups      ymmword ptr [rax] {k1}, ymm0
+ *     vzeroupper
+ *     ret
+ *
+ * ; [options::max_width<128>]: 128-bit EVEX xmm loop + masked xmm tail (zero ymm/zmm, no vzeroupper)
+ * mw_cap_128(float*, float*):
+ *     sub          rdx, rcx
+ *     cmp          rdx, 16
+ *     jb           .LBB2_4
+ *     mov          r8, rdx
+ *     and          r8, -16
+ *     lea          rax, [rcx + r8]
+ *     xor          r9d, r9d
+ *     vbroadcastss xmm0, dword ptr [rip + .LCPI2_0]
+ * .LBB2_2:
+ *     vaddps       xmm1, xmm0, xmmword ptr [rcx + r9]
+ *     vmovups      xmmword ptr [rcx + r9], xmm1
+ *     add          r9, 16
+ *     cmp          r8, r9
+ *     jne          .LBB2_2
+ *     shr          edx, 2
+ *     and          edx, 3
+ *     jmp          .LBB2_5
+ * .LBB2_4:
+ *     shr          rdx, 2
+ *     mov          rax, rcx
+ * .LBB2_5:
+ *     mov          r8d, -1
+ *     mov          ecx, edx
+ *     shl          r8d, cl
+ *     not          r8b
+ *     kmovd        k1, r8d
+ *     vmovups      xmm0 {k1} {z}, xmmword ptr [rax]
+ *     vaddps       xmm0, xmm0, dword ptr [rip + .LCPI2_0]{1to4}
+ *     vmovups      xmmword ptr [rax] {k1}, xmm0
+ *     ret
+ * ```
+ *
+ * On portable `-O3` builds (`transform[options::compact][options::max_width<256>]` and
+ * `max_width<128>`), `multitarget_dispatcher` prunes wider tiers completely at compile time:
+ * - `max_width<256>` leaves `N_AVX512*` table slots null and dispatches only between
+ *   `N_AVX2FMA3`, `N_SSE42`, and `N_SSE2`.
+ * - `max_width<128>` leaves `N_AVX512*` and `N_AVX2*` table slots null and dispatches only
+ *   between `N_SSE42` and `N_SSE2`.
+ * - On `-O3 -mavx2 -mfma`, `max_width<256>` inlines directly with zero indirect calls and
+ *   `max_width<128>` emits zero `ymm` instructions.
  */

@@ -33,6 +33,12 @@ struct range_data_source {
     }
 
     raze_nodiscard raze_always_inline constexpr auto size() const {
+        if constexpr (std::contiguous_iterator<unchecked_iterator_type> &&
+                      std::same_as<unchecked_iterator_type, unchecked_sentinel_type>)
+        {
+            if (!std::is_constant_evaluated())
+                return byte_length(algorithm::to_address(ubegin()), algorithm::to_address(uend()));
+        }
         if constexpr (std::ranges::input_range<Range>) return bytes_distance(_storage.value);
         else return sizetype(0);
     }
@@ -474,6 +480,8 @@ struct iter_data_source<T*, T*> {
 
     raze_nodiscard raze_always_inline constexpr bool empty() const noexcept { return _it == _sent; }
     raze_nodiscard raze_always_inline constexpr auto size() const noexcept {
+        if (!std::is_constant_evaluated())
+            return byte_length(_it, _sent);
         return static_cast<sizetype>(_sent - _it) * sizeof(T);
     }
 

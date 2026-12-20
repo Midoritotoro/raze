@@ -3,8 +3,8 @@
 #if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REMOVE_REMOVECOPYIF_H_ 1
 #endif
+#include <src/raze/algorithm/CompactStore.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <src/raze/vx/hw/configurable/compact/CompressStore.h>
 #include <src/raze/vx/hw/configurable/memory/Load.h>
 #include <raze/algorithm/find/FindIf.h>
 #include <raze/algorithm/copy/Copy.h>
@@ -70,9 +70,10 @@ struct remove_copy_if_t : Traits, dispatchable<remove_copy_if_t<Traits>> {
 			
 			raze_disable_unrolling
 			do {
+				algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(in_ptr);
 				const auto loaded = vx::load<Tag>(in_ptr);
 				const auto mask = vx::convert<vector_value_type>(_predicate(_proj(loaded)));
-				out_ptr = vx::compress_store(out_ptr, loaded, mask);
+				out_ptr = algorithm::compact_store<Traits, Tag>(out_ptr, loaded, mask);
 				advance_bytes(in_ptr, sizeof(Tag));
 			} while (in_ptr != aligned_end);
 
@@ -86,10 +87,11 @@ struct remove_copy_if_t : Traits, dispatchable<remove_copy_if_t<Traits>> {
 		{
 			auto* in_ptr  = algorithm::to_address(_in_it) + offset;
 			auto* out_ptr = algorithm::to_address(_out_it);
+			algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(in_ptr);
 			const auto loaded = vx::load<Tag>[vx::safe][pg](in_ptr);
 			const auto mask = vx::convert<vector_value_type>(
 				algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, loaded)));
-			out_ptr = vx::compress_store(out_ptr, loaded, vx::bit_or(mask, vx::bit_not(pg)));
+			out_ptr = algorithm::compact_store_predicated<Traits, Tag>(out_ptr, loaded, mask, pg);
 			destination_type::from_ptr(_out_it, out_ptr);
 		}
 
@@ -122,7 +124,9 @@ struct remove_copy_if_t : Traits, dispatchable<remove_copy_if_t<Traits>> {
 			requires(std::indirectly_copyable<It, OutIt> && std::indirect_unary_predicate<
 				Pred, std::projected<It, Proj>>)
 	{
-		if constexpr (std::forward_iterator<It>) {
+		if constexpr (std::forward_iterator<It> &&
+			!options::is_dense<Traits>() && !options::is_compact<Traits>() && !options::is_small<Traits>())
+		{
 			auto found = ::raze::algorithm::find_if[options::drop_alignment(Traits::traits())](first, last, pred, proj);
 			auto prefix = ::raze::algorithm::copy[Traits::traits()](std::move(first), found, std::move(out));
 			if (found == last) return { std::move(found), std::move(prefix.out) };

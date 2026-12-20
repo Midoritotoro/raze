@@ -15,15 +15,8 @@ concept writable_it = std::random_access_iterator<It> && std::is_reference_v<std
 template <class It, class Sent>
 concept can_iter = writable_it<It> && std::sized_sentinel_for<Sent, It>;
 
-template <class R>
-concept can_range = std::ranges::random_access_range<R> && std::ranges::sized_range<R> &&
-	writable_it<std::ranges::iterator_t<R>>;
-
 template <class It, class Sent>
 concept can_read_iter = std::random_access_iterator<It> && std::sized_sentinel_for<Sent, It>;
-
-template <class R>
-concept can_read_range = std::ranges::random_access_range<R> && std::ranges::sized_range<R>;
 
 template <class It1, class It2>
 raze_nodiscard raze_always_inline bool disjoint_or_same(It1 first, It2 out, sizetype n) noexcept;
@@ -33,9 +26,6 @@ raze_always_inline void map1(const TraitsObj& tr, It first, sizetype n, Args&&..
 
 template <template <class> class Algo, class TraitsObj, class It, class Proj, class... Args>
 raze_always_inline void map1_proj(const TraitsObj& tr, It first, sizetype n, Proj&& proj, Args&&... args) noexcept;
-
-template <template <class> class Algo, class TraitsObj, class It, class Proj, class F>
-raze_always_inline std::decay_t<F> map1_proj_ret(const TraitsObj& tr, It first, sizetype n, Proj&& proj, F&& f) noexcept;
 
 template <template <class> class Algo, class TraitsObj, class InIt, class OutIt>
 raze_always_inline void map2(const TraitsObj& tr, InIt first, OutIt out, sizetype n) noexcept;

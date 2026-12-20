@@ -79,16 +79,47 @@ using __algo_param_t = std::conditional_t<
     std::remove_cvref_t<T>,
     const std::remove_cvref_t<T>&>;
 
-template <class TargetPolicy, class Value, u32 ExtraTiers = 0>
+consteval sizetype tier_fixed_width_bits(arch::ISA isa) noexcept {
+    switch (isa) {
+    case arch::ISA::AVX512VBMI2VLDQ:
+    case arch::ISA::AVX512VLBWDQ:
+        return 512;
+    case arch::ISA::AVX2FASTBMI2:
+    case arch::ISA::AVX2FMA3:
+        return 256;
+    case arch::ISA::SSE42:
+    case arch::ISA::SSE2:
+    case arch::ISA::NEON:
+    case arch::ISA::VSX:
+    case arch::ISA::VSX_P8:
+    case arch::ISA::VSX_P9:
+    case arch::ISA::VSX_P10:
+    case arch::ISA::WASM_SIMD128:
+    case arch::ISA::WASM_RELAXED_SIMD:
+        return 128;
+    default:
+        return 0;
+    }
+}
+
+template <class TargetPolicy, class Value, u32 ExtraTiers = 0, sizetype MaxWidth = 0>
 consteval std::array<bool, arch::dispatch_tier_count> make_tier_mask() noexcept {
     std::array<bool, arch::dispatch_tier_count> active{};
     arch::ISA prev = arch::ISA::None;
     bool has_any = false;
+    sizetype lowest_enabled = arch::dispatch_tier_count;
 
     for (int i = static_cast<int>(arch::dispatch_tier_count) - 1; i >= 0; --i) {
         const auto idx = static_cast<sizetype>(i);
         if (!vx_dispatch_detail::enabled_tiers[idx] && (((ExtraTiers >> idx) & 1u) == 0))
             continue;
+        if (lowest_enabled == arch::dispatch_tier_count)
+            lowest_enabled = idx;
+        if constexpr (MaxWidth > 0) {
+            const sizetype w = tier_fixed_width_bits(arch::dispatch_tier_isas[idx]);
+            if (w != 0 && w > MaxWidth)
+                continue;
+        }
         const arch::ISA resolved = TargetPolicy::template resolve_for_tier<Value>(arch::dispatch_tier_isas[idx]);
         if (!has_any || resolved != prev) {
             active[idx] = true;
@@ -96,12 +127,14 @@ consteval std::array<bool, arch::dispatch_tier_count> make_tier_mask() noexcept 
             has_any = true;
         }
     }
+    if (!has_any && lowest_enabled < arch::dispatch_tier_count)
+        active[lowest_enabled] = true;
     return active;
 }
 
-template <class TargetPolicy, class Value, u32 ExtraTiers = 0>
+template <class TargetPolicy, class Value, u32 ExtraTiers = 0, sizetype MaxWidth = 0>
 struct tier_plan {
-    static constexpr auto mask = make_tier_mask<TargetPolicy, Value, ExtraTiers>();
+    static constexpr auto mask = make_tier_mask<TargetPolicy, Value, ExtraTiers, MaxWidth>();
 
     static consteval sizetype lowest_tier() noexcept {
         for (int i = static_cast<int>(arch::dispatch_tier_count) - 1; i >= 0; --i)
@@ -125,9 +158,9 @@ struct tier_plan {
     static constexpr arch::ISA lowest_tier_isa = arch::dispatch_tier_isas[lowest_tier()];
 };
 
-template <class Binder, class TargetPolicy, class Value, u32 ExtraTiers, class... ParamArgs>
+template <class Binder, class TargetPolicy, class Value, u32 ExtraTiers, sizetype MaxWidth = 0, class... ParamArgs>
 struct multitarget_dispatcher {
-    using Plan = tier_plan<TargetPolicy, Value, ExtraTiers>;
+    using Plan = tier_plan<TargetPolicy, Value, ExtraTiers, MaxWidth>;
     static_assert(Plan::active_count() > 0);
 
     using FnPtr = decltype(
@@ -153,7 +186,16 @@ struct multitarget_dispatcher {
 
     raze_never_inline static Ret init_and_call(__algo_param_t<ParamArgs>... args) {
         static constexpr auto table = make_table(std::make_index_sequence<arch::dispatch_tier_count>{});
-        const u32 hits = (::raze::arch::ProcessorFeatures::tier_mask() & Plan::allowed_tier_bits()) |
+        u32 tm = ::raze::arch::ProcessorFeatures::tier_mask();
+#if defined(raze_processor_arm_64)
+        if constexpr (MaxWidth > 0) {
+            if (::raze::arch::ProcessorFeatures::SVEVectorBits() > MaxWidth) {
+                tm &= ~((1u << static_cast<u32>(arch::dispatch_tier::sve)) |
+                        (1u << static_cast<u32>(arch::dispatch_tier::sve2)));
+            }
+        }
+#endif
+        const u32 hits = (tm & Plan::allowed_tier_bits()) |
                          (1u << Plan::lowest_tier());
         FnPtr chosen = table[static_cast<sizetype>(std::countr_zero(hits))];
         ptr.store(chosen, std::memory_order_relaxed);

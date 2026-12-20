@@ -111,3 +111,11 @@
 #    define raze_cpp_emscripten 1
 #  endif
 #endif
+
+#if !defined(RAZE_FAST_MATH)
+#  if defined(__FAST_MATH__) || defined(_M_FP_FAST)
+#    define RAZE_FAST_MATH 1
+#  else
+#    define RAZE_FAST_MATH 0
+#  endif
+#endif

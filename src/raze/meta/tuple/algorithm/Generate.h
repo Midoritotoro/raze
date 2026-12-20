@@ -4,6 +4,7 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+/// @cond
 template <class T, sizetype ... Is>
 raze_always_inline constexpr auto fill_impl(std::index_sequence<Is...>, const T& v) {
     using elem_t = std::unwrap_ref_decay_t<const T&>;
@@ -28,6 +29,7 @@ raze_always_inline constexpr auto iota_impl(std::index_sequence<Is...>, T start)
     using ret_t = tuple<repeat_elem_t<T, Is>...>;
     __RAZE_RETURN_TUPLE_BRACED(ret_t, static_cast<T>(start + static_cast<T>(Is)))
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_generate

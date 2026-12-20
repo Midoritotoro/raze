@@ -90,6 +90,19 @@ raze_nodiscard raze_always_inline constexpr T* to_address(T* p) noexcept {
     return p;
 }
 
+template <bool Restrict, class Ptr>
+struct maybe_restrict {
+    using type = Ptr;
+};
+
+template <class T>
+struct maybe_restrict<true, T*> {
+    using type = T* raze_restrict;
+};
+
+template <bool Restrict, class Ptr>
+using maybe_restrict_t = typename maybe_restrict<Restrict, Ptr>::type;
+
 template <class Ptr>
 raze_nodiscard raze_always_inline constexpr auto to_address(const Ptr& p) noexcept {
     if constexpr (requires { std::pointer_traits<Ptr>::to_address(p); })
@@ -167,6 +180,10 @@ concept bytes_distance_nothrow =
 
 template <std::input_iterator It, std::sentinel_for<It> Sent>
 raze_always_inline constexpr auto bytes_distance(It it, Sent sent) noexcept(bytes_distance_nothrow<It, Sent>) {
+    if constexpr (std::contiguous_iterator<It> && std::same_as<It, Sent>) {
+        if (!std::is_constant_evaluated())
+            return byte_length(algorithm::to_address(it), algorithm::to_address(sent));
+    }
     if constexpr (std::sized_sentinel_for<Sent, It>) {
         return (sent - it) * sizeof(std::iter_value_t<It>);
     }
@@ -195,6 +212,10 @@ raze_always_inline constexpr auto bytes_distance(Range&& r) noexcept(range_bytes
 
 template <std::input_iterator It>
 raze_always_inline constexpr auto bytes_distance(It first, It last) noexcept(noexcept(algorithm::distance(first, last))) {
+    if constexpr (std::contiguous_iterator<It>) {
+        if (!std::is_constant_evaluated())
+            return byte_length(algorithm::to_address(first), algorithm::to_address(last));
+    }
     return algorithm::distance(first, last) * sizeof(std::iter_value_t<It>);
 }
 

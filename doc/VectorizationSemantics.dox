@@ -21,8 +21,9 @@
  * | :--- | :--- | :--- | :--- |
  * | *(default)* | Equivalent to `std::execution::unseq` | Full SIMD or `native_tag` fast path | Single-threaded |
  * | `options::par` | Equivalent to `std::execution::par_unseq` | Full SIMD/VLA (or `native_tag` / `autovec` / `fscalar`) per chunk | Multi-threaded (`thread_pool`; tuned via `grain_size`, `threads`, `pool`) |
- * | `options::fautovec` | Unsequenced compiler-vectorized loop | Per-ISA compiler auto-vec (GCC / Clang) | Single-threaded |
+ * | `options::fautovec` | Unsequenced compiler-vectorized loop | Per-ISA compiler auto-vec (GCC / Clang / ICPX / AOCC / Clang-CL) | Single-threaded |
  * | `options::fscalar` | Equivalent to `std::execution::seq` | Disabled (**Tier 4**, no compiler auto-vec) | Single-threaded |
+ * | `options::strict` | Strict IEEE-754 sequential FP | Scalar + strict barriers when `RAZE_FAST_MATH == 1` | Sequential for FP reductions |
  *
  * ### Unsequenced Contracts & Path Selection Priority
  *
@@ -37,10 +38,11 @@
  *   that create loop-carried dependencies (except algorithms explicitly documented as
  *   in-place, such as `replace` or `reverse`).
  * - **`native_tag` fast paths bypass SIMD dispatch:** For contiguous, non-`volatile`,
- *   trivially copyable same-type `copy`/`copy_backward`/`rotate`/`rotate_copy`, and 1-byte
- *   `fill`, `dispatchable` takes the `native_tag` path (`__raze_memmove` / `__raze_memset`)
- *   ahead of both manual SIMD and multi-target dispatch. Attaching `[fscalar]` or `[fautovec]`
- *   (or using `options::strategy` with `scalar`/`autovec`) disables `native_tag`.
+ *   trivially copyable same-type `copy`/`copy_backward`/`move`/`rotate`/`rotate_copy`, and 1-byte
+ *   `fill`, `dispatchable` takes the `native_tag` path (`__raze_memmove` / `__raze_memset`, or
+ *   `__raze_memcpy` when `[options::restrict]` is set) ahead of both manual SIMD and multi-target
+ *   dispatch. Attaching `[options::no_native]`, `[fscalar]`, or `[fautovec]` (or using
+ *   `options::strategy` with `scalar`/`autovec`) disables `native_tag`.
  * - **Parallel execution (`options::par`, `grain_size`, `threads`, `pool`):** Supported
  *   algorithms (`for_each`, `fill`, `copy`, `replace`, `replace_if`, `transform`, `count_if`,
  *   `reduce`, `transform_reduce`) partition random-access ranges across a cross-platform
@@ -72,9 +74,10 @@
  * - Remember that **compilers auto-vectorize conservatively**: complex pointer aliasing,
  *   virtual calls, or opaque external function calls inside the lambda may still force the
  *   compiler backend to emit scalar instructions even inside higher-ISA helpers.
- * - **Compiler availability:** `fautovec` (`invoke_scalar_autovec`) is enabled only on **GCC
- *   and Clang** (`raze_cpp_gnu` / `raze_cpp_clang`). On **MSVC**, `[raze::options::fautovec]`
- *   silently falls back to the scalar `raze_novec_loop` path.
+ * - **Compiler availability:** `fautovec` (`invoke_scalar_autovec`) is enabled on
+ *   **GCC, Clang, Intel ICPX, AMD AOCC, and Clang-CL** (`raze_cpp_gnu` / `raze_cpp_clang`).
+ *   On **MSVC** (`cl`), `[raze::options::fautovec]` silently falls back to the scalar
+ *   `raze_novec_loop` path.
  *
  * ---
  *

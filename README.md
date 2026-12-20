@@ -4,51 +4,72 @@
 
 # raze
 
-**Rapid Algorithms & Zero-overhead Abstractions Extension** — a header-only **C++20 / C++23** library providing portable fixed-width and Variable-Length Array (VLA) SIMD vectors (`raze::vx`), scalar/vector mathematics (`raze::math`), compile-time aggregate tuple utilities (`raze::meta`), and runtime-dispatched STL-compatible algorithms (`raze::algorithm`).
+**Rapid Algorithms & Zero-overhead Abstractions Extension** — a header-only **C++20 / C++23** library combining portable fixed-width and Variable-Length Array (VLA) SIMD (`raze::vx`), vector/scalar math (`raze::math`), compile-time tuples & expression ASTs (`raze::meta`), cross-platform work-stealing concurrency (`raze::concurrency`), and runtime-dispatched STL-compatible algorithms (`raze::algorithm`).
 
 [![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://midoritotoro.github.io/raze/)
 
 📖 **Online Documentation:** https://midoritotoro.github.io/raze/
 
-## Key Features
+## At a Glance
 
-- **Zero-Configuration Runtime ISA Dispatch:** Portable baseline builds (such as `x86-64 -O3` without `-mavx2` or ARMv8-A without `+sve`) automatically execute AVX2+FMA3, AVX-512VBMI2, ARM SVE/SVE2, POWER10 VSX, or RISC-V RVV 1.0+Zba/Zbb kernels when supported by the host CPU.
-- **Unified Fixed-Width & VLA Model:** Expressive `raze::vx::simd<T, fixed_abi<N>>` and width-agnostic `raze::vx::dsimd<T>` / `dmask<T>` behind one interface.
-- **Orthogonal Compile-Time Options (`[...]`):** Attach `unroll<N>`, `aligned<Ns...>`, per-compiler `strategy<...>`, `strict_types`, `fautovec`, `fstatic`, or `fscalar` without changing call-site signatures.
-- **Expression AST Capture:** Pure generic lambdas over `raze::vx` and `raze::math` primitives lower into stateless `meta::ast_pack` ASTs for multi-target dispatch across ISAs.
-
-## Quick Example
+Write one generic lambda and compile with plain `-O3` — no `-mavx2`, no `+sve`, no OpenMP pragmas, and no hand-written thread boilerplate:
 
 ```cpp
-#include <array>
 #include <iostream>
-#include <raze/algorithm/Algorithm.h>
+#include <vector>
+#include <raze/algorithm/transform/Transform.h>
 #include <raze/math/Math.h>
-#include <raze/vx/Algorithm.h>
 
 int main() {
-    // 1. Fixed-width SIMD vector with brace initialization
-    using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
-    const V x{1.0f, 2.0f, 3.0f, 4.0f};
-    const V y{10.0f, 20.0f, 30.0f, 40.0f};
-    const auto r = raze::math::fma(2.0f, x, y);
+    std::vector<float> a{1.0f, 2.0f, 3.0f, 4.0f, 5.0f};
+    std::vector<float> b{10.0f, 20.0f, 30.0f, 40.0f, 50.0f};
+    std::vector<float> out(a.size());
+    const float alpha = 2.0f;
 
-    std::cout << "vx fma   : ";
-    for (int i = 0; i < V::size(); ++i)
-        std::cout << r[i] << (i + 1 < V::size() ? ' ' : '\n');
+    auto kernel = [alpha](auto x, auto y) noexcept {
+        return raze::math::fma(alpha, x, y);
+    };
 
-    // 2. Runtime-dispatched algorithm over contiguous ranges
-    std::array<int, 5> src{10, 20, 30, 40, 50};
-    auto it = raze::algorithm::find(src, 30);
-    std::cout << "found idx: " << (it - src.begin()) << '\n';
+    // 1. Plain -O3: auto-dispatched to AVX-512 / AVX2+FMA3 / SVE2 VLA / RVV 1.0 VLA
+    raze::algorithm::transform(a, b, out.data(), kernel);
+
+    // 2. Add [par] for multi-threaded SIMD/VLA across a work-stealing thread pool
+    raze::algorithm::transform[raze::options::par](a, b, out.data(), kernel);
+
+    // 3. Tune threads/grain_size at compile time (<N>) or runtime ((n)) — implies par
+    //    Also supports custom pools via [raze::options::pool(custom_pool)]
+    const raze::sizetype chunk = 2048;
+    raze::algorithm::transform[raze::options::threads<4>]
+                              [raze::options::grain_size(chunk)](a, b, out.data(), kernel);
+
+    for (float v : out) std::cout << v << ' ';
+    std::cout << '\n';
 }
 ```
 
 Possible output:
 ```text
-vx fma   : 12 24 36 48
-found idx: 2
+12 24 36 48 60
 ```
+
+**One portable `-O3` build →**
+
+| Target | What `raze` runs automatically |
+| :--- | :--- |
+| **x86-64** | Runtime dispatch across `SSE2` ↔ `SSE4.2` ↔ `AVX2+FMA3` ↔ `AVX-512` (`AVX-512VBMI2`) |
+| **ARM64** | Runtime dispatch across `NEON` ↔ `SVE` ↔ `SVE2` hardware VLA |
+| **RISC-V** | Width-agnostic `RVV 1.0` VLA (`vsetvli` loop & masked tail; `RVV10_B` dispatch on Clang) |
+| **Multi-core** | Just add `[options::par]` — work-stealing `thread_pool` with full SIMD/VLA inside every chunk |
+
+See real emitted assembly in [Real C++ to ASM Codegen Examples](doc/CodegenExamples.dox).
+
+## Key Features
+
+- **Zero-Configuration Runtime ISA Dispatch:** Portable baseline builds automatically select the fastest kernel supported by the host CPU — AVX2+FMA3, AVX-512VBMI2, ARM SVE/SVE2, POWER10 VSX, or RISC-V RVV 1.0+Zba/Zbb.
+- **Arbitrary Lambdas on Fixed-Width & VLA:** Pure generic lambdas over `raze::vx` and `raze::math` capture into stateless `meta::ast_pack` ASTs and lower cleanly to both fixed-width SIMD and predicated VLA loops across every ISA pass.
+- **One-Bracket Multi-Threading (`raze::concurrency`):** Attach `[options::par]` for `par_unseq` execution, or tune directly with `threads<N>` / `threads(n)`, `grain_size<N>` / `grain_size(n)`, and custom `pool(p)` (all imply `par`; tiny ranges, `constexpr`, and `-DRAZE_NO_THREADS` fall back cleanly to the calling thread).
+- **Orthogonal Options (`[...]`):** Compose `unroll<N>`, `aligned<Ns...>`, per-compiler `strategy<...>`, `strict_types`, `fautovec`, `fstatic`, and `fscalar` freely without changing call-site signatures.
+- **Explicit Portable SIMD & Math:** `raze::vx::simd<T, fixed_abi<N>>` / `dsimd<T>` / `dmask<T>` with triviality-preserving `{...}` brace initialization, plus SIMD/scalar `raze::math` kernels.
 
 ## Supported Architectures & Compilers
 
@@ -92,6 +113,7 @@ target_link_libraries(your_target PRIVATE raze::raze)
 | **Algorithms** | `<raze/algorithm/Algorithm.h>` | `<raze/algorithm/find/Find.h>`, `<raze/algorithm/transform/Transform.h>`, ... |
 | **SIMD (`raze::vx`)** | `<raze/vx/Algorithm.h>` | `<raze/vx/Simd.h>`, `<raze/vx/Mask.h>`, `<raze/vx/DynamicSimd.h>` |
 | **Math (`raze::math`)** | `<raze/math/Math.h>` | `<raze/math/BitCast.h>` |
+| **Concurrency (`raze::concurrency`)** | `<raze/concurrency/Concurrency.h>` | `<raze/concurrency/ThreadPool.h>`, `<raze/concurrency/Thread.h>`, `<raze/concurrency/SpinLatch.h>` |
 | **Metaprogramming** | `<raze/meta/Meta.h>` | `<raze/meta/Tuple.h>`, `<raze/meta/Expr.h>` |
 | **Options / Types** | `<raze/options/Options.h>` | `<raze/Types.h>` |
 

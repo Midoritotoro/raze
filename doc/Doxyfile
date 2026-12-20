@@ -2590,7 +2590,9 @@ INCLUDE_FILE_PATTERNS  =
 # #undef или рекурсивное раскрытие, используйте оператор := вместо оператора =.
 # Этот тег требует, чтобы тег ENABLE_PREPROCESSING был установлен в YES.
 
-PREDEFINED             = RAZE_DOXYGEN_INVOKED
+PREDEFINED             = RAZE_DOXYGEN_INVOKED \
+                         "raze_disable_warning_msvc(x)=" \
+                         RAZE_HAS_THREADS=1
 
 # Если теги MACRO_EXPANSION и EXPAND_ONLY_PREDEF оба установлены в YES, данный
 # тег можно использовать для указания списка имён макросов, которые должны быть

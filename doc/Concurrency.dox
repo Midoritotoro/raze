@@ -1,0 +1,136 @@
+/**
+ * @page concurrency_guide Concurrency & Thread Pool (raze::concurrency)
+ *
+ * `raze::concurrency` (`<raze/concurrency/Concurrency.h>`) provides a lightweight,
+ * cross-platform work-stealing thread pool, lock-free queues, latches, and OS thread
+ * wrappers. It powers `raze::options::par`, `threads<N>`/`(n)`, `grain_size<N>`/`(n)`,
+ * and `pool(p)` while remaining directly usable for custom parallel workloads.
+ *
+ * @see @ref raze_concurrency for the complete API reference.
+ * @see @ref options_and_ast for algorithm-level parallel scheduling options.
+ *
+ * ---
+ *
+ * @section conc_architecture Work-Stealing Architecture
+ *
+ * ```
+ * External caller                Worker i (pinned via cpu_topology)
+ *   submit(task)                   pop() LIFO (cache-warm)
+ *       |                                |
+ *       v                                v
+ * [mpmc_queue<4096>] <----(fallback)-- [work_stealing_deque<1024>]
+ *  (bounded Vyukov)                     ^
+ *                                       | try_steal() FIFO
+ *                                    Worker j (random victim)
+ * ```
+ *
+ * - **Local LIFO / Remote FIFO:** Each worker owns a bounded Chase-Lev
+ *   `work_stealing_deque<inline_task, 1024>`. Owners push/pop at the bottom end for
+ *   cache locality; idle thieves steal from the top end in FIFO order using a fast
+ *   thread-local PRNG to pick victims.
+ * - **Global inject queue:** External threads submit into a bounded lock-free Vyukov
+ *   `mpmc_queue<inline_task, 4096>` padded to `cache_line_size` (64 B) to avoid false sharing.
+ * - **Zero-allocation tasks (`inline_task`):** Every queued callable lives inside a
+ *   64-byte cache-line-aligned object (56 bytes of 16-byte-aligned inline storage plus
+ *   an 8-byte dispatcher pointer).
+ * - **Dekker parking (`thread_parker`):** Idle workers spin briefly with `cpu_pause()`,
+ *   yield, and then sleep on C++20 `std::atomic::wait` (falling back to
+ *   `std::mutex` + `std::condition_variable` where unavailable).
+ * - **Cooperative backpressure:** When a queue is full, producers wake workers and run
+ *   `try_execute_one()` up to a bounded recursion depth (`max_help_depth = 64`) so nested
+ *   submissions cannot deadlock.
+ * - **Platform backends:** Selected automatically via `src/raze/concurrency/platform/ThreadPlatform.h`:
+ *   Win32 (`_beginthreadex`, `SetThreadAffinityMask`), POSIX (`pthread`, Linux `sched_setaffinity`,
+ *   macOS QoS), or a portable `std::thread` fallback.
+ *
+ * ---
+ *
+ * @section conc_algo_integration Integration with `raze::algorithm`
+ *
+ * Parallel scheduling attaches orthogonally to eligible algorithms via `raze::options`:
+ *
+ * | Option | Form | Behavior |
+ * | :--- | :--- | :--- |
+ * | `options::par` | flag | Runs on `thread_pool::default_pool()` (`threads = 0`, `grain_size = 2048`). |
+ * | `options::threads<N>` / `threads(n)` | compile-time / runtime | Caps worker thread count (`1` executes sequentially). Implies `par`. |
+ * | `options::grain_size<N>` / `grain_size(n)` | compile-time / runtime | Minimum chunk size in elements (`0` falls back to `2048`). Implies `par`. |
+ * | `options::pool(p)` | runtime (`thread_pool&`) | Dispatches chunks onto custom pool `p`. Implies `par`. |
+ *
+ * See @ref algorithm_matrix for the exact list of algorithms supporting `par`.
+ *
+ * ---
+ *
+ * @section conc_examples Examples
+ *
+ * ### 1. Custom `thread_pool`, `spin_latch`, and Cooperative Waiting
+ *
+ * ```cpp
+ * #include <array>
+ * #include <atomic>
+ * #include <iostream>
+ * #include <raze/concurrency/Concurrency.h>
+ *
+ * int main() {
+ *     using namespace raze::concurrency;
+ *
+ *     // 1. Custom thread_pool + spin_latch with cooperative helping
+ *     thread_pool pool(2);
+ *     spin_latch done(4);
+ *     std::atomic<int> total{0};
+ *
+ *     for (int i = 1; i <= 4; ++i) {
+ *         pool.submit([i, &total, &done]() noexcept {
+ *             total.fetch_add(i * 10, std::memory_order_relaxed);
+ *             done.count_down();
+ *         });
+ *     }
+ *     while (!done.try_wait()) {
+ *         if (!pool.try_execute_one())
+ *             cpu_pause();
+ *     }
+ *     std::cout << "pool total : " << total.load() << '\n';
+ *
+ *     // 2. Direct OS thread with attributes & CPU topology query
+ *     const auto cores = cpu_topology::available_cores();
+ *     thread_attributes attr;
+ *     attr.priority = thread_priority::normal;
+ *     if (!cores.empty())
+ *         attr.core_affinity = cores[0];
+ *
+ *     int worker_result = 0;
+ *     thread worker;
+ *     worker.start(attr, [&worker_result]() noexcept {
+ *         worker_result = 42;
+ *     });
+ *     worker.join();
+ *     std::cout << "worker res : " << worker_result << '\n';
+ *     return 0;
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * pool total : 100
+ * worker res : 42
+ * ```
+ *
+ * ---
+ *
+ * @section conc_contracts Contracts, Caveats & Build Macros
+ *
+ * - **`inline_task` SBO & `noexcept` contract:** Submitted lambdas must satisfy
+ *   `sizeof(F) <= 56`, `alignof(F) <= 16`, `std::is_nothrow_invocable_v<F&>`, and be either
+ *   `noexcept`-move-constructible or trivially copyable. Larger states should be passed by
+ *   pointer/reference to a stack- or heap-owned context struct.
+ * - **Disabling threads (`-DRAZE_NO_THREADS`):** Compiles out OS threads, queues, and
+ *   parking; `thread_pool::submit` executes tasks immediately on the calling thread,
+ *   `thread_count()` returns `1`, and `raze::options::par` algorithms degrade cleanly to
+ *   single-threaded execution.
+ * - **Windows `default_pool()` lifetime:** On Win32, `thread_pool::default_pool()` is
+ *   intentionally heap-allocated and leaked at process exit to prevent OS Loader-Lock
+ *   deadlocks inside `ExitProcess`. Custom `thread_pool` instances join all workers
+ *   deterministically in their destructor.
+ * - **Affinity availability:** `cpu_topology::available_cores()` returns the process's
+ *   permitted logical cores on Windows and Linux; on platforms where affinity queries are
+ *   unavailable, it returns an empty vector and workers remain unpinned.
+ */

@@ -10,7 +10,7 @@
  *
  * ---
  *
- * @section cookbook_recipes 1. Practical Cookbook Recipes
+ * @section cookbook_recipes Practical Cookbook Recipes
  *
  * ### Recipe 1: Portable Fixed-Width + VLA Kernel (`dsimd`, `vx::size`, `first_n`)
  *
@@ -172,7 +172,7 @@
  *
  * ---
  *
- * @section troubleshooting_faq 2. Troubleshooting & Common Diagnostics
+ * @section troubleshooting_faq Troubleshooting & Common Diagnostics
  *
  * | Symptom / Diagnostic | Likely Cause | Fix |
  * | :--- | :--- | :--- |

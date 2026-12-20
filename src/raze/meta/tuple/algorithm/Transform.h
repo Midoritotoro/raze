@@ -4,6 +4,7 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+/// @cond
 template <sizetype I, class F, class T, class ... Ts>
 raze_always_inline constexpr decltype(auto) map_step(F& f, T&& t, Ts&& ... ts) {
     return invoke(f, adl_get<I>(std::forward<T>(t)), adl_get<I>(std::forward<Ts>(ts))...);
@@ -56,7 +57,24 @@ struct select_op {
         return static_cast<bool>(m) ? std::forward<A>(a) : std::forward<B>(b);
     }
 };
+/// @endcond
 
+/**
+ * @ingroup raze_meta_tuple_transform
+ * @razeheader{raze/meta/Meta.h}
+ * @brief Applies `f` element-wise across one or more equal-size `tuple_like` objects.
+ *
+ * Returns a `raze::meta::tuple` holding the decayed, `std::reference_wrapper`-unwrapped
+ * result of `f(get<I>(t), get<I>(ts)...)` for each index `I` in `[0, size_v<T>)`.
+ *
+ * @tparam F Element-wise callable.
+ * @tparam T First `tuple_like` object.
+ * @tparam Ts Additional `tuple_like` objects matching `size_v<T>`.
+ * @param f Callable invoked once per index.
+ * @param t First source tuple-like object.
+ * @param ts Additional source tuple-like objects.
+ * @return `tuple` of transformed results.
+ */
 template <class F, tuple_like T, tuple_like ... Ts>
 raze_nodiscard raze_always_inline constexpr auto map(F&& f, T&& t, Ts&& ... ts)
     requires (same_size_tuples<T, Ts...>)
@@ -65,6 +83,18 @@ raze_nodiscard raze_always_inline constexpr auto map(F&& f, T&& t, Ts&& ... ts)
         std::forward<T>(t), std::forward<Ts>(ts)...);
 }
 
+/**
+ * @ingroup raze_meta_tuple_transform
+ * @razeheader{raze/meta/Meta.h}
+ * @brief Alias for `raze::meta::map`: applies `f` element-wise across equal-size `tuple_like` objects.
+ * @tparam F Element-wise callable.
+ * @tparam T First `tuple_like` object.
+ * @tparam Ts Additional `tuple_like` objects matching `size_v<T>`.
+ * @param f Callable invoked once per index.
+ * @param t First source tuple-like object.
+ * @param ts Additional source tuple-like objects.
+ * @return `tuple` of transformed results.
+ */
 template <class F, tuple_like T, tuple_like ... Ts>
 raze_nodiscard raze_always_inline constexpr auto transform(F&& f, T&& t, Ts&& ... ts) 
     requires (same_size_tuples<T, Ts...>)
@@ -72,6 +102,18 @@ raze_nodiscard raze_always_inline constexpr auto transform(F&& f, T&& t, Ts&& ..
     return meta::map(std::forward<F>(f), std::forward<T>(t), std::forward<Ts>(ts)...);
 }
 
+/**
+ * @ingroup raze_meta_tuple_transform
+ * @razeheader{raze/meta/Meta.h}
+ * @brief Applies `f` element-wise in reverse index order (`size_v<T> - 1` down to `0`).
+ * @tparam F Element-wise callable.
+ * @tparam T First `tuple_like` object.
+ * @tparam Ts Additional `tuple_like` objects matching `size_v<T>`.
+ * @param f Callable invoked once per index in descending order.
+ * @param t First source tuple-like object.
+ * @param ts Additional source tuple-like objects.
+ * @return `tuple` of transformed results in reversed order.
+ */
 template <class F, tuple_like T, tuple_like ... Ts>
 raze_nodiscard raze_always_inline constexpr auto map_reversed(F&& f, T&& t, Ts&& ... ts)
     requires (same_size_tuples<T, Ts...>)
@@ -81,6 +123,18 @@ raze_nodiscard raze_always_inline constexpr auto map_reversed(F&& f, T&& t, Ts&&
         std::forward<T>(t), std::forward<Ts>(ts)...);
 }
 
+/**
+ * @ingroup raze_meta_tuple_transform
+ * @razeheader{raze/meta/Meta.h}
+ * @brief Alias for `raze::meta::map_reversed`: applies `f` element-wise in reverse index order.
+ * @tparam F Element-wise callable.
+ * @tparam T First `tuple_like` object.
+ * @tparam Ts Additional `tuple_like` objects matching `size_v<T>`.
+ * @param f Callable invoked once per index in descending order.
+ * @param t First source tuple-like object.
+ * @param ts Additional source tuple-like objects.
+ * @return `tuple` of transformed results in reversed order.
+ */
 template <class F, tuple_like T, tuple_like ... Ts>
 raze_nodiscard raze_always_inline constexpr auto transform_reversed(F&& f, T&& t, Ts&& ... ts) 
     requires (same_size_tuples<T, Ts...>)
@@ -88,6 +142,18 @@ raze_nodiscard raze_always_inline constexpr auto transform_reversed(F&& f, T&& t
     return meta::map_reversed(std::forward<F>(f), std::forward<T>(t), std::forward<Ts>(ts)...);
 }
 
+/**
+ * @ingroup raze_meta_tuple_transform
+ * @razeheader{raze/meta/Meta.h}
+ * @brief Applies `f(index<I>, get<I>(t), get<I>(ts)...)` across equal-size `tuple_like` objects.
+ * @tparam F Indexed callable accepting `(index_t<I>, elems...)`.
+ * @tparam T First `tuple_like` object.
+ * @tparam Ts Additional `tuple_like` objects matching `size_v<T>`.
+ * @param f Callable invoked once per index with compile-time `index<I>` tag.
+ * @param t First source tuple-like object.
+ * @param ts Additional source tuple-like objects.
+ * @return `tuple` of transformed results.
+ */
 template <class F, tuple_like T, tuple_like ... Ts>
 raze_nodiscard raze_always_inline constexpr auto map_index(F&& f, T&& t, Ts&& ... ts)
     requires (same_size_tuples<T, Ts...>)
@@ -96,6 +162,18 @@ raze_nodiscard raze_always_inline constexpr auto map_index(F&& f, T&& t, Ts&& ..
         std::forward<T>(t), std::forward<Ts>(ts)...);
 }
 
+/**
+ * @ingroup raze_meta_tuple_transform
+ * @razeheader{raze/meta/Meta.h}
+ * @brief Applies `f(index<I>, get<I>(t), get<I>(ts)...)` in reverse index order (`size_v<T> - 1` down to `0`).
+ * @tparam F Indexed callable accepting `(index_t<I>, elems...)`.
+ * @tparam T First `tuple_like` object.
+ * @tparam Ts Additional `tuple_like` objects matching `size_v<T>`.
+ * @param f Callable invoked once per index in descending order with compile-time `index<I>` tag.
+ * @param t First source tuple-like object.
+ * @param ts Additional source tuple-like objects.
+ * @return `tuple` of transformed results in reversed order.
+ */
 template <class F, tuple_like T, tuple_like ... Ts>
 raze_nodiscard raze_always_inline constexpr auto map_index_reversed(F&& f, T&& t, Ts&& ... ts)
     requires (same_size_tuples<T, Ts...>)
@@ -105,6 +183,16 @@ raze_nodiscard raze_always_inline constexpr auto map_index_reversed(F&& f, T&& t
         std::forward<T>(t), std::forward<Ts>(ts)...);
 }
 
+/**
+ * @ingroup raze_meta_tuple_transform
+ * @razeheader{raze/meta/Meta.h}
+ * @brief Applies `f` to each consecutive pair `(get<I>(t), get<I + 1>(t))`.
+ * @tparam F Binary callable invoked on adjacent elements.
+ * @tparam T A `tuple_like` object.
+ * @param f Binary callable.
+ * @param t Source tuple-like object.
+ * @return `tuple` of length `size_v<T> - 1`, or `tuple<>` when `size_v<T> < 2`.
+ */
 template <class F, tuple_like T>
 raze_nodiscard raze_always_inline constexpr auto adjacent_map(F&& f, T&& t) {
     constexpr sizetype n = size_v<T>;
@@ -112,11 +200,32 @@ raze_nodiscard raze_always_inline constexpr auto adjacent_map(F&& f, T&& t) {
     else return adjacent_map_impl(std::make_index_sequence<n - 1>{}, f, std::forward<T>(t));
 }
 
+/**
+ * @ingroup raze_meta_tuple_transform
+ * @razeheader{raze/meta/Meta.h}
+ * @brief Converts every element of `t` to `Target` via `static_cast<Target>`.
+ * @tparam Target Destination scalar/element type.
+ * @tparam T A `tuple_like` object.
+ * @param t Source tuple-like object.
+ * @return Homogeneous `tuple` of `size_v<T>` elements of type `Target`.
+ */
 template <class Target, tuple_like T>
 raze_nodiscard raze_always_inline constexpr auto member_cast(T&& t) {
     return member_cast_impl<Target>(std::make_index_sequence<size_v<T>>{}, std::forward<T>(t));
 }
 
+/**
+ * @ingroup raze_meta_tuple_transform
+ * @razeheader{raze/meta/Meta.h}
+ * @brief Selects lane-by-lane between `on_true` and `on_false` using boolean mask tuple `mask`.
+ * @tparam Mask Tuple-like sequence of mask values convertible to `bool`.
+ * @tparam A Tuple-like sequence selected where mask is truthy.
+ * @tparam B Tuple-like sequence selected where mask is falsy.
+ * @param mask Condition tuple.
+ * @param on_true Values chosen when the corresponding mask element is true.
+ * @param on_false Values chosen when the corresponding mask element is false.
+ * @return `tuple` containing the selected element at each index.
+ */
 template <tuple_like Mask, tuple_like A, tuple_like B>
 raze_nodiscard raze_always_inline constexpr auto select(Mask&& mask, A&& on_true, B&& on_false)
     requires (same_size_tuples<Mask, A, B>)
@@ -124,6 +233,20 @@ raze_nodiscard raze_always_inline constexpr auto select(Mask&& mask, A&& on_true
     return meta::map(select_op{}, std::forward<Mask>(mask), std::forward<A>(on_true), std::forward<B>(on_false));
 }
 
+/**
+ * @ingroup raze_meta_tuple_transform
+ * @razeheader{raze/meta/Meta.h}
+ * @brief Selects lane-by-lane between `on_true` and `on_false` using a custom ternary `blend_op(m, a, b)`.
+ * @tparam Mask Tuple-like mask/predicate sequence.
+ * @tparam A First candidate tuple-like sequence.
+ * @tparam B Second candidate tuple-like sequence.
+ * @tparam BlendOp Ternary blend callable invoked as `blend_op(get<I>(mask), get<I>(on_true), get<I>(on_false))`.
+ * @param mask Condition tuple.
+ * @param on_true First candidate tuple.
+ * @param on_false Second candidate tuple.
+ * @param blend_op Custom blend callable (e.g., `raze::vx::select`).
+ * @return `tuple` of blended results.
+ */
 template <tuple_like Mask, tuple_like A, tuple_like B, class BlendOp>
 raze_nodiscard raze_always_inline constexpr auto select(Mask&& mask, A&& on_true, B&& on_false, BlendOp&& blend_op) 
     requires (same_size_tuples<Mask, A, B>)

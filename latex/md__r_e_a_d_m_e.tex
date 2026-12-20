@@ -1,0 +1,168 @@
+\chapter{README }
+\hypertarget{md__r_e_a_d_m_e}{}\label{md__r_e_a_d_m_e}\index{README@{README}}
+
+
+ \hypertarget{md__r_e_a_d_m_e_autotoc_md0}{}\doxysection{\texorpdfstring{raze}{raze}}\label{md__r_e_a_d_m_e_autotoc_md0}
+{\bfseries{Rapid Algorithms \& Zero-\/overhead Abstractions Extension}} — a header-\/only {\bfseries{C++20 / C++23}} library combining portable fixed-\/width and Variable-\/\+Length Array (VLA) SIMD ({\ttfamily raze::\+vx}), vector/\+scalar math ({\ttfamily raze::\+math}), compile-\/time tuples \& expression ASTs ({\ttfamily raze::\+meta}), cross-\/platform work-\/stealing concurrency ({\ttfamily raze::\+concurrency}), and runtime-\/dispatched STL-\/compatible algorithms ({\ttfamily raze::\+algorithm}).
+
+\href{https://midoritotoro.github.io/raze/}{\texttt{}}
+
+📖 {\bfseries{Online Documentation:}} \href{https://midoritotoro.github.io/raze/}{\texttt{https:\+/\+/\+midoritotoro.\+github.\+io/\+raze/}}\hypertarget{md__r_e_a_d_m_e_autotoc_md1}{}\doxysubsection{\texorpdfstring{At a Glance}{At a Glance}}\label{md__r_e_a_d_m_e_autotoc_md1}
+Write one generic lambda and compile with plain {\ttfamily -\/O3} — no {\ttfamily -\/mavx2}, no {\ttfamily +sve}, no Open\+MP pragmas, and no hand-\/written thread boilerplate:
+
+
+\begin{DoxyCode}{0}
+\DoxyCodeLine{\textcolor{preprocessor}{\#include\ <iostream>}}
+\DoxyCodeLine{\textcolor{preprocessor}{\#include\ <vector>}}
+\DoxyCodeLine{\textcolor{preprocessor}{\#include\ <raze/algorithm/transform/Transform.h>}}
+\DoxyCodeLine{\textcolor{preprocessor}{\#include\ <raze/math/Math.h>}}
+\DoxyCodeLine{}
+\DoxyCodeLine{\textcolor{keywordtype}{int}\ main()\ \{}
+\DoxyCodeLine{\ \ \ \ std::vector<float>\ a\{1.0f,\ 2.0f,\ 3.0f,\ 4.0f,\ 5.0f\};}
+\DoxyCodeLine{\ \ \ \ std::vector<float>\ b\{10.0f,\ 20.0f,\ 30.0f,\ 40.0f,\ 50.0f\};}
+\DoxyCodeLine{\ \ \ \ std::vector<float>\ out(a.size());}
+\DoxyCodeLine{\ \ \ \ \textcolor{keyword}{const}\ \textcolor{keywordtype}{float}\ alpha\ =\ 2.0f;}
+\DoxyCodeLine{}
+\DoxyCodeLine{\ \ \ \ \textcolor{keyword}{auto}\ kernel\ =\ [alpha](\textcolor{keyword}{auto}\ x,\ \textcolor{keyword}{auto}\ y)\ \textcolor{keyword}{noexcept}\ \{}
+\DoxyCodeLine{\ \ \ \ \ \ \ \ \textcolor{keywordflow}{return}\ raze::math::fma(alpha,\ x,\ y);}
+\DoxyCodeLine{\ \ \ \ \};}
+\DoxyCodeLine{}
+\DoxyCodeLine{\ \ \ \ \textcolor{comment}{//\ 1.\ Plain\ -\/O3:\ auto-\/dispatched\ to\ AVX-\/512\ /\ AVX2+FMA3\ /\ SVE2\ VLA\ /\ RVV\ 1.0\ VLA}}
+\DoxyCodeLine{\ \ \ \ raze::algorithm::transform(a,\ b,\ out.data(),\ kernel);}
+\DoxyCodeLine{}
+\DoxyCodeLine{\ \ \ \ \textcolor{comment}{//\ 2.\ Add\ [par]\ for\ multi-\/threaded\ SIMD/VLA\ across\ a\ work-\/stealing\ thread\ pool}}
+\DoxyCodeLine{\ \ \ \ raze::algorithm::transform[raze::options::par](a,\ b,\ out.data(),\ kernel);}
+\DoxyCodeLine{}
+\DoxyCodeLine{\ \ \ \ \textcolor{comment}{//\ 3.\ Tune\ threads/grain\_size\ at\ compile\ time\ (<N>)\ or\ runtime\ ((n))\ —\ implies\ par}}
+\DoxyCodeLine{\ \ \ \ \textcolor{comment}{//\ \ \ \ Also\ supports\ custom\ pools\ via\ [raze::options::pool(custom\_pool)]}}
+\DoxyCodeLine{\ \ \ \ \textcolor{keyword}{const}\ raze::sizetype\ chunk\ =\ 2048;}
+\DoxyCodeLine{\ \ \ \ raze::algorithm::transform[raze::options::threads<4>]}
+\DoxyCodeLine{\ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ \ [raze::options::grain\_size(chunk)](a,\ b,\ out.data(),\ kernel);}
+\DoxyCodeLine{}
+\DoxyCodeLine{\ \ \ \ \textcolor{keywordflow}{for}\ (\textcolor{keywordtype}{float}\ v\ :\ out)\ std::cout\ <<\ v\ <<\ \textcolor{charliteral}{'\ '};}
+\DoxyCodeLine{\ \ \ \ std::cout\ <<\ \textcolor{charliteral}{'\(\backslash\)n'};}
+\DoxyCodeLine{\}}
+
+\end{DoxyCode}
+
+
+Possible output: 
+\begin{DoxyCode}{0}
+\DoxyCodeLine{12\ 24\ 36\ 48\ 60}
+
+\end{DoxyCode}
+
+
+{\bfseries{One portable {\ttfamily -\/O3} build →}}
+
+
+\begin{DoxyTable}{2}{}{}{1}
+\SetCell{bg=\tableheadbgcolor,font=\bfseries}Target  &\SetCell{bg=\tableheadbgcolor,font=\bfseries}What {\ttfamily raze} runs automatically  \\
+{\bfseries{x86-\/64}}  &Runtime dispatch across {\ttfamily SSE2} ↔ {\ttfamily SSE4.\+2} ↔ {\ttfamily AVX2+\+FMA3} ↔ {\ttfamily AVX-\/512} ({\ttfamily AVX-\/512\+VBMI2})  \\
+{\bfseries{ARM64}}  &Runtime dispatch across {\ttfamily NEON} ↔ {\ttfamily SVE} ↔ {\ttfamily SVE2} hardware VLA  \\
+{\bfseries{RISC-\/V}}  &Width-\/agnostic {\ttfamily RVV 1.\+0} VLA ({\ttfamily vsetvli} loop \& masked tail; {\ttfamily RVV10\+\_\+B} dispatch on Clang)  \\
+{\bfseries{Multi-\/core}}  &Just add {\ttfamily \+[options::\+par]} — work-\/stealing {\ttfamily thread\+\_\+pool} with full SIMD/\+\+VLA inside every chunk  \\
+\end{DoxyTable}
+
+
+See real emitted assembly in \href{doc/CodegenExamples.dox}{\texttt{Real C++ to ASM Codegen Examples}}.\hypertarget{md__r_e_a_d_m_e_autotoc_md2}{}\doxysubsection{\texorpdfstring{Key Features}{Key Features}}\label{md__r_e_a_d_m_e_autotoc_md2}
+
+\begin{DoxyItemize}
+\item {\bfseries{Zero-\/\+Configuration Runtime ISA Dispatch:}} Portable baseline builds automatically select the fastest kernel supported by the host CPU — AVX2+\+FMA3, AVX-\/512\+VBMI2, ARM SVE/\+\+SVE2, POWER10 VSX, or RISC-\/V RVV 1.\+0+Zba/\+\+Zbb.
+\item {\bfseries{Arbitrary Lambdas on Fixed-\/\+Width \& VLA:}} Pure generic lambdas over {\ttfamily raze::\+vx} and {\ttfamily raze::\+math} capture into stateless {\ttfamily meta::\+ast\+\_\+pack} ASTs and lower cleanly to both fixed-\/width SIMD and predicated VLA loops across every ISA pass.
+\item {\bfseries{One-\/\+Bracket Multi-\/\+Threading ({\ttfamily raze::\+concurrency}):}} Attach {\ttfamily \+[options::\+par]} for {\ttfamily par\+\_\+unseq} execution, or tune directly with {\ttfamily threads\texorpdfstring{$<$}{<}N\texorpdfstring{$>$}{>}} / {\ttfamily threads(n)}, {\ttfamily grain\+\_\+size\texorpdfstring{$<$}{<}N\texorpdfstring{$>$}{>}} / {\ttfamily grain\+\_\+size(n)}, and custom {\ttfamily pool(p)} (all imply {\ttfamily par}; tiny ranges, {\ttfamily constexpr}, and {\ttfamily -\/DRAZE\+\_\+\+NO\+\_\+\+THREADS} fall back cleanly to the calling thread).
+\item {\bfseries{Orthogonal Options ({\ttfamily \+[...]}):}} Compose {\ttfamily unroll\texorpdfstring{$<$}{<}N\texorpdfstring{$>$}{>}}, {\ttfamily aligned\texorpdfstring{$<$}{<}Ns...\texorpdfstring{$>$}{>}}, per-\/compiler {\ttfamily strategy\texorpdfstring{$<$}{<}...\texorpdfstring{$>$}{>}}, {\ttfamily strict\+\_\+types}, {\ttfamily fautovec}, {\ttfamily fstatic}, and {\ttfamily fscalar} freely without changing call-\/site signatures.
+\item {\bfseries{Explicit Portable SIMD \& Math:}} {\ttfamily raze::\+vx::\+simd\texorpdfstring{$<$}{<}T, fixed\+\_\+abi\texorpdfstring{$<$}{<}N\texorpdfstring{$>$}{>}\texorpdfstring{$>$}{>}} / {\ttfamily dsimd\texorpdfstring{$<$}{<}T\texorpdfstring{$>$}{>}} / {\ttfamily dmask\texorpdfstring{$<$}{<}T\texorpdfstring{$>$}{>}} with triviality-\/preserving {\ttfamily \{...\}} brace initialization, plus SIMD/\+scalar {\ttfamily raze::\+math} kernels.
+\end{DoxyItemize}\hypertarget{md__r_e_a_d_m_e_autotoc_md3}{}\doxysubsection{\texorpdfstring{Supported Architectures \& Compilers}{Supported Architectures \& Compilers}}\label{md__r_e_a_d_m_e_autotoc_md3}
+
+\begin{DoxyTable}{3}{}{}{1}
+\SetCell{bg=\tableheadbgcolor,font=\bfseries}Architecture  &\SetCell{bg=\tableheadbgcolor,font=\bfseries}Instruction Sets  &\SetCell{bg=\tableheadbgcolor,font=\bfseries}Dispatch / Execution Model  \\
+{\bfseries{x86 / x86-\/64}}  &SSE2–\+SSE4.2, AVX, AVX2, FMA3, AVX-\/512 (F/\+\+BW/\+\+DQ/\+\+VL/\+\+CD/\+\+VBMI/\+\+VBMI2)  &Runtime Multi-\/\+Target (GCC/\+\+Clang/\+\+ICPX) \& Inline CPUID (MSVC)  \\
+{\bfseries{ARM64 (AArch64)}}  &NEON, SVE, SVE2  &Runtime NEON ↔ SVE ↔ SVE2 \& hardware VLA  \\
+{\bfseries{RISC-\/V (RV64/\+\+RV32)}}  &RVV 1.\+0 ({\ttfamily V}), Zba / Zbb ({\ttfamily RVV10\+\_\+B})  &Static VLA (GCC) \& VLA + Runtime {\ttfamily RVV10} ↔ {\ttfamily RVV10\+\_\+B} (Clang 17+)  \\
+{\bfseries{Power\+PC (ppc64le)}}  &Alti\+Vec, VSX (POWER7–\+POWER10)  &Runtime VSX Multi-\/\+Target (Clang) / Baseline {\ttfamily -\/mcpu} (GCC)  \\
+{\bfseries{Web\+Assembly}}  &Wasm SIMD128  &Compile-\/time ({\ttfamily -\/msimd128})  \\
+\end{DoxyTable}
+
+
+
+\begin{DoxyItemize}
+\item {\bfseries{Compilers:}} GCC 11+, Clang 12+ (tested up to Clang 21), MSVC VS 2022 (19.\+30+), Clang-\/\+CL 14+, Intel ICPX 2024.\+0+, AMD AOCC 4.\+0+, NVIDIA {\ttfamily nvc++} 23.\+0+, Emscripten 3.\+1+.
+\item {\bfseries{C++20 vs C++23:}} C++23 enables multi-\/argument {\ttfamily operator\+[...]} (e.\+g., {\ttfamily vx::\+load\texorpdfstring{$<$}{<}V\texorpdfstring{$>$}{>}\+[mask, alt](ptr)}); under strict C++20, chain brackets ({\ttfamily vx::\+load\texorpdfstring{$<$}{<}V\texorpdfstring{$>$}{>}\+[mask]\+[alt](ptr)}).
+\end{DoxyItemize}\hypertarget{md__r_e_a_d_m_e_autotoc_md4}{}\doxysubsection{\texorpdfstring{CMake Integration}{CMake Integration}}\label{md__r_e_a_d_m_e_autotoc_md4}
+Requires {\bfseries{CMake 3.\+28+}} and a {\bfseries{C++20}} (or {\bfseries{C++23}} recommended) compiler. Exposes header-\/only interface target {\ttfamily raze::\+raze}.
+
+
+\begin{DoxyCode}{0}
+\DoxyCodeLine{include(FetchContent)}
+\DoxyCodeLine{}
+\DoxyCodeLine{FetchContent\_Declare(}
+\DoxyCodeLine{\ \ \ \ raze}
+\DoxyCodeLine{\ \ \ \ GIT\_REPOSITORY\ https://github.com/Midoritotoro/raze.git}
+\DoxyCodeLine{\ \ \ \ GIT\_TAG\ \ \ \ \ \ \ \ main}
+\DoxyCodeLine{)}
+\DoxyCodeLine{FetchContent\_MakeAvailable(raze)}
+\DoxyCodeLine{}
+\DoxyCodeLine{target\_link\_libraries(your\_target\ PRIVATE\ raze::raze)}
+
+\end{DoxyCode}
+
+
+Or via an installed package:
+
+
+\begin{DoxyCode}{0}
+\DoxyCodeLine{find\_package(raze\ REQUIRED)}
+\DoxyCodeLine{target\_link\_libraries(your\_target\ PRIVATE\ raze::raze)}
+
+\end{DoxyCode}
+
+
+
+\begin{DoxyTable}{3}{}{}{1}
+\SetCell{bg=\tableheadbgcolor,font=\bfseries}Category  &\SetCell{bg=\tableheadbgcolor,font=\bfseries}Umbrella Header  &\SetCell{bg=\tableheadbgcolor,font=\bfseries}Granular Headers  \\
+{\bfseries{Algorithms}}  &{\ttfamily \texorpdfstring{$<$}{<}raze/\+algorithm/\+\+Algorithm.\+h\texorpdfstring{$>$}{>}}  &{\ttfamily \texorpdfstring{$<$}{<}raze/\+algorithm/\+find/\+\+Find.\+h\texorpdfstring{$>$}{>}}, {\ttfamily \texorpdfstring{$<$}{<}raze/\+algorithm/\+transform/\+\+Transform.\+h\texorpdfstring{$>$}{>}}, ...  \\
+{\bfseries{SIMD ({\ttfamily raze::\+vx})}}  &{\ttfamily \texorpdfstring{$<$}{<}raze/\+vx/\+\+Algorithm.\+h\texorpdfstring{$>$}{>}}  &{\ttfamily \texorpdfstring{$<$}{<}raze/\+vx/\+\+Simd.\+h\texorpdfstring{$>$}{>}}, {\ttfamily \texorpdfstring{$<$}{<}raze/\+vx/\+\+Mask.\+h\texorpdfstring{$>$}{>}}, {\ttfamily \texorpdfstring{$<$}{<}raze/\+vx/\+\+Dynamic\+Simd.\+h\texorpdfstring{$>$}{>}}  \\
+{\bfseries{Math ({\ttfamily raze::\+math})}}  &{\ttfamily \texorpdfstring{$<$}{<}raze/\+math/\+\+Math.\+h\texorpdfstring{$>$}{>}}  &{\ttfamily \texorpdfstring{$<$}{<}raze/\+math/\+\+Bit\+Cast.\+h\texorpdfstring{$>$}{>}}  \\
+{\bfseries{Concurrency ({\ttfamily raze::\+concurrency})}}  &{\ttfamily \texorpdfstring{$<$}{<}raze/\+concurrency/\+\+Concurrency.\+h\texorpdfstring{$>$}{>}}  &{\ttfamily \texorpdfstring{$<$}{<}raze/\+concurrency/\+\+Thread\+Pool.\+h\texorpdfstring{$>$}{>}}, {\ttfamily \texorpdfstring{$<$}{<}raze/\+concurrency/\+\+Thread.\+h\texorpdfstring{$>$}{>}}, {\ttfamily \texorpdfstring{$<$}{<}raze/\+concurrency/\+\+Spin\+Latch.\+h\texorpdfstring{$>$}{>}}  \\
+{\bfseries{Metaprogramming}}  &{\ttfamily \texorpdfstring{$<$}{<}raze/\+meta/\+\+Meta.\+h\texorpdfstring{$>$}{>}}  &{\ttfamily \texorpdfstring{$<$}{<}raze/\+meta/\+\+Tuple.\+h\texorpdfstring{$>$}{>}}, {\ttfamily \texorpdfstring{$<$}{<}raze/\+meta/\+\+Expr.\+h\texorpdfstring{$>$}{>}}  \\
+{\bfseries{Options / Types}}  &{\ttfamily \texorpdfstring{$<$}{<}raze/\+options/\+\+Options.\+h\texorpdfstring{$>$}{>}}  &{\ttfamily \texorpdfstring{$<$}{<}raze/\+\+Types.\+h\texorpdfstring{$>$}{>}}  \\
+\end{DoxyTable}
+\hypertarget{md__r_e_a_d_m_e_autotoc_md5}{}\doxysubsection{\texorpdfstring{Building Tests, Benchmarks \& Docs}{Building Tests, Benchmarks \& Docs}}\label{md__r_e_a_d_m_e_autotoc_md5}
+Presets for Windows, Linux, cross-\/compilation (QEMU ARM64 / RISC-\/V / ppc64le), and benchmarks are defined in \href{CMakePresets.json}{\texttt{CMake\+Presets.\+json}}:
+
+
+\begin{DoxyCode}{0}
+\DoxyCodeLine{\#\ Clone\ with\ Google\ Benchmark\ submodule\ if\ running\ benchmarks}
+\DoxyCodeLine{git\ clone\ -\/-\/recursive\ https://github.com/Midoritotoro/raze.git}
+\DoxyCodeLine{}
+\DoxyCodeLine{\#\ Run\ unit\ tests\ (example\ Linux\ GCC\ preset)}
+\DoxyCodeLine{cmake\ -\/-\/preset\ Linux-\/GCC-\/Release}
+\DoxyCodeLine{cmake\ -\/-\/build\ -\/-\/preset\ Linux-\/GCC-\/Release\ -\/-\/target\ algorithm.order.ReverseTest}
+\DoxyCodeLine{ctest\ -\/-\/preset\ Linux-\/GCC-\/Release\ -\/-\/output-\/on-\/failure\ -\/R\ ReverseTest}
+\DoxyCodeLine{}
+\DoxyCodeLine{\#\ Run\ benchmarks\ \&\ generate\ comparison\ plots\ vs\ std}
+\DoxyCodeLine{python\ benchmarks/tools/PlotBenchmarks.py\ -\/-\/build\ -\/-\/targets\ FindBenchmark\ -\/-\/compilers\ gcc\ clang\ -\/-\/suffix\ portable}
+\DoxyCodeLine{}
+\DoxyCodeLine{\#\ Build\ Doxygen\ HTML\ documentation}
+\DoxyCodeLine{cd\ doc\ \&\&\ doxygen\ Doxyfile}
+
+\end{DoxyCode}
+\hypertarget{md__r_e_a_d_m_e_autotoc_md6}{}\doxysubsection{\texorpdfstring{Documentation}{Documentation}}\label{md__r_e_a_d_m_e_autotoc_md6}
+Online API \& User Guide (Git\+Hub Pages): {\bfseries{\href{https://midoritotoro.github.io/raze/}{\texttt{https:\+/\+/\+midoritotoro.\+github.\+io/\+raze/}}}}
+
+
+\begin{DoxyItemize}
+\item Documentation Entry Point
+\item \href{doc/DynamicDispatch.dox}{\texttt{Dynamic ISA Dispatch \& Execution Tiers}}
+\item \href{doc/VectorizationSemantics.dox}{\texttt{Execution Policies \& Vectorization Semantics}}
+\item \href{doc/CodegenExamples.dox}{\texttt{Real C++ to ASM Codegen Examples}}
+\item \href{doc/SimdAndAbi.dox}{\texttt{SIMD Types, ABIs \& Triviality}}
+\item \href{doc/OptionsAndAst.dox}{\texttt{Options, Expression AST \& Build Macros}}
+\item \href{doc/MathPrecision.dox}{\texttt{Math Precision, Rounding \& Special Values}}
+\item \href{doc/CookbookAndTroubleshooting.dox}{\texttt{Cookbook \& Troubleshooting}}
+\item \href{doc/BuildingAndBenchmarking.dox}{\texttt{Building, Testing \& Benchmarking}}
+\item \href{doc/PitfallsAndEdgeCases.dox}{\texttt{Non-\/\+Obvious Behavior, Caveats \& Edge Cases}}
+\item \href{doc/MetaAndUtilities.dox}{\texttt{Metaprogramming Tuple, Core Types \& CPU Detection}}
+\item \href{doc/SupportedArch.dox}{\texttt{Supported Architectures}} \& \href{doc/SupportedCompilers.dox}{\texttt{Supported Compilers}} 
+\end{DoxyItemize}

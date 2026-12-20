@@ -92,6 +92,7 @@ struct fill_t : Traits, dispatchable<fill_t<Traits>> {
 			const Tag broadcasted = math::bit_cast<vector_value_type>(static_cast<value_type>(_value));
 
 			raze_disable_unrolling do {
+				algorithm::prefetch_write<options::get_prefetch_distance<Traits>()>(ptr);
 				vx::store[policy](ptr, broadcasted);
 				advance_bytes(ptr, sizeof(Tag));
 			} while (ptr != aligned_end);
@@ -118,9 +119,19 @@ struct fill_t : Traits, dispatchable<fill_t<Traits>> {
 			const sizetype count = size() / sizeof(vector_value_type);
 			const auto vec = vx::broadcast<Tag>(math::bit_cast<vector_value_type>(static_cast<value_type>(_value)));
 			algorithm::for_each_predicated<Tag>(count, [&](sizetype offset, const typename Tag::mask_type& pg) raze_always_inline_lambda {
+				algorithm::prefetch_write<options::get_prefetch_distance<Traits>()>(base + offset);
 				vx::store[vx::safe][pg][policy](base + offset, vec);
 			});
 			source_type::from_ptr(_iterator, bytes_pointer_offset(base, size()));
+		}
+
+		template <class ParTraits>
+		raze_always_inline void operator()(parallel_tag, const ParTraits& tr, sizetype count)
+			requires(par::can_iter<unchecked_iterator_type, unchecked_sentinel_type> &&
+				std::is_copy_constructible_v<T>)
+		{
+			par::map1<fill_t, sizeof(value_type)>(tr, _iterator, count, T(_value));
+			_iterator += static_cast<std::iter_difference_t<unchecked_iterator_type>>(count);
 		}
 
 		constexpr raze_always_inline iterator_type result() const {
@@ -140,18 +151,6 @@ struct fill_t : Traits, dispatchable<fill_t<Traits>> {
 	constexpr raze_always_inline It operator()(It first, Sent last, const T& value) const
 		requires(std::output_iterator<It, const T&>)
 	{
-		if constexpr (options::is_par<Traits>() && par::can_iter<It, Sent> && std::is_copy_constructible_v<T>) {
-			if (!std::is_constant_evaluated()) {
-				const auto dist = last - first;
-				if (dist <= 0)
-					return std::move(first);
-
-				const sizetype total_size = static_cast<sizetype>(dist);
-				constexpr sizetype elem_sz = std::is_void_v<iter_value_or_void_t<It>> ? sizeof(T) : sizeof(iter_value_or_void_t<It>);
-				par::map1<fill_t, elem_sz>(this->traits(), first, total_size, T(value));
-				return first + static_cast<std::iter_difference_t<It>>(total_size);
-			}
-		}
 		return this->dispatch(get_source(std::move(first), std::move(last)), value);
 	}
 
@@ -160,10 +159,6 @@ struct fill_t : Traits, dispatchable<fill_t<Traits>> {
 		R&& r, const T& value) const
 			requires(std::ranges::output_range<R, const T&>)
 	{
-		if constexpr (options::is_par<Traits>() && par::can_range<R> && std::is_copy_constructible_v<T>) {
-			if (!std::is_constant_evaluated())
-				return (*this)(std::ranges::begin(r), std::ranges::end(r), value);
-		}
 		return this->dispatch(get_source(std::forward<R>(r)), value);
 	}
 };

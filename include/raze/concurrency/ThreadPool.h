@@ -21,6 +21,7 @@
 
 __RAZE_CONCURRENCY_NAMESPACE_BEGIN
 
+/// @cond
 namespace __detail {
 
 struct pool_tls_slot {
@@ -29,13 +30,37 @@ struct pool_tls_slot {
 };
 
 } // namespace __detail
+/// @endcond
 
+/**
+ * @ingroup raze_concurrency
+ * @razeheader{raze/concurrency/ThreadPool.h}
+ * @brief Cross-platform work-stealing thread pool backing `raze::options::par` and custom tasks.
+ *
+ * Architecture:
+ * - Each worker owns a bounded Chase-Lev `work_stealing_deque<inline_task, 1024>` (LIFO local pop,
+ *   FIFO random-victim stealing).
+ * - External producers submit into a bounded lock-free `mpmc_queue<inline_task, 4096>` inject queue.
+ * - Idle workers spin briefly, yield, and then park via a Dekker-synchronized `thread_parker`
+ *   (C++20 `std::atomic::wait` where supported, mutex/condition_variable fallback otherwise).
+ * - When a queue fills up, producers apply cooperative helping (`try_execute_one()`) up to a
+ *   bounded recursion depth to prevent deadlock under nested submissions.
+ *
+ * When compiled with `-DRAZE_NO_THREADS`, `thread_pool` runs submitted tasks inline on the calling
+ * thread and reports `thread_count() == 1`.
+ *
+ * @see @ref concurrency_guide
+ */
 class thread_pool {
 	static constexpr i32      max_help_depth = 64;
 	static constexpr sizetype deque_capacity = 1024;
 	static constexpr sizetype queue_capacity = 4096;
 
 public:
+	/**
+	 * @brief Constructs a pool with @p threads worker threads.
+	 * @param threads Worker count (`0` selects `cpu_topology::hardware_concurrency()`).
+	 */
 	explicit thread_pool(sizetype threads = 0) noexcept
 #if RAZE_HAS_THREADS
 		: _thread_count(threads == 0 ? static_cast<sizetype>(cpu_topology::hardware_concurrency()) : threads)
@@ -44,7 +69,9 @@ public:
 #endif
 	{
 #if RAZE_HAS_THREADS
+#  if defined(__cpp_exceptions) || defined(_CPPUNWIND)
 		try {
+#  endif
 			_inject_queue = std::make_unique<mpmc_queue<inline_task, queue_capacity>>();
 
 			_queues.reserve(_thread_count);
@@ -72,6 +99,7 @@ public:
 					__worker_loop(i);
 				});
 			}
+#  if defined(__cpp_exceptions) || defined(_CPPUNWIND)
 		}
 		catch (const std::exception& e) {
 			__detail::fatal_error("thread_pool::thread_pool", e.what());
@@ -79,6 +107,7 @@ public:
 		catch (...) {
 			__detail::fatal_error("thread_pool::thread_pool", "unknown exception during pool initialization");
 		}
+#  endif
 #else
 		(void)threads;
 #endif
@@ -98,6 +127,14 @@ public:
 	thread_pool(thread_pool&&) = delete;
 	thread_pool& operator=(thread_pool&&) = delete;
 
+	/**
+	 * @brief Submits a single `inline_task` for asynchronous execution.
+	 *
+	 * Workers push to their local deque first (falling back to the inject queue); external threads
+	 * push directly to the inject queue. Applies backpressure with cooperative helping if full.
+	 *
+	 * @param task Move-only task fitting within `inline_task`'s 56-byte SBO buffer.
+	 */
 	void submit(inline_task task) noexcept {
 #if RAZE_HAS_THREADS
 		++_tls_submit_depth;
@@ -129,6 +166,11 @@ public:
 #endif
 	}
 
+	/**
+	 * @brief Submits a contiguous array of @p count tasks and wakes waiting workers.
+	 * @param tasks Pointer to the first `inline_task` (moved out during submission).
+	 * @param count Number of tasks to submit.
+	 */
 	raze_never_inline void submit_bulk(inline_task* tasks, sizetype count) noexcept {
 #if RAZE_HAS_THREADS
 		if (count == 0)
@@ -168,6 +210,11 @@ public:
 #endif
 	}
 
+	/**
+	 * @brief Submits all tasks from a `std::ranges::sized_range` of `inline_task` objects.
+	 * @tparam Range Sized range whose elements are movable into `inline_task`.
+	 * @param tasks Range of tasks to enqueue.
+	 */
 	template <std::ranges::sized_range Range>
 	void submit_bulk(Range&& tasks) noexcept {
 		if constexpr (std::ranges::contiguous_range<Range> &&
@@ -216,11 +263,18 @@ public:
 		}
 	}
 
+	/**
+	 * @brief Attempts to pop or steal and execute one pending task on the calling thread.
+	 *
+	 * Ideal for cooperative waiting loops paired with `spin_latch::try_wait()`.
+	 *
+	 * @return `true` if a task was executed, `false` if no task was immediately available.
+	 */
 	raze_never_inline bool try_execute_one() noexcept {
 #if RAZE_HAS_THREADS
 		inline_task task;
 		const i32 id = __local_id();
-		if (__try_pop_any(id, task)) {
+		if (__try_pop_any(id, task) == __pop_status::success) {
 			task();
 			return true;
 		}
@@ -228,10 +282,17 @@ public:
 		return false;
 	}
 
+	/** @brief Returns the number of worker threads owned by this pool (`1` under `RAZE_NO_THREADS`). */
 	raze_nodiscard raze_always_inline sizetype thread_count() const noexcept {
 		return _thread_count;
 	}
 
+	/**
+	 * @brief Returns the process-wide default thread pool used by `raze::options::par`.
+	 *
+	 * @note On Windows, the singleton is intentionally heap-allocated and leaked at process exit
+	 *       to avoid deadlocks with the OS Loader Lock during `ExitProcess`.
+	 */
 	raze_never_inline static thread_pool& default_pool() noexcept {
 #if defined(raze_os_windows) && RAZE_HAS_THREADS
 		// Intentionally leaked on Win32 to avoid ExitProcess / Loader-Lock deadlock.
@@ -245,20 +306,27 @@ public:
 
 private:
 #if RAZE_HAS_THREADS
+	enum class __pop_status : u8 {
+		empty     = 0,
+		success   = 1,
+		contended = 2
+	};
+
 	raze_nodiscard raze_always_inline i32 __local_id() const noexcept {
 		return (_tls_slot.owner == this) ? _tls_slot.id : -1;
 	}
 
-	raze_always_inline bool __try_pop_any(i32 id, inline_task& task) noexcept {
+	raze_always_inline __pop_status __try_pop_any(i32 id, inline_task& task) noexcept {
 		if (id != -1 && _queues[id]->pop(task))
-			return true;
+			return __pop_status::success;
 		if (_inject_queue->pop(task))
-			return true;
+			return __pop_status::success;
 		return __try_steal(id, task);
 	}
 
-	raze_never_inline bool __try_steal(i32 id, inline_task& task) noexcept {
+	raze_never_inline __pop_status __try_steal(i32 id, inline_task& task) noexcept {
 		const sizetype start_idx = __detail::fast_rand(_tls_rand_state) % _thread_count;
+		bool any_contended = false;
 
 		for (i32 attempt = 0; attempt < 3; ++attempt) {
 			bool contended = false;
@@ -267,16 +335,18 @@ private:
 				if (id < 0 || victim != static_cast<sizetype>(id)) {
 					const steal_status st = _queues[victim]->try_steal(task);
 					if (st == steal_status::success)
-						return true;
-					if (st == steal_status::contended)
+						return __pop_status::success;
+					if (st == steal_status::contended) {
 						contended = true;
+						any_contended = true;
+					}
 				}
 			}
 			if (!contended)
 				break;
 			cpu_pause();
 		}
-		return false;
+		return any_contended ? __pop_status::contended : __pop_status::empty;
 	}
 
 	template <class TryPush>
@@ -303,14 +373,14 @@ private:
 		const i32 my_id = static_cast<i32>(id);
 
 		for (;;) {
-			if (__try_pop_any(my_id, task)) {
+			if (__try_pop_any(my_id, task) == __pop_status::success) {
 				task();
 				idle_count = 0;
 				continue;
 			}
 
 			if (_stop_flag.load(std::memory_order_acquire)) {
-				while (__try_pop_any(my_id, task))
+				while (__try_pop_any(my_id, task) == __pop_status::success)
 					task();
 				break;
 			}
@@ -326,9 +396,16 @@ private:
 			else {
 				const u32 ticket = _parker.prepare_wait();
 
-				if (__try_pop_any(my_id, task)) {
+				const __pop_status st = __try_pop_any(my_id, task);
+				if (st == __pop_status::success) {
 					_parker.cancel_wait();
 					task();
+					idle_count = 0;
+					continue;
+				}
+				if (st == __pop_status::contended) {
+					_parker.cancel_wait();
+					cpu_pause();
 					idle_count = 0;
 					continue;
 				}

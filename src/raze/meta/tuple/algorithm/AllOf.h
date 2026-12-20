@@ -4,6 +4,7 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+/// @cond
 template <class Pred, class T, class ... Ts, sizetype ... Is>
 raze_always_inline constexpr bool all_of_pred_impl(std::index_sequence<Is...>, Pred& pred, T&& t, Ts&& ... ts) {
     return (pred_step<Is>(pred, std::forward<T>(t), std::forward<Ts>(ts)...) && ...);
@@ -23,6 +24,7 @@ template <sizetype N, class T, sizetype ... Is>
 raze_always_inline constexpr bool all_of_rev_truthy_impl(std::index_sequence<Is...>, T&& t) {
     return (static_cast<bool>(adl_get<N - 1 - Is>(std::forward<T>(t))) && ...);
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_query

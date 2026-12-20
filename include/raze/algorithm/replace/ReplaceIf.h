@@ -5,6 +5,7 @@
 #endif
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <src/raze/vx/hw/configurable/bitwise/And.h>
+#include <src/raze/vx/hw/configurable/mask/AnyOf.h>
 #include <src/raze/vx/hw/configurable/construct/Broadcast.h>
 #include <src/raze/vx/hw/configurable/arithmetic/Convert.h>
 #include <src/raze/vx/hw/configurable/memory/Load.h>
@@ -87,8 +88,16 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 			const auto broadcasted = Tag(static_cast<vector_value_type>(_new_value));
 
 			raze_disable_unrolling do {
+				algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(ptr);
 				const auto data = vx::load<Tag>[alignment](ptr);
-				vx::store[alignment](ptr, vx::select[vx::convert<vector_value_type>(_predicate(_proj(data)))][data](broadcasted));
+				const auto mask = vx::convert<vector_value_type>(_predicate(_proj(data)));
+				if constexpr (options::is_sparse<Traits>()) {
+					if (vx::any_of(mask))
+						vx::store[alignment](ptr, vx::select[mask][data](broadcasted));
+				}
+				else {
+					vx::store[alignment](ptr, vx::select[mask][data](broadcasted));
+				}
 				advance_bytes(ptr, sizeof(Tag));
 			} while (ptr != aligned_end);
 
@@ -114,10 +123,15 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 		{
 			constexpr auto alignment = align::template policy_for<0, Tag>;
 			auto* ptr = algorithm::to_address(_iterator) + offset;
+			algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(ptr);
 			const auto data = vx::load<Tag>[vx::safe][pg][alignment](ptr);
 			decltype(auto) ref = vx::vla_wrap(data, pg);
 			const auto hit = vx::convert<vector_value_type>(
 				algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, ref)));
+			if constexpr (options::is_sparse<Traits>()) {
+				if (!vx::any_of[pg](hit))
+					return;
+			}
 			if constexpr (vx::vla_tag_type<Tag>) {
 				const auto replaced = vx::select[hit][data](vx::broadcast<Tag>(static_cast<vector_value_type>(_new_value)));
 				vx::store[vx::safe][pg][alignment](ptr, replaced);
@@ -125,6 +139,24 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 			else {
 				vx::store[vx::safe][vx::bit_and(hit, pg)][alignment](ptr, vx::broadcast<Tag>(static_cast<vector_value_type>(_new_value)));
 			}
+		}
+
+		template <class ParTraits>
+		raze_always_inline void operator()(parallel_tag, const ParTraits& tr, sizetype count)
+			requires(par::can_iter<unchecked_iterator_type, unchecked_sentinel_type> &&
+				std::is_copy_constructible_v<Value> &&
+				std::is_copy_constructible_v<Predicate> &&
+				std::is_copy_constructible_v<Projection>)
+		{
+			if constexpr (is_algo_equal_to_v<Predicate>) {
+				if constexpr (!Predicate::by_value && std::is_copy_constructible_v<typename Predicate::__mt_value_type>) {
+					const typename Predicate::__mt_value_type old_copy(_predicate._v);
+					Predicate pred_copy(old_copy);
+					par::map1_proj<replace_if_t>(tr, _iterator, count, _proj, pred_copy, Value(_new_value));
+					return;
+				}
+			}
+			par::map1_proj<replace_if_t>(tr, _iterator, count, _proj, _predicate, Value(_new_value));
 		}
 
 		raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size() requires(constexpr_sized_source<Source>) {
@@ -143,17 +175,6 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 			requires(std::indirect_unary_predicate<Predicate, std::projected<Iterator, Projection>> &&
 				std::indirectly_writable<Iterator, const Value&>)
 	{
-		if constexpr (options::is_par<Traits>() && par::can_iter<Iterator, Sentinel> && std::is_copy_constructible_v<Value>) {
-			if (!std::is_constant_evaluated()) {
-				const auto dist = sent - first;
-				if (dist <= 0)
-					return;
-
-				par::map1_proj<replace_if_t>(
-					this->traits(), first, static_cast<sizetype>(dist), std::move(proj), std::move(pred), Value(new_value));
-				return;
-			}
-		}
 		this->dispatch(get_source(std::move(first), std::move(sent)),
 			traits::fwd_fn(pred), traits::fwd_fn(proj), new_value);
 	}
@@ -165,12 +186,6 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 			requires(std::indirect_unary_predicate<Predicate, std::projected<std::ranges::iterator_t<Range>, Projection>> &&
 				std::indirectly_writable<std::ranges::iterator_t<Range>, const Value&>)
 	{
-		if constexpr (options::is_par<Traits>() && par::can_range<Range> && std::is_copy_constructible_v<Value>) {
-			if (!std::is_constant_evaluated()) {
-				(*this)(std::ranges::begin(r), std::ranges::end(r), traits::fwd_fn(pred), new_value, traits::fwd_fn(proj));
-				return;
-			}
-		}
 		this->dispatch(get_source(r),
 			traits::fwd_fn(pred), traits::fwd_fn(proj), new_value);
 	}

@@ -19,6 +19,7 @@ raze_nodiscard raze_always_inline constexpr auto swap_adjacent_ref(T&& t, index_
     return meta::swap_adjacent_ref<GroupSize>(std::forward<T>(t));
 }
 
+/// @cond
 template <sizetype I, class T0, class ... Ts>
 raze_always_inline constexpr auto zip_row(T0&& t0, Ts&& ... ts) {
     return meta::make_tuple(adl_get<I>(std::forward<T0>(t0)), adl_get<I>(std::forward<Ts>(ts))...);
@@ -40,6 +41,7 @@ raze_always_inline constexpr auto zip_ref_impl(std::index_sequence<Is...>, T0&& 
     using ret_t = tuple<decltype(zip_ref_row<Is>(std::forward<T0>(t0), std::forward<Ts>(ts)...))...>;
     __RAZE_RETURN_TUPLE_BRACED(ret_t, zip_ref_row<Is>(std::forward<T0>(t0), std::forward<Ts>(ts)...))
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_permute
@@ -97,6 +99,7 @@ raze_nodiscard raze_always_inline constexpr auto zip_min(T0&& t0, Ts&& ... ts) {
         std::forward<T0>(t0), std::forward<Ts>(ts)...);
 }
 
+/// @cond
 template <sizetype Col, class T, sizetype ... Is>
 raze_always_inline constexpr auto transpose_col_impl(std::index_sequence<Is...>, T&& t) {
     using ret_t = tuple<std::unwrap_ref_decay_t<decltype(
@@ -124,6 +127,7 @@ raze_always_inline constexpr auto transpose_ref_impl(std::index_sequence<Is...>,
     __RAZE_RETURN_TUPLE_BRACED(ret_t,
         transpose_ref_col_impl<Is>(std::make_index_sequence<size_v<T>>{}, std::forward<T>(t)))
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_permute
@@ -179,6 +183,7 @@ raze_nodiscard raze_always_inline constexpr auto unzip_ref(T&& t) noexcept {
     return meta::transpose_ref(std::forward<T>(t));
 }
 
+/// @cond
 template <sizetype K>
 struct cartesian_coord {
     sizetype c[K]{};
@@ -221,6 +226,7 @@ raze_always_inline constexpr auto cartesian_impl(std::index_sequence<Is...>, Ts&
     __RAZE_RETURN_TUPLE_BRACED(ret_t,
         cartesian_row_impl<Coords, Is>(std::make_index_sequence<K>{}, ts...))
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_permute

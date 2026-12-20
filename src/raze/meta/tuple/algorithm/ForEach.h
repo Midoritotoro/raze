@@ -4,6 +4,7 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+/// @cond
 template <sizetype I, class F, class T, class ... Ts>
 raze_always_inline constexpr void for_each_step(F& f, T&& t, Ts&& ... ts) {
     invoke(f, adl_get<I>(std::forward<T>(t)), adl_get<I>(std::forward<Ts>(ts))...);
@@ -44,6 +45,7 @@ raze_always_inline constexpr void adjacent_for_each_reversed_impl(std::index_seq
     (static_cast<void>(invoke(f, adl_get<N - 2 - Is>(std::forward<T>(t)),
         adl_get<N - 1 - Is>(std::forward<T>(t)))), ...);
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_visit

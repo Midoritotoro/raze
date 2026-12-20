@@ -11,7 +11,7 @@
  *
  * ---
  *
- * @section math_accuracy_table 1. Precision & Implementation Matrix
+ * @section math_accuracy_table Precision & Implementation Matrix
  *
  * | Function(s) | Scalar Implementation | SIMD Implementation | Precision / Rounding Notes |
  * | :--- | :--- | :--- | :--- |
@@ -32,7 +32,7 @@
  *
  * ---
  *
- * @section math_rounding_modes 2. Rounding Modes (`round` vs `nearest` vs `floor`/`ceil`/`trunc`)
+ * @section math_rounding_modes Rounding Modes (`round` vs `nearest` vs `floor`/`ceil`/`trunc`)
  *
  * Note the tie-breaking distinction between `raze::math::round` and `raze::math::nearest`:
  *
@@ -48,7 +48,7 @@
  *
  * ---
  *
- * @section math_special_values 3. IEEE-754 Special Values & Integral Edge Cases
+ * @section math_special_values IEEE-754 Special Values & Integral Edge Cases
  *
  * | Operation | `+0.0` / `-0.0` | `+Inf` | `-Inf` | `NaN` |
  * | :--- | :--- | :--- | :--- | :--- |

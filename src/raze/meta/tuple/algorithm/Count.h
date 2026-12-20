@@ -4,6 +4,7 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+/// @cond
 template <class Value>
 struct equal_to_val_pred {
     const Value& _v;
@@ -26,6 +27,7 @@ raze_always_inline constexpr sizetype count_truthy_impl(std::index_sequence<Is..
     return ((static_cast<bool>(adl_get<Is>(std::forward<T>(t)))
         ? sizetype{ 1 } : sizetype{ 0 }) + ... + sizetype{ 0 });
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_query

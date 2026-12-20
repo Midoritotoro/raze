@@ -8,6 +8,7 @@
 #include <src/raze/vx/hw/configurable/arithmetic/Convert.h>
 
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
+#include <src/raze/algorithm/memory/Memcpy.h>
 #include <src/raze/algorithm/memory/Memmove.h>
 #include <raze/options/Options.h>
 #include <algorithm>
@@ -51,10 +52,10 @@ struct copy_t : Traits, dispatchable<copy_t<Traits>> {
 
 		static consteval sizetype rvv_max_lmul() noexcept { return std::same_as<vt_in, vt_out> ? 8 : 1; }
 
-		source_type _source;
-		destination_type _dest;
+		raze_no_unique_address source_type _source;
+		raze_no_unique_address destination_type _dest;
 		unchecked_iterator_type _in_iterator;
-		unchecked_sentinel_type _in_sentinel;
+		raze_no_unique_address unchecked_sentinel_type _in_sentinel;
 		unchecked_out_iterator_type _out_iterator;
 
 		constexpr explicit kernel(Source&& source, Destination&& dest)
@@ -74,7 +75,10 @@ struct copy_t : Traits, dispatchable<copy_t<Traits>> {
 			auto* in_ptr = algorithm::to_address(_in_iterator);
 			auto* out_ptr = algorithm::to_address(_out_iterator);
 
-			__raze_memmove(out_ptr, in_ptr, size());
+			if constexpr (options::is_restrict<Traits>())
+				__raze_memcpy(out_ptr, in_ptr, size());
+			else
+				__raze_memmove(out_ptr, in_ptr, size());
 
 			source_type::from_ptr(_in_iterator, bytes_pointer_offset(in_ptr, size()));
 			destination_type::from_ptr(_out_iterator, bytes_pointer_offset(out_ptr, size()));
@@ -82,14 +86,15 @@ struct copy_t : Traits, dispatchable<copy_t<Traits>> {
 
 		template <vectorizable_tag Tag>
 		raze_always_inline void operator()(Tag, sizetype aligned_size) requires(vx::supports_fast_conversion<Tag, vt_out>) {
-			auto* in_ptr = algorithm::to_address(_in_iterator);
-			auto* out_ptr = algorithm::to_address(_out_iterator);
-
+			constexpr bool is_res = options::is_restrict<Traits>();
+			maybe_restrict_t<is_res, decltype(algorithm::to_address(_in_iterator))>  in_ptr  = algorithm::to_address(_in_iterator);
+			maybe_restrict_t<is_res, decltype(algorithm::to_address(_out_iterator))> out_ptr = algorithm::to_address(_out_iterator);
 			const auto aligned_end = bytes_pointer_offset(in_ptr, aligned_size);
 
 			raze_disable_unrolling do {
+				algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(in_ptr);
 				vx::store(out_ptr, vx::convert<vt_out>(vx::load<Tag>(in_ptr)));
-				in_ptr += Tag::size();
+				in_ptr  += Tag::size();
 				out_ptr += Tag::size();
 			} while (in_ptr != aligned_end);
 
@@ -116,6 +121,7 @@ struct copy_t : Traits, dispatchable<copy_t<Traits>> {
 		{
 			auto* in_ptr = algorithm::to_address(_in_iterator) + offset;
 			auto* out_ptr = algorithm::to_address(_out_iterator) + offset;
+			algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(in_ptr);
 			vx::store[vx::safe][pg](out_ptr, vx::load<Tag>[vx::safe][pg](in_ptr));
 		}
 
@@ -123,6 +129,23 @@ struct copy_t : Traits, dispatchable<copy_t<Traits>> {
 			const auto count = size() / sizeof(vt_in);
 			source_type::from_ptr(_in_iterator, algorithm::to_address(_in_iterator) + count);
 			destination_type::from_ptr(_out_iterator, algorithm::to_address(_out_iterator) + count);
+		}
+
+		template <class ParTraits>
+		raze_always_inline void operator()(parallel_tag, const ParTraits& tr, sizetype count)
+			requires(par::can_read_iter<unchecked_iterator_type, unchecked_sentinel_type> &&
+				par::writable_it<unchecked_out_iterator_type>)
+		{
+			if (options::is_restrict<ParTraits>() || par::disjoint_or_same(_in_iterator, _out_iterator, count)) {
+				par::map2<copy_t>(tr, _in_iterator, _out_iterator, count);
+				_in_iterator  += static_cast<std::iter_difference_t<unchecked_iterator_type>>(count);
+				_out_iterator += static_cast<std::iter_difference_t<unchecked_out_iterator_type>>(count);
+				return;
+			}
+			auto res = options::rebind_algo<copy_t>(options::drop_par(tr))(
+				_in_iterator, _in_sentinel, _out_iterator);
+			_in_iterator  = std::move(res.in);
+			_out_iterator = std::move(res.out);
 		}
 
 		constexpr raze_always_inline std::ranges::in_out_result<iterator_type, out_iterator_type> result() const {
@@ -144,26 +167,6 @@ struct copy_t : Traits, dispatchable<copy_t<Traits>> {
 	constexpr raze_always_inline std::ranges::in_out_result<InIt, OutIt> operator()(InIt first, 
 		Sent last, OutIt result) const requires(std::indirectly_copyable<InIt, OutIt>)
 	{
-		if constexpr (options::is_par<Traits>() && par::can_read_iter<InIt, Sent> && par::writable_it<OutIt>) {
-			if (!std::is_constant_evaluated()) {
-				const auto dist = last - first;
-				if (dist <= 0)
-					return { std::move(first), std::move(result) };
-
-				const sizetype total_size = static_cast<sizetype>(dist);
-				auto chunk_tr = options::drop_par(Traits::traits());
-
-				if (par::disjoint_or_same(first, result, total_size)) {
-					par::map2<copy_t>(this->traits(), first, result, total_size);
-					return {
-						first + static_cast<std::iter_difference_t<InIt>>(total_size),
-						result + static_cast<std::iter_difference_t<OutIt>>(total_size)
-					};
-				}
-				return options::rebind_algo<copy_t>(chunk_tr)(
-					std::move(first), std::move(last), std::move(result));
-			}
-		}
 		return this->dispatch(get_source(std::move(first), std::move(last)), get_destination(std::move(result)));
 	}
 
@@ -171,10 +174,6 @@ struct copy_t : Traits, dispatchable<copy_t<Traits>> {
 	constexpr raze_always_inline std::ranges::in_out_result<std::ranges::borrowed_iterator_t<R>, OutIt>
 		operator()(R&& r, OutIt result) const requires(std::indirectly_copyable<std::ranges::iterator_t<R>, OutIt>)
 	{
-		if constexpr (options::is_par<Traits>() && par::can_read_range<R> && par::writable_it<OutIt>) {
-			if (!std::is_constant_evaluated())
-				return (*this)(std::ranges::begin(r), std::ranges::end(r), std::move(result));
-		}
 		return this->dispatch(get_source(std::forward<R>(r)), get_destination(std::move(result)));
 	}
 };

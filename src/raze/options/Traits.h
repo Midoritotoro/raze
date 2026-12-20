@@ -18,13 +18,19 @@ class thread_pool;
 __RAZE_OPTIONS_NAMESPACE_BEGIN
 
 #if defined(RAZE_TARGET_NAMESPACE)
+// Core traits & unrolling
 using ::raze::options::traits_t;
 using ::raze::options::unwrap_traits;
 using ::raze::options::unwrap_traits_t;
+using ::raze::options::no_traits;
+using ::raze::options::index;
 using ::raze::options::unroll_key_t;
 using ::raze::options::unroll_key;
-using ::raze::options::index;
 using ::raze::options::unroll;
+using ::raze::options::get_unrolling;
+using ::raze::options::rebind_unroll_t;
+
+// Alignment
 using ::raze::options::valid_alignment;
 using ::raze::options::alignment_pack;
 using ::raze::options::is_alignment_pack;
@@ -33,50 +39,92 @@ using ::raze::options::aligned_key_t;
 using ::raze::options::aligned_key;
 using ::raze::options::unaligned;
 using ::raze::options::aligned;
-using ::raze::options::strategy_key_t;
-using ::raze::options::strategy_key;
-using ::raze::options::strategy;
-using ::raze::options::fscalar_mode;
-using ::raze::options::fscalar;
-using ::raze::options::fautovec_mode;
-using ::raze::options::fautovec;
-using ::raze::options::fstatic_mode;
-using ::raze::options::fstatic;
-using ::raze::options::par_mode;
-using ::raze::options::par;
-using ::raze::options::grain_size_key_t;
-using ::raze::options::grain_size_key;
-using ::raze::options::grain_size;
-using ::raze::options::threads_key_t;
-using ::raze::options::threads_key;
-using ::raze::options::threads;
-using ::raze::options::pool_key_t;
-using ::raze::options::pool_key;
-using ::raze::options::pool;
-using ::raze::options::strict_types_mode;
-using ::raze::options::strict_types;
-using ::raze::options::no_traits;
-using ::raze::options::get_unrolling;
 using ::raze::options::alignment_pack_of;
 using ::raze::options::get_alignment;
 using ::raze::options::alignment_of;
-using ::raze::options::get_strategy;
-using ::raze::options::is_fscalar;
-using ::raze::options::is_fautovec;
-using ::raze::options::is_fstatic;
-using ::raze::options::is_par;
-using ::raze::options::has_static_grain_size;
-using ::raze::options::has_static_threads;
-using ::raze::options::is_static_single_thread;
-using ::raze::options::get_grain_size;
-using ::raze::options::get_threads;
-using ::raze::options::get_pool;
-using ::raze::options::is_strict_types;
 using ::raze::options::drop_alignment;
-using ::raze::options::drop_par;
 using ::raze::options::rebind_alignment;
 using ::raze::options::select_alignment;
-using ::raze::options::rebind_unroll_t;
+
+// Execution strategy & dispatch modes
+using ::raze::options::strategy_key_t;
+using ::raze::options::strategy_key;
+using ::raze::options::strategy;
+using ::raze::options::get_strategy;
+using ::raze::options::max_width_key_t;
+using ::raze::options::max_width_key;
+using ::raze::options::max_width;
+using ::raze::options::get_max_width;
+using ::raze::options::has_max_width;
+using ::raze::options::fscalar_mode;
+using ::raze::options::fscalar;
+using ::raze::options::is_fscalar;
+using ::raze::options::fautovec_mode;
+using ::raze::options::fautovec;
+using ::raze::options::is_fautovec;
+using ::raze::options::fstatic_mode;
+using ::raze::options::fstatic;
+using ::raze::options::is_fstatic;
+
+// Parallel execution
+using ::raze::options::par_mode;
+using ::raze::options::par;
+using ::raze::options::is_par;
+using ::raze::options::drop_par;
+using ::raze::options::grain_size_key_t;
+using ::raze::options::grain_size_key;
+using ::raze::options::grain_size;
+using ::raze::options::has_static_grain_size;
+using ::raze::options::get_grain_size;
+using ::raze::options::threads_key_t;
+using ::raze::options::threads_key;
+using ::raze::options::threads;
+using ::raze::options::has_static_threads;
+using ::raze::options::is_static_single_thread;
+using ::raze::options::get_threads;
+using ::raze::options::pool_key_t;
+using ::raze::options::pool_key;
+using ::raze::options::pool;
+using ::raze::options::get_pool;
+
+// Codegen, aliasing, prefetch & algorithmic tuning
+using ::raze::options::strict_types_mode;
+using ::raze::options::strict_types;
+using ::raze::options::is_strict_types;
+using ::raze::options::compact_mode;
+using ::raze::options::compact;
+using ::raze::options::is_compact;
+using ::raze::options::small_mode;
+using ::raze::options::small;
+using ::raze::options::small_range;
+using ::raze::options::is_small;
+using ::raze::options::no_native_mode;
+using ::raze::options::no_native;
+using ::raze::options::is_no_native;
+using ::raze::options::restrict_mode;
+using ::raze::options::restrict;
+using ::raze::options::is_restrict;
+using ::raze::options::prefetch_key_t;
+using ::raze::options::prefetch_key;
+using ::raze::options::default_prefetch_distance;
+using ::raze::options::prefetch;
+using ::raze::options::get_prefetch_distance;
+using ::raze::options::is_prefetch;
+using ::raze::options::mid_anchor_mode;
+using ::raze::options::mid_anchor;
+using ::raze::options::is_mid_anchor;
+using ::raze::options::dense_mode;
+using ::raze::options::dense;
+using ::raze::options::is_dense;
+using ::raze::options::sparse_mode;
+using ::raze::options::sparse;
+using ::raze::options::is_sparse;
+using ::raze::options::associative_mode;
+using ::raze::options::associative;
+using ::raze::options::is_associative;
+using ::raze::options::strict_mode;
+using ::raze::options::strict;
+using ::raze::options::is_strict;
 #else
 template <class Settings>
 struct traits_t : Settings {
@@ -617,12 +665,387 @@ struct strict_types_mode {};
  */
 constexpr inline auto strict_types = flag(strict_types_mode{});
 
+struct compact_mode {};
+
+/**
+ * @ingroup raze_options
+ * @brief Option flag that minimizes loop/unroll footprint for compact code generation.
+ *
+ * Forces effective unrolling to `1`, caps variable-length vector register grouping
+ * (such as RVV `LMUL`) to `1`, and uses a single unified predicated loop on VLA
+ * targets instead of splitting aligned and tail loops.
+ *
+ * ### Declarations
+ * ```cpp
+ * constexpr inline *unspecified* compact;
+ * ```
+ *
+ * ### Notes
+ * - Overrides `raze::options::unroll<N>` when both are present by forcing effective unrolling to `1`.
+ * - On `remove_if` and `remove_copy_if`, skips the leading `find_if` prefix scan to keep code size smaller.
+ *
+ * ### Example
+ * ```cpp
+ * raze::algorithm::for_each[raze::options::compact](v, [](auto& x) { x += 1; });
+ * ```
+ */
+constexpr inline auto compact = flag(compact_mode{});
+
+struct mid_anchor_mode {};
+
+/**
+ * @ingroup raze_options
+ * @brief Option flag enabling 3-anchor (begin, middle, end) filtering in subsequence search.
+ *
+ * In `raze::algorithm::search` and `raze::algorithm::find_end`, vectorized and scalar
+ * contiguous paths normally compare only the first and last needle elements as fast
+ * anchors before verifying the middle. Attaching `mid_anchor` adds a third anchor at
+ * `needle[needle_len / 2]` when `needle_len >= 3`, drastically reducing false-positive
+ * verifications on repetitive needles.
+ *
+ * ### Declarations
+ * ```cpp
+ * constexpr inline *unspecified* mid_anchor;
+ * ```
+ *
+ * ### Notes
+ * - Has no effect when `needle_len < 3`.
+ *
+ * ### Example
+ * ```cpp
+ * auto res = raze::algorithm::search[raze::options::mid_anchor](haystack, needle);
+ * ```
+ */
+constexpr inline auto mid_anchor = flag(mid_anchor_mode{});
+
+struct prefetch_key_t : as_keyword<prefetch_key_t> {
+    template <class Value>
+    constexpr auto operator=(const Value& v) const noexcept {
+        return option<prefetch_key_t, Value>{ v };
+    }
+};
+
+constexpr inline prefetch_key_t prefetch_key;
+
+/**
+ * @ingroup raze_options
+ * @brief Default software prefetch lookahead distance in bytes (8 cache lines = 512 bytes).
+ */
+constexpr inline sizetype default_prefetch_distance = 512;
+
+/**
+ * @ingroup raze_options
+ * @brief Option enabling software prefetching ahead by `default_prefetch_distance` bytes (512 B)
+ *        or a custom distance `N` bytes in streaming SIMD loops.
+ *
+ * ### Declarations
+ * ```cpp
+ * // Default distance (512 bytes)
+ * constexpr *unspecified* prefetch();
+ *
+ * // Custom distance in bytes (0 disables prefetching)
+ * template< sizetype N >
+ * constexpr *unspecified* prefetch();
+ * ```
+ *
+ * ### Notes
+ * - Supports bare `algo[raze::options::prefetch]`, `algo[raze::options::prefetch()]`,
+ *   `algo[raze::options::prefetch<256>]`, and `algo[raze::options::prefetch<256>()]`.
+ * - Compiles to a complete no-op when omitted or when `N == 0`.
+ * - Emits `__builtin_prefetch` (GCC/Clang), `_mm_prefetch(..., _MM_HINT_T0)` (MSVC x86/x64),
+ *   or `__prefetch` (MSVC ARM64).
+ *
+ * ### Example
+ * ```cpp
+ * // Default 512-byte read prefetch
+ * raze::algorithm::for_each[raze::options::prefetch](v, [](auto& x) { x += 1; });
+ *
+ * // Custom 256-byte read prefetch
+ * raze::algorithm::for_each[raze::options::prefetch<256>](v, [](auto& x) { x += 1; });
+ * ```
+ */
+constexpr raze_always_inline auto prefetch() noexcept {
+    return (prefetch_key = index<default_prefetch_distance>);
+}
+
+template <sizetype N>
+constexpr raze_always_inline auto prefetch() noexcept {
+    return (prefetch_key = index<N>);
+}
+
+struct restrict_mode {};
+
+/**
+ * @ingroup raze_options
+ * @brief Option flag promising non-overlapping input and output buffers.
+ *
+ * Allows algorithms to assume input and output pointers do not alias:
+ * - `copy` and `move` select `__raze_memcpy` instead of `__raze_memmove` on native paths.
+ * - Parallel `copy` and `transform` skip the runtime `disjoint_or_same` overlap check.
+ * - Streaming SIMD loops bind `raze_restrict` pointers for stricter alias analysis.
+ *
+ * ### Declarations
+ * ```cpp
+ * constexpr inline *unspecified* restrict;
+ * ```
+ *
+ * ### Notes
+ * - Calling with overlapping input and output ranges when `restrict` is set is undefined behavior.
+ *
+ * ### Example
+ * ```cpp
+ * raze::algorithm::copy[raze::options::restrict](src, dst.begin());
+ * raze::algorithm::copy[raze::options::par][raze::options::restrict](src, dst.begin());
+ * ```
+ */
+constexpr inline auto restrict = flag(restrict_mode{});
+
+struct associative_mode {};
+
+/**
+ * @ingroup raze_options
+ * @brief Option flag permitting floating-point re-association for SIMD reductions.
+ *
+ * By default (when `RAZE_FAST_MATH == 0`), floating-point `reduce`, `accumulate`,
+ * `inner_product`, and `transform_reduce` preserve strict sequential evaluation order
+ * to avoid rounding-order drift. Attaching `associative` explicitly authorizes SIMD
+ * lane re-association (and FMA accumulation in dot products) for maximum throughput.
+ *
+ * When compiled with `-ffast-math` or `/fp:fast` (`RAZE_FAST_MATH == 1`), `associative`
+ * is automatically active for all algorithms unless overridden with `raze::options::strict`.
+ *
+ * ### Declarations
+ * ```cpp
+ * constexpr inline *unspecified* associative;
+ * ```
+ *
+ * ### Notes
+ * - Integral reductions are already exact under re-association and vectorize without this flag.
+ * - Combines with `raze::options::par` to run vectorized SIMD reductions inside each worker thread.
+ * - Mutually exclusive with `raze::options::strict` (enforced via `static_assert`).
+ *
+ * ### Example
+ * ```cpp
+ * float sum = raze::algorithm::accumulate[raze::options::associative](v, 0.0f);
+ * float dot = raze::algorithm::inner_product[raze::options::associative](a, b, 0.0f);
+ * ```
+ */
+constexpr inline auto associative = flag(associative_mode{});
+
+struct strict_mode {};
+
+/**
+ * @ingroup raze_options
+ * @brief Option flag guaranteeing strict IEEE-754 floating-point precision and evaluation order.
+ *
+ * The opposite of `raze::options::associative`. Even when the translation unit is compiled
+ * globally with `-ffast-math` (GCC/Clang) or `/fp:fast` (MSVC):
+ * - Disables automatic `associative` activation and SIMD re-association.
+ * - Disables FMA contraction and fast-math transformations inside the strict execution barrier
+ *   (`no-fast-math` / `fp-contract=off` on GCC, `#pragma float_control(precise, on)` +
+ *   `#pragma clang fp contract(off) reassociate(off)` on Clang, `#pragma float_control(precise, on)`
+ *   + `#pragma fp_contract(off)` on MSVC, plus zero-cost register barriers).
+ * - Under global `-ffast-math` / `/fp:fast`, forces scalar strict execution (`fscalar` + `strict_fp_call`)
+ *   and keeps floating-point `reduce` / `transform_reduce` sequential even with `options::par`.
+ *
+ * ### Declarations
+ * ```cpp
+ * constexpr inline *unspecified* strict;
+ * ```
+ *
+ * ### Notes
+ * - Mutually exclusive with explicit `raze::options::associative` (enforced via `static_assert`).
+ * - Safe to combine with global `-ffast-math` / `/fp:fast` (`algo[raze::options::strict]` overrides it).
+ * - Preserves `constexpr` evaluation when invoked in constant-evaluated contexts.
+ *
+ * ### Example
+ * ```cpp
+ * // Even with -O3 -ffast-math -mavx2 -mfma, preserves exact IEEE-754 left-to-right semantics:
+ * float exact_sum = raze::algorithm::accumulate[raze::options::strict](v, 0.0f);
+ * float exact_dot = raze::algorithm::inner_product[raze::options::strict](a, b, 0.0f);
+ * ```
+ */
+constexpr inline auto strict = flag(strict_mode{});
+
+struct dense_mode {};
+
+/**
+ * @ingroup raze_options
+ * @brief Option flag selecting pure branchless SIMD execution in conditional/compaction algorithms.
+ *
+ * Optimizes for high or unpredictable predicate match rates where branches mispredict:
+ * - `replace_if` / `replace` perform unconditional blended stores (`vx::select` + `vx::store`).
+ * - `remove_if` / `remove_copy_if` / `copy_if` skip the leading `find_if` prefix scan and execute
+ *   branchless `vx::compress_store` on every vector.
+ *
+ * ### Declarations
+ * ```cpp
+ * constexpr inline *unspecified* dense;
+ * ```
+ *
+ * ### Notes
+ * - Mutually exclusive with `raze::options::sparse` (enforced via `static_assert`).
+ *
+ * ### Example
+ * ```cpp
+ * raze::algorithm::remove_if[raze::options::dense](v, [](auto x) { return x < 0; });
+ * ```
+ */
+constexpr inline auto dense = flag(dense_mode{});
+
+struct sparse_mode {};
+
+/**
+ * @ingroup raze_options
+ * @brief Option flag selecting branch-skipping fast paths for rare predicate matches.
+ *
+ * Optimizes for very low (or very high) match rates where whole cache lines can be skipped:
+ * - `replace_if` / `replace` guard vector stores with `if (vx::any_of(mask))`.
+ * - `remove_if` / `remove_copy_if` / `copy_if` fast-path all-kept vectors via direct `vx::store`
+ *   and skip all-removed vectors completely without invoking `vx::compress_store`.
+ *
+ * ### Declarations
+ * ```cpp
+ * constexpr inline *unspecified* sparse;
+ * ```
+ *
+ * ### Notes
+ * - Mutually exclusive with `raze::options::dense` (enforced via `static_assert`).
+ *
+ * ### Example
+ * ```cpp
+ * raze::algorithm::replace_if[raze::options::sparse](v, [](auto x) { return x < 0; }, 0);
+ * ```
+ */
+constexpr inline auto sparse = flag(sparse_mode{});
+
+struct small_mode {};
+
+/**
+ * @ingroup raze_options
+ * @brief Option flag optimizing for small ranges with minimal dispatch and code-size overhead.
+ *
+ * - Bypasses runtime multi-target indirect dispatch and CPUID branching so the algorithm inlines
+ *   directly into the caller on the static baseline ISA.
+ * - Disables parallel thread-pool dispatch even if `raze::options::par` is also present.
+ * - Forces effective unrolling and VLA `LMUL` to `1`.
+ * - Skips leading `find_if` prefix scans in `remove_if` / `remove_copy_if`.
+ *
+ * ### Declarations
+ * ```cpp
+ * constexpr inline *unspecified* small;
+ * constexpr inline *unspecified* small_range; // alias for small
+ * ```
+ *
+ * ### Example
+ * ```cpp
+ * raze::algorithm::for_each[raze::options::small](tiny_arr, [](auto& x) { x += 1; });
+ * raze::algorithm::find_if[raze::options::small_range](tiny_arr, [](auto x) { return x == 7; });
+ * ```
+ */
+constexpr inline auto small = flag(small_mode{});
+constexpr inline auto small_range = small;
+
+struct no_native_mode {};
+
+/**
+ * @ingroup raze_options
+ * @brief Option flag disabling `native_tag` library fast paths (`memcpy`, `memmove`, `memset`).
+ *
+ * Forces execution through the explicit `raze::vx` SIMD path (or `fautovec` / `fscalar`),
+ * bypassing C library calls such as `memset`/`memmove`/`memcpy`.
+ *
+ * ### Declarations
+ * ```cpp
+ * constexpr inline *unspecified* no_native;
+ * ```
+ *
+ * ### Example
+ * ```cpp
+ * raze::algorithm::fill[raze::options::no_native](bytes, std::uint8_t{0});
+ * raze::algorithm::copy[raze::options::no_native](src, dst.begin());
+ * ```
+ */
+constexpr inline auto no_native = flag(no_native_mode{});
+
+struct max_width_key_t : as_keyword<max_width_key_t> {
+    template <class Value>
+    constexpr auto operator=(const Value&) const noexcept {
+        return option<max_width_key_t, Value>{};
+    }
+};
+
+constexpr inline max_width_key_t max_width_key;
+
+/**
+ * @ingroup raze_options
+ * @brief Option decorator that caps the maximum SIMD register width (in bits) used at a call site.
+ *
+ * Allows restricting wide SIMD extensions locally (for example, keeping a cold function at
+ * 256-bit `ymm` on AVX-512 Intel processors to avoid frequency down-clocking) without setting
+ * global macros such as `RAZE_DISABLE_AVX512`.
+ *
+ * ### Declarations
+ * ```cpp
+ * template< sizetype Bits >
+ *   requires (Bits >= 128 && (Bits & (Bits - 1)) == 0)
+ * constexpr inline *unspecified* max_width;
+ * ```
+ *
+ * ### Notes
+ * - @p Bits must be a power of two `>= 128` (e.g., `128`, `256`, `512`).
+ * - **x86 / x86-64**:
+ *   - Portable multi-target builds prune tiers wider than @p Bits from `multitarget_dispatcher`
+ *     (e.g., `max_width<256>` omits `N_AVX512*`; `max_width<128>` omits `N_AVX2*` and `N_AVX512*`).
+ *   - Static builds (`-march=skylake-avx512`, `-march=avx2`, `/arch:AVX512`, or `[fstatic]`)
+ *     cap the register width inside `SizedSimdDispatcher` (emitting 256-bit EVEX `ymm` or
+ *     128-bit EVEX `xmm` instructions when compiled with AVX-512VL).
+ * - **ARM64 (SVE / SVE2)**: falls back to 128-bit `NEON` when runtime `SVEVectorBits()` (or fixed
+ *   SVE vector width) exceeds @p Bits.
+ * - **RISC-V (RVV 1.0)**: caps hardware register grouping (`LMUL`) so `LMUL * min_vlen <= Bits`
+ *   (minimum `m1`).
+ * - **Autovectorization (`[fautovec]`)**: prunes `invoke_autovec_helper_t` target tiers wider
+ *   than @p Bits.
+ * - **Override chaining**: repeating `max_width<...>` replaces the previous cap
+ *   (`algo[max_width<256>][max_width<128>]` resolves to `128`).
+ * - **Parallel forwarding**: preserved across worker chunks when combined with `par`, `threads`,
+ *   `grain_size`, or `pool`.
+ * - Preserves `constexpr` evaluation when invoked in constant-evaluated contexts.
+ *
+ * ### Example
+ * ```cpp
+ * // Stay at 256-bit width on AVX-512 hosts without disabling AVX-512 globally
+ * raze::algorithm::for_each[raze::options::max_width<256>](v, [](auto& x) { x += 1.0f; });
+ *
+ * // Combine with static dispatch or parallel execution
+ * raze::algorithm::transform[raze::options::par][raze::options::max_width<128>](
+ *     src, dst.begin(), [](auto x) { return x * 2; });
+ * ```
+ */
+template <sizetype Bits>
+    requires (Bits >= 128 && (Bits & (Bits - 1)) == 0)
+constexpr inline auto max_width = (max_width_key = index<Bits>);
+
 constexpr inline auto no_traits = traits_t<settings<>>();
+
+template <class Traits>
+constexpr sizetype get_max_width() noexcept {
+    using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
+    return fetch_t<(max_width_key | index<0>), Raw>{};
+}
+
+template <class Traits>
+constexpr bool has_max_width() noexcept {
+    return get_max_width<Traits>() != 0;
+}
 
 template <class Traits>
 constexpr sizetype get_unrolling() noexcept {
     using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
-    return fetch_t<(unroll_key | index<1>), Raw>{};
+    if constexpr (Raw::contains(compact) || Raw::contains(small))
+        return 1;
+    else
+        return fetch_t<(unroll_key | index<1>), Raw>{};
 }
 
 template <class Traits>
@@ -764,6 +1187,74 @@ constexpr bool is_strict_types() noexcept {
     return Raw::contains(strict_types);
 }
 
+template <class Traits>
+constexpr bool is_compact() noexcept {
+    using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
+    return Raw::contains(compact);
+}
+
+template <class Traits>
+constexpr bool is_mid_anchor() noexcept {
+    using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
+    return Raw::contains(mid_anchor);
+}
+
+template <class Traits>
+constexpr sizetype get_prefetch_distance() noexcept {
+    using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
+    return fetch_t<(prefetch_key | index<0>), Raw>{};
+}
+
+template <class Traits>
+constexpr bool is_prefetch() noexcept {
+    return get_prefetch_distance<Traits>() > 0;
+}
+
+template <class Traits>
+constexpr bool is_restrict() noexcept {
+    using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
+    return Raw::contains(restrict);
+}
+
+template <class Traits>
+constexpr bool is_strict() noexcept {
+    using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
+    return Raw::contains(strict);
+}
+
+template <class Traits>
+constexpr bool is_associative() noexcept {
+    using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
+    if constexpr (Raw::contains(strict))
+        return false;
+    else
+        return Raw::contains(associative) || (RAZE_FAST_MATH != 0);
+}
+
+template <class Traits>
+constexpr bool is_dense() noexcept {
+    using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
+    return Raw::contains(dense);
+}
+
+template <class Traits>
+constexpr bool is_sparse() noexcept {
+    using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
+    return Raw::contains(sparse);
+}
+
+template <class Traits>
+constexpr bool is_small() noexcept {
+    using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
+    return Raw::contains(small);
+}
+
+template <class Traits>
+constexpr bool is_no_native() noexcept {
+    using Raw = std::remove_cvref_t<unwrap_traits_t<Traits>>;
+    return Raw::contains(no_native);
+}
+
 template <class Settings>
 raze_nodiscard constexpr raze_always_inline auto drop_alignment(const traits_t<Settings>& tr) noexcept {
     if constexpr (traits_t<Settings>::contains(aligned_key)) return traits_t(drop(aligned_key, tr));
@@ -792,6 +1283,17 @@ consteval bool is_default_par_traits() noexcept {
            !is_fautovec<ChunkTraits>() &&
            !is_fstatic<ChunkTraits>() &&
            !is_strict_types<ChunkTraits>() &&
+           !is_compact<ChunkTraits>() &&
+           !is_mid_anchor<ChunkTraits>() &&
+           !is_prefetch<ChunkTraits>() &&
+           !is_restrict<ChunkTraits>() &&
+           !std::remove_cvref_t<unwrap_traits_t<ChunkTraits>>::contains(associative) &&
+           !is_strict<ChunkTraits>() &&
+           !is_dense<ChunkTraits>() &&
+           !is_sparse<ChunkTraits>() &&
+           !is_small<ChunkTraits>() &&
+           !is_no_native<ChunkTraits>() &&
+           !has_max_width<ChunkTraits>() &&
            std::is_same_v<std::remove_cvref_t<decltype(get_strategy<ChunkTraits>())>, algorithm::strategy<>>;
 }
 
@@ -839,6 +1341,10 @@ struct supports_traits {
     raze_always_inline constexpr auto operator[](::raze::options::traits_t<Settings> tr) const {
         using SettingsType = decltype(::raze::options::merge(tr, _traits));
         auto sum = ::raze::options::traits_t<SettingsType>(::raze::options::merge(tr, _traits));
+        static_assert(!::raze::options::is_dense<decltype(sum)>() || !::raze::options::is_sparse<decltype(sum)>(),
+            "raze::options::dense and raze::options::sparse are mutually exclusive.");
+        static_assert(!decltype(sum)::contains(::raze::options::associative) || !::raze::options::is_strict<decltype(sum)>(),
+            "raze::options::associative and raze::options::strict are mutually exclusive.");
 
         using ReboundType = supports_traits<F, decltype(sum)>;
         return F<ReboundType>(ReboundType(sum));
@@ -847,6 +1353,14 @@ struct supports_traits {
     template <::raze::options::concepts::option Trait>
     raze_always_inline constexpr auto operator[](Trait tr) const {
         return operator[](::raze::options::traits_t<::raze::options::settings<Trait>>(tr));
+    }
+
+    using __default_prefetch_opt_t = ::raze::options::option<
+        ::raze::options::prefetch_key_t,
+        std::integral_constant<sizetype, ::raze::options::default_prefetch_distance>>;
+
+    raze_always_inline constexpr auto operator[](__default_prefetch_opt_t(*)() noexcept) const {
+        return operator[](__default_prefetch_opt_t{});
     }
 
     template <class OptFn>

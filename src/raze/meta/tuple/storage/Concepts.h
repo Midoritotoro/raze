@@ -3,6 +3,7 @@
 #include <src/raze/meta/tuple/storage/Pack.h>
 
 __RAZE_META_NAMESPACE_BEGIN
+/// @cond
 
 template <class ... Ts>
 struct type_list {};
@@ -160,5 +161,6 @@ raze_always_inline constexpr tuple<Ts...> make_leaf_tuple(
     std::index_sequence<Is...>, Args&& ... args)
     noexcept((std::is_nothrow_constructible_v<Ts, Args&&> && ...));
 
+/// @endcond
 __RAZE_META_NAMESPACE_END
 #endif

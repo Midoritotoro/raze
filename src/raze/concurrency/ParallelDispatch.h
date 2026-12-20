@@ -9,7 +9,16 @@
 #include <type_traits>
 #include <utility>
 
+namespace raze::meta {
+struct target_identity;
+}
+
 namespace raze::par {
+
+template <class P>
+inline constexpr bool is_identity_proj_v =
+	std::is_same_v<std::remove_cvref_t<P>, std::identity> ||
+	std::is_same_v<std::remove_cvref_t<P>, meta::target_identity>;
 
 using default_tr_t = options::traits_t<
 	options::settings<std::remove_cvref_t<decltype(options::unroll<4>)>>>;
@@ -21,6 +30,13 @@ template <class A, class B>
 struct ctx<A, B> {
 	A a;
 	raze_no_unique_address B b;
+
+	raze_always_inline ctx(A a_, const B& b_)
+		noexcept(std::is_nothrow_copy_constructible_v<A> &&
+			std::is_nothrow_copy_constructible_v<B>)
+		: a(std::move(a_))
+		, b(b_)
+	{}
 
 	raze_always_inline ctx(A a_, B&& b_)
 		noexcept(std::is_nothrow_move_constructible_v<A> &&
@@ -46,13 +62,14 @@ struct ctx<A, B, C> {
 	raze_no_unique_address B b;
 	raze_no_unique_address C c;
 
-	raze_always_inline ctx(A a_, B&& b_, C&& c_)
+	template <class B_, class C_>
+	raze_always_inline ctx(A a_, B_&& b_, C_&& c_)
 		noexcept(std::is_nothrow_move_constructible_v<A> &&
-			std::is_nothrow_move_constructible_v<B> &&
-			std::is_nothrow_move_constructible_v<C>)
+			std::is_nothrow_constructible_v<B, B_&&> &&
+			std::is_nothrow_constructible_v<C, C_&&>)
 		: a(std::move(a_))
-		, b(std::move(b_))
-		, c(std::move(c_))
+		, b(std::forward<B_>(b_))
+		, c(std::forward<C_>(c_))
 	{}
 
 	template <class Fn>
@@ -73,15 +90,16 @@ struct ctx<A, B, C, D> {
 	raze_no_unique_address C c;
 	raze_no_unique_address D d;
 
-	raze_always_inline ctx(A a_, B&& b_, C&& c_, D&& d_)
+	template <class B_, class C_, class D_>
+	raze_always_inline ctx(A a_, B_&& b_, C_&& c_, D_&& d_)
 		noexcept(std::is_nothrow_move_constructible_v<A> &&
-			std::is_nothrow_move_constructible_v<B> &&
-			std::is_nothrow_move_constructible_v<C> &&
-			std::is_nothrow_move_constructible_v<D>)
+			std::is_nothrow_constructible_v<B, B_&&> &&
+			std::is_nothrow_constructible_v<C, C_&&> &&
+			std::is_nothrow_constructible_v<D, D_&&>)
 		: a(std::move(a_))
-		, b(std::move(b_))
-		, c(std::move(c_))
-		, d(std::move(d_))
+		, b(std::forward<B_>(b_))
+		, c(std::forward<C_>(c_))
+		, d(std::forward<D_>(d_))
 	{}
 
 	template <class Fn>
@@ -108,17 +126,18 @@ struct ctx<A, B, C, D, E> {
 	raze_no_unique_address D d;
 	raze_no_unique_address E e;
 
-	raze_always_inline ctx(A a_, B&& b_, C&& c_, D&& d_, E&& e_)
+	template <class B_, class C_, class D_, class E_>
+	raze_always_inline ctx(A a_, B_&& b_, C_&& c_, D_&& d_, E_&& e_)
 		noexcept(std::is_nothrow_move_constructible_v<A> &&
-			std::is_nothrow_move_constructible_v<B> &&
-			std::is_nothrow_move_constructible_v<C> &&
-			std::is_nothrow_move_constructible_v<D> &&
-			std::is_nothrow_move_constructible_v<E>)
+			std::is_nothrow_constructible_v<B, B_&&> &&
+			std::is_nothrow_constructible_v<C, C_&&> &&
+			std::is_nothrow_constructible_v<D, D_&&> &&
+			std::is_nothrow_constructible_v<E, E_&&>)
 		: a(std::move(a_))
-		, b(std::move(b_))
-		, c(std::move(c_))
-		, d(std::move(d_))
-		, e(std::move(e_))
+		, b(std::forward<B_>(b_))
+		, c(std::forward<C_>(c_))
+		, d(std::forward<D_>(d_))
+		, e(std::forward<E_>(e_))
 	{}
 
 	template <class Fn>
@@ -146,19 +165,20 @@ struct ctx<A, B, C, D, E, F> {
 	raze_no_unique_address E e;
 	raze_no_unique_address F f;
 
-	raze_always_inline ctx(A a_, B&& b_, C&& c_, D&& d_, E&& e_, F&& f_)
+	template <class B_, class C_, class D_, class E_, class F_>
+	raze_always_inline ctx(A a_, B_&& b_, C_&& c_, D_&& d_, E_&& e_, F_&& f_)
 		noexcept(std::is_nothrow_move_constructible_v<A> &&
-			std::is_nothrow_move_constructible_v<B> &&
-			std::is_nothrow_move_constructible_v<C> &&
-			std::is_nothrow_move_constructible_v<D> &&
-			std::is_nothrow_move_constructible_v<E> &&
-			std::is_nothrow_move_constructible_v<F>)
+			std::is_nothrow_constructible_v<B, B_&&> &&
+			std::is_nothrow_constructible_v<C, C_&&> &&
+			std::is_nothrow_constructible_v<D, D_&&> &&
+			std::is_nothrow_constructible_v<E, E_&&> &&
+			std::is_nothrow_constructible_v<F, F_&&>)
 		: a(std::move(a_))
-		, b(std::move(b_))
-		, c(std::move(c_))
-		, d(std::move(d_))
-		, e(std::move(e_))
-		, f(std::move(f_))
+		, b(std::forward<B_>(b_))
+		, c(std::forward<C_>(c_))
+		, d(std::forward<D_>(d_))
+		, e(std::forward<E_>(e_))
+		, f(std::forward<F_>(f_))
 	{}
 
 	template <class Fn>
@@ -169,9 +189,7 @@ struct ctx<A, B, C, D, E, F> {
 
 template <class It1, class It2>
 raze_nodiscard raze_always_inline bool disjoint_or_same(It1 first, It2 out, sizetype n) noexcept {
-	if constexpr (concurrency::is_contiguous_non_bool_iter_v<It1> &&
-		concurrency::is_contiguous_non_bool_iter_v<It2>)
-	{
+	if constexpr (std::contiguous_iterator<It1> && std::contiguous_iterator<It2>) {
 		const auto ov = concurrency::classify_memory_overlap(
 			std::to_address(first), std::to_address(out), n);
 		return ov == concurrency::memory_overlap::disjoint ||
@@ -476,7 +494,7 @@ raze_always_inline void map1_proj(const TraitsObj& tr, It first, sizetype n, Pro
 	constexpr sizetype elem_sz   = sizeof(std::iter_value_t<It>);
 
 	if constexpr (options::is_default_par_traits<chunk_tr_t>() &&
-		std::is_same_v<std::remove_cvref_t<Proj>, std::identity>)
+		is_identity_proj_v<Proj>)
 	{
 		ctx<It, std::decay_t<Args>...> c(first, std::forward<Args>(args)...);
 		dispatch_map<elem_sz, req_align>(
@@ -489,31 +507,6 @@ raze_always_inline void map1_proj(const TraitsObj& tr, It first, sizetype n, Pro
 		dispatch_map<elem_sz, req_align>(
 			tr, n, static_cast<void*>(&c),
 			&map1_ex_fn<Algo, It, chunk_tr_t, req_align, elem_sz, std::decay_t<Args>..., std::decay_t<Proj>>);
-	}
-}
-
-template <template <class> class Algo, class TraitsObj, class It, class Proj, class F>
-raze_always_inline std::decay_t<F> map1_proj_ret(const TraitsObj& tr, It first, sizetype n, Proj&& proj, F&& f) noexcept {
-	using chunk_tr_t = std::remove_cvref_t<decltype(options::drop_par(tr))>;
-	constexpr sizetype req_align = options::alignment_of<TraitsObj, 0, 1>();
-	constexpr sizetype elem_sz   = sizeof(std::iter_value_t<It>);
-
-	if constexpr (options::is_default_par_traits<chunk_tr_t>() &&
-		std::is_same_v<std::remove_cvref_t<Proj>, std::identity>)
-	{
-		ctx<It, std::decay_t<F>> c(first, std::forward<F>(f));
-		dispatch_map<elem_sz, req_align>(
-			tr, n, static_cast<void*>(&c),
-			&map1_fn<Algo, It, std::decay_t<F>>);
-		return std::move(c.b);
-	}
-	else {
-		ctx<It, std::decay_t<F>, std::decay_t<Proj>> c(
-			first, std::forward<F>(f), std::forward<Proj>(proj));
-		dispatch_map<elem_sz, req_align>(
-			tr, n, static_cast<void*>(&c),
-			&map1_ex_fn<Algo, It, chunk_tr_t, req_align, elem_sz, std::decay_t<F>, std::decay_t<Proj>>);
-		return std::move(c.b);
 	}
 }
 
@@ -550,7 +543,7 @@ raze_always_inline void map2_proj(const TraitsObj& tr, InIt first, OutIt out, si
 	constexpr sizetype min_sz    = (in_sz < out_sz) ? in_sz : out_sz;
 
 	if constexpr (options::is_default_par_traits<chunk_tr_t>() &&
-		std::is_same_v<std::remove_cvref_t<Proj>, std::identity>)
+		is_identity_proj_v<Proj>)
 	{
 		ctx<InIt, OutIt, std::decay_t<F>> c(first, std::move(out), std::forward<F>(f));
 		dispatch_map<min_sz, max_align>(
@@ -585,8 +578,8 @@ raze_always_inline void map3_proj2(
 	constexpr sizetype min_sz  = (min_s01 < s2) ? min_s01 : s2;
 
 	if constexpr (options::is_default_par_traits<chunk_tr_t>() &&
-		std::is_same_v<std::remove_cvref_t<Proj1>, std::identity> &&
-		std::is_same_v<std::remove_cvref_t<Proj2>, std::identity>)
+		is_identity_proj_v<Proj1> &&
+		is_identity_proj_v<Proj2>)
 	{
 		ctx<InIt1, InIt2, OutIt, std::decay_t<F>> c(first1, std::move(first2), std::move(out), std::forward<F>(f));
 		dispatch_map<min_sz, max_align>(
@@ -613,7 +606,7 @@ raze_always_inline void reduce1_proj(
 	constexpr sizetype elem_sz   = sizeof(std::iter_value_t<It>);
 
 	if constexpr (options::is_default_par_traits<chunk_tr_t>() &&
-		std::is_same_v<std::remove_cvref_t<Proj>, std::identity>)
+		is_identity_proj_v<Proj>)
 	{
 		reduce1_chunk<Algo, It, std::decay_t<Args>...> chunk(first, std::forward<Args>(args)...);
 		dispatch_reduce_run<T, elem_sz, req_align>(

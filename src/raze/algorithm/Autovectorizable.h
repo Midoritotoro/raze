@@ -53,6 +53,12 @@ struct backward_tag {
     struct store {};
 };
 
+/**
+ * @ingroup raze_algo_dispatch
+ * @brief Tag type passed to `kernel::operator()` to execute the algorithm in parallel across threads.
+*/
+struct parallel_tag {};
+
 template <class Work>
 concept autovectorizable_kernel = requires(Work& w) { w(autovectorizable_tag{}); };
 
@@ -177,7 +183,7 @@ raze_always_inline constexpr void for_novec2(It1& first1, Sent1 last1,
 #  define RAZE_AUTOVEC_TARGET(isa_str) __attribute__((target(isa_str), noinline))
 #endif
 
-template <class Work>
+template <class Work, sizetype MaxWidth = 0>
 struct invoke_autovec_helper_t {
 #if defined(raze_processor_x86)
     static consteval bool compile_has_avx512() noexcept {
@@ -199,14 +205,14 @@ struct invoke_autovec_helper_t {
 #  if RAZE_AUTO_MULTITARGET_ENABLED
     static constexpr bool allow_avx512 =
 #    if !defined(RAZE_DISABLE_AVX512)
-        !compile_has_avx512();
+        !compile_has_avx512() && (MaxWidth == 0 || MaxWidth >= 512);
 #    else
         false;
 #    endif
 
     static constexpr bool allow_avx2 =
 #    if !defined(RAZE_DISABLE_AVX2)
-        !compile_has_avx2();
+        !compile_has_avx2() && (MaxWidth == 0 || MaxWidth >= 256);
 #    else
         false;
 #    endif
@@ -304,7 +310,8 @@ struct invoke_autovec_helper_t {
     raze_never_inline static void init_and_call(Work& w) {
         FnPtr chosen = &run_baseline;
         if constexpr (allow_sve) {
-            if (arch::ProcessorFeatures::SVE())
+            if (arch::ProcessorFeatures::SVE() &&
+                (MaxWidth == 0 || arch::ProcessorFeatures::SVEVectorBits() <= MaxWidth))
                 chosen = &run_sve;
         }
         ptr.store(chosen, std::memory_order_relaxed);
@@ -430,7 +437,7 @@ struct invoke_autovec_helper_t {
 
 #endif // !defined(RAZE_TARGET_NAMESPACE)
 
-template <bool IsFstatic = false, class Work>
+template <bool IsFstatic = false, sizetype MaxWidth = 0, class Work>
 raze_always_inline constexpr auto invoke_scalar_autovec(Work&& w) {
     if (!std::is_constant_evaluated()) {
 #if defined(RAZE_TARGET_NAMESPACE)
@@ -440,7 +447,7 @@ raze_always_inline constexpr auto invoke_scalar_autovec(Work&& w) {
             w(autovectorizable_tag{});
         }
         else {
-            invoke_autovec_helper_t<std::remove_cvref_t<Work>>::call(w);
+            invoke_autovec_helper_t<std::remove_cvref_t<Work>, MaxWidth>::call(w);
         }
 #endif
     }

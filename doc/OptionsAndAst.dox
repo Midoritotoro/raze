@@ -17,7 +17,7 @@
  * Repeating the same option key overrides the earlier value (`algo[aligned<32>][aligned<64, unaligned>]`
  * resolves to `<64, 1>`).
  *
- * ### 1. `aligned<Ns...>` & `unaligned`
+ * ### `aligned<Ns...>` & `unaligned`
  *
  * Declares minimum byte alignments for contiguous range pointers, using either a single
  * broadcast alignment (`aligned<32>`) or positional per-buffer alignments (`aligned<64, unaligned, 32>`):
@@ -42,7 +42,7 @@
  *   to `stderr` and calling `std::abort()` on failure. With `-DNDEBUG`, these checks are completely
  *   elided.
  *
- * ### 2. `strict_types`
+ * ### `strict_types`
  *
  * By default, mixed-type algorithms (such as `transform` over `int32_t` and `float` inputs)
  * promote operands to `std::common_type_t` prior to vectorization, matching scalar usual
@@ -50,7 +50,7 @@
  * implicit promotion alters its static type. Attaching `[raze::options::strict_types]` disables
  * cross-type SIMD promotion and falls back cleanly to scalar execution whenever element types differ.
  *
- * ### 3. `unroll<N>`
+ * ### `unroll<N>`
  *
  * Controls manual SIMD loop unrolling factor (`unroll<1>` disables unrolling). Many algorithms
  * (`for_each`, `transform`, `fill`, `copy`, `copy_backward`, `reverse`, `reverse_copy`, `find`,
@@ -65,7 +65,7 @@
  *   loop instructions.
  * - Ignored by `fscalar`; forwarded as compiler unroll pragmas on `[fautovec]` where supported.
  *
- * ### 4. Parallel Scheduling: `par`, `grain_size`, `threads`, `pool`
+ * ### Parallel Scheduling: `par`, `grain_size`, `threads`, `pool`
  *
  * `raze` provides cross-platform multi-threaded execution via a work-stealing
  * `raze::concurrency::thread_pool` (Win32, POSIX, and `std::thread` fallback backends).
@@ -129,7 +129,7 @@
  *   30000
  *   ```
  *
- * ### 5. Per-Compiler Strategy: `options::strategy<...>`
+ * ### Per-Compiler Strategy: `options::strategy<...>`
  *
  * `raze::options::strategy<Strategy>` lets a call site choose independent execution strategies
  * (`raze::algorithm::strategy_mode::manual`, `autovec`, or `scalar`) for GCC, Clang, MSVC,
@@ -142,7 +142,27 @@
  * - Equivalent at compile time to conditionally attaching `[fautovec]` or `[fscalar]` for the
  *   active compiler only.
  *
- * ### 6. Debug vs Release Precondition Checks (`NDEBUG`)
+ * ### Codegen, Aliasing, Prefetch & Algorithmic Tuning Options
+ *
+ * | Option | Form | Effect & Applicable Algorithms |
+ * | :--- | :--- | :--- |
+ * | **`compact`** | flag | Forces effective unrolling and VLA `LMUL` to `1`, emits a single unified `vsetvl` loop on RVV, and skips leading `find_if` scans in `remove_if` / `remove_copy_if`. |
+ * | **`small` / `small_range`** | flag (alias) | Optimizes for small inputs: skips runtime multi-target / CPUID dispatch (inlines static baseline ISA), disables `par`, forces unroll & VLA `LMUL` to `1`, and skips leading `find_if` scans. |
+ * | **`no_native`** | flag | Bypasses `native_tag` C library calls (`memcpy`, `memmove`, `memset`) on `copy`, `move`, `fill`, etc., executing explicit `raze::vx` SIMD instead. |
+ * | **`max_width<Bits>`** | compile-time (`Bits >= 128`, power of 2) | Caps maximum SIMD register width in bits per call site: prunes wider x86 `multitarget_dispatcher` / `fautovec` tiers, caps static `SizedSimdDispatcher` register widths (e.g., 256-bit `ymm` on `-march=skylake-avx512`), falls back from ARM64 SVE to NEON when `SVEVectorBits() > Bits`, and caps RVV `LMUL` so `LMUL * min_vlen <= Bits`. |
+ * | **`restrict`** | flag | Promises non-overlapping input/output buffers: selects `__raze_memcpy` over `__raze_memmove` (`copy`, `move`), eliminates parallel `disjoint_or_same` overlap checks (`copy`, `transform`), and binds `raze_restrict` pointers. |
+ * | **`prefetch` / `prefetch<N>`** | bare / `()` / `<N>` / `<N>()` | Emits software prefetch (`__builtin_prefetch` / `_mm_prefetch(..., _MM_HINT_T0)` / `__prefetch`) ahead by `512` B (`prefetch`) or `N` B (`prefetch<N>`); `N = 0` disables it. |
+ * | **`mid_anchor`** | flag | Adds a middle anchor check (`needle[needle_len / 2]`) alongside begin/end in `search` and `find_end` when `needle_len >= 3` to cut false positives on repetitive needles. |
+ * | **`dense` / `sparse`** | flag (mutually exclusive) | Selects branchless SIMD (`dense`: unconditional blend / `compress_store`, skips leading `find_if` scan) vs branch-skipping fast paths (`sparse`: `any_of` / `none_of` / `all_of` skips) in `replace_if`, `remove_if`, `remove_copy_if`, `copy_if`. |
+ * | **`associative`** | flag | Authorizes floating-point re-association for SIMD vectorization (and FMA dot-product accumulation) in `reduce`, `accumulate`, `inner_product`, and `transform_reduce`. Enabled automatically when compiled with `-ffast-math` or `/fp:fast` (`RAZE_FAST_MATH == 1`). |
+ * | **`strict`** | flag | Opposite of `associative`: guarantees strict IEEE-754 left-to-right order and disables FMA contraction and fast-math optimizations even under global `-ffast-math` / `/fp:fast` (`optimize("no-fast-math", "fp-contract=off")` on GCC, `#pragma float_control(precise, on)` + `#pragma clang fp contract(off) reassociate(off)` on Clang, `#pragma float_control(precise, on)` + `#pragma fp_contract(off)` on MSVC, plus register barriers). Forces scalar execution when `RAZE_FAST_MATH == 1` and keeps FP `reduce` / `transform_reduce` sequential under `par`. |
+ *
+ * - **`dense`/`sparse` and explicit `associative`/`strict` are mutually exclusive:** Combining either pair in the same chain triggers a `static_assert`. Passing `[options::strict]` under global `-ffast-math` / `/fp:fast` is valid and overrides automatic `associative`.
+ * - **`prefetch` accepts all four forms:** `algo[options::prefetch]`, `algo[options::prefetch()]`, `algo[options::prefetch<256>]`, and `algo[options::prefetch<256>()]`.
+ * - **Parallel forwarding:** These options are preserved across parallel chunks when combined with `options::par`, `threads`, `grain_size`, or `pool` (except `small`/`small_range`, which intentionally disables `par`). Repeating `max_width<...>` replaces the earlier cap (`algo[max_width<256>][max_width<128>]` resolves to `128`). On static builds with `[aligned<64>]` and `[max_width<256>]`, each buffer automatically uses the capped vector alignment without faulting.
+ * - See @ref codegen_option_modifiers for verbatim compiler ASM comparing each option against defaults.
+ *
+ * ### Debug vs Release Precondition Checks (`NDEBUG`)
  *
  * When `NDEBUG` is **not** defined (`raze::is_debug == true`), algorithms run `work.expects()`
  * prior to dispatching the kernel (for instance, checking runtime pointer alignments for
@@ -257,6 +277,7 @@
  * | :--- | :--- | :--- |
  * | `RAZE_NO_AUTO_MULTITARGET` | All | Disables all multi-pass `target(...)` instantiation in the TU; locks to compile-time `-march` |
  * | `RAZE_NO_THREADS` | All | Disables worker thread spawning in `raze::concurrency`; parallel options (`par`, `threads`, `grain_size`, `pool`) execute on the calling thread |
+ * | `RAZE_FAST_MATH` | All | Auto-detected from `__FAST_MATH__` / `_M_FP_FAST` (`1` under `-ffast-math` / `/fp:fast`, else `0`); enables `options::associative` automatically unless overridden by `options::strict` |
  * | `RAZE_DISABLE_SSE2` / `RAZE_DISABLE_SSE42` / `RAZE_DISABLE_AVX2` / `RAZE_DISABLE_AVX512` / `RAZE_DISABLE_AVX512VBMI2` | x86 / x86-64 | Omits specific x86 target passes from binary |
  * | `RAZE_DISABLE_NEON` / `RAZE_DISABLE_SVE` / `RAZE_DISABLE_SVE2` | ARM64 | Omits NEON, SVE, or SVE2 passes |
  * | `RAZE_DISABLE_RVV10` / `RAZE_DISABLE_RVV10_B` | RISC-V | Omits RVV 1.0 or RVV 1.0 + Zba/Zbb passes (Clang) |

@@ -4,6 +4,7 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+/// @cond
 template <sizetype N>
 struct partition_table {
     sizetype cut = 0;
@@ -80,6 +81,7 @@ template <auto Tbl, sizetype Offset, class T, sizetype ... Is>
 raze_always_inline constexpr auto filter_take_ref_impl(std::index_sequence<Is...>, T&& t) noexcept {
     return meta::forward_as_tuple(adl_get<Tbl.idx[Offset + Is]>(std::forward<T>(t))...);
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_filter

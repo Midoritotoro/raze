@@ -103,22 +103,50 @@ raze_always_inline V maskz_loadu_(x86_tag, const void* mem, M mask) noexcept {
 
 template <arch::ISA	ISA, intrin_or_arithmetic_type V, arithmetic_type T, bool Safe, raw_mask_type M>
 raze_always_inline V maskz_loada_(x86_tag, const void* mem, M mask) noexcept {
-	if constexpr (sizeof(V) == 16 && has_avx512vl<ISA>) {
-		if constexpr (epi64<T> || epu64<T>) return as<V>(_mm_maskz_load_epi64(mask, mem));
-		else if constexpr (epi32<T> || epu32<T>) return as<V>(_mm_maskz_load_epi32(mask, mem));
-		else if constexpr (pd<T>) return as<V>(_mm_maskz_load_pd(mask, mem));
-		else if constexpr (ps<T>) return as<V>(_mm_maskz_load_ps(mask, mem));
-		else if constexpr (has_avx512bw<ISA>) {
+	if constexpr (sizeof(V) == 16) {
+		if constexpr (epi64<T> || epu64<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm_maskz_load_epi64(mask, mem));
+			else if constexpr (has_avx2<ISA>) return as<V>(_mm_maskload_epi64(static_cast<const i64*>(mem), as<__m128i>(mask)));
+			else if constexpr (has_avx<ISA>) return as<V>(_mm_maskload_pd(static_cast<const f64*>(mem), as<__m128i>(mask)));
+		}
+		else if constexpr (epi32<T> || epu32<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm_maskz_load_epi32(mask, mem));
+			else if constexpr (has_avx2<ISA>) return as<V>(_mm_maskload_epi32(static_cast<const i32*>(mem), as<__m128i>(mask)));
+			else if constexpr (has_avx<ISA>) return as<V>(_mm_maskload_ps(static_cast<const f32*>(mem), as<__m128i>(mask)));
+		}
+		else if constexpr (pd<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm_maskz_load_pd(mask, mem));
+			else if constexpr (has_avx<ISA>) return as<V>(_mm_maskload_pd(static_cast<const f64*>(mem), as<__m128i>(mask)));
+		}
+		else if constexpr (ps<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm_maskz_load_ps(mask, mem));
+			else if constexpr (has_avx<ISA>) return as<V>(_mm_maskload_ps(static_cast<const f32*>(mem), as<__m128i>(mask)));
+		}
+		else if constexpr (has_avx512bw<ISA> && has_avx512vl<ISA>) {
 			if constexpr (epi16<T> || epu16<T>) return as<V>(_mm_maskz_loadu_epi16(mask, mem));
 			else if constexpr (epi8<T> || epu8<T>) return as<V>(_mm_maskz_loadu_epi8(mask, mem));
 		}
 	}
-	else if constexpr (sizeof(V) == 32 && has_avx512vl<ISA>) {
-		if constexpr (epi64<T> || epu64<T>) return as<V>(_mm256_maskz_load_epi64(mask, mem));
-		else if constexpr (epi32<T> || epu32<T>) return as<V>(_mm256_maskz_load_epi32(mask, mem));
-		else if constexpr (pd<T>) return as<V>(_mm256_maskz_load_pd(mask, mem));
-		else if constexpr (ps<T>) return as<V>(_mm256_maskz_load_ps(mask, mem));
-		else if constexpr (has_avx512bw<ISA>) {
+	else if constexpr (sizeof(V) == 32) {
+		if constexpr (epi64<T> || epu64<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm256_maskz_load_epi64(mask, mem));
+			else if constexpr (has_avx2<ISA>) return as<V>(_mm256_maskload_epi64(static_cast<const i64*>(mem), as<__m256i>(mask)));
+			else if constexpr (has_avx<ISA>) return as<V>(_mm256_maskload_pd(static_cast<const f64*>(mem), as<__m256i>(mask)));
+		}
+		else if constexpr (epi32<T> || epu32<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm256_maskz_load_epi32(mask, mem));
+			else if constexpr (has_avx2<ISA>) return as<V>(_mm256_maskload_epi32(static_cast<const i32*>(mem), as<__m256i>(mask)));
+			else if constexpr (has_avx<ISA>) return as<V>(_mm256_maskload_ps(static_cast<const f32*>(mem), as<__m256i>(mask)));
+		}
+		else if constexpr (pd<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm256_maskz_load_pd(mask, mem));
+			else if constexpr (has_avx<ISA>) return as<V>(_mm256_maskload_pd(static_cast<const f64*>(mem), as<__m256i>(mask)));
+		}
+		else if constexpr (ps<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm256_maskz_load_ps(mask, mem));
+			else if constexpr (has_avx<ISA>) return as<V>(_mm256_maskload_ps(static_cast<const f32*>(mem), as<__m256i>(mask)));
+		}
+		else if constexpr (has_avx512bw<ISA> && has_avx512vl<ISA>) {
 			if constexpr (epi16<T> || epu16<T>) return as<V>(_mm256_maskz_loadu_epi16(mask, mem));
 			else if constexpr (epi8<T> || epu8<T>) return as<V>(_mm256_maskz_loadu_epi8(mask, mem));
 		}

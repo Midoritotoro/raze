@@ -4,6 +4,7 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+/// @cond
 template <sizetype Begin, class T, sizetype ... Is>
 raze_always_inline constexpr auto slice_impl(std::index_sequence<Is...>, T&& t) {
     using ret_t = tuple<element_t<Begin + Is, T>...>;
@@ -14,6 +15,7 @@ template <sizetype Begin, class T, sizetype ... Is>
 raze_always_inline constexpr auto slice_ref_impl(std::index_sequence<Is...>, T&& t) noexcept {
     return meta::forward_as_tuple(adl_get<Begin + Is>(std::forward<T>(t))...);
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_structural

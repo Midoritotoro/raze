@@ -5,6 +5,7 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+/// @cond
 template <sizetype K, sizetype N, class T, sizetype ... Is>
 raze_always_inline constexpr auto chunks_impl(std::index_sequence<Is...>, T&& t) {
     using ret_t = tuple<decltype(meta::slice<Is * K, ((Is * K + K < N) ? (Is * K + K) : N)>(std::forward<T>(t)))...>;
@@ -16,6 +17,7 @@ raze_always_inline constexpr auto chunks_ref_impl(std::index_sequence<Is...>, T&
     using ret_t = tuple<decltype(meta::slice_ref<Is * K, ((Is * K + K < N) ? (Is * K + K) : N)>(std::forward<T>(t)))...>;
     __RAZE_RETURN_TUPLE_BRACED(ret_t, meta::slice_ref<Is * K, ((Is * K + K < N) ? (Is * K + K) : N)>(std::forward<T>(t)))
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_structural
@@ -85,6 +87,7 @@ raze_nodiscard raze_always_inline constexpr auto chunks_ref(T&& t, index_t<K>) n
     return meta::chunks_ref<K>(std::forward<T>(t));
 }
 
+/// @cond
 template <sizetype W, class T, sizetype ... Is>
 raze_always_inline constexpr auto windows_impl(std::index_sequence<Is...>, T& t) {
     using ret_t = tuple<decltype(meta::slice<Is, Is + W>(t))...>;
@@ -96,6 +99,7 @@ raze_always_inline constexpr auto windows_ref_impl(std::index_sequence<Is...>, T
     using ret_t = tuple<decltype(meta::slice_ref<Is, Is + W>(t))...>;
     __RAZE_RETURN_TUPLE_BRACED(ret_t, meta::slice_ref<Is, Is + W>(t))
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_structural

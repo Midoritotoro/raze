@@ -9,7 +9,7 @@
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
-template <class Tag, class Fn>
+template <class Tag, bool Compact = false, class Fn>
 raze_always_inline bool for_each_predicated(sizetype count, Fn&& fn) {
     if (count == 0) return true;
     sizetype offset = 0;
@@ -29,28 +29,46 @@ raze_always_inline bool for_each_predicated(sizetype count, Fn&& fn) {
             offset += lanes;
         } while (offset < count);
 #elif __RAZE_RVV_VLA_ACTIVE
-        const sizetype vlmax = vx::size<Tag>();
-        const sizetype aligned = count & ~(vlmax - 1);
-        if (aligned != 0) {
-            const typename Tag::mask_type full_pg{ vlmax };
+        if constexpr (Compact) {
             raze_disable_unrolling
             do {
-                if constexpr (std::same_as<decltype(fn(offset, full_pg)), bool>) {
-                    if (!fn(offset, full_pg)) return false;
+                const sizetype rem = count - offset;
+                const auto raw_pg = vx::vla_first_n<Tag>(rem);
+                const typename Tag::mask_type pg{ raw_pg };
+                const sizetype step = vx::size(pg);
+                if constexpr (std::same_as<decltype(fn(offset, pg)), bool>) {
+                    if (!fn(offset, pg)) return false;
                 }
                 else {
-                    fn(offset, full_pg);
+                    fn(offset, pg);
                 }
-                offset += vlmax;
-            } while (offset < aligned);
+                offset += step;
+            } while (offset < count);
         }
-        if (offset < count) {
-            const typename Tag::mask_type tail_pg{ count - offset };
-            if constexpr (std::same_as<decltype(fn(offset, tail_pg)), bool>) {
-                if (!fn(offset, tail_pg)) return false;
+        else {
+            const sizetype vlmax = vx::size<Tag>();
+            const sizetype aligned = count & ~(vlmax - 1);
+            if (aligned != 0) {
+                const typename Tag::mask_type full_pg{ vlmax };
+                raze_disable_unrolling
+                do {
+                    if constexpr (std::same_as<decltype(fn(offset, full_pg)), bool>) {
+                        if (!fn(offset, full_pg)) return false;
+                    }
+                    else {
+                        fn(offset, full_pg);
+                    }
+                    offset += vlmax;
+                } while (offset < aligned);
             }
-            else {
-                fn(offset, tail_pg);
+            if (offset < count) {
+                const typename Tag::mask_type tail_pg{ count - offset };
+                if constexpr (std::same_as<decltype(fn(offset, tail_pg)), bool>) {
+                    if (!fn(offset, tail_pg)) return false;
+                }
+                else {
+                    fn(offset, tail_pg);
+                }
             }
         }
 #else
@@ -235,7 +253,7 @@ raze_always_inline constexpr void apply_projected(Fn& fn, Proj& proj, Val&& val,
         std::forward<StoreFn>(store_fn)();
 }
 
-template <class PredTag, class Kernel>
+template <class PredTag, bool Compact = false, class Kernel>
 raze_always_inline decltype(auto) run_predicated(Kernel& work) {
     using Value = typename PredTag::value_type;
     using Mask = typename PredTag::mask_type;
@@ -245,7 +263,7 @@ raze_always_inline decltype(auto) run_predicated(Kernel& work) {
         decltype(work(predicated_tag{}, PredTag{}, sizetype{}, std::declval<const Mask&>())),
         bool>;
 
-    const bool completed = for_each_predicated<PredTag>(count, [&](sizetype offset, const Mask& pg) raze_always_inline_lambda {
+    const bool completed = for_each_predicated<PredTag, Compact>(count, [&](sizetype offset, const Mask& pg) raze_always_inline_lambda {
         if constexpr (vx::vla_tag_type<PredTag>) {
             if constexpr (has_early_exit) return work(predicated_tag{}, PredTag{}, offset, pg);
             else                          work(predicated_tag{}, PredTag{}, offset, pg);

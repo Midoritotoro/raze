@@ -100,10 +100,29 @@ consteval bool single_satisfies() {
     return (target_m & required_m) == required_m;
 }
 
-template <template <class> class F, class T, arch::ISA Forced, arch::ISA ... Candidates>
+template <template <class> class F, class T, sizetype MaxWidth, arch::ISA Forced, arch::ISA ... Candidates>
 struct configurable_isa_dispatcher_t {
     template <class Options>
     struct impl : options::callable<impl, Options> {
+        static constexpr bool allow_512 = (MaxWidth == 0 || MaxWidth >= 512);
+        static constexpr bool allow_256 = (MaxWidth == 0 || MaxWidth >= 256);
+
+        template <arch::ISA ISA>
+        static consteval sizetype capped_bytes() noexcept {
+            constexpr sizetype w = vx::default_width<ISA>;
+            return ((MaxWidth == 0 || w <= MaxWidth) ? w : MaxWidth) / 8;
+        }
+
+        template <arch::ISA ISA, sizetype VecBytes>
+        static consteval bool has_native_cond_access() noexcept {
+#if defined(raze_processor_x86)
+            return arithmetic_type<T> &&
+                ((has_avx<ISA> && sizeof(T) >= 4) ||
+                 (VecBytes == 64 ? has_avx512bw<ISA> : (has_avx512bw<ISA> && has_avx512vl<ISA>)));
+#else
+            return native_conditional_memory_access<ISA, T>;
+#endif
+        }
         template <class Work>
         raze_always_inline decltype(auto) operator()(sizetype size, Work& work) const {
             return options::dispatch_call(*this, size, work);
@@ -134,15 +153,19 @@ struct configurable_isa_dispatcher_t {
         }
 
         static raze_always_inline arch::ISA detect_best_isa(u64 all) noexcept {
-            if constexpr (compile_has_avx512())
-                return avx512_isa();
-            if (runtime_has_avx512(all))
-                return avx512_isa();
+            if constexpr (allow_512) {
+                if constexpr (compile_has_avx512())
+                    return avx512_isa();
+                if (runtime_has_avx512(all))
+                    return avx512_isa();
+            }
 
-            if constexpr (has_avx2<target_isa()>)
-                return arch::ISA::AVX2;
-            if (arch::ProcessorFeatures::has<arch::features::AVX2>(all))
-                return arch::ISA::AVX2;
+            if constexpr (allow_256) {
+                if constexpr (has_avx2<target_isa()>)
+                    return arch::ISA::AVX2;
+                if (arch::ProcessorFeatures::has<arch::features::AVX2>(all))
+                    return arch::ISA::AVX2;
+            }
 
             if constexpr (has_sse42<target_isa()>)
                 return arch::ISA::SSE42;
@@ -180,10 +203,10 @@ struct configurable_isa_dispatcher_t {
 #if defined(raze_cpp_clang) || defined(raze_cpp_gnu) || defined(raze_cpp_icc)
         template <arch::ISA ISA, class Work>
         static constexpr bool has_working_simd = single_satisfies<ISA, target_isa()> () &&
-            has_working_simd_for<ISA, vx::default_width<ISA> / 8, Work>;
+            has_working_simd_for<ISA, capped_bytes<ISA>(), Work>;
 #else
         template <arch::ISA ISA, class Work>
-        static constexpr bool has_working_simd = has_working_simd_for<ISA, vx::default_width<ISA> / 8, Work>;
+        static constexpr bool has_working_simd = has_working_simd_for<ISA, capped_bytes<ISA>(), Work>;
 #endif
 
         template <arch::ISA ISA, sizetype VecBytes, class Work>
@@ -213,7 +236,7 @@ struct configurable_isa_dispatcher_t {
             requires(sizeof...(Candidates) == 0)
         {
             if constexpr (Forced != arch::ISA::None) {
-                constexpr auto vector_size = vx::default_width<Forced> / 8;
+                constexpr auto vector_size = capped_bytes<Forced>();
                 if constexpr (Size < vector_size) return F<vx::scalar_tag>()(work);
                 else if constexpr (has_working_simd<Forced, Work>)
                     return call_const<Forced, vector_size, Size>(work);
@@ -231,7 +254,7 @@ struct configurable_isa_dispatcher_t {
                     return call_const<arch::ISA::SSE2, 16, Size>(work);
             }
             else if constexpr (Size < 64) {
-                if constexpr (has_avx2<target_isa()> && has_working_simd<arch::ISA::AVX2, Work>)
+                if constexpr (allow_256 && has_avx2<target_isa()> && has_working_simd<arch::ISA::AVX2, Work>)
                     return call_const<arch::ISA::AVX2, 32, Size>(work);
                 else if constexpr (has_working_simd<arch::ISA::SSE2, Work>) {
                     if constexpr (has_sse42<target_isa()>)
@@ -241,7 +264,7 @@ struct configurable_isa_dispatcher_t {
                 }
                 else return F<vx::scalar_tag>()(work);
             }
-            else if constexpr (compile_has_avx512() && has_working_simd<avx512_isa(), Work>) {
+            else if constexpr (allow_512 && compile_has_avx512() && has_working_simd<avx512_isa(), Work>) {
                 return call_const<avx512_isa(), 64, Size>(work);
             }
             else {
@@ -249,11 +272,11 @@ struct configurable_isa_dispatcher_t {
                 switch (detect_best_isa(all)) {
                 case arch::ISA::AVX512F:
                 case arch::ISA::AVX512BW:
-                    if constexpr (has_working_simd<avx512_isa(), Work>)
+                    if constexpr (allow_512 && has_working_simd<avx512_isa(), Work>)
                         return call_const<avx512_isa(), 64, Size>(work);
                     [[fallthrough]];
                 case arch::ISA::AVX2:
-                    if constexpr (has_working_simd<arch::ISA::AVX2, Work>)
+                    if constexpr (allow_256 && has_working_simd<arch::ISA::AVX2, Work>)
                         return call_const<arch::ISA::AVX2, 32, Size>(work);
                     [[fallthrough]];
                 case arch::ISA::SSE42:
@@ -274,29 +297,31 @@ struct configurable_isa_dispatcher_t {
             requires(sizeof...(Candidates) == 0)
         {
             if constexpr (Forced != arch::ISA::None) {
-                constexpr auto vector_size = vx::default_width<Forced> / 8;
+                constexpr auto vector_size = capped_bytes<Forced>();
                 if constexpr (has_working_simd<Forced, Work>) {
                     if (size >= vector_size) return call_dyn<Forced, vector_size>(size, work);
-                    if constexpr (native_conditional_memory_access<Forced, T>)
+                    if constexpr (has_native_cond_access<Forced, vector_size>())
                         return call_tail<Forced, vector_size>(size, work);
                 }
                 return F<vx::scalar_tag>()(work);
             }
             else
 #if defined(raze_cpp_msvc_only)
-                if constexpr (compile_has_avx512() && has_working_simd<avx512_isa(), Work>) {
+                if constexpr (allow_512 && compile_has_avx512() && has_working_simd<avx512_isa(), Work>) {
                     if (size >= 64) return call_dyn<target_isa(), 64>(size, work);
                     if constexpr (native_conditional_memory_access<target_isa(), T>)
                         return call_tail<target_isa(), 64>(size, work);
                 }
-                else if constexpr (has_avx2<target_isa()>) {
-                    const u64 all = arch::ProcessorFeatures::all();
+                else if constexpr (allow_256 && has_avx2<target_isa()>) {
+                    if constexpr (allow_512) {
+                        const u64 all = arch::ProcessorFeatures::all();
 
-                    if (runtime_has_avx512(all)) {
-                        if constexpr (has_working_simd<avx512_isa(), Work>) {
-                            if (size >= 64) return call_dyn<avx512_isa(), 64>(size, work);
-                            if constexpr (native_conditional_memory_access<avx512_isa(), T>)
-                                return call_tail<avx512_isa(), 64>(size, work);
+                        if (runtime_has_avx512(all)) {
+                            if constexpr (has_working_simd<avx512_isa(), Work>) {
+                                if (size >= 64) return call_dyn<avx512_isa(), 64>(size, work);
+                                if constexpr (native_conditional_memory_access<avx512_isa(), T>)
+                                    return call_tail<avx512_isa(), 64>(size, work);
+                            }
                         }
                     }
 
@@ -306,17 +331,22 @@ struct configurable_isa_dispatcher_t {
                             return call_tail<arch::ISA::AVX2, 32>(size, work);
                     }
                 }
+                else if constexpr (!allow_256 && has_sse42<target_isa()> && has_working_simd<arch::ISA::SSE42, Work>) {
+                    if (size >= 16) return call_dyn<arch::ISA::SSE42, 16>(size, work);
+                    if constexpr (has_native_cond_access<arch::ISA::SSE42, 16>())
+                        return call_tail<arch::ISA::SSE42, 16>(size, work);
+                }
                 else {
                     const u64 all = arch::ProcessorFeatures::all();
 
                     switch (detect_best_isa(all)) {
                     case arch::ISA::AVX512F:
                     case arch::ISA::AVX512BW:
-                        if constexpr (has_working_simd<avx512_isa(), Work>)
+                        if constexpr (allow_512 && has_working_simd<avx512_isa(), Work>)
                             if (size >= 64) return call_dyn<avx512_isa(), 64>(size, work);
                         [[fallthrough]];
                     case arch::ISA::AVX2:
-                        if constexpr (has_working_simd<arch::ISA::AVX2, Work>)
+                        if constexpr (allow_256 && has_working_simd<arch::ISA::AVX2, Work>)
                             if (size >= 32) return call_dyn<arch::ISA::AVX2, 32>(size, work);
                         [[fallthrough]];
                     case arch::ISA::SSE42:
@@ -332,12 +362,12 @@ struct configurable_isa_dispatcher_t {
                     }
                 }
 #else
-                if constexpr (compile_has_avx512() && has_working_simd<avx512_isa(), Work>) {
+                if constexpr (allow_512 && compile_has_avx512() && has_working_simd<avx512_isa(), Work>) {
                     if (size >= 64) return call_dyn<target_isa(), 64>(size, work);
                     if constexpr (native_conditional_memory_access<target_isa(), T>)
                         return call_tail<target_isa(), 64>(size, work);
                 }
-                else if constexpr (has_avx2<target_isa()> && has_working_simd<arch::ISA::AVX2, Work>) {
+                else if constexpr (allow_256 && has_avx2<target_isa()> && has_working_simd<arch::ISA::AVX2, Work>) {
                     if (size >= 32) return call_dyn<target_isa(), 32>(size, work);
                     if constexpr (native_conditional_memory_access<target_isa(), T>)
                         return call_tail<target_isa(), 32>(size, work);
@@ -352,12 +382,15 @@ struct configurable_isa_dispatcher_t {
 
         template <arch::ISA ISA, arch::ISA ... Rest, class Work>
         static raze_always_inline decltype(auto) try_dispatch(sizetype size, u64 all, Work& work) {
-            if constexpr (!has_working_simd<ISA, Work>) {
+            if constexpr (MaxWidth > 0 && vx::default_width<ISA> > MaxWidth && ((vx::default_width<Rest> <= MaxWidth) || ...)) {
+                return try_dispatch<Rest...>(size, all, work);
+            }
+            else if constexpr (!has_working_simd<ISA, Work>) {
                 if constexpr (sizeof...(Rest) != 0) return try_dispatch<Rest...>(size, all, work);
                 else return F<vx::scalar_tag>()(work);
             }
             else {
-                constexpr auto vector_size = vx::default_width<ISA> / 8;
+                constexpr auto vector_size = capped_bytes<ISA>();
                 if (size >= vector_size && arch::ProcessorFeatures::has_isa<ISA>(all))
                     return call_dyn<ISA, vector_size>(size, work);
 
@@ -371,7 +404,7 @@ struct configurable_isa_dispatcher_t {
             requires(sizeof...(Candidates) != 0)
         {
             if constexpr (Forced != arch::ISA::None) {
-                constexpr auto vector_size = vx::default_width<Forced> / 8;
+                constexpr auto vector_size = capped_bytes<Forced>();
                 if constexpr (has_working_simd<Forced, Work>) {
                     if (size >= vector_size) return call_dyn<Forced, vector_size>(size, work);
                 }
@@ -395,10 +428,14 @@ consteval raze_always_inline arch::ISA forced_isa() noexcept {
 #endif
 }
 
+template <template <class> class F, class T, sizetype MaxWidth,
+    arch::ISA Forced = forced_isa(), arch::ISA ... Candidates>
+static inline constexpr auto dispatch_capped = options::functor<
+    configurable_isa_dispatcher_t<F, T, MaxWidth, Forced, Candidates...>::template impl>;
+
 template <template <class> class F, class T,
     arch::ISA Forced = forced_isa(), arch::ISA ... Candidates>
-static inline constexpr auto dispatch = options::functor<
-    configurable_isa_dispatcher_t<F, T, Forced, Candidates...>::template impl>;
+static inline constexpr auto dispatch = dispatch_capped<F, T, 0, Forced, Candidates...>;
 
 __RAZE_VX_NAMESPACE_END
 #endif

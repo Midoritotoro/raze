@@ -4,6 +4,7 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+/// @cond
 template <bool PassIndex, sizetype B, sizetype E, class F, class T>
 raze_always_inline constexpr decltype(auto) visit_range(sizetype idx, F&& f, T&& t) {
     constexpr sizetype len = E - B;
@@ -19,6 +20,7 @@ raze_always_inline constexpr decltype(auto) visit_range(sizetype idx, F&& f, T&&
         else return visit_range<PassIndex, mid, E>(idx, std::forward<F>(f), std::forward<T>(t));
     }
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_visit

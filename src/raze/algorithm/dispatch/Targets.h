@@ -134,9 +134,10 @@ public:
 
     template <class T, class Traits, class Kernel, bool IsFstatic, arch::ISA StaticISA>
     static consteval auto make_dispatcher() {
-        if constexpr (IsFstatic) return vx::dispatch<algo_unroller_t<Traits>::template impl, T, StaticISA>;
-        else if constexpr (!has_arch_targets<vx::target_isa()>()) return vx::dispatch<algo_unroller_t<Traits>::template impl, T, arch::ISA::None>;
-        else return vx::dispatch<algo_unroller_t<Traits>::template impl, T, arch::ISA::None, Features...>;
+        constexpr sizetype max_w = options::get_max_width<Traits>();
+        if constexpr (IsFstatic) return vx::dispatch_capped<algo_unroller_t<Traits>::template impl, T, max_w, StaticISA>;
+        else if constexpr (!has_arch_targets<vx::target_isa()>()) return vx::dispatch_capped<algo_unroller_t<Traits>::template impl, T, max_w, arch::ISA::None>;
+        else return vx::dispatch_capped<algo_unroller_t<Traits>::template impl, T, max_w, arch::ISA::None, Features...>;
     }
 };
 

@@ -4,6 +4,7 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+/// @cond
 struct cat_entry {
     sizetype ti;
     sizetype ei;
@@ -39,6 +40,7 @@ template <auto Tbl, class ... Ts, sizetype ... Is>
 raze_always_inline constexpr auto cat_ref_impl(std::index_sequence<Is...>, Ts&& ... ts) noexcept {
     return meta::forward_as_tuple(adl_get<Tbl.data[Is].ei>(nth_arg<Tbl.data[Is].ti>(std::forward<Ts>(ts)...))...);
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_structural

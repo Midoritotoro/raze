@@ -10,7 +10,7 @@
  *
  * ---
  *
- * @section build_cmake_options 1. CMake Options & Targets
+ * @section build_cmake_options CMake Options & Targets
  *
  * When building `raze` as the top-level project (`PROJECT_IS_TOP_LEVEL`):
  *
@@ -30,7 +30,7 @@
  *
  * ---
  *
- * @section build_presets 2. CMake Presets
+ * @section build_presets CMake Presets
  *
  * Ready-to-use presets live in `CMakePresets.json`:
  *
@@ -44,7 +44,7 @@
  *
  * ---
  *
- * @section build_running_tests 3. Running Unit Tests & Cross-Architecture QEMU
+ * @section build_running_tests Running Unit Tests & Cross-Architecture QEMU
  *
  * ### Native Build & Filtered Tests
  * ```bash
@@ -77,7 +77,7 @@
  *
  * ---
  *
- * @section build_benchmarks 4. Benchmarks, Charts (`PlotBenchmarks.py`) & Termux
+ * @section build_benchmarks Benchmarks, Charts (`PlotBenchmarks.py`) & Termux
  *
  * Each benchmark `.cpp` under `benchmarks/algorithm/` builds two targets:
  * - **`<Name>.native`** — compiled with `-march=native` where supported, measuring dedicated host builds.
@@ -119,7 +119,7 @@
  *
  * ---
  *
- * @section build_docs 5. Generating Doxygen Documentation
+ * @section build_docs Generating Doxygen Documentation
  *
  * ```bash
  * cd doc

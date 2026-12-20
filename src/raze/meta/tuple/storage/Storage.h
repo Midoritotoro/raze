@@ -10,6 +10,7 @@
 #endif
 
 __RAZE_META_NAMESPACE_BEGIN
+/// @cond
 
 struct empty_storage {};
 
@@ -315,5 +316,6 @@ raze_always_inline constexpr tuple_storage_t<Ts...> make_storage(Args&& ... args
     else return storage_type{ std::forward<Args>(args)... };
 }
 
+/// @endcond
 __RAZE_META_NAMESPACE_END
 #endif

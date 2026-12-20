@@ -5,7 +5,6 @@
 
 #include <exception>
 #include <utility>
-#include <vector>
 
 #if RAZE_HAS_THREADS
 #  include <thread>
@@ -45,6 +44,7 @@ public:
 #if RAZE_HAS_THREADS
 		if (_thread.joinable())
 			join();
+#  if defined(__cpp_exceptions) || defined(_CPPUNWIND)
 		try {
 			_thread = std::thread(std::forward<F>(func));
 		}
@@ -54,6 +54,9 @@ public:
 		catch (...) {
 			__detail::fatal_error("std_thread_backend::start", "unknown exception constructing std::thread");
 		}
+#  else
+		_thread = std::thread(std::forward<F>(func));
+#  endif
 #else
 		auto f = std::forward<F>(func);
 		f();
@@ -63,6 +66,7 @@ public:
 	void join() noexcept {
 #if RAZE_HAS_THREADS
 		if (_thread.joinable()) {
+#  if defined(__cpp_exceptions) || defined(_CPPUNWIND)
 			try {
 				_thread.join();
 			}
@@ -72,6 +76,9 @@ public:
 			catch (...) {
 				__detail::fatal_error("std_thread_backend::join", "unknown exception during join");
 			}
+#  else
+			_thread.join();
+#  endif
 		}
 #endif
 	}
@@ -88,12 +95,6 @@ private:
 #if RAZE_HAS_THREADS
 	std::thread _thread;
 #endif
-};
-
-struct std_cpu_topology {
-	static std::vector<i32> available_cores() {
-		return {};
-	}
 };
 
 __RAZE_CONCURRENCY_PLATFORM_NAMESPACE_END

@@ -14,17 +14,6 @@ struct replace_t : Traits {
 			requires(std::indirectly_writable<Iter, const T2&> &&
 				std::indirect_binary_predicate<std::ranges::equal_to, std::projected<Iter, Proj>, const T1*>)
 	{
-		if constexpr (options::is_par<Traits>() && std::is_copy_constructible_v<T1>) {
-			if (!std::is_constant_evaluated()) {
-				const T1 old_copy(old_value);
-				algorithm::with_equal_to<std::iter_value_t<Iter>, Proj>(old_copy,
-					[&](auto&& eq) raze_always_inline_lambda {
-						replace_if[Traits::traits()](std::move(first), std::move(last),
-							std::forward<decltype(eq)>(eq), new_value, traits::fwd_fn(proj));
-					});
-				return;
-			}
-		}
 		algorithm::with_equal_to<std::iter_value_t<Iter>, Proj>(old_value,
 			[&](auto&& eq) raze_always_inline_lambda {
 				replace_if[Traits::traits()](std::move(first), std::move(last),
@@ -40,17 +29,6 @@ struct replace_t : Traits {
 			requires(std::indirectly_writable<std::ranges::iterator_t<Range>, const T2&> &&
 				std::indirect_binary_predicate<std::ranges::equal_to, std::projected<std::ranges::iterator_t<Range>, Proj>, const T1*>)
 	{
-		if constexpr (options::is_par<Traits>() && std::is_copy_constructible_v<T1>) {
-			if (!std::is_constant_evaluated()) {
-				const T1 old_copy(old_value);
-				algorithm::with_equal_to<std::ranges::range_value_t<Range>, Proj>(old_copy,
-					[&](auto&& eq) raze_always_inline_lambda {
-						replace_if[Traits::traits()](std::forward<Range>(r),
-							std::forward<decltype(eq)>(eq), new_value, traits::fwd_fn(proj));
-					});
-				return;
-			}
-		}
 		algorithm::with_equal_to<std::ranges::range_value_t<Range>, Proj>(old_value,
 			[&](auto&& eq) raze_always_inline_lambda {
 				replace_if[Traits::traits()](std::forward<Range>(r),

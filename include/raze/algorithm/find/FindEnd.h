@@ -254,12 +254,20 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
                             const auto needle_last = needle[last_idx];
                             const auto mid_len = needle_len >= 2 ? (needle_len - 2) : sizetype(0);
 
+                            constexpr bool use_mid = options::is_mid_anchor<traits_type>();
+                            const auto mid_idx     = needle_len / 2;
+                            const auto mid_anchor  = needle[mid_idx];
+
                             raze_novec_loop((; cand != first_ptr; ), {
                                 --cand;
-                                if (algorithm::invoke(_predicate, algorithm::invoke(_proj1, cand[last_idx]), algorithm::invoke(_proj2, needle_last)) &&
-                                    (needle_len == 1 ||
-                                     (algorithm::invoke(_predicate, algorithm::invoke(_proj1, cand[0]), algorithm::invoke(_proj2, needle_first)) &&
-                                      verify_tail_middle(cand + 1, needle + 1, mid_len))))
+                                const bool hit_last = algorithm::invoke(_predicate, algorithm::invoke(_proj1, cand[last_idx]), algorithm::invoke(_proj2, needle_last));
+                                if (!hit_last)
+                                    continue;
+                                if (needle_len == 1 ||
+                                    (algorithm::invoke(_predicate, algorithm::invoke(_proj1, cand[0]), algorithm::invoke(_proj2, needle_first)) &&
+                                     (!use_mid || needle_len < 3 ||
+                                      algorithm::invoke(_predicate, algorithm::invoke(_proj1, cand[mid_idx]), algorithm::invoke(_proj2, mid_anchor))) &&
+                                     verify_tail_middle(cand + 1, needle + 1, mid_len)))
                                 {
                                     source1_type::from_ptr(_match_begin, cand);
                                     source1_type::from_ptr(_match_end, cand + needle_len);
@@ -406,6 +414,9 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
             const auto* needle_mid = needle + 1;
             const auto first_vec = _proj2(Tag(needle[0]));
             const auto last_vec = _proj2(Tag(needle[needle_len - 1]));
+            const auto mid_idx = needle_len / 2;
+            const auto mid_offset = mid_idx * sizeof(value_type);
+            const auto mid_vec = _proj2(Tag(needle[mid_idx]));
 
             raze_disable_unrolling do {
                 rewind_bytes(start_ptr, sizeof(Tag));
@@ -415,7 +426,16 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
                 if (vx::none_of(equal_last)) continue;
 
                 const auto equal_first = _predicate(_proj1(vx::load<Tag>(start_ptr)), first_vec);
-                const auto combined = vx::convert<value_type>(equal_first & equal_last);
+                auto eq_mask = equal_first & equal_last;
+
+                if constexpr (options::is_mid_anchor<traits_type>()) {
+                    if (needle_len >= 3) {
+                        const auto equal_mid = _predicate(
+                            _proj1(vx::load<Tag>(bytes_pointer_offset(start_ptr, mid_offset))), mid_vec);
+                        eq_mask = eq_mask & equal_mid;
+                    }
+                }
+                const auto combined = vx::convert<value_type>(eq_mask);
 
                 if (vx::any_of(combined)) {
                     sizetype chunk_base = Tag::size();
@@ -495,6 +515,9 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
             const auto* needle_mid = needle + 1;
             const auto first_vec = algorithm::invoke_pred(_proj2, vx::broadcast<Tag>(needle[0]));
             const auto last_vec = algorithm::invoke_pred(_proj2, vx::broadcast<Tag>(needle[needle_len - 1]));
+            const auto mid_idx = needle_len / 2;
+            const auto mid_offset = mid_idx * sizeof(value_type);
+            const auto mid_vec = algorithm::invoke_pred(_proj2, vx::broadcast<Tag>(needle[mid_idx]));
 
             algorithm::for_each_predicated_backward<Tag>(count, [&](sizetype rem, const typename Tag::mask_type& pg, sizetype active) raze_always_inline_lambda -> bool {
                 auto* const start_ptr = base + rem;
@@ -512,6 +535,16 @@ struct find_end_t : Traits, dispatchable<find_end_t<Traits>> {
                         algorithm::invoke_pred(_proj1, vx::load<Tag>[vx::safe][pg](start_ptr)),
                         first_vec));
                 auto combined = vx::bit_and(equal_first, equal_last);
+
+                if constexpr (options::is_mid_anchor<traits_type>()) {
+                    if (needle_len >= 3) {
+                        const auto equal_mid = vx::convert<value_type>(
+                            algorithm::invoke_pred(_predicate,
+                                algorithm::invoke_pred(_proj1, vx::load<Tag>[vx::safe][pg](bytes_pointer_offset(start_ptr, mid_offset))),
+                                mid_vec));
+                        combined = vx::bit_and(combined, equal_mid);
+                    }
+                }
 
                 while (vx::any_of[pg](combined)) {
                     const auto cand_idx = algorithm::last_set_in_pg<Tag>(combined, pg, active);

@@ -11,22 +11,50 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA	ISA, arithmetic_type T, bool Safe, raw_mask_type M, intrin_or_arithmetic_type V>
 raze_always_inline V mask_loadu_(x86_tag, const void* mem, M mask, V src) noexcept {
-	if constexpr (sizeof(V) == 16 && has_avx512vl<ISA>) {
-		if constexpr (epi64<T> || epu64<T>) return as<V>(_mm_mask_loadu_epi64(as<__m128i>(src), mask, mem));
-		else if constexpr (epi32<T> || epu32<T>) return as<V>(_mm_mask_loadu_epi32(as<__m128i>(src), mask, mem));
-		else if constexpr (pd<T>) return as<V>(_mm_mask_loadu_pd(as<__m128d>(src), mask, mem));
-		else if constexpr (ps<T>) return as<V>(_mm_mask_loadu_ps(as<__m128>(src), mask, mem));
-		else if constexpr (has_avx512bw<ISA>) {
+	if constexpr (sizeof(V) == 16) {
+		if constexpr (epi64<T> || epu64<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm_mask_loadu_epi64(as<__m128i>(src), mask, mem));
+			else if constexpr (has_avx2<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm_maskload_epi64(static_cast<const i64*>(mem), as<__m128i>(mask))), src, mask);
+			else if constexpr (has_avx<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm_maskload_pd(static_cast<const f64*>(mem), as<__m128i>(mask))), src, mask);
+		}
+		else if constexpr (epi32<T> || epu32<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm_mask_loadu_epi32(as<__m128i>(src), mask, mem));
+			else if constexpr (has_avx2<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm_maskload_epi32(static_cast<const i32*>(mem), as<__m128i>(mask))), src, mask);
+			else if constexpr (has_avx<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm_maskload_ps(static_cast<const f32*>(mem), as<__m128i>(mask))), src, mask);
+		}
+		else if constexpr (pd<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm_mask_loadu_pd(as<__m128d>(src), mask, mem));
+			else if constexpr (has_avx<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm_maskload_pd(static_cast<const f64*>(mem), as<__m128i>(mask))), src, mask);
+		}
+		else if constexpr (ps<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm_mask_loadu_ps(as<__m128>(src), mask, mem));
+			else if constexpr (has_avx<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm_maskload_ps(static_cast<const f32*>(mem), as<__m128i>(mask))), src, mask);
+		}
+		else if constexpr (has_avx512bw<ISA> && has_avx512vl<ISA>) {
 			if constexpr (epi16<T> || epu16<T>) return as<V>(_mm_mask_loadu_epi16(as<__m128i>(src), mask, mem));
 			else if constexpr (epi8<T> || epu8<T>) return as<V>(_mm_mask_loadu_epi8(as<__m128i>(src), mask, mem));
 		}
 	}
-	else if constexpr (sizeof(V) == 32 && has_avx512vl<ISA>) {
-		if constexpr (epi64<T> || epu64<T>) return as<V>(_mm256_mask_loadu_epi64(as<__m256i>(src), mask, mem));
-		else if constexpr (epi32<T> || epu32<T>) return as<V>(_mm256_mask_loadu_epi32(as<__m256i>(src), mask, mem));
-		else if constexpr (pd<T>) return as<V>(_mm256_mask_loadu_pd(as<__m256d>(src), mask, mem));
-		else if constexpr (ps<T>) return as<V>(_mm256_mask_loadu_ps(as<__m256>(src), mask, mem));
-		else if constexpr (has_avx512bw<ISA>) {
+	else if constexpr (sizeof(V) == 32) {
+		if constexpr (epi64<T> || epu64<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm256_mask_loadu_epi64(as<__m256i>(src), mask, mem));
+			else if constexpr (has_avx2<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm256_maskload_epi64(static_cast<const i64*>(mem), as<__m256i>(mask))), src, mask);
+			else if constexpr (has_avx<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm256_maskload_pd(static_cast<const f64*>(mem), as<__m256i>(mask))), src, mask);
+		}
+		else if constexpr (epi32<T> || epu32<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm256_mask_loadu_epi32(as<__m256i>(src), mask, mem));
+			else if constexpr (has_avx2<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm256_maskload_epi32(static_cast<const i32*>(mem), as<__m256i>(mask))), src, mask);
+			else if constexpr (has_avx<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm256_maskload_ps(static_cast<const f32*>(mem), as<__m256i>(mask))), src, mask);
+		}
+		else if constexpr (pd<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm256_mask_loadu_pd(as<__m256d>(src), mask, mem));
+			else if constexpr (has_avx<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm256_maskload_pd(static_cast<const f64*>(mem), as<__m256i>(mask))), src, mask);
+		}
+		else if constexpr (ps<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm256_mask_loadu_ps(as<__m256>(src), mask, mem));
+			else if constexpr (has_avx<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm256_maskload_ps(static_cast<const f32*>(mem), as<__m256i>(mask))), src, mask);
+		}
+		else if constexpr (has_avx512bw<ISA> && has_avx512vl<ISA>) {
 			if constexpr (epi16<T> || epu16<T>) return as<V>(_mm256_mask_loadu_epi16(as<__m256i>(src), mask, mem));
 			else if constexpr (epi8<T> || epu8<T>) return as<V>(_mm256_mask_loadu_epi8(as<__m256i>(src), mask, mem));
 		}
@@ -73,22 +101,50 @@ raze_always_inline V mask_loadu_(x86_tag, const void* mem, M mask, V src) noexce
 
 template <arch::ISA	ISA, arithmetic_type T, bool Safe, raw_mask_type M, intrin_or_arithmetic_type V>
 raze_nodiscard static raze_always_inline V mask_loada_(x86_tag, const void* mem, M mask, V src) noexcept {
-	if constexpr (sizeof(V) == 16 && has_avx512vl<ISA>) {
-		if constexpr (epi64<T> || epu64<T>) return as<V>(_mm_mask_load_epi64(as<__m128i>(src), mask, mem));
-		else if constexpr (epi32<T> || epu32<T>) return as<V>(_mm_mask_load_epi32(as<__m128i>(src), mask, mem));
-		else if constexpr (pd<T>) return as<V>(_mm_mask_load_pd(as<__m128d>(src), mask, mem));
-		else if constexpr (ps<T>) return as<V>(_mm_mask_load_ps(as<__m128>(src), mask, mem));
-		else if constexpr (has_avx512bw<ISA>) {
+	if constexpr (sizeof(V) == 16) {
+		if constexpr (epi64<T> || epu64<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm_mask_load_epi64(as<__m128i>(src), mask, mem));
+			else if constexpr (has_avx2<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm_maskload_epi64(static_cast<const i64*>(mem), as<__m128i>(mask))), src, mask);
+			else if constexpr (has_avx<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm_maskload_pd(static_cast<const f64*>(mem), as<__m128i>(mask))), src, mask);
+		}
+		else if constexpr (epi32<T> || epu32<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm_mask_load_epi32(as<__m128i>(src), mask, mem));
+			else if constexpr (has_avx2<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm_maskload_epi32(static_cast<const i32*>(mem), as<__m128i>(mask))), src, mask);
+			else if constexpr (has_avx<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm_maskload_ps(static_cast<const f32*>(mem), as<__m128i>(mask))), src, mask);
+		}
+		else if constexpr (pd<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm_mask_load_pd(as<__m128d>(src), mask, mem));
+			else if constexpr (has_avx<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm_maskload_pd(static_cast<const f64*>(mem), as<__m128i>(mask))), src, mask);
+		}
+		else if constexpr (ps<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm_mask_load_ps(as<__m128>(src), mask, mem));
+			else if constexpr (has_avx<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm_maskload_ps(static_cast<const f32*>(mem), as<__m128i>(mask))), src, mask);
+		}
+		else if constexpr (has_avx512bw<ISA> && has_avx512vl<ISA>) {
 			if constexpr (epi16<T> || epu16<T>) return as<V>(_mm_mask_loadu_epi16(as<__m128i>(src), mask, mem));
 			else if constexpr (epi8<T> || epu8<T>) return as<V>(_mm_mask_loadu_epi8(as<__m128i>(src), mask, mem));
 		}
 	}
-	else if constexpr (sizeof(V) == 32 && has_avx512vl<ISA>) {
-		if constexpr (epi64<T> || epu64<T>) return as<V>(_mm256_mask_load_epi64(as<__m256i>(src), mask, mem));
-		else if constexpr (epi32<T> || epu32<T>) return as<V>(_mm256_mask_load_epi32(as<__m256i>(src), mask, mem));
-		else if constexpr (pd<T>) return as<V>(_mm256_mask_load_pd(as<__m256d>(src), mask, mem));
-		else if constexpr (ps<T>) return as<V>(_mm256_mask_load_ps(as<__m256>(src), mask, mem));
-		else if constexpr (has_avx512bw<ISA>) {
+	else if constexpr (sizeof(V) == 32) {
+		if constexpr (epi64<T> || epu64<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm256_mask_load_epi64(as<__m256i>(src), mask, mem));
+			else if constexpr (has_avx2<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm256_maskload_epi64(static_cast<const i64*>(mem), as<__m256i>(mask))), src, mask);
+			else if constexpr (has_avx<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm256_maskload_pd(static_cast<const f64*>(mem), as<__m256i>(mask))), src, mask);
+		}
+		else if constexpr (epi32<T> || epu32<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm256_mask_load_epi32(as<__m256i>(src), mask, mem));
+			else if constexpr (has_avx2<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm256_maskload_epi32(static_cast<const i32*>(mem), as<__m256i>(mask))), src, mask);
+			else if constexpr (has_avx<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm256_maskload_ps(static_cast<const f32*>(mem), as<__m256i>(mask))), src, mask);
+		}
+		else if constexpr (pd<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm256_mask_load_pd(as<__m256d>(src), mask, mem));
+			else if constexpr (has_avx<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm256_maskload_pd(static_cast<const f64*>(mem), as<__m256i>(mask))), src, mask);
+		}
+		else if constexpr (ps<T>) {
+			if constexpr (has_avx512vl<ISA>) return as<V>(_mm256_mask_load_ps(as<__m256>(src), mask, mem));
+			else if constexpr (has_avx<ISA>) return select_<ISA, T>(x86_tag{}, as<V>(_mm256_maskload_ps(static_cast<const f32*>(mem), as<__m256i>(mask))), src, mask);
+		}
+		else if constexpr (has_avx512bw<ISA> && has_avx512vl<ISA>) {
 			if constexpr (epi16<T> || epu16<T>) return as<V>(_mm256_mask_loadu_epi16(as<__m256i>(src), mask, mem));
 			else if constexpr (epi8<T> || epu8<T>) return as<V>(_mm256_mask_loadu_epi8(as<__m256i>(src), mask, mem));
 		}

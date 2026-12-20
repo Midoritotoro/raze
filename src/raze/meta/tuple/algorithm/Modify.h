@@ -5,6 +5,7 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+/// @cond
 template <class T, class V, sizetype ... Is>
 raze_always_inline constexpr auto push_front_impl(std::index_sequence<Is...>, T&& t, V&& v) {
     using ret_t = tuple<std::unwrap_ref_decay_t<V>, element_t<Is, T>...>;
@@ -32,6 +33,7 @@ raze_always_inline constexpr auto push_back_impl(std::index_sequence<Is...>, T&&
     }
     else return ret_t{ { adl_get<Is>(std::forward<T>(t))..., std::forward<V>(v) } };
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_structural
@@ -93,6 +95,7 @@ raze_nodiscard raze_always_inline constexpr auto pop_back(T&& t) {
     else return meta::take<size_v<T> - 1>(std::forward<T>(t));
 }
 
+/// @cond
 template <sizetype Pos, sizetype I, tuple_like T, class V>
 struct insert_elem_type {
     using type = element_t<(I < Pos) ? I : (I - 1), T>;
@@ -115,6 +118,7 @@ raze_always_inline constexpr auto insert_at_impl(std::index_sequence<Is...>, T&&
     using ret_t = tuple<typename insert_elem_type<Pos, Is, T, V>::type...>;
     __RAZE_RETURN_TUPLE_BRACED(ret_t, insert_elem_get<Pos, Is>(std::forward<T>(t), std::forward<V>(v)))
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_structural
@@ -150,11 +154,13 @@ raze_nodiscard raze_always_inline constexpr auto insert_at(T&& t, index_t<Pos>, 
     return meta::insert_at<Pos>(std::forward<T>(t), std::forward<V>(v));
 }
 
+/// @cond
 template <sizetype Pos, class T, sizetype ... Is>
 raze_always_inline constexpr auto erase_at_impl(std::index_sequence<Is...>, T&& t) {
     using ret_t = tuple<element_t<(Is < Pos) ? Is : (Is + 1), T>...>;
     __RAZE_RETURN_TUPLE_BRACED(ret_t, adl_get<(Is < Pos) ? Is : (Is + 1)>(std::forward<T>(t)))
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_structural
@@ -187,6 +193,7 @@ raze_nodiscard raze_always_inline constexpr auto erase_at(T&& t, index_t<Pos>)
     return meta::erase_at<Pos>(std::forward<T>(t));
 }
 
+/// @cond
 template <sizetype Pos, sizetype I, class T, class V>
 raze_always_inline constexpr decltype(auto) replace_elem_get(T&& t, V&& v) noexcept {
     if constexpr (I == Pos) return std::forward<V>(v);
@@ -199,6 +206,7 @@ raze_always_inline constexpr auto replace_at_impl(std::index_sequence<Is...>, T&
         replace_elem_get<Pos, Is>(std::forward<T>(t), std::forward<V>(v)))>...>;
     __RAZE_RETURN_TUPLE_BRACED(ret_t, replace_elem_get<Pos, Is>(std::forward<T>(t), std::forward<V>(v)))
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_structural
@@ -235,6 +243,7 @@ raze_nodiscard raze_always_inline constexpr auto replace_at(T&& t, index_t<Pos>,
     return meta::replace_at<Pos>(std::forward<T>(t), std::forward<V>(v));
 }
 
+/// @cond
 consteval sizetype swap_index(sizetype k, sizetype i, sizetype j) noexcept {
     return (k == i) ? j : ((k == j) ? i : k);
 }
@@ -249,6 +258,7 @@ template <sizetype I, sizetype J, class T, sizetype ... Is>
 raze_always_inline constexpr auto swap_at_ref_impl(std::index_sequence<Is...>, T&& t) noexcept {
     return meta::forward_as_tuple(adl_get<swap_index(Is, I, J)>(std::forward<T>(t))...);
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_structural

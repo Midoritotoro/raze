@@ -1,6 +1,8 @@
 #ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_COPY_MOVE_H_
 #define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_COPY_MOVE_H_
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
+#include <src/raze/algorithm/memory/Memcpy.h>
+#include <src/raze/algorithm/memory/Memmove.h>
 #include <raze/options/Options.h>
 #include <algorithm>
 #include <iterator>
@@ -21,10 +23,21 @@ struct move_t : Traits, dispatchable<move_t<Traits>> {
 		using unchecked_sentinel_type = typename source_type::unchecked_sentinel_type;
 		using unchecked_out_iterator_type = typename destination_type::unchecked_iterator_type;
 
+		using vt_in = std::iter_value_t<unchecked_iterator_type>;
+		using vt_out = destination_value_t<destination_type>;
+
 		using vector_value_type = void;
 
 		static consteval bool vectorizable() noexcept {
 			return false;
+		}
+
+		static consteval bool native() noexcept {
+			return contiguous_source<source_type> && contiguous_destination<destination_type> &&
+				!traits::is_iterator_volatile_v<iterator_type> &&
+				!traits::is_iterator_volatile_v<out_iterator_type> &&
+				std::is_trivially_copyable_v<vt_in> && std::is_trivially_copy_assignable_v<vt_in> &&
+				std::same_as<vt_in, vt_out>;
 		}
 
 		raze_no_unique_address source_type _source;
@@ -44,6 +57,29 @@ struct move_t : Traits, dispatchable<move_t<Traits>> {
 		raze_always_inline constexpr void operator()() {
 			for (; _in != _sent; ++_in, ++_out)
 				*_out = algorithm::iter_move(_in);
+		}
+
+		raze_always_inline void operator()(native_tag) requires(native()) {
+			auto* in_ptr = algorithm::to_address(_in);
+			auto* out_ptr = algorithm::to_address(_out);
+
+			if constexpr (options::is_restrict<Traits>())
+				__raze_memcpy(out_ptr, in_ptr, size());
+			else
+				__raze_memmove(out_ptr, in_ptr, size());
+
+			source_type::from_ptr(_in, bytes_pointer_offset(in_ptr, size()));
+			destination_type::from_ptr(_out, bytes_pointer_offset(out_ptr, size()));
+		}
+
+		raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size()
+			requires(constexpr_sized_source<source_type>)
+		{
+			return source_type::static_size();
+		}
+
+		raze_nodiscard constexpr raze_always_inline auto size() const {
+			return _source.size();
 		}
 
 		raze_nodiscard constexpr raze_always_inline std::ranges::move_result<iterator_type, out_iterator_type> result() {

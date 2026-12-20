@@ -9,12 +9,29 @@ raze_disable_warning_msvc(4324)
 
 __RAZE_CONCURRENCY_NAMESPACE_BEGIN
 
+/**
+ * @ingroup raze_concurrency
+ * @razeheader{raze/concurrency/WorkStealingDeque.h}
+ * @brief Result returned by `work_stealing_deque::try_steal`.
+ */
 enum class steal_status : u8 {
-	empty     = 0,
-	success   = 1,
-	contended = 2
+	empty     = 0, ///< Deque contained no stealable tasks.
+	success   = 1, ///< A task was successfully stolen from the top (FIFO end).
+	contended = 2  ///< A task existed, but another thief or the owner won the CAS race.
 };
 
+/**
+ * @ingroup raze_concurrency
+ * @razeheader{raze/concurrency/WorkStealingDeque.h}
+ * @brief Fixed-capacity Chase-Lev work-stealing deque (owner LIFO, thieves FIFO).
+ *
+ * The owning worker thread calls `push()`, `push_bulk()`, and `pop()` from the bottom end
+ * without locking. Other workers steal concurrently from the top end via `try_steal()` or
+ * `steal()`. Slots and cursors are aligned to `cache_line_size` to avoid false sharing.
+ *
+ * @tparam T Move-assignable task type (optionally providing `reset()` for destructor cleanup).
+ * @tparam Capacity Fixed deque capacity; must be a power of two `>= 2` (default `1024`).
+ */
 template <class T, sizetype Capacity = 1024>
 class work_stealing_deque {
 	static_assert(Capacity >= 2, "Capacity must be >= 2.");
@@ -22,6 +39,7 @@ class work_stealing_deque {
 	static constexpr sizetype mask = Capacity - 1;
 
 public:
+	/** @brief Constructs an empty deque with all slot ready flags cleared. */
 	work_stealing_deque() noexcept {
 		for (sizetype i = 0; i < Capacity; ++i)
 			_ready[i].store(0, std::memory_order_relaxed);
@@ -117,7 +135,7 @@ public:
 
 	raze_always_inline bool pop(T& task) noexcept {
 		const i64 b = _bottom.load(std::memory_order_relaxed) - 1;
-		_bottom.store(b, std::memory_order_relaxed);
+		_bottom.store(b, std::memory_order_release);
 		std::atomic_thread_fence(std::memory_order_seq_cst);
 		i64 t = _top.load(std::memory_order_relaxed);
 
@@ -125,17 +143,17 @@ public:
 			const sizetype idx = static_cast<sizetype>(b) & mask;
 			if (t == b) {
 				if (!_top.compare_exchange_strong(t, t + 1, std::memory_order_seq_cst, std::memory_order_relaxed)) {
-					_bottom.store(b + 1, std::memory_order_relaxed);
+					_bottom.store(b + 1, std::memory_order_release);
 					return false;
 				}
-				_bottom.store(b + 1, std::memory_order_relaxed);
+				_bottom.store(b + 1, std::memory_order_release);
 			}
 			task = std::move(_slots[idx]);
 			_ready[idx].store(0, std::memory_order_release);
 			return true;
 		}
 
-		_bottom.store(b + 1, std::memory_order_relaxed);
+		_bottom.store(b + 1, std::memory_order_release);
 		return false;
 	}
 

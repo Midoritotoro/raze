@@ -194,14 +194,15 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			constexpr auto in_policy  = align::template policy_for<0, Tag>;
 			constexpr auto out_policy = align::template policy_for<1, OutTag>;
 
-			auto* in_ptr = algorithm::to_address(_in_iterator);
-			auto* out_ptr = algorithm::to_address(_out_iterator);
-
+			constexpr bool is_res = options::is_restrict<Traits>();
+			maybe_restrict_t<is_res, decltype(algorithm::to_address(_in_iterator))>  in_ptr  = algorithm::to_address(_in_iterator);
+			maybe_restrict_t<is_res, decltype(algorithm::to_address(_out_iterator))> out_ptr = algorithm::to_address(_out_iterator);
 			const auto aligned_end = bytes_pointer_offset(in_ptr, aligned_size);
 
 			raze_disable_unrolling do {
+				algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(in_ptr);
 				vx::store[out_policy](out_ptr, vx::convert<vt_out>(_function(_proj(vx::load<Tag>[in_policy](in_ptr)))));
-				in_ptr += Tag::size();
+				in_ptr  += Tag::size();
 				out_ptr += Tag::size();
 			} while (in_ptr != aligned_end);
 
@@ -239,6 +240,7 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			constexpr auto out_policy = align::template policy_for<1, Tag>;
 			auto* in_ptr  = algorithm::to_address(_in_iterator) + offset;
 			auto* out_ptr = algorithm::to_address(_out_iterator) + offset;
+			algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(in_ptr);
 			const auto data = vx::load<Tag>[vx::safe][pg][in_policy](in_ptr);
 			decltype(auto) ref = vx::vla_wrap(data, pg);
 			vx::store[vx::safe][pg][out_policy](out_ptr, vx::convert<vt_out>(vx::vla_unwrap(
@@ -249,6 +251,24 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			const auto count = size() / sizeof(vt_in);
 			source_type::from_ptr(_in_iterator, algorithm::to_address(_in_iterator) + count);
 			destination_type::from_ptr(_out_iterator, algorithm::to_address(_out_iterator) + count);
+		}
+
+		template <class ParTraits>
+		raze_always_inline void operator()(parallel_tag, const ParTraits& tr, sizetype count)
+			requires(par::can_read_iter<unchecked_iterator_type, unchecked_sentinel_type> &&
+				par::writable_it<unchecked_destination_type> &&
+				std::is_copy_constructible_v<Function> && std::is_copy_constructible_v<Projection>)
+		{
+			if (options::is_restrict<ParTraits>() || par::disjoint_or_same(_in_iterator, _out_iterator, count)) {
+				par::map2_proj<transform_t>(tr, _in_iterator, _out_iterator, count, _proj, _function);
+				_in_iterator  += static_cast<std::iter_difference_t<unchecked_iterator_type>>(count);
+				_out_iterator += static_cast<std::iter_difference_t<unchecked_destination_type>>(count);
+				return;
+			}
+			auto res = options::rebind_algo<transform_t>(options::drop_par(tr))(
+				_in_iterator, _in_sentinel, _out_iterator, _function, _proj);
+			_in_iterator = std::move(res.in);
+			_out_iterator = std::move(res.out);
 		}
 
 		constexpr raze_always_inline std::ranges::unary_transform_result<iterator_type, destination_iterator_type> result() const {
@@ -400,12 +420,15 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			constexpr auto in2_policy = align::template policy_for<1, V2>;
 			constexpr auto out_policy = align::template policy_for<2, OutV>;
 
-			auto* in1_ptr = algorithm::to_address(_in1_iterator);
-			auto* in2_ptr = algorithm::to_address(_in2_iterator);
-			auto* out_ptr = algorithm::to_address(_out_iterator);
+			constexpr bool is_res = options::is_restrict<Traits>();
+			maybe_restrict_t<is_res, decltype(algorithm::to_address(_in1_iterator))> in1_ptr = algorithm::to_address(_in1_iterator);
+			maybe_restrict_t<is_res, decltype(algorithm::to_address(_in2_iterator))> in2_ptr = algorithm::to_address(_in2_iterator);
+			maybe_restrict_t<is_res, decltype(algorithm::to_address(_out_iterator))> out_ptr = algorithm::to_address(_out_iterator);
 			const auto aligned_end = bytes_pointer_offset(in1_ptr, aligned_size);
 
 			raze_disable_unrolling do {
+				algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(in1_ptr);
+				algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(in2_ptr);
 				const auto v1 = vx::convert<CommonT>(_proj1(vx::load<V1>[in1_policy](in1_ptr)));
 				const auto v2 = vx::convert<CommonT>(_proj2(vx::load<V2>[in2_policy](in2_ptr)));
 				vx::store[out_policy](out_ptr, vx::convert<vt_out>(_function(v1, v2)));
@@ -477,6 +500,8 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			auto* in1_ptr = algorithm::to_address(_in1_iterator) + offset;
 			auto* in2_ptr = algorithm::to_address(_in2_iterator) + offset;
 			auto* out_ptr = algorithm::to_address(_out_iterator) + offset;
+			algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(in1_ptr);
+			algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(in2_ptr);
 			const auto data1 = vx::load<Tag>[vx::safe][pg][in1_policy](in1_ptr);
 			const auto data2 = vx::load<Tag>[vx::safe][pg][in2_policy](in2_ptr);
 			const auto c1 = vx::convert<CommonT>(vx::vla_unwrap(algorithm::invoke_pred(_proj1, vx::vla_wrap(data1, pg))));
@@ -490,6 +515,32 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			source1_type::from_ptr(_in1_iterator, algorithm::to_address(_in1_iterator) + count);
 			source2_type::from_ptr(_in2_iterator, algorithm::to_address(_in2_iterator) + count);
 			destination_type::from_ptr(_out_iterator, algorithm::to_address(_out_iterator) + count);
+		}
+
+		template <class ParTraits>
+		raze_always_inline void operator()(parallel_tag, const ParTraits& tr, sizetype count)
+			requires(par::can_read_iter<unchecked_iterator1_type, unchecked_sentinel1_type> &&
+				par::can_read_iter<unchecked_iterator2_type, unchecked_sentinel2_type> &&
+				par::writable_it<unchecked_destination_type> &&
+				std::is_copy_constructible_v<Function> &&
+				std::is_copy_constructible_v<Projection1> && std::is_copy_constructible_v<Projection2>)
+		{
+			if (options::is_restrict<ParTraits>() ||
+			    (par::disjoint_or_same(_in1_iterator, _out_iterator, count) &&
+			     par::disjoint_or_same(_in2_iterator, _out_iterator, count)))
+			{
+				par::map3_proj2<transform_t>(
+					tr, _in1_iterator, _in2_iterator, _out_iterator, count, _proj1, _proj2, _function);
+				_in1_iterator += static_cast<std::iter_difference_t<unchecked_iterator1_type>>(count);
+				_in2_iterator += static_cast<std::iter_difference_t<unchecked_iterator2_type>>(count);
+				_out_iterator += static_cast<std::iter_difference_t<unchecked_destination_type>>(count);
+				return;
+			}
+			auto res = options::rebind_algo<transform_t>(options::drop_par(tr))(
+				_in1_iterator, _in1_sentinel, _in2_iterator, _in2_sentinel, _out_iterator, _function, _proj1, _proj2);
+			_in1_iterator = std::move(res.in1);
+			_in2_iterator = std::move(res.in2);
+			_out_iterator = std::move(res.out);
 		}
 
 		constexpr raze_always_inline std::ranges::binary_transform_result<iterator1_type, iterator2_type, destination_iterator_type> result() const {
@@ -518,26 +569,6 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 		InIt first, Sent last, OutIt out, Function f, Proj proj = {}) const
 			requires(std::indirectly_writable<OutIt, std::indirect_result_t<Function, std::projected<InIt, Proj>>>)
 	{
-		if constexpr (options::is_par<Traits>() && par::can_read_iter<InIt, Sent> && par::writable_it<OutIt>) {
-			if (!std::is_constant_evaluated()) {
-				const auto dist = last - first;
-				if (dist <= 0)
-					return { std::move(first), std::move(out) };
-
-				const sizetype total_size = static_cast<sizetype>(dist);
-				auto chunk_tr = options::drop_par(Traits::traits());
-
-				if (par::disjoint_or_same(first, out, total_size)) {
-					par::map2_proj<transform_t>(this->traits(), first, out, total_size, std::move(proj), std::move(f));
-					return {
-						first + static_cast<std::iter_difference_t<InIt>>(total_size),
-						out + static_cast<std::iter_difference_t<OutIt>>(total_size)
-					};
-				}
-				return options::rebind_algo<transform_t>(chunk_tr)(
-					std::move(first), std::move(last), std::move(out), traits::fwd_fn(f), traits::fwd_fn(proj));
-			}
-		}
 		return this->dispatch(get_source(std::move(first), std::move(last)),
 			get_destination(std::move(out)), traits::fwd_fn(f), traits::fwd_fn(proj));
 	}
@@ -549,10 +580,6 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			requires(std::indirectly_writable<OutIt, std::indirect_result_t<Function,
 				std::projected<std::ranges::iterator_t<R>, Proj>>>)
 	{
-		if constexpr (options::is_par<Traits>() && par::can_read_range<R> && par::writable_it<OutIt>) {
-			if (!std::is_constant_evaluated())
-				return (*this)(std::ranges::begin(r), std::ranges::end(r), std::move(out), traits::fwd_fn(f), traits::fwd_fn(proj));
-		}
 		return this->dispatch(get_source(r),
 			get_destination(std::move(out)), traits::fwd_fn(f), traits::fwd_fn(proj));
 	}
@@ -566,34 +593,6 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			requires(std::indirectly_writable<OutIt, std::indirect_result_t<Function,
 				std::projected<InIt1, Proj1>, std::projected<InIt2, Proj2>>>)
 	{
-		if constexpr (options::is_par<Traits>() &&
-			par::can_read_iter<InIt1, Sent1> && par::can_read_iter<InIt2, Sent2> && par::writable_it<OutIt>)
-		{
-			if (!std::is_constant_evaluated()) {
-				const auto d1 = last1 - first1;
-				const auto d2 = last2 - first2;
-				if (d1 <= 0 || d2 <= 0)
-					return { std::move(first1), std::move(first2), std::move(out) };
-
-				const sizetype n1 = static_cast<sizetype>(d1);
-				const sizetype n2 = static_cast<sizetype>(d2);
-				const sizetype total_size = (n1 < n2) ? n1 : n2;
-				auto chunk_tr = options::drop_par(Traits::traits());
-
-				if (par::disjoint_or_same(first1, out, total_size) && par::disjoint_or_same(first2, out, total_size)) {
-					par::map3_proj2<transform_t>(
-						this->traits(), first1, first2, out, total_size, std::move(proj1), std::move(proj2), std::move(f));
-					return {
-						first1 + static_cast<std::iter_difference_t<InIt1>>(total_size),
-						first2 + static_cast<std::iter_difference_t<InIt2>>(total_size),
-						out + static_cast<std::iter_difference_t<OutIt>>(total_size)
-					};
-				}
-				return options::rebind_algo<transform_t>(chunk_tr)(
-					std::move(first1), std::move(last1), std::move(first2), std::move(last2),
-					std::move(out), traits::fwd_fn(f), traits::fwd_fn(proj1), traits::fwd_fn(proj2));
-			}
-		}
 		return this->dispatch(get_source(std::move(first1), std::move(last1)),
 			get_source(std::move(first2), std::move(last2)), get_destination(std::move(out)),
 			traits::fwd_fn(f), traits::fwd_fn(proj1), traits::fwd_fn(proj2));
@@ -608,15 +607,6 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 			requires(std::indirectly_writable<OutIt, std::indirect_result_t<Function,
 				std::projected<std::ranges::iterator_t<R1>, Proj1>, std::projected<std::ranges::iterator_t<R2>, Proj2>>>)
 	{
-		if constexpr (options::is_par<Traits>() &&
-			par::can_read_range<R1> && par::can_read_range<R2> && par::writable_it<OutIt>)
-		{
-			if (!std::is_constant_evaluated()) {
-				return (*this)(std::ranges::begin(r1), std::ranges::end(r1),
-					std::ranges::begin(r2), std::ranges::end(r2),
-					std::move(out), traits::fwd_fn(f), traits::fwd_fn(proj1), traits::fwd_fn(proj2));
-			}
-		}
 		return this->dispatch(get_source(r1), get_source(r2),
 			get_destination(std::move(out)), traits::fwd_fn(f), traits::fwd_fn(proj1), traits::fwd_fn(proj2));
 	}

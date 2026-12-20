@@ -3,8 +3,8 @@
 #if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REMOVE_REMOVEIF_H_ 1
 #endif
+#include <src/raze/algorithm/CompactStore.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <src/raze/vx/hw/configurable/compact/CompressStore.h>
 #include <src/raze/vx/hw/configurable/memory/Load.h>
 #include <raze/algorithm/find/FindIf.h>
 
@@ -59,9 +59,10 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
 
 			raze_disable_unrolling
 			do {
+				algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(in_ptr);
 				const auto loaded = vx::load<Tag>(in_ptr);
 				const auto mask = vx::convert<vector_value_type>(_predicate(_proj(loaded)));
-				out_ptr = vx::compress_store(out_ptr, loaded, mask);
+				out_ptr = algorithm::compact_store<Traits, Tag>(out_ptr, loaded, mask);
 				advance_bytes(in_ptr, sizeof(Tag));
 			} while (in_ptr != aligned_end);
 
@@ -75,10 +76,11 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
 		{
 			auto* in_ptr  = algorithm::to_address(_in_iterator) + offset;
 			auto* out_ptr = algorithm::to_address(_write_iterator);
+			algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(in_ptr);
 			const auto loaded = vx::load<Tag>[vx::safe][pg](in_ptr);
 			const auto mask = vx::convert<vector_value_type>(
 				algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, loaded)));
-			out_ptr = vx::compress_store(out_ptr, loaded, vx::bit_or(mask, vx::bit_not(pg)));
+			out_ptr = algorithm::compact_store_predicated<Traits, Tag>(out_ptr, loaded, mask, pg);
 			source_type::from_ptr(_write_iterator, out_ptr);
 		}
 
@@ -115,12 +117,19 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
 		It first, Sent last, Pred pred, Proj proj = {}) const
 			requires(std::indirect_unary_predicate<Pred, std::projected<It, Proj>>)
 	{
-		auto found = ::raze::algorithm::find_if[options::drop_alignment(Traits::traits())](std::move(first), last, pred, proj);
-		if (found == last) return { found, found };
-		auto next = algorithm::next_iter(found);
-		auto src = get_source(std::move(next), std::move(last));
-		auto write_it = decltype(src)::unwrap(std::move(found));
-		return this->dispatch(std::move(src), std::move(write_it), traits::fwd_fn(pred), traits::fwd_fn(proj));
+		if constexpr (options::is_dense<Traits>() || options::is_compact<Traits>() || options::is_small<Traits>()) {
+			auto src = get_source(std::move(first), std::move(last));
+			auto write_it = src.ubegin();
+			return this->dispatch(std::move(src), std::move(write_it), traits::fwd_fn(pred), traits::fwd_fn(proj));
+		}
+		else {
+			auto found = ::raze::algorithm::find_if[options::drop_alignment(Traits::traits())](std::move(first), last, pred, proj);
+			if (found == last) return { found, found };
+			auto next = algorithm::next_iter(found);
+			auto src = get_source(std::move(next), std::move(last));
+			auto write_it = decltype(src)::unwrap(std::move(found));
+			return this->dispatch(std::move(src), std::move(write_it), traits::fwd_fn(pred), traits::fwd_fn(proj));
+		}
 	}
 
 	template <std::ranges::input_range R, class Pred, class Proj = std::identity>

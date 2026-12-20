@@ -9,6 +9,17 @@ raze_disable_warning_msvc(4324)
 
 __RAZE_CONCURRENCY_NAMESPACE_BEGIN
 
+/**
+ * @ingroup raze_concurrency
+ * @razeheader{raze/concurrency/MpmcQueue.h}
+ * @brief Bounded lock-free multi-producer multi-consumer ring buffer (Vyukov algorithm).
+ *
+ * Each slot and producer/consumer cursor is cache-line padded to eliminate false sharing.
+ * Used internally by `thread_pool` as its global injection queue.
+ *
+ * @tparam T Element type stored in the ring buffer (movable).
+ * @tparam Capacity Fixed ring buffer capacity; must be a power of two `>= 2` (default `4096`).
+ */
 template <class T, sizetype Capacity = 4096>
 class mpmc_queue {
 	static_assert(Capacity >= 2, "Capacity must be >= 2.");
@@ -20,6 +31,7 @@ class mpmc_queue {
 	};
 
 public:
+	/** @brief Initializes all slot sequence numbers for lock-free enqueue/dequeue. */
 	mpmc_queue() noexcept {
 		for (sizetype i = 0; i < Capacity; ++i)
 			_buffer[i].sequence.store(i, std::memory_order_relaxed);
@@ -28,6 +40,12 @@ public:
 	mpmc_queue(const mpmc_queue&) = delete;
 	mpmc_queue& operator=(const mpmc_queue&) = delete;
 
+	/**
+	 * @brief Attempts to enqueue @p obj into the ring buffer without blocking.
+	 * @tparam Obj Type assignable to `T`.
+	 * @param obj Element moved/copied into the slot if space is available.
+	 * @return `true` if enqueued, `false` if the queue is currently full.
+	 */
 	template <class Obj>
 	raze_always_inline bool emplace(Obj&& obj) noexcept {
 		node* n = nullptr;

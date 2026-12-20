@@ -22,7 +22,6 @@ public:
 	raze_nodiscard raze_always_inline u32 prepare_wait() noexcept {
 		const u32 ticket = _epoch.load(std::memory_order_seq_cst);
 		_waiters.fetch_add(1, std::memory_order_seq_cst);
-		std::atomic_thread_fence(std::memory_order_seq_cst);
 		return ticket;
 	}
 
@@ -48,14 +47,12 @@ public:
 
 	raze_always_inline void notify_one() noexcept {
 		_epoch.fetch_add(1, std::memory_order_seq_cst);
-		std::atomic_thread_fence(std::memory_order_seq_cst);
 		if (_waiters.load(std::memory_order_seq_cst) > 0)
 			__wake_one();
 	}
 
 	raze_always_inline void notify_all() noexcept {
 		_epoch.fetch_add(1, std::memory_order_seq_cst);
-		std::atomic_thread_fence(std::memory_order_seq_cst);
 		if (_waiters.load(std::memory_order_seq_cst) > 0)
 			__wake_all();
 	}

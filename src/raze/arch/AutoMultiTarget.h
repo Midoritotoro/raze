@@ -126,18 +126,18 @@ struct multitarget_invoker<::raze::algorithm::RAZE_ALGO_TPL, Dependent> {
         }
     };
 
-    template <class TargetPolicy, class Value, class TraitsObj, class... CallArgs>
+    template <class TargetPolicy, class Value, sizetype MaxWidth = 0, class TraitsObj, class... CallArgs>
     raze_always_inline static auto call(const TraitsObj& traits_obj, CallArgs&&... args) {
         using CleanTraits = std::remove_cvref_t<TraitsObj>;
 
         if constexpr (std::is_empty_v<CleanTraits> && std::is_default_constructible_v<CleanTraits>) {
             using D = multitarget_dispatcher<
-                stateless_binder<CleanTraits>, TargetPolicy, Value, extra_tiers, std::remove_cvref_t<CallArgs>...>;
+                stateless_binder<CleanTraits>, TargetPolicy, Value, extra_tiers, MaxWidth, std::remove_cvref_t<CallArgs>...>;
             return D::invoke(args...);
         }
         else {
             using D = multitarget_dispatcher<
-                stateful_binder, TargetPolicy, Value, extra_tiers, CleanTraits, std::remove_cvref_t<CallArgs>...>;
+                stateful_binder, TargetPolicy, Value, extra_tiers, MaxWidth, CleanTraits, std::remove_cvref_t<CallArgs>...>;
             return D::invoke(traits_obj, args...);
         }
     }

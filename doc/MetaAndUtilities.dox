@@ -2,52 +2,141 @@
  * @page meta_and_utilities Metaprogramming Tuple, Core Types & CPU Detection
  *
  * Alongside `raze::vx`, `raze::math`, and `raze::algorithm`, `raze` exposes lightweight
- * infrastructure headers for compile-time tuple storage (`<raze/meta/Meta.h>`), fixed-width
- * scalar aliases (`<raze/Types.h>`), and cached runtime CPU feature inspection
- * (`raze::arch::ProcessorFeatures`).
+ * infrastructure headers for compile-time tuple storage (`<raze/meta/Meta.h>` /
+ * `<raze/meta/Tuple.h>`), fixed-width scalar aliases (`<raze/Types.h>`), and cached runtime
+ * CPU feature inspection (`raze::arch::ProcessorFeatures`).
  *
  * @see @ref raze_meta for the complete metaprogramming API reference.
  *
  * ---
  *
- * @section meta_tuple_overview 1. Why `raze::meta::tuple`
+ * @section meta_tuple_overview `raze::meta::tuple` vs `std::tuple`
  *
  * Standard `std::tuple` typically relies on recursive private inheritance for EBO, which breaks
- * aggregate initialization, can interfere with register-passing ABIs for Homogeneous Vector
- * Aggregates (HVAs) on x86-64/ARM64, and increases template instantiation overhead.
- * `raze::meta::tuple` (`<raze/meta/Tuple.h>` / `<raze/meta/Meta.h>`) avoids these costs:
+ * aggregate initialization, adds template instantiation depth, and can interfere with optimal
+ * register/memory ABI lowering. `raze::meta::tuple` avoids these costs:
  *
- * - **Flat aggregate layout:** Tuples of 1–16 non-reference elements store flat members (`std::is_aggregate_v`
- *   is `true`), preserving trivial copyability and SIMD vector register passing without `#pragma pack`.
- * - **Selective empty optimization:** Applies `[[no_unique_address]]` only when empty types are present.
- * - **Compile-time indexing & literals:** Access elements concisely via `t[0_c]`, `t[index<1>]`,
- *   or unique type tags `t[type_v<double>]`, alongside standard structured bindings and `get<I>(t)`.
- * - **Zero-copy reference views:** Algorithms such as `to_ref`, `reversed_ref`, `slice_ref`, `filter_ref`,
- *   and `zip_ref` build `tuple<Ts&...>` views without copying underlying elements or vectors.
- * - **Rich `constexpr` tuple algorithms:** Includes `for_each`, `map`/`transform`, `reduce`/`sum`/`prod`,
- *   `inclusive_scan_left`, `transpose`, `flatten`, `filter`, and `O(log N)` runtime-index `visit_at`.
+ * | Property | `raze::meta::tuple` | Typical `std::tuple` |
+ * | :--- | :--- | :--- |
+ * | **Storage (1..16 non-ref elems)** | Direct flat aggregate fields (`is_direct_flat == true`, `std::is_aggregate_v == true`) | Recursive inheritance chain |
+ * | **Storage (> 16 elems or refs)** | Indexed leaf/storage backend with identical public API | Recursive inheritance chain |
+ * | **Empty-type optimization** | Applies `[[no_unique_address]]` selectively only when empty types exist | Always EBO base-class layout |
+ * | **Triviality / SIMD packing** | Preserves trivial copyability and contiguous flat layout for SIMD vectors & HVAs | Depends on library implementation |
+ * | **Compile-time indexing** | `t[0_c]`, `t[index<1>]`, `t[type_v<double>]`, `get<I>(t)`, `get<T>(t)` | `std::get<I>(t)` / `std::get<T>(t)` |
+ * | **C++23 `const` proxy assign** | Supported for reference tuples (`const tuple<Ts&...>& operator=`) | C++23+ only |
+ * | **Standard interop** | `std::tuple_size`, `std::tuple_element`, `std::common_type`, `std::basic_common_reference`, structured bindings | Native |
+ * | **External `tuple_like` inputs** | All algorithms accept `std::tuple`, `std::pair`, `std::array`, and `raze::meta::tuple` | N/A |
  *
- * ### Example
+ * ---
+ *
+ * @section meta_tuple_factories Tags, Indexing & Factories
+ *
+ * Include `<raze/meta/Tuple.h>` for storage, traits, views, and `apply`, or `<raze/meta/Meta.h>`
+ * for the full algorithm suite.
+ *
+ * | Helper / Form | Behavior |
+ * | :--- | :--- |
+ * | `index<I>` / `0_c` | Compile-time index tag (`raze::meta::literals::operator""_c`). |
+ * | `type_v<T>` | Compile-time type tag for unique-type access (`t[type_v<double>]`). |
+ * | `make_tuple(args...)` | Decays types and unwraps `std::reference_wrapper<T>` into `T&` (matches `std::make_tuple`). |
+ * | `make_tuple_exact<Ts...>(args...)` | Constructs `tuple<Ts...>` preserving exact specified types without decaying. |
+ * | `tie(args...)` | Creates `tuple<Ts&...>` of lvalue references (supports assignment & structured unpacking). |
+ * | `forward_as_tuple(args...)` | Creates `tuple<Ts&&...>` preserving value categories without copying. |
+ * | `repeat_tuple_t<T, N>` | Type alias for a homogeneous `tuple` of `N` copies of `T`. |
+ * | `t.size()` / `t.empty()` | `static constexpr` element count / emptiness queries. |
+ *
+ * > [!TIP]
+ * > When `using namespace raze::meta;` is active and arguments include `std::pair` or `std::tuple`,
+ * > qualify `raze::meta::make_tuple(...)` to avoid ADL ambiguity with `std::make_tuple`.
+ *
+ * ---
+ *
+ * @section meta_tuple_views Zero-Copy Reference Views (`*_ref`)
+ *
+ * Most structural and permutation algorithms provide a `*_ref` variant that builds a
+ * `tuple` of forwarding references without copying underlying elements or SIMD registers:
+ *
+ * | View | Underlying Copy Equivalent | Result |
+ * | :--- | :--- | :--- |
+ * | `to_ref(t)` | `to_tuple(t)` | Reference view over all elements of `t` |
+ * | `reversed_ref(t)` / `reverse_ref(t)` | `reverse(t)` | Reversed reference view |
+ * | `slice_ref<B, E>(t)` / `take_ref<N>(t)` / `drop_ref<N>(t)` | `slice` / `take` / `drop` | Sub-range reference view |
+ * | `split_ref<N>(t)` / `split_half_ref(t)` | `split` / `split_half` | Pair of reference views |
+ * | `chunks_ref<K>(t)` / `windows_ref<W>(t)` | `chunks` / `windows` | Tuple of chunk/window reference views |
+ * | `stride_ref<S, Off>(t)` / `interleave_ref(...)` / `deinterleave_ref<K>(t)` | `stride` / `interleave` / `deinterleave` | Strided/interleaved views |
+ * | `reorder_ref<Is...>(t)` / `permute_ref(t, pat)` | `reorder` / `permute` | Arbitrary reordered view |
+ * | `zip_ref(...)` / `transpose_ref(t)` | `zip` / `transpose` | Row/column reference views |
+ * | `filter_ref<Pred>(t)` / `filter_not_ref<Pred>(t)` | `filter` / `filter_not` | Type-filtered reference view |
+ *
+ * > [!WARNING]
+ * > **Lifetime contract:** Never return a `*_ref` view bound to a local or temporary tuple.
+ * > References inside the returned view will dangle as soon as the source tuple expires.
+ *
+ * ---
+ *
+ * @section meta_tuple_algorithms Algorithm Categories & Example
+ *
+ * | Group | Key Functions |
+ * | :--- | :--- |
+ * | **Visitation** (`raze_meta_tuple_visit`) | `for_each*`, `adjacent_for_each*`, `visit_at`, `visit_at_index`, `try_visit_at` (`O(log N)` binary dispatch) |
+ * | **Queries** (`raze_meta_tuple_query`) | `all_of*`, `any_of*`, `none_of*`, `count`, `count_if`, `find_index_if`, `locate`, `find_last_index_if`, `rlocate` |
+ * | **Transforms** (`raze_meta_tuple_transform`) | `map`, `transform`, `map_reversed`, `map_index*`, `adjacent_map`, `member_cast`, `select` |
+ * | **Folds, Reduces & Scans** (`raze_meta_tuple_reduce`) | `fold_left*`, `fold_right*`, `reduce`, `map_reduce`, `sum`, `prod`, `bit_and`/`or`/`xor`, `min`, `max`, `inner_product`, `inclusive_scan_*`, `exclusive_scan_*` |
+ * | **Structural** (`raze_meta_tuple_structural`) | `cat`, `slice`, `extract`, `take`, `drop`, `split*`, `chunks`, `windows`, `stride`, `interleave`, `deinterleave`, `push_*`, `pop_*`, `insert_at`, `erase_at`, `replace_at`, `swap_at` |
+ * | **Permute & Reshape** (`raze_meta_tuple_permute`) | `reorder`, `permute`, `reverse`, `rotate_left`/`right`, `swap_adjacent`, `zip`, `zip_min`, `transpose`, `unzip`, `flatten`, `flatten_all`, `cartesian_product` |
+ * | **Type Filters** (`raze_meta_tuple_filter`) | `filter`, `filter_not`, `partition`, `unique_types`, `dedup_types` |
+ * | **Generators** (`raze_meta_tuple_generate`) | `fill`, `splat`, `generate`, `generate_reversed`, `iota` |
+ *
+ * **Why `reduce` / `sum` instead of `fold_left`?** `fold_left` chains dependencies strictly
+ * left-to-right, whereas `reduce`, `map_reduce`, `sum`, `prod`, and `inner_product` build a
+ * balanced binary expression tree that cuts dependency depth from `O(N)` to `O(log N)` for
+ * higher ILP (see @ref meta_tuple_codegen below).
+ *
+ * ### Complete Example
  * ```cpp
  * #include <iostream>
  * #include <type_traits>
+ * #include <tuple>
  * #include <raze/meta/Meta.h>
  *
  * int main() {
  *     using namespace raze::meta;
  *     using namespace raze::meta::literals;
  *
+ *     // 1. Flat aggregate layout, compile-time indexing & factories
  *     constexpr auto t = make_tuple(10, 2.5, 'z');
  *     static_assert(std::is_aggregate_v<decltype(t)>);
- *     static_assert(t[0_c] == 10 && t[type_v<char>] == 'z');
+ *     static_assert(t[0_c] == 10 && t[index<1>] == 2.5 && t[type_v<char>] == 'z');
  *
- *     // Zero-copy reference view + in-place tuple transformation
+ *     // 2. Zero-copy reference views + in-place mutation
  *     auto nums = make_tuple(1, 2, 3, 4);
- *     auto tail = drop_ref<2>(nums); // references to elements 2 and 3 -> (3, 4)
+ *     auto tail = drop_ref<2>(nums); // tuple<int&, int&> referencing elements 2 and 3
  *     for_each([](auto& v) { v *= 10; }, tail);
+ *
+ *     // 3. Transform, balanced tree reduction, and prefix scan
+ *     constexpr auto a = make_tuple(1, 2, 3, 4);
+ *     constexpr auto b = make_tuple(10, 20, 30, 40);
+ *     constexpr auto scaled = map([](int x, int y) { return x + y; }, a, b);
+ *     constexpr auto dot = inner_product(a, b, 0);
+ *     constexpr auto psum = inclusive_scan_left(std::plus<>{}, a);
+ *
+ *     // 4. O(log N) runtime-index visitation
+ *     double picked = 0.0;
+ *     try_visit_at(1, [&picked](auto x) { picked = static_cast<double>(x); }, t);
+ *
+ *     // 5. Structural & type-level operations (tuple_like interop with std::pair)
+ *     constexpr auto flat = flatten(raze::meta::make_tuple(make_tuple(1, 2), 3, std::pair{4, 5}));
+ *     constexpr auto ints = filter<std::is_integral>(make_tuple(1, 2.5, 3L, 'x'));
  *
  *     std::cout << "t[1]      : " << t[1_c] << '\n';
  *     std::cout << "nums sum  : " << sum(nums) << '\n';
+ *     std::cout << "scaled[3] : " << scaled[3_c] << '\n';
+ *     std::cout << "dot       : " << dot << '\n';
+ *     std::cout << "psum[3]   : " << psum[3_c] << '\n';
+ *     std::cout << "picked    : " << picked << '\n';
+ *     std::cout << "flat size : " << size_v<decltype(flat)> << '\n';
+ *     std::cout << "ints size : " << size_v<decltype(ints)> << '\n';
+ *     return 0;
  * }
  * ```
  *
@@ -55,11 +144,103 @@
  * ```text
  * t[1]      : 2.5
  * nums sum  : 73
+ * scaled[3] : 44
+ * dot       : 300
+ * psum[3]   : 10
+ * picked    : 2.5
+ * flat size : 5
+ * ints size : 3
  * ```
  *
  * ---
  *
- * @section core_types_overview 2. Core Type Aliases (`<raze/Types.h>`)
+ * @section meta_tuple_codegen Codegen Examples (C++ to ASM)
+ *
+ * Compiled with `clang++ -S -masm=intel -O3 -std=c++23 -mavx2` on Windows x64:
+ *
+ * ### 1. Flat `tuple<V, V>` Element-wise Map (`V = simd<float, fixed_abi<8>>`)
+ * Direct contiguous offsets `[rdx]`, `[rdx + 32]` with zero wrapper indirection or padding
+ * (note: Windows x64 ABI passes/returns aggregates > 16 bytes via hidden pointers `rcx`/`rdx`/`r8`;
+ * System V / ARM64 AAPCS may keep HVAs directly in vector registers):
+ * ```asm
+ * hva_fma_pair(tuple<V, V>, tuple<V, V>, float):
+ *     vbroadcastss ymm0, xmm3
+ *     vmulps       ymm1, ymm0, ymmword ptr [rdx]
+ *     vaddps       ymm1, ymm1, ymmword ptr [r8]
+ *     mov          rax, rcx
+ *     vmovaps      ymmword ptr [rcx], ymm1
+ *     vmulps       ymm0, ymm0, ymmword ptr [rdx + 32]
+ *     vaddps       ymm0, ymm0, ymmword ptr [r8 + 32]
+ *     vmovaps      ymmword ptr [rcx + 32], ymm0
+ *     vzeroupper
+ *     ret
+ * ```
+ *
+ * ### 2. `visit_at` Runtime-Index Binary Dispatch (no vtable / no jump table)
+ * ```asm
+ * visit_weight(sizetype, const tuple<int, float, double, short>&):
+ *     cmp       rcx, 1
+ *     ja        .LBB1_4
+ *     test      rcx, rcx
+ *     je        .LBB1_2
+ *     vmovss    xmm0, dword ptr [rdx + 4]
+ *     ret
+ * .LBB1_4:
+ *     cmp       rcx, 3
+ *     jne       .LBB1_5
+ *     movsx     eax, word ptr [rdx + 16]
+ *     vcvtsi2ss xmm0, xmm5, eax
+ *     ret
+ * .LBB1_5:
+ *     vmovsd    xmm0, qword ptr [rdx + 8]
+ *     vcvtsd2ss xmm0, xmm0, xmm0
+ *     ret
+ * .LBB1_2:
+ *     vcvtsi2ss xmm0, xmm5, dword ptr [rdx]
+ *     ret
+ * ```
+ *
+ * ### 3. Balanced Binary Tree `sum(t)` vs Sequential `fold_left` (8 floats)
+ * ```asm
+ * ; Balanced tree sum(t): Clang lowers the binary tree directly to vhaddps (5 instructions)
+ * tuple_sum_tree(const tuple<float x 8>&):
+ *     vmovups   xmm0, xmmword ptr [rcx]
+ *     vhaddps   xmm0, xmm0, xmmword ptr [rcx + 16]
+ *     vhaddps   xmm0, xmm0, xmm0
+ *     vmovshdup xmm1, xmm0
+ *     vaddss    xmm0, xmm0, xmm1
+ *     ret
+ *
+ * ; Sequential fold_left([](float a, float b) { return a + b; }, t): strict 8-step chain
+ * tuple_sum_seq(const tuple<float x 8>&):
+ *     vmovss    xmm0, dword ptr [rcx]
+ *     vaddss    xmm0, xmm0, dword ptr [rcx + 4]
+ *     vaddss    xmm0, xmm0, dword ptr [rcx + 8]
+ *     vaddss    xmm0, xmm0, dword ptr [rcx + 12]
+ *     vaddss    xmm0, xmm0, dword ptr [rcx + 16]
+ *     vaddss    xmm0, xmm0, dword ptr [rcx + 20]
+ *     vaddss    xmm0, xmm0, dword ptr [rcx + 24]
+ *     vaddss    xmm0, xmm0, dword ptr [rcx + 28]
+ *     ret
+ * ```
+ *
+ * ---
+ *
+ * @section meta_tuple_caveats Caveats & Edge Cases
+ *
+ * - **> 16 elements:** Tuples with 1..16 non-reference elements use flat aggregate storage
+ *   (`is_direct_flat == true`). Larger tuples automatically fall back to an indexed backend
+ *   while preserving the full API.
+ * - **Duplicate indices in `reorder` / `reorder_ref`:** `reorder` is move-safe on rvalues even
+ *   when indices repeat (earlier occurrences copy as lvalues, only the final occurrence forwards).
+ *   `reorder_ref` binds lvalue references whenever indices repeat to avoid aliasing rvalue refs.
+ * - **Bounds checks on `visit_at`:** `visit_at` / `visit_at_index` treat `idx >= size_v<T>` as
+ *   unreachable (UB). Use `try_visit_at` when runtime bounds checking is required.
+ * - **Dangling `*_ref` views:** Always bind `*_ref` results to tuples that outlive the view.
+ *
+ * ---
+ *
+ * @section core_types_overview Core Type Aliases (`<raze/Types.h>`)
  *
  * `<raze/Types.h>` defines concise cross-platform fixed-width and pointer-sized aliases inside `namespace raze`:
  *
@@ -75,7 +256,7 @@
  *
  * ---
  *
- * @section processor_features_overview 3. Runtime CPU Feature Detection (`raze::arch::ProcessorFeatures`)
+ * @section processor_features_overview Runtime CPU Feature Detection (`raze::arch::ProcessorFeatures`)
  *
  * `raze::arch::ProcessorFeatures` caches host ISA capabilities once (using thread-safe static
  * initialization via `CPUID`/`XGETBV` on x86, HWCAP / `svcntb` on Linux ARM64/RISC-V, or Windows
@@ -83,7 +264,7 @@
  *
  * | Architecture | Static Query Methods |
  * | :--- | :--- |
- * | **x86 / x86-64** | `SSE()`, `SSE2()`, `SSE3()`, `SSSE3()`, `SSE41()`, `SSE42()`, `AVX()`, `AVX2()`, `FMA3()`, `AVX512F()`, `AVX512BW()`, `AVX512PF()`, `AVX512ER()`, `AVX512CD()`, `AVX512VL()`, `AVX512DQ()`, `AVX512VBMI()`, `AVX512VBMI2()`, `POPCNT()`, `BMI1()`, `BMI2()`, `LZCNT()`, `ERMS()` |
+ * | **x86 / x86-64** | `SSE()`, `SSE2()`, `SSE3()`, `SSSE3()`, `SSE41()`, `SSE42()`, `AVX()`, `AVX2()`, `FMA3()`, `AVX512F()`, `AVX512BW()`, `AVX512PF()`, `AVX512ER()`, `AVX512CD()`, `AVX512VL()`, `AVX512DQ()`, `AVX512VBMI()`, `AVX512VBMI2()`, `POPCNT()`, `BMI1()`, `BMI2()`, `FAST_BMI2()`, `LZCNT()`, `ERMS()` |
  * | **ARM64** | `NEON()`, `SVE()`, `SVE2()`, `SVEVectorBits()` |
  * | **RISC-V** | `RVV10()`, `RVV10_B()`, `RVVVectorBits()` |
  * | **PowerPC** | `VMX()`, `VSX()`, `VSX_P8()`, `VSX_P9()`, `VSX_P10()` |

@@ -87,9 +87,24 @@
  * - **`options::fstatic`**: Suppresses all dynamic thunks at that call site and inlines
  *   the single `-march` / `/arch:` baseline ISA kernel (ideal when compiling with
  *   `-march=native` or minimizing indirect call latency on short ranges).
+ * - **`options::small` / `options::small_range`**: Optimizes for tiny inputs by bypassing
+ *   runtime multi-target dispatch and CPUID branching (inlining directly on the static
+ *   baseline ISA), disabling `options::par`, forcing effective unrolling and VLA `LMUL`
+ *   to `1`, and skipping leading `find_if` prefix scans in `remove_if` / `remove_copy_if`.
+ * - **`options::compact`**: Forces effective unrolling and VLA `LMUL` to `1`, emits a
+ *   single unified `vsetvl` loop on RVV instead of split aligned + tail loops, and skips
+ *   leading `find_if` prefix scans in `remove_if` / `remove_copy_if`.
+ * - **`options::no_native`**: Disables `native_tag` C library calls (`memcpy`, `memmove`,
+ *   `memset`) so execution enters the explicit `raze::vx` SIMD path instead.
  * - **`options::fscalar`**: Forces **Tier 4** scalar execution with zero SIMD registers.
  * - **`RAZE_NO_AUTO_MULTITARGET`**: Disables multi-pass instantiation across the entire
  *   translation unit, locking explicit `vx` algorithms to compile-time ISA detection.
+ * - **`options::max_width<Bits>`**: Caps the maximum SIMD register width in bits
+ *   (power of two `>= 128`, such as `128`, `256`, or `512`) for a single call site without
+ *   setting global macros. Portable builds prune wider tiers from `multitarget_dispatcher`
+ *   and `invoke_autovec_helper_t`; static x86 builds cap register width inside
+ *   `SizedSimdDispatcher`; ARM64 SVE falls back to NEON when vector width exceeds `Bits`;
+ *   and RVV caps `LMUL`.
  * - **`RAZE_DISABLE_<ISA>`** (e.g., `RAZE_DISABLE_AVX512`, `RAZE_DISABLE_AVX2`,
  *   `RAZE_DISABLE_SVE2`, `RAZE_DISABLE_VSX_P10`): Excludes specific ISA passes from
  *   generated binaries to shrink code size or avoid frequency down-clocking on targeted workloads.

@@ -12,12 +12,27 @@ raze_disable_warning_msvc(4324)
 
 __RAZE_CONCURRENCY_NAMESPACE_BEGIN
 
+/// @cond
 enum class task_op : u8 {
 	execute = 0,
 	destroy = 1,
 	move    = 2
 };
+/// @endcond
 
+/**
+ * @ingroup raze_concurrency
+ * @razeheader{raze/concurrency/InlineTask.h}
+ * @brief Cache-line-sized move-only type-erased callable with zero heap allocation (56-byte SBO).
+ *
+ * Designed for lock-free submission into `thread_pool`, `work_stealing_deque`, and `mpmc_queue`.
+ * Total object size equals `cache_line_size` (64 bytes), leaving 56 bytes of 16-byte-aligned
+ * inline storage alongside the dispatcher function pointer.
+ *
+ * ### Contracts
+ * - `sizeof(std::decay_t<F>) <= 56` and `alignof(std::decay_t<F>) <= 16` (enforced via `static_assert`).
+ * - Payload must be `noexcept`-invocable and either `noexcept`-move-constructible or trivially copyable.
+ */
 class alignas(cache_line_size) inline_task {
 	static constexpr sizetype sbo_align = 16;
 	static constexpr sizetype sbo_size  = cache_line_size - sizeof(void*);
@@ -25,8 +40,14 @@ class alignas(cache_line_size) inline_task {
 	using dispatcher_fn = void (*)(void* src, void* dst, task_op op) noexcept;
 
 public:
+	/** @brief Constructs an empty task holding no callable. */
 	inline_task() noexcept = default;
 
+	/**
+	 * @brief Wraps callable @p f inside the inline SBO buffer.
+	 * @tparam F Move-constructible (or trivially copyable), `noexcept`-invocable callable fitting in 56 bytes.
+	 * @param f Callable stored in-place without dynamic memory allocation.
+	 */
 	template <class F>
 		requires(!std::same_as<std::decay_t<F>, inline_task>)
 	inline_task(F&& f) noexcept(std::is_nothrow_constructible_v<std::decay_t<F>, F&&>) {

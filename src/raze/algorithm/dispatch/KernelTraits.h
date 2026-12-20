@@ -35,6 +35,16 @@ consteval auto deduce_expected_kernel_ret() {
         return std::type_identity<void>{};
 }
 
+template <class Kernel>
+consteval sizetype parallel_elem_size() noexcept {
+    if constexpr (requires { typename Kernel::unchecked_iterator_type; })
+        return sizeof(std::iter_value_t<typename Kernel::unchecked_iterator_type>);
+    else if constexpr (requires { typename Kernel::unchecked_iterator1_type; })
+        return sizeof(std::iter_value_t<typename Kernel::unchecked_iterator1_type>);
+    else
+        return sizeof(typename Kernel::vector_value_type);
+}
+
 template <class F, class... Args>
 raze_always_inline constexpr auto make_kernel(Args&&... args) {
 #if defined(raze_cpp_clang) && raze_cpp_clang < 1800

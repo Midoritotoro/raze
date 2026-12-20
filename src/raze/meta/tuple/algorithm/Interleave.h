@@ -4,6 +4,7 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+/// @cond
 template <sizetype S, sizetype Offset, class T, sizetype ... Is>
 raze_always_inline constexpr auto stride_impl(std::index_sequence<Is...>, T&& t) {
     using ret_t = tuple<element_t<Offset + Is * S, T>...>;
@@ -14,6 +15,7 @@ template <sizetype S, sizetype Offset, class T, sizetype ... Is>
 raze_always_inline constexpr auto stride_ref_impl(std::index_sequence<Is...>, T&& t) noexcept {
     return meta::forward_as_tuple(adl_get<Offset + Is * S>(std::forward<T>(t))...);
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_structural
@@ -58,6 +60,7 @@ raze_nodiscard raze_always_inline constexpr auto stride_ref(T&& t) noexcept
     return stride_ref_impl<S, Offset>(std::make_index_sequence<count>{}, std::forward<T>(t));
 }
 
+/// @cond
 template <sizetype K, class T0, class ... Ts, sizetype ... Is>
 raze_always_inline constexpr auto interleave_impl(std::index_sequence<Is...>, T0&& t0, Ts&& ... ts) {
     using ret_t = tuple<element_t<Is / K, nth_type_t<Is % K, T0, Ts...>>...>;
@@ -68,6 +71,7 @@ template <sizetype K, class T0, class ... Ts, sizetype ... Is>
 raze_always_inline constexpr auto interleave_ref_impl(std::index_sequence<Is...>, T0&& t0, Ts&& ... ts) noexcept {
     return meta::forward_as_tuple(adl_get<Is / K>(nth_arg<Is % K>(std::forward<T0>(t0), std::forward<Ts>(ts)...))...);
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_structural
@@ -111,6 +115,7 @@ raze_nodiscard raze_always_inline constexpr auto interleave_ref(T0&& t0, Ts&& ..
     return interleave_ref_impl<k>(std::make_index_sequence<total>{}, std::forward<T0>(t0), std::forward<Ts>(ts)...);
 }
 
+/// @cond
 template <sizetype K, class T, sizetype ... Is>
 raze_always_inline constexpr auto deinterleave_impl(std::index_sequence<Is...>, T&& t) {
     using ret_t = tuple<decltype(meta::stride<K, Is>(std::forward<T>(t)))...>;
@@ -122,6 +127,7 @@ raze_always_inline constexpr auto deinterleave_ref_impl(std::index_sequence<Is..
     using ret_t = tuple<decltype(meta::stride_ref<K, Is>(std::forward<T>(t)))...>;
     __RAZE_RETURN_TUPLE_BRACED(ret_t, meta::stride_ref<K, Is>(std::forward<T>(t)))
 }
+/// @endcond
 
 /**
  * @ingroup raze_meta_tuple_structural

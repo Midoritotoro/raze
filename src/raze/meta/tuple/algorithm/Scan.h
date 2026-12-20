@@ -4,6 +4,7 @@
 
 __RAZE_META_NAMESPACE_BEGIN
 
+/// @cond
 template <sizetype I, class Op, class T, class Cur, class ... Acc>
 raze_always_inline constexpr auto inc_scan_l(Op& op, T&& t, Cur cur, Acc ... acc) {
     if constexpr (I == size_v<T>) return meta::make_tuple(std::move(acc)..., std::move(cur));
@@ -43,6 +44,7 @@ raze_always_inline constexpr auto exc_scan_r(Op& op, T&& t, Cur cur, Acc ... acc
             std::move(cur), std::move(acc)...);
     }
 }
+/// @endcond
 
 
 /**

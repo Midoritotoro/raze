@@ -390,7 +390,12 @@ struct std::tuple_element<I, __RAZE_VX_NS::simd_mask<T, Abi>> :
  * `select`, `load`, `store`, etc.) and `raze::math` accept both **per-lane vector masks**
  * and **scalar `bool` conditions** through `operator[]`.
  *
- * ### Call forms
+ * @see @ref raze_options
+ * @see @ref raze_vx_options
+ *
+ * ---
+ *
+ * @section mask_call_forms Call Forms
  *
  * #### 1. Per-lane vector masks (`simd_mask` / VLA predicates)
  *
@@ -420,7 +425,7 @@ struct std::tuple_element<I, __RAZE_VX_NS::simd_mask<T, Abi>> :
  * op[cond, fallback](...);  // (5') merge-conditional (C++23; cond & fallback in either order)
  * ```
  *
- * ### Example
+ * @section mask_example Example
  * ```cpp
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
@@ -454,8 +459,5 @@ struct std::tuple_element<I, __RAZE_VX_NS::simd_mask<T, Abi>> :
  * merged  : 99 98 31 41
  * scalar  : 0, 15, -1
  * ```
- *
- * @see @ref raze_options
- * @see @ref raze_vx_options
 */
 #endif

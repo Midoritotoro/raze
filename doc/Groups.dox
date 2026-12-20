@@ -33,7 +33,7 @@
  * | @ref raze_algo_swap | `swap_ranges` |
  *
  * ### Shared Concepts & Execution Model
- * - @ref raze_options — compile-time decorators (`fscalar`, `fstatic`, `fautovec`, `aligned`, `unroll`, `strict_types`, `par`).
+ * - @ref raze_options — compile-time decorators (`fscalar`, `fstatic`, `fautovec`, `max_width`, `aligned`, `unroll`, `strict_types`, `compact`, `mid_anchor`, `prefetch`, `restrict`, `associative`, `strict`, `dense`/`sparse`, `small`/`small_range`, `no_native`, `par`).
  * - @ref dynamic_dispatch — execution tiers (native, auto-vectorized, explicit SIMD, scalar) and runtime ISA dispatch.
  * - @ref vectorization_semantics — execution policies (`unseq`, `par`, `fscalar`), auto-vectorization, and callable rules.
  * - @ref simd_and_abi — `simd`, `simd_mask`, `dsimd`, ABIs (`fixed_abi`, `native_abi`, `runtime_abi`), and triviality vs `{...}` init.
@@ -201,11 +201,21 @@
  * | :--- | :--- |
  * | `raze::options::fscalar` | Disables SIMD and compiler auto-vectorization; guarantees strict sequential in-order execution. |
  * | `raze::options::fstatic` | Disables runtime CPUID dispatch and compiles strictly for the static target ISA. |
+ * | `raze::options::max_width<Bits>` | Caps the maximum SIMD register width in bits (power of two `>= 128`, e.g., `128`, `256`, `512`) per call site. |
  * | `raze::options::fautovec` | Bypasses `raze::vx::simd` probing and selects compiler auto-vectorization when available (falls back to scalar otherwise). |
- * | `raze::options::unroll<N>` | Sets the manual SIMD loop unrolling factor (`unroll<1>` disables unrolling; has no effect on `autovec` or scalar paths). |
+ * | `raze::options::unroll<N>` | Sets the manual SIMD loop unrolling factor (`unroll<1>` disables unrolling; forwarded on `fautovec` and maps to RVV `LMUL` on opted-in algorithms). |
  * | `raze::options::aligned<Ns...>` | Declares minimum byte alignment(s) for contiguous range pointers (broadcast `aligned<N>` or positional `aligned<N1, ...>`). Supported only on algorithms that document it. |
  * | `raze::options::unaligned` | Readable alias for `1` inside positional `aligned<...>` lists. |
  * | `raze::options::strict_types` | Disables implicit `std::common_type_t` promotion in mixed-type binary SIMD algorithms (e.g., binary `transform`). |
+ * | `raze::options::compact` | Forces effective unrolling and VLA `LMUL` to `1`, uses a unified predicated loop on RVV, and skips leading `find_if` scans in `remove_if` / `remove_copy_if`. |
+ * | `raze::options::small` / `small_range` | Optimizes for small ranges: bypasses dynamic multi-target dispatch, disables `par`, forces unroll and VLA `LMUL` to `1`, and skips leading `find_if` scans. |
+ * | `raze::options::no_native` | Disables `native_tag` C library fast paths (`memcpy`, `memmove`, `memset`) and runs explicit SIMD instead. |
+ * | `raze::options::restrict` | Promises non-overlapping input/output buffers (`memcpy` vs `memmove`, skips parallel `disjoint_or_same` overlap checks, adds `raze_restrict`). |
+ * | `raze::options::prefetch` / `prefetch<N>` | Emits software prefetch ahead by `512` B (`prefetch`) or `N` B (`prefetch<N>`); `N = 0` disables it. |
+ * | `raze::options::mid_anchor` | Adds a middle anchor check (`needle[len / 2]`) alongside begin/end in `search` and `find_end` when `needle_len >= 3`. |
+ * | `raze::options::dense` / `sparse` | Selects branchless SIMD (`dense`) vs branch-skipping fast paths (`sparse`) in `replace_if`, `remove_if`, `remove_copy_if`, `copy_if` (mutually exclusive). |
+ * | `raze::options::associative` | Authorizes floating-point re-association for SIMD vectorization in `reduce`, `accumulate`, `inner_product`, and `transform_reduce`. Enabled automatically under `-ffast-math` / `/fp:fast` (`RAZE_FAST_MATH == 1`) unless overridden by `strict`. |
+ * | `raze::options::strict` | Opposite of `associative`: guarantees strict IEEE-754 precision, left-to-right order, and no FMA contraction even under global `-ffast-math` / `/fp:fast`. |
  * | `raze::options::par` | Enables multi-threaded parallel execution (`par_unseq` semantics; orthogonal to `fscalar`, `fautovec`, `fstatic`). |
  * | `raze::options::grain_size<N>` / `grain_size(n)` | Minimum parallel chunk size in elements (compile-time `<N>` or `<N>()` with `N > 0`, or runtime `(n)` where `0` falls back to `2048`). Implies `par`. |
  * | `raze::options::threads<N>` / `threads(n)` | Maximum worker thread count (compile-time `<N>` or `<N>()` with `N > 0`, or runtime `(n)` where `0` defers to hardware concurrency / pool size). Implies `par`. |
@@ -220,10 +230,17 @@
  * @page raze_vx_options SIMD Options (`raze::vx`)
  *
  * Functors in `raze::vx` accept compile-time option flags via `operator[]` (often combinable
- * with @ref mask_semantics):
+ * with @ref mask_semantics).
  *
- * | Option | Applies to | Semantics |
- * |--------|------------|-----------|
+ * @see @ref mask_semantics for lane masking (`[m]`, `[m, src]`) and scalar conditions (`[cond]`).
+ * @see @ref raze_options for algorithm-level decorators.
+ *
+ * ---
+ *
+ * @section raze_vx_options_table Option Matrix
+ *
+ * | Option | Applies To | Semantics |
+ * | :--- | :--- | :--- |
  * | `raze::vx::aligned` | `load`, `store`, `compress_store` | Uses aligned load/store instructions (`alignof(V)` required). |
  * | `raze::vx::safe` | `load`, `store` | Guarantees masked-out memory lanes are never read or written. |
  * | `raze::vx::unsafe` | `compress_store` | Allows overwriting trailing lanes up to `V::size()` for speed. |
@@ -459,4 +476,28 @@
  * @defgroup raze_meta_tuple_generate Tuple Generators
  * @ingroup raze_meta
  * @brief Compile-time tuple synthesis (`fill`, `splat`, `generate`, `generate_reversed`, `iota`).
+ */
+
+/**
+ * @defgroup raze_concurrency Concurrency
+ * @brief Cross-platform threading, lock-free queues, latches, and work-stealing thread pool in `raze::concurrency`.
+ *
+ * Backs `raze::options::par`, `threads<N>`/`(n)`, `grain_size<N>`/`(n)`, and `pool(p)` while
+ * remaining directly usable for custom task graphs and pinned worker threads. Degrades cleanly
+ * to inline single-threaded execution when compiled with `-DRAZE_NO_THREADS`.
+ *
+ * @see @ref concurrency_guide
+ *
+ * ### Overview
+ *
+ * | Header | Primitives | Role |
+ * | :--- | :--- | :--- |
+ * | `<raze/concurrency/ThreadPool.h>` | `thread_pool` | Work-stealing pool with `default_pool()`, `submit`, `submit_bulk`, `try_execute_one` |
+ * | `<raze/concurrency/Thread.h>` | `thread`, `cpu_topology` | Move-only OS thread wrapper & affinity topology query |
+ * | `<raze/concurrency/ThreadAttributes.h>` | `thread_attributes`, `thread_priority` | Stack reserve, scheduling priority, and CPU core pinning |
+ * | `<raze/concurrency/InlineTask.h>` | `inline_task` | Cache-line-sized (64 B) move-only callable with 56 B SBO |
+ * | `<raze/concurrency/WorkStealingDeque.h>` | `work_stealing_deque`, `steal_status` | Bounded Chase-Lev owner-LIFO / thief-FIFO deque |
+ * | `<raze/concurrency/MpmcQueue.h>` | `mpmc_queue` | Bounded lock-free Vyukov MPMC ring buffer |
+ * | `<raze/concurrency/SpinLatch.h>` | `spin_latch`, `blocking_latch` | Cooperative spin latch and mutex/CV blocking latch |
+ * | `<raze/concurrency/Concurrency.h>` | *(umbrella)* | Includes all concurrency headers above |
  */

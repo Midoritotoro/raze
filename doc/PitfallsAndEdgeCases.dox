@@ -10,7 +10,7 @@
  *
  * ---
  *
- * @section pitfall_scalar_vs_vec 1. `raze::math` vs `raze::vx` Naming Surprises
+ * @section pitfall_scalar_vs_vec `raze::math` vs `raze::vx` Naming Surprises
  *
  * - **`math::min` / `math::max` are scalar-only:** `raze::math::min` and `raze::math::max`
  *   are scalar function templates solving signed/unsigned wraparound (`min(-5, 3u) == -5` via
@@ -25,7 +25,7 @@
  *
  * ---
  *
- * @section pitfall_masks_and_memory 2. Masking & Memory Caveats
+ * @section pitfall_masks_and_memory Masking & Memory Caveats
  *
  * - **`compress_store` uses an INVERSE mask:** Designed as the backend primitive for
  *   `remove_if` / `remove_copy_if`, `raze::vx::compress_store(dst, vec, mask)` stores lanes
@@ -54,13 +54,18 @@
  *
  * ---
  *
- * @section pitfall_numeric_semantics 3. Numeric Precision & Edge-Case Behavior
+ * @section pitfall_numeric_semantics Numeric Precision & Edge-Case Behavior
  *
- * - **Floating-point non-associativity in `reduce` vs `accumulate`:**
- *   `raze::algorithm::reduce` and `transform_reduce` re-associate additions across SIMD lanes
- *   for parallel vector throughput, which can differ in trailing ULPs from strict left-to-right
- *   folding on `float` / `double`. Use `raze::algorithm::accumulate` or `[raze::options::fscalar]`
- *   when strict IEEE sequential rounding order is required.
+ * - **Floating-point non-associativity, `-ffast-math`, `options::associative` & `options::strict`:**
+ *   When compiled without `-ffast-math` / `/fp:fast` (`RAZE_FAST_MATH == 0`), floating-point
+ *   `raze::algorithm::reduce`, `accumulate`, `inner_product`, and `transform_reduce` preserve
+ *   strict sequential evaluation order to avoid rounding-order drift. Attach
+ *   `[raze::options::associative]` to authorize SIMD re-association (and FMA dot-product
+ *   accumulation). Under global `-ffast-math` / `/fp:fast` (`RAZE_FAST_MATH == 1`),
+ *   `associative` is activated **automatically** for all algorithms; pass
+ *   `[raze::options::strict]` to opt specific calls back into guaranteed IEEE-754 left-to-right
+ *   precision with no FMA contraction or fast-math re-association. Integral `reduce` /
+ *   `transform_reduce` are exact under re-association and vectorize automatically.
  * - **`raze::math::raw` approximation precision:** `math::rcp[math::raw]` and
  *   `math::rsqrt[math::raw]` emit single hardware approximation instructions (~11–14 bits
  *   precision on x86) without Newton-Raphson refinement. Omit `math::raw` for full IEEE precision.
@@ -68,13 +73,16 @@
  *   `std::numeric_limits<Signed>::min()` in two's complement just like hardware vector abs
  *   (`vpabsd`); integer `vx::div` and `vx::rem` follow hardware/C++ lane semantics where
  *   zero divisors or `INT_MIN / -1` are undefined/domain-restricted unless handled by the caller.
- * - **Strict in-place aliasing:** Unless an algorithm explicitly allows in-place transformation
- *   (like `for_each`, `replace`, `reverse`, `transform` with matching `dst`), overlapping input
- *   and output ranges violate unsequenced execution guarantees (@ref unseq_policy).
+ * - **Strict in-place aliasing & `options::restrict`:** Unless an algorithm explicitly allows
+ *   in-place transformation (like `for_each`, `replace`, `reverse`, `transform` with matching
+ *   `dst`), overlapping input and output ranges violate unsequenced execution guarantees
+ *   (@ref unseq_policy). Passing `[raze::options::restrict]` additionally promises strict
+ *   non-overlap (`memcpy` instead of `memmove`, skips parallel overlap checks); violating that
+ *   promise is undefined behavior.
  *
  * ---
  *
- * @section pitfall_vla_portability 4. Writing Portable Fixed-Width & VLA Code
+ * @section pitfall_vla_portability Writing Portable Fixed-Width & VLA Code
  *
  * - In generic algorithms parameterized by a target vector `V` (such as `dsimd<T>`):
  *   - Use **`raze::vx::size<V>()`** (never `V::size()` on sizeless SVE/RVV vectors).
@@ -85,7 +93,7 @@
  *
  * ---
  *
- * @section pitfall_silent_fallbacks 5. Silent SIMD Fallbacks, Static Sizes & Debug Checks
+ * @section pitfall_silent_fallbacks Silent SIMD Fallbacks, Static Sizes & Debug Checks
  *
  * Even without `[raze::options::fscalar]`, several subtle conditions cause an algorithm to
  * bypass SIMD or runtime multi-target dispatch:
@@ -104,7 +112,8 @@
  *     width preservation (`sizeof(Proj(T)) == sizeof(T)`).
  * - **`bool` elements and `volatile` iterators:**
  *   - `bool` is excluded from `vectorizable_value_type`, and `volatile` pointers/iterators disable
- *     both SIMD kernels and `native_tag` (`memcpy`/`memset`).
+ *     both SIMD kernels and `native_tag` (`memcpy`/`memmove`/`memset`). Use `[raze::options::no_native]`
+ *     to bypass `native_tag` on non-`volatile` buffers and force explicit SIMD execution.
  * - **Move-only callables or arguments:**
  *   - Runtime multi-target dispatch checks `is_arg_multitarget_safe` (requiring
  *     `std::is_copy_constructible_v`), so capturing a move-only object disables multi-target dispatch.
@@ -158,5 +167,23 @@
  * find_first_set   : 0
  * find_last_set    : 1 (lane 2 -> 3 - 2 = 1)
  * ```
+ *
+ * ---
+ *
+ * @section pitfall_meta_tuple `raze::meta::tuple` Gotchas
+ *
+ * - **Dangling `*_ref` views:** Functions such as `to_ref`, `slice_ref`, `drop_ref`, `filter_ref`,
+ *   `zip_ref`, and `transpose_ref` return `raze::meta::tuple` of references (`T&` / `T&&`).
+ *   Never return a `*_ref` view bound to a local or temporary tuple — use the value-returning
+ *   counterpart (`slice`, `drop`, `filter`, `zip`, `transpose`) instead.
+ * - **`make_tuple` vs `make_tuple_exact`:** `make_tuple` decays element types and unwraps
+ *   `std::reference_wrapper<T>` into `T&` (matching `std::make_tuple`), whereas
+ *   `make_tuple_exact<Ts...>(args...)` preserves the exact explicitly specified types `Ts...`
+ *   without decaying.
+ * - **Flat aggregate cutoff (> 16 elements):** Non-reference tuples of **1..16** elements use
+ *   direct flat aggregate storage (`is_direct_flat` / `std::is_aggregate_v == true`) for
+ *   optimal HVA register passing. Larger tuples (> 16 elements) automatically fall back to a
+ *   nested/indexed storage backend while keeping the exact same public API.
+ * - See @ref meta_and_utilities for the full architecture comparison, view table, and ASM output.
  */
 

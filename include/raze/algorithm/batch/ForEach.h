@@ -45,7 +45,7 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 				vectorizable_unary_function<F, projected_simd_t<iterator_type, Proj>>;
 		}
 
-		source_type _source;
+		raze_no_unique_address source_type _source;
 		unchecked_iterator_type _iterator;
 		raze_no_unique_address unchecked_sentinel_type _sentinel;
 		raze_no_unique_address F _f;
@@ -86,6 +86,7 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 			const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
 
 			raze_disable_unrolling do {
+				algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(ptr);
 				auto loaded = vx::load<Tag>[alignment](ptr);
 				algorithm::apply_projected(_f, _proj, loaded, [&]() raze_always_inline_lambda {
 					vx::store[alignment](ptr, loaded);
@@ -116,6 +117,7 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 		{
 			constexpr auto alignment = align::template policy_for<0, Tag>;
 			auto* ptr = algorithm::to_address(_iterator) + offset;
+			algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(ptr);
 			auto loaded = vx::load<Tag>[vx::safe][pg][alignment](ptr);
 			algorithm::apply_projected(_f, _proj, vx::vla_wrap(loaded, pg), [&]() raze_always_inline_lambda {
 				vx::store[vx::safe][pg][alignment](ptr, loaded);
@@ -124,6 +126,15 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 
 		raze_always_inline void operator()(predicated_tag) {
 			source_type::from_ptr(_iterator, bytes_pointer_offset(algorithm::to_address(_iterator), size()));
+		}
+
+		template <class ParTraits>
+		raze_always_inline void operator()(parallel_tag, const ParTraits& tr, sizetype count)
+			requires(par::can_iter<unchecked_iterator_type, unchecked_sentinel_type> &&
+				std::is_copy_constructible_v<F> && std::is_copy_constructible_v<Proj>)
+		{
+			par::map1_proj<for_each_t>(tr, _iterator, count, _proj, _f);
+			_iterator += static_cast<std::iter_difference_t<unchecked_iterator_type>>(count);
 		}
 
 		constexpr raze_always_inline auto result() {
@@ -152,18 +163,6 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 		InIt first, Sent sent, F f, Proj proj = {}) const
 			requires(std::indirectly_unary_invocable<F, std::projected<InIt, Proj>>)
 	{
-		if constexpr (options::is_par<Traits>() && par::can_iter<InIt, Sent>) {
-			if (!std::is_constant_evaluated()) {
-				const auto dist = sent - first;
-				if (dist <= 0)
-					return { std::move(first), std::move(f) };
-
-				const sizetype total_size = static_cast<sizetype>(dist);
-				auto out_f = par::map1_proj_ret<for_each_t>(
-					this->traits(), first, total_size, std::move(proj), std::move(f));
-				return { first + static_cast<std::iter_difference_t<InIt>>(total_size), std::move(out_f) };
-			}
-		}
 		return this->dispatch(get_source(std::move(first), std::move(sent)),
 			std::move(f), traits::fwd_fn(proj));
 	}
@@ -172,10 +171,6 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 	constexpr raze_always_inline std::ranges::for_each_result<std::ranges::borrowed_iterator_t<R>, F> operator()(
 		R&& r, F f, Proj proj = {}) const requires(std::indirectly_unary_invocable<F, std::projected<std::ranges::iterator_t<R>, Proj>>)
 	{
-		if constexpr (options::is_par<Traits>() && par::can_range<R>) {
-			if (!std::is_constant_evaluated())
-				return (*this)(std::ranges::begin(r), std::ranges::end(r), std::move(f), traits::fwd_fn(proj));
-		}
 		return this->dispatch(get_source(std::forward<R>(r)), std::move(f), traits::fwd_fn(proj));
 	}
 };
