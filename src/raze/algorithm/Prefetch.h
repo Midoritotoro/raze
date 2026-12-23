@@ -39,8 +39,7 @@ raze_always_inline void emit_prefetch(const char* addr) noexcept {
 template <prefetch_kind Kind, sizetype DistanceBytes>
 raze_always_inline constexpr void prefetch_line(const void* ptr) noexcept {
 	if constexpr (DistanceBytes > 0) {
-		if (!std::is_constant_evaluated())
-			emit_prefetch<Kind>(static_cast<const char*>(ptr) + DistanceBytes);
+		if (!std::is_constant_evaluated()) emit_prefetch<Kind>(static_cast<const char*>(ptr) + DistanceBytes);
 	}
 }
 

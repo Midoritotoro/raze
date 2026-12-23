@@ -166,16 +166,13 @@ struct configurable_copysign_t : options::conditional_callable<configurable_copy
  *
  *     const V r1 = raze::math::copysign(x, y);
  *     const V r2 = raze::math::copysign[m, alt](x, -1.0f);
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::copysign(3.5f, -1.0f)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::copysign(3.5f, -1.0f)
  *               << ' ' << raze::math::copysign[false, 7.0f](3.5f, -1.0f) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * 1.5 -2.5 -3.5 4.5 | 0 -2.5 99 -4.5 | -3.5 7
+ * [1.5, -2.5, -3.5, 4.5] | [0, -2.5, 99, -4.5] | -3.5 7
  * ```
  *
  * ### See also

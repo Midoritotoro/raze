@@ -27,5 +27,27 @@ struct select_keys<Key, settings<Options...>> :
     decltype((filter<typename Key::tag_type>{} + ... + keys<Options>{}))
 {};
 
+template <class DropTags, concepts::keyword ... Keywords>
+struct filter_many {
+    using type = keys<Keywords...>;
+
+    template <class T>
+    constexpr raze_always_inline auto operator+(const keys<T>&) const noexcept {
+        using kw_t = typename T::keyword_type;
+        if constexpr (!contains<typename kw_t::tag_type, DropTags>::value)
+            return filter_many<DropTags, Keywords..., kw_t>{};
+        else
+            return *this;
+    }
+};
+
+template <class DropKeys, class Select>
+struct select_keys_excluding;
+
+template <class ... DropKs, concepts::option ... Options>
+struct select_keys_excluding<keys<DropKs...>, settings<Options...>> :
+    decltype((filter_many<keys<typename DropKs::tag_type...>>{} + ... + keys<Options>{}))
+{};
+
 __RAZE_OPTIONS_NAMESPACE_END
 #endif

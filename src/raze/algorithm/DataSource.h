@@ -11,10 +11,11 @@ struct range_storage {
     T& value;
 };
 
-template <class T>
-struct range_storage<T&> {
-    T& value;
-};
+template <class Uiter, class Usent>
+raze_always_inline auto to_raw_range_impl(Uiter it, Usent sent) {
+    if constexpr (std::same_as<Uiter, Usent>) return std::pair{ algorithm::to_address(it), algorithm::to_address(sent) };
+    else return std::pair{ algorithm::to_address(it), algorithm::to_address(it) + (sent - it) };
+}
 
 template <class Range>
 struct range_data_source {
@@ -36,8 +37,7 @@ struct range_data_source {
         if constexpr (std::contiguous_iterator<unchecked_iterator_type> &&
                       std::same_as<unchecked_iterator_type, unchecked_sentinel_type>)
         {
-            if (!std::is_constant_evaluated())
-                return byte_length(algorithm::to_address(ubegin()), algorithm::to_address(uend()));
+            if (!std::is_constant_evaluated()) return byte_length(algorithm::to_address(ubegin()), algorithm::to_address(uend()));
         }
         if constexpr (std::ranges::input_range<Range>) return bytes_distance(_storage.value);
         else return sizetype(0);
@@ -91,42 +91,14 @@ struct range_data_source {
     raze_nodiscard raze_always_inline constexpr iterator_type
         wrap(unchecked_iterator_type uit) const
     {
-        if constexpr (std::same_as<iterator_type, unchecked_iterator_type>) {
-            return uit;
-        }
-        else {
-            iterator_type it = std::ranges::begin(_storage.value);
-            traits::seek_iter(it, std::move(uit));
-            return it;
-        }
+        return algorithm::wrap_iter(std::ranges::begin(_storage.value), std::move(uit));
     }
 
-    static raze_always_inline constexpr void from_ptr(unchecked_iterator_type& uit,
-        std::iter_value_t<unchecked_iterator_type>* ptr)
-            requires std::contiguous_iterator<unchecked_iterator_type>
-    {
-        traits::seek_iter(uit, ptr);
-    }
-
-    static raze_always_inline constexpr void from_ptr(unchecked_iterator_type& uit,
-        const std::iter_value_t<unchecked_iterator_type>* ptr)
-            requires std::contiguous_iterator<unchecked_iterator_type>
-    {
-        traits::seek_iter(uit, ptr);
-    }
-
-    static raze_always_inline constexpr void from_ptr(iterator_type& uit,
-        std::iter_value_t<iterator_type>* ptr)
-            requires(!std::same_as<iterator_type, unchecked_iterator_type> &&
-                     std::contiguous_iterator<iterator_type>)
-    {
-        traits::seek_iter(uit, ptr);
-    }
-
-    static raze_always_inline constexpr void from_ptr(iterator_type& uit,
-        const std::iter_value_t<iterator_type>* ptr)
-            requires(!std::same_as<iterator_type, unchecked_iterator_type> &&
-                     std::contiguous_iterator<iterator_type>)
+    template <class I, class Ptr>
+    static raze_always_inline constexpr void from_ptr(I& uit, Ptr* ptr)
+        requires((std::same_as<I, unchecked_iterator_type> || std::same_as<I, iterator_type>) &&
+                 std::contiguous_iterator<I> &&
+                 std::same_as<std::remove_const_t<Ptr>, std::iter_value_t<I>>)
     {
         traits::seek_iter(uit, ptr);
     }
@@ -137,10 +109,7 @@ struct range_data_source {
                 (std::contiguous_iterator<unchecked_sentinel_type> ||
                  std::sized_sentinel_for<unchecked_sentinel_type, unchecked_iterator_type>))
     {
-        if constexpr (std::same_as<unchecked_iterator_type, unchecked_sentinel_type>)
-            return std::pair{ algorithm::to_address(it), algorithm::to_address(sent) };
-        else
-            return std::pair{ algorithm::to_address(it), algorithm::to_address(it) + (sent - it) };
+        return algorithm::to_raw_range_impl(it, sent);
     }
 
     range_storage<Range> _storage;
@@ -167,8 +136,7 @@ struct iter_data_source {
                       (std::sized_sentinel_for<unchecked_sentinel_type, unchecked_iterator_type> ||
                        std::forward_iterator<unchecked_iterator_type>))
             return bytes_distance(ubegin(), uend());
-        else
-            return sizetype(0);
+        else return sizetype(0);
     }
 
     raze_nodiscard raze_always_inline constexpr iterator_type begin() {
@@ -207,61 +175,28 @@ struct iter_data_source {
     {
         using Iter = std::remove_cvref_t<Iterator>;
 
-        if constexpr (std::same_as<Iter, iterator_type>)
-            return traits::uiter_s<Sent>(std::move(iter));
+        if constexpr (std::same_as<Iter, iterator_type>) return traits::uiter_s<Sent>(std::move(iter));
         else if constexpr (std::is_pointer_v<unchecked_iterator_type> &&
             (std::same_as<Iter, std::iter_value_t<unchecked_iterator_type>*> ||
              std::same_as<Iter, const std::iter_value_t<unchecked_iterator_type>*>) &&
             !std::same_as<iterator_type, std::iter_value_t<unchecked_iterator_type>*>)
-        {
             return const_cast<unchecked_iterator_type>(iter);
-        }
-        else {
-            return std::move(iter);
-        }
+        else return std::move(iter);
     }
 
     raze_nodiscard raze_always_inline constexpr iterator_type
         wrap(unchecked_iterator_type uit) const
     {
-        if constexpr (std::same_as<iterator_type, unchecked_iterator_type>) {
-            return uit;
-        }
-        else {
-            iterator_type it = _it;
-            traits::seek_iter(it, std::move(uit));
-            return it;
-        }
+        return algorithm::wrap_iter(_it, std::move(uit));
     }
 
-    static raze_always_inline constexpr void from_ptr(unchecked_iterator_type& uit,
-        std::iter_value_t<unchecked_iterator_type>* ptr)
-            requires(!std::same_as<unchecked_iterator_type, iterator_type> &&
-                     std::contiguous_iterator<unchecked_iterator_type>)
+    template <class I, class Ptr>
+    static raze_always_inline constexpr void from_ptr(I& uit, Ptr* ptr)
+        requires((std::same_as<I, unchecked_iterator_type> || std::same_as<I, iterator_type>) &&
+                 std::contiguous_iterator<I> &&
+                 std::same_as<std::remove_const_t<Ptr>, std::iter_value_t<I>>)
     {
         traits::seek_iter(uit, ptr);
-    }
-
-    static raze_always_inline constexpr void from_ptr(unchecked_iterator_type& uit,
-        const std::iter_value_t<unchecked_iterator_type>* ptr)
-            requires(!std::same_as<unchecked_iterator_type, iterator_type> &&
-                     std::contiguous_iterator<unchecked_iterator_type>)
-    {
-        traits::seek_iter(uit, ptr);
-    }
-
-    static raze_always_inline constexpr void from_ptr(iterator_type& it,
-        std::iter_value_t<iterator_type>* ptr)
-            requires std::contiguous_iterator<iterator_type>
-    {
-        traits::seek_iter(it, ptr);
-    }
-
-    static raze_always_inline constexpr void from_ptr(iterator_type& it,
-        const std::iter_value_t<iterator_type>* ptr)
-            requires std::contiguous_iterator<iterator_type>
-    {
-        traits::seek_iter(it, ptr);
     }
 
     static raze_always_inline auto to_raw_range(
@@ -270,10 +205,7 @@ struct iter_data_source {
                 (std::contiguous_iterator<unchecked_sentinel_type> ||
                  std::sized_sentinel_for<unchecked_sentinel_type, unchecked_iterator_type>))
     {
-        if constexpr (std::same_as<unchecked_iterator_type, unchecked_sentinel_type>)
-            return std::pair{ algorithm::to_address(it), algorithm::to_address(sent) };
-        else
-            return std::pair{ algorithm::to_address(it), algorithm::to_address(it) + (sent - it) };
+        return algorithm::to_raw_range_impl(it, sent);
     }
 
     iterator_type _it;
@@ -303,8 +235,7 @@ struct iter_data_source<std::counted_iterator<It>, std::default_sentinel_t> {
         if constexpr (std::indirectly_readable<unchecked_base_iterator_type>)
             return static_cast<sizetype>(_it.count())
                 * sizeof(std::iter_value_t<unchecked_base_iterator_type>);
-        else
-            return static_cast<sizetype>(_it.count());
+        else return static_cast<sizetype>(_it.count());
     }
 
     raze_nodiscard raze_always_inline constexpr iterator_type begin() {
@@ -323,9 +254,7 @@ struct iter_data_source<std::counted_iterator<It>, std::default_sentinel_t> {
     }
 
     raze_nodiscard raze_always_inline constexpr unchecked_iterator_type ubegin() {
-        if constexpr (std::copy_constructible<iterator_type>) {
-            return { traits::uiter(_it.base()), _it.count() };
-        }
+        if constexpr (std::copy_constructible<iterator_type>) return { traits::uiter(_it.base()), _it.count() };
         else {
             const auto n = _it.count();
             return { traits::uiter(std::move(_it).base()), n };
@@ -352,9 +281,7 @@ struct iter_data_source<std::counted_iterator<It>, std::default_sentinel_t> {
     raze_nodiscard raze_always_inline constexpr iterator_type
         wrap(unchecked_iterator_type it) const
     {
-        if constexpr (std::same_as<iterator_type, unchecked_iterator_type>) {
-            return it;
-        }
+        if constexpr (std::same_as<iterator_type, unchecked_iterator_type>) return it;
         else {
             auto base = _it.base();
             traits::seek_iter(base, it.base());
@@ -410,18 +337,12 @@ struct iter_data_source<std::counted_iterator<It>, std::default_sentinel_t> {
     {
         using Iter = std::remove_cvref_t<Iterator>;
 
-        if constexpr (std::same_as<Iter, iterator_type>) {
-            return traits::uiter(iter.base());
-        }
+        if constexpr (std::same_as<Iter, iterator_type>) return traits::uiter(iter.base());
         else if constexpr (std::is_pointer_v<unchecked_iterator_type> &&
             (std::same_as<Iter, std::iter_value_t<unchecked_iterator_type>*> ||
              std::same_as<Iter, const std::iter_value_t<unchecked_iterator_type>*>))
-        {
             return const_cast<unchecked_iterator_type>(iter);
-        }
-        else {
-            return std::move(iter);
-        }
+        else return std::move(iter);
     }
 
     raze_nodiscard raze_always_inline constexpr iterator_type
@@ -480,8 +401,7 @@ struct iter_data_source<T*, T*> {
 
     raze_nodiscard raze_always_inline constexpr bool empty() const noexcept { return _it == _sent; }
     raze_nodiscard raze_always_inline constexpr auto size() const noexcept {
-        if (!std::is_constant_evaluated())
-            return byte_length(_it, _sent);
+        if (!std::is_constant_evaluated()) return byte_length(_it, _sent);
         return static_cast<sizetype>(_sent - _it) * sizeof(T);
     }
 

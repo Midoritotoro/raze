@@ -47,3 +47,4 @@ raze_glob_default_arch_unit("algorithm" ${CMAKE_CURRENT_SOURCE_DIR} "sort/*.cpp"
 raze_glob_default_arch_unit("algorithm" ${CMAKE_CURRENT_SOURCE_DIR} "fold/*.cpp" unit.algorithm)
 raze_glob_default_arch_unit("algorithm" ${CMAKE_CURRENT_SOURCE_DIR} "numeric/*.cpp" unit.algorithm)
 raze_glob_default_arch_unit("algorithm" ${CMAKE_CURRENT_SOURCE_DIR} "uninitialized/*.cpp" unit.algorithm)
+raze_glob_default_arch_unit("algorithm" ${CMAKE_CURRENT_SOURCE_DIR} "parallel/*.cpp" unit.algorithm)

@@ -98,12 +98,9 @@ struct copy_backward_t : Traits, dispatchable<copy_backward_t<Traits>> {
 		{
 			const sizetype count = size() / sizeof(vt_in);
 			auto* out_base = algorithm::to_address(_out_iterator) - count;
-			if constexpr (std::same_as<vt_in, vt_out>) {
-				vx::store(out_base + offset, v);
-			}
-			else {
-				vx::store(out_base + offset, vx::convert<vt_out>(v));
-			}
+
+			if constexpr (std::same_as<vt_in, vt_out>) vx::store(out_base + offset, v);
+			else vx::store(out_base + offset, vx::convert<vt_out>(v));
 		}
 
 		template <predicated_vector_tag Tag>

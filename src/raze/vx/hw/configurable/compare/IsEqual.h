@@ -27,82 +27,15 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <class Options>
-struct configurable_is_equal_t: options::conditional_callable<configurable_is_equal_t, Options> {
-    RAZE_LAZY_BINARY_OP(eq_op)
-
-    template <vla_simd_type V>
-    raze_nodiscard raze_always_inline auto operator()(const V& x, const V& y) const noexcept {
-        return options::dispatch_call(*this, x, y);
-    }
-
-    template <vla_simd_type V>
-    raze_nodiscard raze_always_inline auto operator()(const V& x, vla_value_type_t<V> y) const noexcept {
-        return options::dispatch_call(*this, x, y);
-    }
-
-    template <vla_simd_type V>
-    raze_nodiscard raze_always_inline auto operator()(vla_value_type_t<V> x, const V& y) const noexcept {
-        return options::dispatch_call(*this, x, y);
-    }
-
-    template <class A, class B>
-        requires (vla_simd_type<A> || vla_simd_type<B>)
-    static raze_always_inline auto deferred_call(auto opts, const A& x, const B& y) noexcept {
-        using V = std::conditional_t<vla_simd_type<A>, A, B>;
-        using Mask = options::fetch_t<options::condition_key, Options>;
-        using Elem = vla_value_type_t<V>;
-        constexpr auto isa = target_isa();
-        if constexpr (options::complete_mask<Mask>)
-            return equal_<isa, Elem>(arch_tag<isa>, x, y, opts[options::condition_key].mask());
-        else
-            return equal_<isa, Elem>(arch_tag<isa>, x, y);
-    }
-
-    template <simd_type V>
-    raze_nodiscard raze_always_inline simd_mask<typename V::value_type, abi_t<V>> 
-        operator()(const V& x, const V& y) const noexcept 
-    {
-        return options::dispatch_call(*this, x, y);
-    }
-
-    template <simd_type V>
-    raze_nodiscard raze_always_inline simd_mask<typename V::value_type, typename V::abi_type> 
-        operator()(const V& x, typename V::value_type y) const noexcept
-    {
-        return options::dispatch_call(*this, x, V(y));
-    }
-        
-    template <simd_type V>
-    raze_nodiscard raze_always_inline simd_mask<typename V::value_type, typename V::abi_type>
-        operator()(typename V::value_type x, const V& y) const noexcept
-    {
-        return options::dispatch_call(*this, V(x), y);
-    }
-
-    template <simd_type V>
-    static raze_always_inline auto deferred_call(auto opts, const V& x, const V& y) noexcept {
-        using Mask = options::fetch_t<options::condition_key, Options>;
-        using Value = typename V::value_type;
-        using Abi = typename V::abi_type;
-
-        simd_mask<Value, Abi> r(uninitialized);
-
-        auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            chunk = equal_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage<Args>(args)...);
-        };
-
-        if constexpr (options::complete_mask<Mask>) {
-            auto condition = opts[options::condition_key];
-            meta::for_each(chunk_op, r, x, y, condition.mask());
-        }
-        else {
-            meta::for_each(chunk_op, r, x, y);
-        }
-
-        return r;
+struct is_equal_kernel_ {
+    template <arch::ISA ISA, arithmetic_type Value, class... Args>
+    raze_always_inline auto operator()(Args&&... args) const noexcept {
+        return equal_<ISA, Value>(arch_tag<ISA>, std::forward<Args>(args)...);
     }
 };
+
+template <class Options>
+struct configurable_is_equal_t : compare_bin_base<configurable_is_equal_t, is_equal_kernel_, ::raze::meta::expr_ops::eq_op, Options> {};
 
 /**
  * @ingroup raze_vx_compare
@@ -171,17 +104,15 @@ struct configurable_is_equal_t: options::conditional_callable<configurable_is_eq
  *     const auto r2 = raze::vx::is_equal[mask](vx, vy);
  *
  *     std::cout << std::boolalpha;
- *     std::cout << "unmasked: ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r1[i] << (i + 1 < V::size() ? ' ' : '\n');
- *     std::cout << "maskz   : ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r2[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "unmasked: " << r1 << '\n';
+ *     std::cout << "maskz   : " << r2 << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
- * unmasked: true false true false
- * maskz   : false false true false
+ * unmasked: [true, false, true, false]
+ * maskz   : [false, false, true, false]
  * ```
  *
  * ### See also

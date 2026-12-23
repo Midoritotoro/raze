@@ -59,15 +59,14 @@ struct as_ternary_mask_t {
  *
  *     std::cout << std::hex;
  *     std::cout << "imm   : " << static_cast<unsigned>(imm) << '\n';
- *     std::cout << "result: ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "result: " << r << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
  * imm   : ca
- * result: a5 5a 12 34
+ * result: [a5, 5a, 12, 34]
  * ```
  *
  * ### See also

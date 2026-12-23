@@ -151,16 +151,13 @@ struct configurable_abs_t: options::conditional_callable<configurable_abs_t, Opt
  *
  *     const V r1 = raze::math::abs(x);
  *     const V r2 = raze::math::abs[m, alt](x);
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::abs(-7)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::abs(-7)
  *               << ' ' << raze::math::abs[false, 99](-7) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * 3.5 2 0.5 4 | 3.5 10 0.5 10 | 7 99
+ * [3.5, 2, 0.5, 4] | [3.5, 10, 0.5, 10] | 7 99
  * ```
  *
  * ### See also

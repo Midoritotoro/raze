@@ -24,12 +24,9 @@ struct temporary_buffer {
 	explicit temporary_buffer(std::size_t count) noexcept {
 		if (count == 0) return;
 		if (count > (static_cast<std::size_t>(-1) / sizeof(T))) return;
-		if constexpr (alignof(T) > __STDCPP_DEFAULT_NEW_ALIGNMENT__) {
+		if constexpr (alignof(T) > __STDCPP_DEFAULT_NEW_ALIGNMENT__)
 			ptr = static_cast<T*>(::operator new(count * sizeof(T), std::align_val_t{ alignof(T) }, std::nothrow));
-		}
-		else {
-			ptr = static_cast<T*>(::operator new(count * sizeof(T), std::nothrow));
-		}
+		else ptr = static_cast<T*>(::operator new(count * sizeof(T), std::nothrow));
 		if (ptr) capacity = count;
 	}
 
@@ -54,12 +51,17 @@ struct temporary_buffer {
 		++constructed;
 		return p;
 	}
+
+	void clear() noexcept {
+		for (std::size_t i = constructed; i > 0; --i)
+			std::destroy_at(ptr + (i - 1));
+		constructed = 0;
+	}
 };
 
 template <class Traits, class It, class Diff, class Pred, class Proj>
 constexpr It stable_partition_inplace(It first, It last, Diff len, Pred& pred, Proj& proj) {
-	if (len == 1)
-		return algorithm::invoke(pred, algorithm::invoke(proj, *first)) ? last : first;
+	if (len == 1) return algorithm::invoke(pred, algorithm::invoke(proj, *first)) ? last : first;
 
 	if (len == 2) {
 		auto second = algorithm::next_iter(first);
@@ -154,9 +156,7 @@ struct stable_partition_t : Traits, dispatchable<stable_partition_t<Traits>> {
 									*write = algorithm::iter_move(it);
 									++write;
 								}
-								else {
-									buf.emplace_back(algorithm::iter_move(it));
-								}
+								else buf.emplace_back(algorithm::iter_move(it));
 							}
 
 							_part_point = write;

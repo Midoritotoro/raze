@@ -169,16 +169,13 @@ struct configurable_fnma_t: options::conditional_callable<configurable_fnma_t, O
  *
  *     const V r1 = raze::math::fnma(x, y, z);
  *     const V r2 = raze::math::fnma[m, alt](x, y, z);
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::fnma(2.0f, 3.0f, 10.0f)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::fnma(2.0f, 3.0f, 10.0f)
  *               << ' ' << raze::math::fnma[false, -1.0f](2.0f, 3.0f, 10.0f) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * 4 7 -4 1 | 4 99 -4 99 | 4 -1
+ * [4, 7, -4, 1] | [4, 99, -4, 99] | 4 -1
  * ```
  *
  * ### See also

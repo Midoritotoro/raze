@@ -61,7 +61,7 @@ consteval bool check_tuple_elements() noexcept {
  * @tparam T Candidate type (may be cvref-qualified).
  */
 template <class T>
-concept tuple_like = has_tuple_size<T> && check_tuple_elements<T>();
+concept tuple_like = is_tuple_v<T> || (has_tuple_size<T> && check_tuple_elements<T>());
 
 /**
  * @ingroup raze_meta_tuple_traits

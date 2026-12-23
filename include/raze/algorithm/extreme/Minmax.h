@@ -63,9 +63,7 @@ struct minmax_t : Traits, dispatchable<minmax_t<Traits>> {
                 _value = std::move(v);
                 _has_value = true;
             }
-            else {
-                _value.emplace(std::move(v));
-            }
+            else _value.emplace(std::move(v));
         }
 
         raze_always_inline constexpr void merge_value(result_type&& v) {
@@ -143,10 +141,8 @@ struct minmax_t : Traits, dispatchable<minmax_t<Traits>> {
 
             raze_novec_loop((; _iterator != _sentinel; ++_iterator), {
                 decltype(auto) cur = *_iterator;
-                if (algorithm::invoke(_comp, algorithm::invoke(_proj, cur), algorithm::invoke(_proj, best.min)))
-                    best.min = cur;
-                if (!algorithm::invoke(_comp, algorithm::invoke(_proj, cur), algorithm::invoke(_proj, best.max)))
-                    best.max = cur;
+                if (algorithm::invoke(_comp, algorithm::invoke(_proj, cur), algorithm::invoke(_proj, best.min))) best.min = cur;
+                if (!algorithm::invoke(_comp, algorithm::invoke(_proj, cur), algorithm::invoke(_proj, best.max))) best.max = cur;
             })
 
             store_value(std::move(best));
@@ -291,8 +287,7 @@ struct minmax_t : Traits, dispatchable<minmax_t<Traits>> {
         }
 
         raze_nodiscard constexpr raze_always_inline std::optional<result_type> result() const {
-            if constexpr (use_flat_storage)
-                return _has_value ? std::optional<result_type>{std::in_place, _value} : std::nullopt;
+            if constexpr (use_flat_storage) return _has_value ? std::optional<result_type>{std::in_place, _value} : std::nullopt;
             else return _value;
         }
 

@@ -82,8 +82,7 @@ struct rotate_t : Traits, dispatchable<rotate_t<Traits>> {
 
                     reverse[options::fscalar](_first, mid_last);
 
-                    if (_first == _middle)
-                        _first = std::move(mid_last);
+                    if (_first == _middle) _first = std::move(mid_last);
                 }
             }
             else {

@@ -47,7 +47,10 @@ raze_nodiscard raze_always_inline V rem_fallback_(V x, T y) noexcept {
 
 template <arch::ISA ISA, std::integral T, intrin_or_arithmetic_type V>
 raze_nodiscard raze_always_inline V rem_(x86_tag, V x, V y) noexcept {
-    if constexpr (sizeof(V) == 16 && has_avx<ISA> && epi32<T>) {
+    if constexpr ((sizeof(V) == 16 && ((has_avx<ISA> && (epi32<T> || epu32<T>)) || (has_sse41<ISA> && (epi16<T> || epu16<T>)))) ||
+                  (sizeof(V) == 32 && has_avx2<ISA> && (epi32<T> || epu32<T> || epi16<T> || epu16<T>)) ||
+                  (sizeof(V) == 64 && (epi32<T> || epu32<T>)))
+    {
         const auto q = div_<ISA, T>(x86_tag{}, x, y);
         return sub_<ISA, T>(x86_tag{}, x, mul_<ISA, T>(x86_tag{}, q, y));
     }
@@ -78,7 +81,7 @@ raze_nodiscard raze_always_inline V rem_(x86_tag, V x, T y) noexcept {
         const auto q = div_<ISA, T>(x86_tag{}, x, y);
         return sub_<ISA, T>(x86_tag{}, x, mul_<ISA, T>(x86_tag{}, q, broadcast_<ISA, V>(x86_tag{}, y)));
     }
-    else if constexpr (sizeof(V) == 64 && sizeof(T) == 4) {
+    else if constexpr (sizeof(V) == 64 && sizeof(T) <= 4) {
         const auto q = div_<ISA, T>(x86_tag{}, x, y);
         return sub_<ISA, T>(x86_tag{}, x, mul_<ISA, T>(x86_tag{}, q, broadcast_<ISA, V>(x86_tag{}, y)));
     }

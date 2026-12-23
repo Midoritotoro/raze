@@ -132,29 +132,23 @@ struct configurable_split_by_t {
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
- * void print_vec(const char* label, const auto& v) {
- *     std::cout << label << ':';
- *     for (int i = 0; i < v.size(); ++i) std::cout << ' ' << v[i];
- *     std::cout << '\n';
- * }
- *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<8>>;
  *
  *     const V x{1, 2, 3, 4, 5, 6, 7, 8};
  *     const auto [c0, c1, c2] = raze::vx::split_by<3>(x);
  *
- *     print_vec("chunk 0", c0);
- *     print_vec("chunk 1", c1);
- *     print_vec("chunk 2", c2);
+ *     std::cout << "chunk 0: " << c0 << '\n';
+ *     std::cout << "chunk 1: " << c1 << '\n';
+ *     std::cout << "chunk 2: " << c2 << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
- * chunk 0: 1 2 3
- * chunk 1: 4 5 6
- * chunk 2: 7 8
+ * chunk 0: [1, 2, 3]
+ * chunk 1: [4, 5, 6]
+ * chunk 2: [7, 8]
  * ```
  *
  * ### See also

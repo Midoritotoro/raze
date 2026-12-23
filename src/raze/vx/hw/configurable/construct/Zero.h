@@ -120,28 +120,23 @@ struct configurable_zero_t {
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
- * void print_vec(const char* label, const auto& v) {
- *     std::cout << label << ": ";
- *     for (int i = 0; i < v.size(); ++i) std::cout << v[i] << (i + 1 < v.size() ? ' ' : '\n');
- * }
- *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
  *     const V src{10, 20, 30, 40};
  *     const auto m = (src > 20); // [false, false, true, true]
  *
- *     print_vec("zero  ", raze::vx::zero<V>());
- *     print_vec("maskz ", raze::vx::zero<V>[m]());
- *     print_vec("merged", raze::vx::zero<V>[m, src]());
+ *     std::cout << "zero  : " << raze::vx::zero<V>() << '\n';
+ *     std::cout << "maskz : " << raze::vx::zero<V>[m]() << '\n';
+ *     std::cout << "merged: " << raze::vx::zero<V>[m, src]() << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
- * zero  : 0 0 0 0
- * maskz : 0 0 0 0
- * merged: 10 20 0 0
+ * zero  : [0, 0, 0, 0]
+ * maskz : [0, 0, 0, 0]
+ * merged: [10, 20, 0, 0]
  * ```
  *
  * ### See also

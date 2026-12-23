@@ -21,6 +21,7 @@
 #include <src/raze/vx/hw/configurable/compare/IsNotEqual.h>
 #include <src/raze/vx/hw/configurable/construct/Broadcast.h>
 #include <src/raze/vx/hw/configurable/memory/Load.h>
+#include <iosfwd>
 
 
 raze_disable_warning_msvc(26495)
@@ -530,6 +531,33 @@ public:
 
     raze_nodiscard static constexpr bool is_native() noexcept {
         return storage_type::is_native();
+    }
+
+    /**
+     * @brief Streams the vector lanes formatted as `[v0, v1, ...]`.
+     *
+     * Promotes 1-byte integer elements (`i8`, `u8`) to numeric values and respects
+     * stream formatting flags (`std::hex`, `std::fixed`, `std::setprecision`, etc.).
+     *
+     * @param os  Output stream to write to.
+     * @param v   Vector to print.
+     * @return Reference to `os`.
+    */
+    template <class CharT, class Traits>
+    friend std::basic_ostream<CharT, Traits>& operator<<(
+        std::basic_ostream<CharT, Traits>& os, const simd& v)
+    {
+        os.put(os.widen('['));
+        for (i32 i = 0; i < static_cast<i32>(size()); ++i) {
+            if (i > 0) {
+                os.put(os.widen(','));
+                os.put(os.widen(' '));
+            }
+            if constexpr (sizeof(T) == 1 && std::integral<T>) os << +v[i];
+            else os << v[i];
+        }
+        os.put(os.widen(']'));
+        return os;
     }
 private:
     template <class... Ts>

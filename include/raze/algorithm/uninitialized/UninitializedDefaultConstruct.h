@@ -44,12 +44,8 @@ struct uninitialized_default_construct_t : Traits, dispatchable<uninitialized_de
 
 			detail::uninit_destroy_guard<unchecked_iterator_type> guard{ _first, _cur };
 			for (; _cur != _sent; ++_cur) {
-				if (std::is_constant_evaluated()) {
-					std::construct_at(std::addressof(*_cur));
-				}
-				else {
-					::new (static_cast<void*>(std::addressof(*_cur))) value_type;
-				}
+				if (std::is_constant_evaluated()) std::construct_at(std::addressof(*_cur));
+				else ::new (static_cast<void*>(std::addressof(*_cur))) value_type;
 			}
 			guard.active = false;
 		}

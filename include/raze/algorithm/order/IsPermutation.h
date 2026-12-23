@@ -60,8 +60,7 @@ struct is_permutation_t : Traits, dispatchable<is_permutation_t<Traits>> {
 			}
 
 			while (_first1 != _sent1 && _first2 != _sent2) {
-				if (!algorithm::invoke(_pred, algorithm::invoke(_proj1, *_first1), algorithm::invoke(_proj2, *_first2)))
-					break;
+				if (!algorithm::invoke(_pred, algorithm::invoke(_proj1, *_first1), algorithm::invoke(_proj2, *_first2))) break;
 				++_first1;
 				++_first2;
 			}
@@ -92,8 +91,7 @@ struct is_permutation_t : Traits, dispatchable<is_permutation_t<Traits>> {
 
 				std::iter_difference_t<unchecked_iterator2_type> count2 = 0;
 				for (auto it2 = _first2; it2 != _sent2; ++it2) {
-					if (algorithm::invoke(_pred, algorithm::invoke(_proj1, *scan), algorithm::invoke(_proj2, *it2)))
-						++count2;
+					if (algorithm::invoke(_pred, algorithm::invoke(_proj1, *scan), algorithm::invoke(_proj2, *it2))) ++count2;
 				}
 				if (count2 == 0) {
 					_result = false;
@@ -102,8 +100,7 @@ struct is_permutation_t : Traits, dispatchable<is_permutation_t<Traits>> {
 
 				std::iter_difference_t<unchecked_iterator1_type> count1 = 1;
 				for (auto it1 = algorithm::next_iter(scan); it1 != _sent1; ++it1) {
-					if (algorithm::invoke(_pred, algorithm::invoke(_proj1, *scan), algorithm::invoke(_proj1, *it1)))
-						++count1;
+					if (algorithm::invoke(_pred, algorithm::invoke(_proj1, *scan), algorithm::invoke(_proj1, *it1))) ++count1;
 				}
 				if (count1 != count2) {
 					_result = false;

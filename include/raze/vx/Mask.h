@@ -39,6 +39,7 @@
 #include <src/raze/traits/IteratorCheck.h>
 #include <src/raze/vx/reference/SimdMaskReference.h>
 #include <src/raze/utility/UninitializedTag.h>
+#include <iosfwd>
 
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -149,12 +150,12 @@ public:
 		using Unwrapped = traits::unwrapped_iterator_type<FwdIt>;
 		using Value = std::iter_value_t<Unwrapped>;
 
-		if constexpr (sizeof(Value) == 1 && std::contiguous_iterator<Unwrapped> && sizeof(T) == 1) {
+		if constexpr (sizeof(Value) == 1 && std::contiguous_iterator<Unwrapped>) {
 			auto current = reinterpret_cast<const bool*>(std::to_address(it));
 
 			meta::for_each([&] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
 				chunk = load_mask_<abi_type::isa, Chunk::size, typename Chunk::unwrapped_type, value_type>(arch_tag<abi_type::isa>, current, policy);
-				algorithm::advance_bytes(current, Chunk::size * sizeof(value_type));
+				current += Chunk::size;
 			}, static_cast<storage_type&>(*this));
 		}
 		else {
@@ -178,12 +179,12 @@ public:
 		using Unwrapped = traits::unwrapped_iterator_type<OutIt>;
 		using Value = std::iter_value_t<Unwrapped>;
 
-		if constexpr (sizeof(Value) == 1 && std::contiguous_iterator<Unwrapped> && sizeof(T) == 1) {
+		if constexpr (sizeof(Value) == 1 && std::contiguous_iterator<Unwrapped>) {
 			auto current = reinterpret_cast<bool*>(std::to_address(out));
 
 			meta::for_each([&current, policy] <class Chunk> (const Chunk& chunk) raze_always_inline_lambda {
 				store_mask_<abi_type::isa, Chunk::size, value_type>(arch_tag<abi_type::isa>, current, chunk.data(), policy);
-				algorithm::advance_bytes(current, Chunk::size * sizeof(value_type));
+				current += Chunk::size;
 			}, static_cast<const storage_type&>(*this));
 		}
 		else {
@@ -357,6 +358,31 @@ public:
 		return !(x != y);
 	}
 
+	/**
+	 * @brief Streams the mask lanes formatted as `[m0, m1, ...]`.
+	 *
+	 * Respects stream formatting flags such as `std::boolalpha` / `std::noboolalpha`.
+	 *
+	 * @param os  Output stream to write to.
+	 * @param m   Mask to print.
+	 * @return Reference to `os`.
+	*/
+	template <class CharT, class Traits>
+	friend std::basic_ostream<CharT, Traits>& operator<<(
+		std::basic_ostream<CharT, Traits>& os, const simd_mask& m)
+	{
+		os.put(os.widen('['));
+		for (i32 i = 0; i < static_cast<i32>(size()); ++i) {
+			if (i > 0) {
+				os.put(os.widen(','));
+				os.put(os.widen(' '));
+			}
+			os << m[i];
+		}
+		os.put(os.widen(']'));
+		return os;
+	}
+
 	raze_nodiscard raze_always_inline static constexpr bool is_native() noexcept {
 		return storage_type::is_native();
 	}
@@ -430,12 +456,6 @@ struct std::tuple_element<I, __RAZE_VX_NS::simd_mask<T, Abi>> :
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
- * void print_vec(const char* label, const auto& v) {
- *     std::cout << label << ": ";
- *     for (int i = 0; i < v.size(); ++i)
- *         std::cout << v[i] << (i + 1 < v.size() ? ' ' : '\n');
- * }
- *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
@@ -443,9 +463,11 @@ struct std::tuple_element<I, __RAZE_VX_NS::simd_mask<T, Abi>> :
  *     const V vsrc{99, 98, 97, 96};
  *     const auto mask = vx > 20; // [false, false, true, true]
  *
- *     print_vec("unmasked", raze::vx::add(vx, 1));
- *     print_vec("maskz   ", raze::vx::add[mask](vx, 1));
- *     print_vec("merged  ", raze::vx::add[mask, vsrc](vx, 1));
+ *     std::cout << std::boolalpha;
+ *     std::cout << "mask    : " << mask << '\n';
+ *     std::cout << "unmasked: " << raze::vx::add(vx, 1) << '\n';
+ *     std::cout << "maskz   : " << raze::vx::add[mask](vx, 1) << '\n';
+ *     std::cout << "merged  : " << raze::vx::add[mask, vsrc](vx, 1) << '\n';
  *     std::cout << "scalar  : " << raze::vx::add[false](10, 5)
  *               << ", " << raze::vx::add[true, -1](10, 5)
  *               << ", " << raze::vx::add[false, -1](10, 5) << '\n';
@@ -454,9 +476,10 @@ struct std::tuple_element<I, __RAZE_VX_NS::simd_mask<T, Abi>> :
  *
  * Possible output:
  * ```text
- * unmasked: 11 21 31 41
- * maskz   : 0 0 31 41
- * merged  : 99 98 31 41
+ * mask    : [false, false, true, true]
+ * unmasked: [11, 21, 31, 41]
+ * maskz   : [0, 0, 31, 41]
+ * merged  : [99, 98, 31, 41]
  * scalar  : 0, 15, -1
  * ```
 */

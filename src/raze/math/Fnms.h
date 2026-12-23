@@ -169,16 +169,13 @@ struct configurable_fnms_t: options::conditional_callable<configurable_fnms_t, O
  *
  *     const V r1 = raze::math::fnms(x, y, z);
  *     const V r2 = raze::math::fnms[m, alt](x, y, z);
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::fnms(2.0f, 3.0f, 1.0f)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::fnms(2.0f, 3.0f, 1.0f)
  *               << ' ' << raze::math::fnms[false, 99.0f](2.0f, 3.0f, 1.0f) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * -7 5 -4 -5 | -7 99 -4 99 | -7 99
+ * [-7, 5, -4, -5] | [-7, 99, -4, 99] | -7 99
  * ```
  *
  * ### See also

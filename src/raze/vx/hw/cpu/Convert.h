@@ -1,6 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_CPU_CONVERT_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CPU_CONVERT_H_
-#include <raze/meta/Meta.h>
+#include <src/raze/meta/tuple/storage/Traits.h>
+#include <src/raze/meta/tuple/algorithm/ForEach.h>
 #include <src/raze/vx/hw/cpu/CpuCommon.h>
 #include <src/raze/math/SaturatingCast.h>
 #include <cstdint>

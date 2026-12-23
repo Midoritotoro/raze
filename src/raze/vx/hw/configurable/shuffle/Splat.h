@@ -97,15 +97,13 @@ struct configurable_splat_t {
  *     const V x{10, 20, 30, 40};
  *     const auto r = raze::vx::splat<2>(x);
  *
- *     std::cout << "splat<2>:";
- *     for (int i = 0; i < r.size(); ++i) std::cout << ' ' << r[i];
- *     std::cout << '\n';
+ *     std::cout << "splat<2>: " << r << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
- * splat<2>: 30 30 30 30
+ * splat<2>: [30, 30, 30, 30]
  * ```
  *
  * ### See also

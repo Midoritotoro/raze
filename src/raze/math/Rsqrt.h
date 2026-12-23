@@ -90,16 +90,13 @@ struct rsqrt_kernel {
  *
  *     const V r1 = raze::math::rsqrt(raze::math::abs(x));
  *     const V r2 = raze::math::rsqrt[m, alt](x);
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::rsqrt(4.0f)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::rsqrt(4.0f)
  *               << ' ' << raze::math::rsqrt[false, -1.0f](4.0f) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * 1 0.5 1 2 | 1 0.5 -9 2 | 0.5 -1
+ * [1, 0.5, 1, 2] | [1, 0.5, -9, 2] | 0.5 -1
  * ```
  *
  * ### See also

@@ -33,150 +33,21 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <class Options>
-struct configurable_or_t: options::conditional_callable<configurable_or_t, Options> {
-    RAZE_LAZY_BINARY_OP(bit_or_op)
-
-    template <scalar_bitwise_type A, scalar_bitwise_type B>
-        requires (compatible_scalar_bitwise<A, B>)
-    raze_nodiscard raze_always_inline constexpr auto operator()(const A& x, const B& y) const noexcept {
-        using T = std::conditional_t<std::same_as<A, bool>, bool, std::common_type_t<A, B>>;
-        return options::dispatch_call(*this, static_cast<T>(x), static_cast<T>(y));
-    }
-
-    template <scalar_bitwise_type T>
-    static raze_always_inline constexpr T deferred_call(auto opts, const T& x, const T& y) noexcept {
-        return apply_scalar_options<Options, T>(opts, [&]() raze_always_inline_lambda {
-            return apply_scalar_bitwise_bin(x, y, [](auto a, auto b) raze_always_inline_lambda { return a | b; });
-        });
-    }
-
-    template <vla_simd_or_mask_type T>
-    raze_nodiscard raze_always_inline T operator()(const T& x, const T& y) const noexcept {
-        return options::dispatch_call(*this, x, y);
-    }
-
-    template <vla_simd_type T>
-    raze_nodiscard raze_always_inline T operator()(const T& x, vla_value_type_t<T> y) const noexcept {
-        return options::dispatch_call(*this, x, y);
-    }
-
-    template <vla_simd_type T>
-    raze_nodiscard raze_always_inline T operator()(vla_value_type_t<T> x, const T& y) const noexcept {
-        return options::dispatch_call(*this, x, y);
-    }
-
-    template <vla_mask_type T>
-    raze_nodiscard raze_always_inline T operator()(const T& x, bool y) const noexcept {
-        using Elem = std::conditional_t<std::is_void_v<vla_value_type_t<T>>, u8, vla_value_type_t<T>>;
-        return options::dispatch_call(*this, x, mask_broadcast_<target_isa(), 0, T, Elem>(arch_tag<target_isa()>, y));
-    }
-
-    template <vla_mask_type T>
-    raze_nodiscard raze_always_inline T operator()(bool x, const T& y) const noexcept {
-        using Elem = std::conditional_t<std::is_void_v<vla_value_type_t<T>>, u8, vla_value_type_t<T>>;
-        return options::dispatch_call(*this, mask_broadcast_<target_isa(), 0, T, Elem>(arch_tag<target_isa()>, x), y);
-    }
-
-    template <vla_mask_or_pred_type A, vla_mask_or_pred_type B>
-        requires (vla_pred_type<A> || vla_pred_type<B>) && (!vla_mask_type<A> || !vla_mask_type<B>)
-    raze_nodiscard raze_always_inline auto operator()(const A& x, const B& y) const noexcept {
-        return options::dispatch_call(*this, vla_to_raw_mask(x), vla_to_raw_mask(y));
-    }
-
-    template <vla_pred_type P>
-    raze_nodiscard raze_always_inline auto operator()(const P& x, bool y) const noexcept {
-        const auto m = vla_to_raw_mask(x);
-        return options::dispatch_call(*this, m, mask_broadcast_<target_isa(), 0, decltype(m), typename P::value_type>(arch_tag<target_isa()>, y));
-    }
-
-    template <vla_pred_type P>
-    raze_nodiscard raze_always_inline auto operator()(bool x, const P& y) const noexcept {
-        const auto m = vla_to_raw_mask(y);
-        return options::dispatch_call(*this, mask_broadcast_<target_isa(), 0, decltype(m), typename P::value_type>(arch_tag<target_isa()>, x), m);
-    }
-
+struct bit_or_kernel_ {
     template <class A, class B>
-        requires ((vla_simd_or_mask_type<A> || vla_simd_or_mask_type<B>) &&
-                  !(simd_or_mask_type<A> || simd_or_mask_type<B>))
-    static raze_always_inline auto deferred_call(auto opts, const A& x, const B& y) noexcept {
-        using T = std::conditional_t<vla_simd_or_mask_type<A>, A, B>;
-        using Mask = options::fetch_t<options::condition_key, Options>;
-        constexpr auto isa = target_isa();
-        if constexpr (vla_mask_type<T>) {
-            if constexpr (options::complete_mask<Mask>) {
-                const auto& condition = opts[options::condition_key];
-                using CondT = std::remove_cvref_t<decltype(condition.mask())>;
-                using Elem = std::conditional_t<!std::is_void_v<vla_value_type_t<T>>, vla_value_type_t<T>,
-                    std::conditional_t<!std::is_void_v<vla_value_type_t<CondT>>, vla_value_type_t<CondT>, u8>>;
-                if constexpr (Mask::has_alternative)
-                    return mask_or_<isa, Elem>(arch_tag<isa>, x, y, condition.mask(), vla_cast_mask_alt<T, Elem>(condition.alternative()));
-                else
-                    return mask_or_<isa, Elem>(arch_tag<isa>, x, y, condition.mask());
-            }
-            else {
-                using Elem = std::conditional_t<!std::is_void_v<vla_value_type_t<T>>, vla_value_type_t<T>, u8>;
-                return mask_or_<isa, Elem>(arch_tag<isa>, x, y);
-            }
-        }
-        else {
-            using Elem = vla_value_type_t<T>;
-            if constexpr (options::complete_mask<Mask>) {
-                const auto& condition = opts[options::condition_key];
-                if constexpr (Mask::has_alternative)
-                    return bit_or_<isa, Elem>(arch_tag<isa>, x, y, condition.mask(), vla_cast_alt<T>(condition.alternative()));
-                else
-                    return bit_or_<isa, Elem>(arch_tag<isa>, x, y, condition.mask());
-            }
-            else {
-                return bit_or_<isa, Elem>(arch_tag<isa>, x, y);
-            }
-        }
+    raze_always_inline static constexpr auto scalar(A a, B b) noexcept { return a | b; }
+    template <arch::ISA ISA, arithmetic_type Value, class... Args>
+    raze_always_inline static auto vec(Args&&... args) noexcept {
+        return bit_or_<ISA, Value>(arch_tag<ISA>, std::forward<Args>(args)...);
     }
-
-    template <simd_or_mask_type T>
-    raze_nodiscard raze_always_inline T operator()(const T& x, const T& y) const noexcept {
-        return options::dispatch_call(*this, x, y);
-    }
-
-    template <simd_or_mask_type T>
-    raze_nodiscard raze_always_inline T operator()(const T& x, typename T::value_type y) const noexcept {
-        return options::dispatch_call(*this, x, T(y));
-    }
-        
-    template <simd_or_mask_type T>
-    raze_nodiscard raze_always_inline T operator()(typename T::value_type x, const T& y) const noexcept {
-        return options::dispatch_call(*this, T(x), y);
-    }
-
-    template <simd_or_mask_type T>
-    static raze_always_inline auto deferred_call(auto opts, const T& x, const T& y) noexcept {
-        using Mask = options::fetch_t<options::condition_key, Options>;
-        using Value = typename T::value_type;
-        using Abi = typename T::abi_type;
-
-        T r = x;
-
-        auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            if constexpr (simd_mask_type<T>) chunk = mask_or_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk), ustorage<Args>(args)...);
-            else chunk = bit_or_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk), ustorage<Args>(args)...);
-        };
-
-        if constexpr (options::complete_mask<Mask>) {
-            auto condition = opts[options::condition_key];
-
-            if constexpr (Mask::has_alternative)
-                meta::for_each(chunk_op, r, y, condition.mask(), condition.alternative());
-            else
-                meta::for_each(chunk_op, r, y, condition.mask());
-        }
-        else {
-            meta::for_each(chunk_op, r, y);
-        }
-
-        return r;
+    template <arch::ISA ISA, arithmetic_type Value, class... Args>
+    raze_always_inline static auto mask(Args&&... args) noexcept {
+        return mask_or_<ISA, Value>(arch_tag<ISA>, std::forward<Args>(args)...);
     }
 };
+
+template <class Options>
+struct configurable_or_t : bitwise_bin_base<configurable_or_t, bit_or_kernel_, ::raze::meta::expr_ops::bit_or_op, Options> {};
 
 /**
  * @ingroup raze_vx_bitwise
@@ -247,12 +118,9 @@ struct configurable_or_t: options::conditional_callable<configurable_or_t, Optio
  *     const auto r3 = raze::vx::bit_or[mask, alt](vx, vy);
  *
  *     std::cout << std::hex;
- *     std::cout << "unmasked: ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r1[i] << (i + 1 < V::size() ? ' ' : '\n');
- *     std::cout << "maskz   : ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r2[i] << (i + 1 < V::size() ? ' ' : '\n');
- *     std::cout << "merged  : ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r3[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "unmasked: " << r1 << '\n';
+ *     std::cout << "maskz   : " << r2 << '\n';
+ *     std::cout << "merged  : " << r3 << '\n';
  *     std::cout << "scalar  : " << raze::vx::bit_or[true, 0u](0x10u, 0x05u)
  *               << ", " << raze::vx::bit_or[false, 0x77u](0x10u, 0x05u) << '\n';
  * }
@@ -260,9 +128,9 @@ struct configurable_or_t: options::conditional_callable<configurable_or_t, Optio
  *
  * Possible output:
  * ```text
- * unmasked: 11 22 44 88
- * maskz   : 11 22 0 0
- * merged  : 11 22 cc dd
+ * unmasked: [11, 22, 44, 88]
+ * maskz   : [11, 22, 0, 0]
+ * merged  : [11, 22, cc, dd]
  * scalar  : 15, 77
  * ```
  *

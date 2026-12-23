@@ -103,15 +103,13 @@ struct configurable_concat_t: options::conditional_callable<configurable_concat_
  *     const V y{5, 6, 7, 8};
  *
  *     const auto r = raze::vx::concat(x, y);
- *     std::cout << "concat:";
- *     for (int i = 0; i < r.size(); ++i) std::cout << ' ' << r[i];
- *     std::cout << '\n';
+ *     std::cout << "concat: " << r << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
- * concat: 1 2 3 4 5 6 7 8
+ * concat: [1, 2, 3, 4, 5, 6, 7, 8]
  * ```
  *
  * ### See also

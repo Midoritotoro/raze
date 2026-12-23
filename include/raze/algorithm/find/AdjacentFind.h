@@ -7,6 +7,7 @@
 #include <src/raze/vx/hw/configurable/mask/FindFirstSet.h>
 #include <src/raze/vx/hw/configurable/arithmetic/Convert.h>
 #include <src/raze/vx/hw/configurable/memory/Load.h>
+#include <src/raze/vx/hw/configurable/shuffle/SlideLeftMerge.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -58,8 +59,7 @@ struct adjacent_find_t : Traits, dispatchable<adjacent_find_t<Traits>> {
 
             raze_disable_unrolling
             for (; ++next != _sentinel; _iterator = next) {
-                if (algorithm::invoke(_predicate, algorithm::invoke(_proj, *_iterator), algorithm::invoke(_proj, *next)))
-                    return;
+                if (algorithm::invoke(_predicate, algorithm::invoke(_proj, *_iterator), algorithm::invoke(_proj, *next))) return;
             }
 
             _iterator = next;
@@ -69,21 +69,31 @@ struct adjacent_find_t : Traits, dispatchable<adjacent_find_t<Traits>> {
         raze_always_inline bool operator()(Tag, sizetype aligned_size) {
             auto* ptr = algorithm::to_address(_iterator);
             const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
-            auto* next_ptr = ptr + 1;
+            auto current = _proj(vx::load<Tag>(ptr));
 
-            raze_disable_unrolling do {
-                const auto current = _proj(vx::load<Tag>(ptr));
-                const auto next = _proj(vx::load<Tag>(next_ptr));
-
-                const auto mask = _predicate(current, next);
-
-                if (vx::any_of(mask)) {
-                    source_type::from_ptr(_iterator, ptr + vx::find_first_set[vx::not_null](mask));
-                    return false;
+            if (aligned_size > sizeof(Tag)) {
+                const auto* const fast_end = bytes_pointer_offset(aligned_end, -static_cast<std::ptrdiff_t>(sizeof(Tag)));
+                raze_disable_unrolling
+                while (ptr != fast_end) {
+                    const auto next_vec = _proj(vx::load<Tag>(ptr + Tag::size()));
+                    const auto next = vx::slide_left_merge(current, next_vec, std::integral_constant<sizetype, 1>{});
+                    const auto mask = _predicate(current, next);
+                    if (vx::any_of(mask)) {
+                        source_type::from_ptr(_iterator, ptr + vx::find_first_set[vx::not_null](mask));
+                        return false;
+                    }
+                    current = next_vec;
+                    advance_bytes(ptr, sizeof(Tag));
                 }
+            }
 
-                advance_bytes(ptr, next_ptr, sizeof(Tag));
-            } while (ptr != aligned_end);
+            const auto next = _proj(vx::load<Tag>(ptr + 1));
+            const auto mask = _predicate(current, next);
+            if (vx::any_of(mask)) {
+                source_type::from_ptr(_iterator, ptr + vx::find_first_set[vx::not_null](mask));
+                return false;
+            }
+            advance_bytes(ptr, sizeof(Tag));
 
             source_type::from_ptr(_iterator, ptr);
             return true;
@@ -230,7 +240,7 @@ struct adjacent_find_t : Traits, dispatchable<adjacent_find_t<Traits>> {
  * - `raze::algorithm::is_sorted_until`
  * - `raze::algorithm::search_n`
 */
-constexpr inline auto adjacent_find = options::function_with_traits<adjacent_find_t>;
+constexpr inline auto adjacent_find = options::function_with_traits<adjacent_find_t>[options::unroll<4>];
 
 __RAZE_ALGORITHM_NAMESPACE_END
 #endif

@@ -12,12 +12,17 @@
 #include <src/raze/algorithm/dispatch/SymmetricDriver.h>
 #include <src/raze/algorithm/dispatch/Targets.h>
 #include <src/raze/algorithm/EqualTo.h>
+#include <src/raze/algorithm/extreme/ExtremeCommon.h>
+#include <src/raze/algorithm/find/QuantifierKernel.h>
+#include <src/raze/algorithm/find/SubrangeSearchCommon.h>
 #include <src/raze/algorithm/Localize.h>
 #include <src/raze/algorithm/memory/Memcpy.h>
 #include <src/raze/algorithm/memory/Memmove.h>
+#include <src/raze/algorithm/memory/MemoryCommon.h>
 #include <src/raze/algorithm/memory/Memset.h>
 #include <src/raze/algorithm/memory/Swap3Ranges.h>
 #include <src/raze/algorithm/NotFn.h>
+#include <src/raze/algorithm/numeric/ReduceHelpers.h>
 #include <src/raze/algorithm/numeric/ReduceTraits.h>
 #include <src/raze/algorithm/Prefetch.h>
 #include <src/raze/algorithm/ProjectedValue.h>

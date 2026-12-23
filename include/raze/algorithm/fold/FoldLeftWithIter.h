@@ -142,8 +142,7 @@ struct fold_left_with_iter_t : Traits, dispatchable<fold_left_with_iter_t<Traits
 	{
 		auto res = this->dispatch(get_source(std::forward<R>(r)),
 			std::move(init), std::move(f));
-		if constexpr (std::ranges::borrowed_range<R>)
-			return res;
+		if constexpr (std::ranges::borrowed_range<R>) return res;
 		else
 			return fold_left_with_iter_result<std::ranges::dangling, decltype(res.value)>{
 				std::ranges::dangling{}, std::move(res.value)

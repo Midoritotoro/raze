@@ -82,16 +82,13 @@ struct ceil_kernel {
  *
  *     const V r1 = raze::math::ceil(x);
  *     const V r2 = raze::math::ceil[m, alt](x);
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::ceil(-1.25f)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::ceil(-1.25f)
  *               << ' ' << raze::math::ceil[false, 42.0f](-1.25f) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * -2 -1 2 3 | 0 0 2 3 | -1 42
+ * [-2, -1, 2, 3] | [0, 0, 2, 3] | -1 42
  * ```
  *
  * ### See also

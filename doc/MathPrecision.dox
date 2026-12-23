@@ -87,8 +87,8 @@
  *     const V inv_raw   = raze::math::rcp[raze::math::raw](V{1.0f, 3.0f, 4.0f, -8.0f});
  *
  *     std::cout << std::fixed << std::setprecision(4);
- *     std::cout << "round   : " << rnd[0] << ' ' << rnd[1] << ' ' << rnd[2] << ' ' << rnd[3] << '\n';
- *     std::cout << "nearest : " << nr[0]  << ' ' << nr[1]  << ' ' << nr[2]  << ' ' << nr[3]  << '\n';
+ *     std::cout << "round   : " << rnd << '\n';
+ *     std::cout << "nearest : " << nr << '\n';
  *     std::cout << "rcp(3)  : exact=" << inv_exact[1] << ", raw=" << inv_raw[1] << '\n';
  *
  *     const float qnan = std::numeric_limits<float>::quiet_NaN();
@@ -99,8 +99,8 @@
  *
  * Possible output:
  * ```text
- * round   : -3.0000 -1.0000 2.0000 3.0000
- * nearest : -2.0000 -0.0000 2.0000 2.0000
+ * round   : [-3.0000, -1.0000, 2.0000, 3.0000]
+ * nearest : [-2.0000, -0.0000, 2.0000, 2.0000]
  * rcp(3)  : exact=0.3333, raw=0.3333
  * sat_cast: clamp(500)=255, nan=0
  * ```

@@ -84,16 +84,13 @@ struct nearest_kernel {
  *
  *     const V r1 = raze::math::nearest(x);
  *     const V r2 = raze::math::nearest[m, alt](x);
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::nearest(2.5f)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::nearest(2.5f)
  *               << ' ' << raze::math::nearest[false, 42.0f](2.5f) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * -2 2 2 4 | 0 0 2 4 | 2 42
+ * [-2, 2, 2, 4] | [0, 0, 2, 4] | 2 42
  * ```
  *
  * ### See also

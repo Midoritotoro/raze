@@ -65,8 +65,7 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 
 			for_noalias(first, last, [&pred, &proj, &newv,
 				in = first](auto i) raze_always_inline_lambda {
-					if (algorithm::invoke(pred, algorithm::invoke(proj, in[i])))
-						in[i] = newv;
+					if (algorithm::invoke(pred, algorithm::invoke(proj, in[i]))) in[i] = newv;
 				});
 
 			source_type::from_ptr(_iterator, first);
@@ -74,8 +73,7 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			raze_novec_loop((; _iterator != _sentinel; ++_iterator), {
-				if (algorithm::invoke(_predicate, algorithm::invoke(_proj, *_iterator)))
-					*_iterator = _new_value;
+				if (algorithm::invoke(_predicate, algorithm::invoke(_proj, *_iterator))) *_iterator = _new_value;
 			})
 		}
 
@@ -92,12 +90,9 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 				const auto data = vx::load<Tag>[alignment](ptr);
 				const auto mask = vx::convert<vector_value_type>(_predicate(_proj(data)));
 				if constexpr (options::is_sparse<Traits>()) {
-					if (vx::any_of(mask))
-						vx::store[alignment](ptr, vx::select[mask][data](broadcasted));
+					if (vx::any_of(mask)) vx::store[alignment](ptr, vx::select[mask][data](broadcasted));
 				}
-				else {
-					vx::store[alignment](ptr, vx::select[mask][data](broadcasted));
-				}
+				else vx::store[alignment](ptr, vx::select[mask][data](broadcasted));
 				advance_bytes(ptr, sizeof(Tag));
 			} while (ptr != aligned_end);
 
@@ -129,16 +124,14 @@ struct replace_if_t : Traits, dispatchable<replace_if_t<Traits>> {
 			const auto hit = vx::convert<vector_value_type>(
 				algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, ref)));
 			if constexpr (options::is_sparse<Traits>()) {
-				if (!vx::any_of[pg](hit))
-					return;
+				if (!vx::any_of[pg](hit)) return;
 			}
 			if constexpr (vx::vla_tag_type<Tag>) {
 				const auto replaced = vx::select[hit][data](vx::broadcast<Tag>(static_cast<vector_value_type>(_new_value)));
 				vx::store[vx::safe][pg][alignment](ptr, replaced);
 			}
-			else {
+			else
 				vx::store[vx::safe][vx::bit_and(hit, pg)][alignment](ptr, vx::broadcast<Tag>(static_cast<vector_value_type>(_new_value)));
-			}
 		}
 
 		template <class ParTraits>

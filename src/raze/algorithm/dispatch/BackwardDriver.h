@@ -68,14 +68,29 @@ raze_always_inline bool run_backward_steps(
     }
 }
 
+template <class Tag, class Kernel>
+raze_always_inline bool run_backward_pred_tail(sizetype rem, Kernel& work) {
+    const auto tag = make_tag_arg<Tag>();
+    auto call = [&](const typename Tag::mask_type& pg) raze_always_inline_lambda -> bool {
+        if constexpr (std::same_as<decltype(work(backward_tag{}, tag, sizetype{}, pg, rem)), bool>)
+            return work(backward_tag{}, tag, sizetype{ 0 }, pg, rem);
+        else {
+            work(backward_tag{}, tag, sizetype{ 0 }, pg, rem);
+            return true;
+        }
+    };
+    if constexpr (vx::vla_tag_type<Tag>) {
+        const auto raw_tail_pg = vx::vla_first_n<Tag>(rem);
+        return call(typename Tag::mask_type{ raw_tail_pg });
+    }
+    else return call(vx::first_n(static_cast<i32>(rem), options::as<typename Tag::mask_type>()));
+}
+
 template <class Traits, class Tag, class Kernel>
 raze_always_inline decltype(auto) run_backward(Kernel& work) {
     using Value = typename Kernel::vector_value_type;
     const sizetype count = work.size() / sizeof(Value);
-    if (count == 0) {
-        if constexpr (requires { work.result(); }) return algorithm::kernel_result(work);
-        else return;
-    }
+    if (count == 0) return algorithm::finish_kernel(work);
 
     const sizetype lanes = vx::size<Tag>();
     sizetype rem = count;
@@ -127,83 +142,36 @@ raze_always_inline decltype(auto) run_backward(Kernel& work) {
         }
     }
 
-    if (!completed) {
-        if constexpr (requires { work.result(); }) return algorithm::kernel_result(work);
-        else return;
-    }
+    if (!completed) return algorithm::finish_kernel(work);
 
     if (rem != 0) {
         if constexpr (backward_can_pred_tail<Kernel, Tag>) {
-            auto run_tail_pg = [&](const typename Tag::mask_type& tail_pg) raze_always_inline_lambda -> bool {
-                if constexpr (std::same_as<decltype(work(backward_tag{}, tag, sizetype{}, tail_pg, rem)), bool>) {
-                    return work(backward_tag{}, tag, sizetype{ 0 }, tail_pg, rem);
-                }
-                else {
-                    work(backward_tag{}, tag, sizetype{ 0 }, tail_pg, rem);
-                    return true;
-                }
-            };
-
-            const bool tail_ok = [&]() raze_always_inline_lambda -> bool {
-                if constexpr (vx::vla_tag_type<Tag>) {
-                    const auto raw_tail_pg = vx::vla_first_n<Tag>(rem);
-                    const typename Tag::mask_type tail_pg{ raw_tail_pg };
-                    return run_tail_pg(tail_pg);
-                }
-                else {
-                    const auto tail_pg = vx::first_n(static_cast<i32>(rem), options::as<typename Tag::mask_type>());
-                    return run_tail_pg(tail_pg);
-                }
-            }();
-
-            if (!tail_ok) {
-                if constexpr (requires { work.result(); }) return algorithm::kernel_result(work);
-                else return;
-            }
+            if (!run_backward_pred_tail<Tag>(rem, work)) return algorithm::finish_kernel(work);
             rem = 0;
         }
     }
 
-    if constexpr (requires { work(backward_tag{}, count - rem); })
-        work(backward_tag{}, count - rem);
+    if constexpr (requires { work(backward_tag{}, count - rem); }) work(backward_tag{}, count - rem);
 
-    if (rem != 0)
-        work();
+    if (rem != 0) work();
 
-    if constexpr (requires { work.result(); }) return algorithm::kernel_result(work);
+    return algorithm::finish_kernel(work);
 }
 
 template <class Tag, class Kernel>
 raze_always_inline decltype(auto) run_backward_tail(sizetype tail_size, Kernel& work) {
     using Value = typename Kernel::vector_value_type;
     const sizetype rem = tail_size / sizeof(Value);
-    if (rem == 0) {
-        if constexpr (requires { work.result(); }) return algorithm::kernel_result(work);
-        else return;
-    }
+    if (rem == 0) return algorithm::finish_kernel(work);
 
     if constexpr (backward_can_pred_tail<Kernel, Tag>) {
-        const auto tag = make_tag_arg<Tag>();
-        const auto tail_pg = vx::first_n(static_cast<i32>(rem), options::as<typename Tag::mask_type>());
+        if (!run_backward_pred_tail<Tag>(rem, work)) return algorithm::finish_kernel(work);
 
-        if constexpr (std::same_as<decltype(work(backward_tag{}, tag, sizetype{}, tail_pg, rem)), bool>) {
-            if (!work(backward_tag{}, tag, sizetype{ 0 }, tail_pg, rem)) {
-                if constexpr (requires { work.result(); }) return algorithm::kernel_result(work);
-                else return;
-            }
-        }
-        else {
-            work(backward_tag{}, tag, sizetype{ 0 }, tail_pg, rem);
-        }
-
-        if constexpr (requires { work(backward_tag{}, rem); })
-            work(backward_tag{}, rem);
+        if constexpr (requires { work(backward_tag{}, rem); }) work(backward_tag{}, rem);
     }
-    else {
-        work();
-    }
+    else work();
 
-    if constexpr (requires { work.result(); }) return algorithm::kernel_result(work);
+    return algorithm::finish_kernel(work);
 }
 
 __RAZE_ALGORITHM_NAMESPACE_END

@@ -26,99 +26,17 @@
 
 __RAZE_VX_NAMESPACE_BEGIN
 
-template <class Options>
-struct configurable_sub_t: options::conditional_callable<configurable_sub_t, Options> {
-    RAZE_LAZY_BINARY_OP(sub_op)
-
-    template <scalar_arithmetic_type A, scalar_arithmetic_type B>
-    raze_nodiscard raze_always_inline constexpr auto operator()(const A& x, const B& y) const noexcept {
-        using T = std::common_type_t<A, B>;
-        return options::dispatch_call(*this, static_cast<T>(x), static_cast<T>(y));
-    }
-
-    template <scalar_arithmetic_type T>
-    static raze_always_inline constexpr T deferred_call(auto opts, const T& x, const T& y) noexcept {
-        return apply_scalar_options<Options, T>(opts, [&]() raze_always_inline_lambda {
-            return cpu_scalar_ops<T>::sub(x, y);
-        });
-    }
-
-    template <vla_simd_type V>
-    raze_nodiscard raze_always_inline V operator()(const V& x, const V& y) const noexcept {
-        return options::dispatch_call(*this, x, y);
-    }
-
-    template <vla_simd_type V>
-    raze_nodiscard raze_always_inline V operator()(const V& x, vla_value_type_t<V> y) const noexcept {
-        return options::dispatch_call(*this, x, y);
-    }
-
-    template <vla_simd_type V>
-    raze_nodiscard raze_always_inline V operator()(vla_value_type_t<V> x, const V& y) const noexcept {
-        return options::dispatch_call(*this, x, y);
-    }
-
-    template <class A, class B>
-        requires (vla_simd_type<A> || vla_simd_type<B>)
-    static raze_always_inline auto deferred_call(auto opts, const A& x, const B& y) noexcept {
-        using V = std::conditional_t<vla_simd_type<A>, A, B>;
-        using Mask = options::fetch_t<options::condition_key, Options>;
-        using Elem = vla_value_type_t<V>;
-        constexpr auto isa = target_isa();
-        if constexpr (options::complete_mask<Mask>) {
-            const auto& condition = opts[options::condition_key];
-            if constexpr (Mask::has_alternative)
-                return sub_<isa, Elem>(arch_tag<isa>, x, y, condition.mask(), vla_cast_alt<V>(condition.alternative()));
-            else
-                return sub_<isa, Elem>(arch_tag<isa>, x, y, condition.mask());
-        }
-        else {
-            return sub_<isa, Elem>(arch_tag<isa>, x, y);
-        }
-    }
-
-    template <simd_type V>
-    raze_nodiscard raze_always_inline V operator()(const V& x, const V& y) const noexcept {
-        return options::dispatch_call(*this, x, y);
-    }
-
-    template <simd_type V>
-    raze_nodiscard raze_always_inline V operator()(const V& x, typename V::value_type y) const noexcept {
-        return options::dispatch_call(*this, x, V(y));
-    }
-        
-    template <simd_type V>
-    raze_nodiscard raze_always_inline V operator()(typename V::value_type x, const V& y) const noexcept {
-        return options::dispatch_call(*this, V(x), y);
-    }
-
-    template <simd_type V>
-    static raze_always_inline auto deferred_call(auto opts, const V& x, const V& y) noexcept {
-        using Mask = options::fetch_t<options::condition_key, Options>;
-        using Value = typename V::value_type;
-        using Abi = typename V::abi_type;
-
-        V r = x;
-
-        auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            chunk = sub_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk), ustorage<Args>(args)...);
-        };
-
-        if constexpr (options::complete_mask<Mask>) {
-            auto condition = opts[options::condition_key];
-
-            if constexpr (Mask::has_alternative)
-                meta::for_each(chunk_op, r, y, condition.mask(), condition.alternative());
-            else
-                meta::for_each(chunk_op, r, y, condition.mask());
-        }
-        else {
-            meta::for_each(chunk_op, r, y);
-        }
-
-        return r;
+struct sub_kernel_ {
+    template <class T>
+    raze_always_inline static constexpr T scalar(T x, T y) noexcept { return cpu_scalar_ops<T>::sub(x, y); }
+    template <arch::ISA ISA, arithmetic_type Value, class... Args>
+    raze_always_inline auto operator()(Args&&... args) const noexcept {
+        return sub_<ISA, Value>(arch_tag<ISA>, std::forward<Args>(args)...);
     }
 };
+
+template <class Options>
+struct configurable_sub_t : arithmetic_bin_base<configurable_sub_t, sub_kernel_, ::raze::meta::expr_ops::sub_op, Options> {};
 
 /**
  * @ingroup raze_vx_arith
@@ -192,12 +110,9 @@ struct configurable_sub_t: options::conditional_callable<configurable_sub_t, Opt
  *     const auto r2 = raze::vx::sub[mask](vx, vy);
  *     const auto r3 = raze::vx::sub[mask, alt](vx, vy);
  *
- *     std::cout << "unmasked: ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r1[i] << (i + 1 < V::size() ? ' ' : '\n');
- *     std::cout << "maskz   : ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r2[i] << (i + 1 < V::size() ? ' ' : '\n');
- *     std::cout << "merged  : ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r3[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "unmasked: " << r1 << '\n';
+ *     std::cout << "maskz   : " << r2 << '\n';
+ *     std::cout << "merged  : " << r3 << '\n';
  *     std::cout << "scalar  : " << raze::vx::sub[true, -1](10, 5)
  *               << ", " << raze::vx::sub[false, -1](10, 5) << '\n';
  * }
@@ -205,9 +120,9 @@ struct configurable_sub_t: options::conditional_callable<configurable_sub_t, Opt
  *
  * Possible output:
  * ```text
- * unmasked: 9 18 27 36
- * maskz   : 0 0 27 36
- * merged  : 99 98 27 36
+ * unmasked: [9, 18, 27, 36]
+ * maskz   : [0, 0, 27, 36]
+ * merged  : [99, 98, 27, 36]
  * scalar  : 5, -1
  * ```
  *

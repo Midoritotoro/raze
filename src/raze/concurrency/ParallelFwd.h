@@ -43,7 +43,8 @@ template <template <class> class Algo, class TraitsObj, class T, class It, class
 raze_always_inline void reduce1_proj(
 	const TraitsObj& tr, It first, sizetype n, T& init, CombineOp&& combine_op, Proj&& proj, Args&&... args) noexcept;
 
-template <class T, sizetype ElemSz, class TraitsObj, class ChunkFn, class CombineOp>
+template <class T, sizetype ElemSz, sizetype AlignBytes = 64,
+	class TraitsObj, class ChunkFn, class CombineOp>
 raze_always_inline bool reduce_if_large(
 	const TraitsObj& tr, sizetype n, ChunkFn&& chunk_fn, T& init, CombineOp&& combine_op) noexcept;
 

@@ -33,19 +33,9 @@ enum class ISA : raze::uchar {
 	WASM_SIMD128, WASM_RELAXED_SIMD
 };
 
-template <ISA Feature, ISA Candidate, class	Enable = void>
-struct is_in_list_helper:
-	std::false_type
-{};
-
-template <ISA Feature, ISA Candidate>
-struct is_in_list_helper<Feature, Candidate, std::enable_if_t<(Feature == Candidate)>>:
-	std::true_type
-{};
-
 template <ISA Feature, ISA ... List>
 struct contains {
-	static constexpr bool value = (is_in_list_helper<Feature, List>::value || ...);
+	static constexpr bool value = ((Feature == List) || ...);
 };
 
 #define __xmm_features arch::ISA::SSE, arch::ISA::SSE2, arch::ISA::SSE3, arch::ISA::SSSE3, arch::ISA::SSE41, arch::ISA::SSE42

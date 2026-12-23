@@ -38,7 +38,6 @@ public:
 #if RAZE_HAS_THREADS
 		else if (_yield_count < _yield_limit) {
 			std::this_thread::yield();
-			_spin_count = 0;
 			++_yield_count;
 		}
 		else {
@@ -49,7 +48,7 @@ public:
 
 private:
 	static constexpr u32 _spin_limit  = 64;
-	static constexpr u32 _yield_limit = 2048;
+	static constexpr u32 _yield_limit = 64;
 
 	u32 _spin_count  = 0;
 	u32 _yield_count = 0;

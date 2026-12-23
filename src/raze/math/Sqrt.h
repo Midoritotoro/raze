@@ -83,16 +83,13 @@ struct sqrt_kernel {
  *
  *     const V r1 = raze::math::sqrt(raze::math::abs(x));
  *     const V r2 = raze::math::sqrt[m, alt](x);
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::sqrt(9.0f)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::sqrt(9.0f)
  *               << ' ' << raze::math::sqrt[false, -1.0f](-4.0f) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * 1 2 3 4 | 1 2 -1 4 | 3 -1
+ * [1, 2, 3, 4] | [1, 2, -1, 4] | 3 -1
  * ```
  *
  * ### See also

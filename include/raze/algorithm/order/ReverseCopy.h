@@ -105,12 +105,8 @@ struct reverse_copy_t : Traits, dispatchable<reverse_copy_t<Traits>> {
             auto* out_base = algorithm::to_address(_out);
             auto* dst = out_base + (count - offset - vx::size<Tag>());
             const auto rev = vx::reverse(v);
-            if constexpr (std::same_as<vtype_in, vtype_out>) {
-                vx::store(dst, rev);
-            }
-            else {
-                vx::store(dst, vx::convert<vtype_out>(rev));
-            }
+            if constexpr (std::same_as<vtype_in, vtype_out>) vx::store(dst, rev);
+            else vx::store(dst, vx::convert<vtype_out>(rev));
         }
 
         raze_always_inline void operator()(backward_tag, sizetype processed) noexcept {

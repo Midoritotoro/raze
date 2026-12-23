@@ -46,15 +46,19 @@ public:
 	}
 
 	raze_always_inline void notify_one() noexcept {
-		_epoch.fetch_add(1, std::memory_order_seq_cst);
-		if (_waiters.load(std::memory_order_seq_cst) > 0)
-			__wake_one();
+		std::atomic_thread_fence(std::memory_order_seq_cst);
+		if (_waiters.load(std::memory_order_relaxed) == 0)
+			return;
+		_epoch.fetch_add(1, std::memory_order_release);
+		__wake_one();
 	}
 
 	raze_always_inline void notify_all() noexcept {
-		_epoch.fetch_add(1, std::memory_order_seq_cst);
-		if (_waiters.load(std::memory_order_seq_cst) > 0)
-			__wake_all();
+		std::atomic_thread_fence(std::memory_order_seq_cst);
+		if (_waiters.load(std::memory_order_relaxed) == 0)
+			return;
+		_epoch.fetch_add(1, std::memory_order_release);
+		__wake_all();
 	}
 
 	inline void notify_all_unconditional() noexcept {

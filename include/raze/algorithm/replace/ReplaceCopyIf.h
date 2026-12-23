@@ -81,10 +81,8 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
 
 			for_noalias(first, last, [&pred, &proj, &newv,
 				dst = dst_p, in = in_p](auto i) raze_always_inline_lambda {
-					if (algorithm::invoke(pred, algorithm::invoke(proj, in[i])))
-						dst[i] = newv;
-					else
-						dst[i] = in[i];
+					if (algorithm::invoke(pred, algorithm::invoke(proj, in[i]))) dst[i] = newv;
+					else dst[i] = in[i];
 				});
 
 			source_type::from_ptr(_in_iterator, first);
@@ -93,10 +91,8 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			raze_novec_loop((; _in_iterator != _in_sentinel; ++_in_iterator, ++_out_iterator), {
-				if (algorithm::invoke(_predicate, algorithm::invoke(_proj, *_in_iterator)))
-					*_out_iterator = _new_value;
-				else
-					*_out_iterator = *_in_iterator;
+				if (algorithm::invoke(_predicate, algorithm::invoke(_proj, *_in_iterator))) *_out_iterator = _new_value;
+				else *_out_iterator = *_in_iterator;
 			})
 		}
 

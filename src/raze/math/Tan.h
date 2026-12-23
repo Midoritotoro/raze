@@ -17,12 +17,12 @@ raze_always_inline T tan_impl(T x) noexcept {
 
 template <vx::floating_point_simd V>
 raze_always_inline V tan_impl(const V& x) noexcept {
-    V r;
-
-    for (auto i = 0; i < x.size(); ++i)
-        r[i] = tan_impl(x[i]);
-
-    return r;
+    using T = typename V::value_type;
+    alignas(64) T buf[V::size()];
+    vx::store[vx::aligned](buf, x);
+    for (sizetype i = 0; i < V::size(); ++i)
+        buf[i] = tan_impl(buf[i]);
+    return vx::load<V>[vx::aligned](buf);
 }
 
 template <class Options>
@@ -111,16 +111,13 @@ struct configurable_tan_t: options::conditional_callable<configurable_tan_t, Opt
  *     const V r1 = raze::math::tan(x);
  *     const V r2 = raze::math::tan[m, alt](x);
  *     std::cout << std::fixed << std::setprecision(4);
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::tan(0.0f)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::tan(0.0f)
  *               << ' ' << raze::math::tan[false, 2.0f](1.0f) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * 0.0000 0.5463 1.5574 -1.5574 | 0.0000 0.5463 1.5574 9.0000 | 0.0000 2.0000
+ * [0.0000, 0.5463, 1.5574, -1.5574] | [0.0000, 0.5463, 1.5574, 9.0000] | 0.0000 2.0000
  * ```
  *
  * ### See also

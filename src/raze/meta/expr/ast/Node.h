@@ -15,7 +15,8 @@ struct expr_slot {
     constexpr expr_slot() noexcept(std::is_nothrow_default_constructible_v<T>) = default;
     constexpr explicit expr_slot(const T& v) noexcept(std::is_nothrow_copy_constructible_v<T>) : _value(v) {}
     constexpr explicit expr_slot(T&& v) noexcept(std::is_nothrow_move_constructible_v<T>) : _value(std::move(v)) {}
-    raze_always_inline constexpr const T& get() const noexcept { return _value; }
+    raze_always_inline constexpr const T& get() const& noexcept { return _value; }
+    raze_always_inline constexpr T&& get() && noexcept { return std::move(_value); }
 };
 
 template <sizetype Slot, class T>

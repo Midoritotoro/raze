@@ -369,10 +369,8 @@ struct configurable_convert_t {
  *     const auto vf = raze::vx::convert<float>(vx);
  *     const auto vu = raze::vx::convert<std::uint8_t>[raze::vx::saturated](vx);
  *
- *     std::cout << "float    : ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << vf[i] << (i + 1 < V::size() ? ' ' : '\n');
- *     std::cout << "saturated: ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << static_cast<int>(vu[i]) << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "float    : " << vf << '\n';
+ *     std::cout << "saturated: " << vu << '\n';
  *     std::cout << "scalar   : " << raze::vx::convert<int>[true, -1](3.75)
  *               << ", " << raze::vx::convert<int>[false, -1](3.75) << '\n';
  * }
@@ -380,8 +378,8 @@ struct configurable_convert_t {
  *
  * Possible output:
  * ```text
- * float    : -5 42 255 300
- * saturated: 0 42 255 255
+ * float    : [-5, 42, 255, 300]
+ * saturated: [0, 42, 255, 255]
  * scalar   : 3, -1
  * ```
  *

@@ -8,6 +8,7 @@
 #include <src/raze/vx/hw/configurable/bitwise/Or.h>
 #include <src/raze/vx/hw/configurable/compact/CompressStore.h>
 #include <src/raze/vx/hw/configurable/mask/AllOf.h>
+#include <src/raze/vx/hw/configurable/mask/CountSet.h>
 #include <src/raze/vx/hw/configurable/mask/NoneOf.h>
 #include <src/raze/vx/hw/configurable/memory/Store.h>
 
@@ -22,8 +23,7 @@ raze_always_inline OutPtr compact_store(
 			vx::store(out_ptr, loaded);
 			return out_ptr + Tag::size();
 		}
-		if (vx::all_of(mask))
-			return out_ptr;
+		if (vx::all_of(mask)) return out_ptr;
 	}
 	return vx::compress_store(out_ptr, loaded, mask);
 }
@@ -35,10 +35,13 @@ raze_always_inline OutPtr compact_store_predicated(
 	if constexpr (options::is_sparse<Traits>()) {
 		if (vx::none_of[pg](mask)) {
 			vx::store[vx::safe][pg](out_ptr, loaded);
-			return out_ptr + vx::size(pg);
+			if constexpr (vx::vla_tag_type<Tag>) {
+				constexpr auto isa = vx::target_isa();
+				return out_ptr + vx::count_set_<isa, 0, typename Tag::value_type>(vx::arch_tag<isa>, pg);
+			}
+			else return out_ptr + vx::count_set(pg);
 		}
-		if (vx::all_of[pg](mask))
-			return out_ptr;
+		if (vx::all_of[pg](mask)) return out_ptr;
 	}
 	return vx::compress_store(out_ptr, loaded, vx::bit_or(mask, vx::bit_not(pg)));
 }

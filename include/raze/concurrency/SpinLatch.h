@@ -44,7 +44,7 @@ public:
 	}
 
 private:
-	std::atomic<sizetype> _remaining;
+	alignas(cache_line_size) std::atomic<sizetype> _remaining;
 };
 
 /**

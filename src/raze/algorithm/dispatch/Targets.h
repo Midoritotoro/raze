@@ -71,14 +71,11 @@ class targets {
 
     template <arch::ISA TierISA>
     static consteval arch::ISA resolve_tier_impl() noexcept {
-        if constexpr (!has_arch_targets<TierISA>()) {
+        if constexpr (!has_arch_targets<TierISA>())
             return (TierISA == arch::ISA::AVX512VBMI2VLDQ) ? arch::ISA::AVX512VLBWDQ
                  : (TierISA == arch::ISA::AVX2FASTBMI2)    ? arch::ISA::AVX2FMA3
                  : TierISA;
-        }
-        else {
-            return find_best_supported_isa<TierISA, Features...>();
-        }
+        else return find_best_supported_isa<TierISA, Features...>();
     }
 public:
     static constexpr std::array<arch::ISA, sizeof...(Features)> features = { Features... };
@@ -102,11 +99,10 @@ public:
     template <class T>
     static consteval arch::ISA resolve_for_tier(arch::ISA tier) noexcept {
         if constexpr (std::same_as<T, void>) return arch::ISA::None;
-        else if constexpr (sizeof...(Features) == 0) {
+        else if constexpr (sizeof...(Features) == 0)
             return (tier == arch::ISA::AVX512VBMI2VLDQ) ? arch::ISA::AVX512VLBWDQ
                  : (tier == arch::ISA::AVX2FASTBMI2)    ? arch::ISA::AVX2FMA3
                  : tier;
-        }
         else {
             switch (tier) {
             case arch::ISA::SSE2:            return resolve_tier_impl<arch::ISA::SSE2>();

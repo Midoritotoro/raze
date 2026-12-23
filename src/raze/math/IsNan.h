@@ -93,16 +93,13 @@ struct is_nan_kernel {
  *     const auto r1 = raze::math::is_nan(x);
  *     const auto r2 = raze::math::is_nan[m](x);
  *     std::cout << std::boolalpha;
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::is_nan(qnan)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::is_nan(qnan)
  *               << ' ' << raze::math::is_nan[false](qnan) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * false true false true | false true false false | true false
+ * [false, true, false, true] | [false, true, false, false] | true false
  * ```
  *
  * ### See also

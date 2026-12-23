@@ -30,12 +30,12 @@ raze_always_inline T cos_impl(const T& x) noexcept {
 
 template <vx::floating_point_simd V>
 raze_always_inline V cos_impl(const V& x) noexcept {
-    V r;
-
-    for (auto i = 0; i < x.size(); ++i)
-        r[i] = cos_impl(x[i]);
-
-    return r;
+    using T = typename V::value_type;
+    alignas(64) T buf[V::size()];
+    vx::store[vx::aligned](buf, x);
+    for (sizetype i = 0; i < V::size(); ++i)
+        buf[i] = cos_impl(buf[i]);
+    return vx::load<V>[vx::aligned](buf);
 }
 
 template <class Options>
@@ -124,16 +124,13 @@ struct configurable_cos_t: options::conditional_callable<configurable_cos_t, Opt
  *     const V r1 = raze::math::cos(x);
  *     const V r2 = raze::math::cos[m, alt](x);
  *     std::cout << std::fixed << std::setprecision(4);
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::cos(0.0f)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::cos(0.0f)
  *               << ' ' << raze::math::cos[false, 2.0f](1.0f) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * 1.0000 0.8776 0.5403 0.5403 | 1.0000 0.8776 0.5403 9.0000 | 1.0000 2.0000
+ * [1.0000, 0.8776, 0.5403, 0.5403] | [1.0000, 0.8776, 0.5403, 9.0000] | 1.0000 2.0000
  * ```
  *
  * ### See also

@@ -82,16 +82,13 @@ struct trunc_kernel {
  *
  *     const V r1 = raze::math::trunc(x);
  *     const V r2 = raze::math::trunc[m, alt](x);
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::trunc(-1.75f)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::trunc(-1.75f)
  *               << ' ' << raze::math::trunc[false, 42.0f](-1.75f) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * -2 -1 1 2 | 0 0 1 2 | -1 42
+ * [-2, -1, 1, 2] | [0, 0, 1, 2] | -1 42
  * ```
  *
  * ### See also

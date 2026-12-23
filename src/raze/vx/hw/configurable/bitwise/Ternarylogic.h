@@ -237,12 +237,9 @@ struct configurable_ternarylogic_t: options::conditional_callable<configurable_t
  *     const auto r3 = raze::vx::ternarylogic[mask, alt](vx, vy, vz, op);
  *
  *     std::cout << std::hex;
- *     std::cout << "unmasked: ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r1[i] << (i + 1 < V::size() ? ' ' : '\n');
- *     std::cout << "maskz   : ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r2[i] << (i + 1 < V::size() ? ' ' : '\n');
- *     std::cout << "merged  : ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r3[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "unmasked: " << r1 << '\n';
+ *     std::cout << "maskz   : " << r2 << '\n';
+ *     std::cout << "merged  : " << r3 << '\n';
  *     std::cout << "scalar  : " << raze::vx::ternarylogic[true, 0u](0xF0u, 0xAAu, 0x55u, op)
  *               << ", " << raze::vx::ternarylogic[false, 0x77u](0xF0u, 0xAAu, 0x55u, op) << '\n';
  * }
@@ -250,9 +247,9 @@ struct configurable_ternarylogic_t: options::conditional_callable<configurable_t
  *
  * Possible output:
  * ```text
- * unmasked: a5 5a 12 34
- * maskz   : a5 0 12 0
- * merged  : a5 99 12 99
+ * unmasked: [a5, 5a, 12, 34]
+ * maskz   : [a5, 0, 12, 0]
+ * merged  : [a5, 99, 12, 99]
  * scalar  : a5, 77
  * ```
  *

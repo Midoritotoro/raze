@@ -68,9 +68,9 @@ struct configurable_reverse_t: options::conditional_callable<configurable_revers
             [&] <sizetype... Is> (std::index_sequence<Is...>) raze_always_inline_lambda {
                 (([&]() raze_always_inline_lambda {
                     ChunkV c(uninitialized);
-                    meta::get<0>(c) = meta::get<K - 1 - Is>(x);
+                    ustorage(meta::get<0>(c)) = ustorage(meta::get<K - 1 - Is>(x));
                     const auto rev = reverse_(arch_tag<abi_t<V>::isa>, c, make_reversed_pattern<ChunkV>{});
-                    meta::get<Is>(r) = meta::get<0>(rev);
+                    ustorage(meta::get<Is>(r)) = ustorage(meta::get<0>(rev));
                 }()), ...);
             }(std::make_index_sequence<K>{});
             return r;
@@ -120,15 +120,13 @@ struct configurable_reverse_t: options::conditional_callable<configurable_revers
  *     const V x{10, 20, 30, 40};
  *     const auto r = raze::vx::reverse(x);
  *
- *     std::cout << "reverse:";
- *     for (int i = 0; i < r.size(); ++i) std::cout << ' ' << r[i];
- *     std::cout << '\n';
+ *     std::cout << "reverse: " << r << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
- * reverse: 40 30 20 10
+ * reverse: [40, 30, 20, 10]
  * ```
  *
  * ### See also

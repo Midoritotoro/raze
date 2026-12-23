@@ -106,12 +106,6 @@ struct configurable_shuffle_t: options::conditional_callable<configurable_shuffl
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
- * void print_vec(const char* label, const auto& v) {
- *     std::cout << label << ':';
- *     for (int i = 0; i < v.size(); ++i) std::cout << ' ' << v[i];
- *     std::cout << '\n';
- * }
- *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *     using Index = raze::vx::simd<raze::u32, raze::vx::fixed_abi<4>>;
@@ -119,15 +113,15 @@ struct configurable_shuffle_t: options::conditional_callable<configurable_shuffl
  *     const V x{10, 20, 30, 40};
  *     const Index idx{2, 2, 0, 3};
  *
- *     print_vec("pattern", raze::vx::shuffle(x, raze::vx::make_pattern<V, 3, 1, 2, 0>{}));
- *     print_vec("runtime", raze::vx::shuffle(x, idx));
+ *     std::cout << "pattern: " << raze::vx::shuffle(x, raze::vx::make_pattern<V, 3, 1, 2, 0>{}) << '\n';
+ *     std::cout << "runtime: " << raze::vx::shuffle(x, idx) << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
- * pattern: 40 20 30 10
- * runtime: 30 30 10 40
+ * pattern: [40, 20, 30, 10]
+ * runtime: [30, 30, 10, 40]
  * ```
  *
  * ### See also

@@ -63,10 +63,8 @@ struct move_t : Traits, dispatchable<move_t<Traits>> {
 			auto* in_ptr = algorithm::to_address(_in);
 			auto* out_ptr = algorithm::to_address(_out);
 
-			if constexpr (options::is_restrict<Traits>())
-				__raze_memcpy(out_ptr, in_ptr, size());
-			else
-				__raze_memmove(out_ptr, in_ptr, size());
+			if constexpr (options::is_restrict<Traits>()) __raze_memcpy(out_ptr, in_ptr, size());
+			else __raze_memmove(out_ptr, in_ptr, size());
 
 			source_type::from_ptr(_in, bytes_pointer_offset(in_ptr, size()));
 			destination_type::from_ptr(_out, bytes_pointer_offset(out_ptr, size()));

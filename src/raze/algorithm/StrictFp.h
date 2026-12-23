@@ -37,7 +37,9 @@ raze_always_inline constexpr void strict_fp_barrier(T& value) noexcept {
 }
 
 #if defined(raze_cpp_clang)
-#  pragma float_control(precise, on, push)
+#  if !defined(raze_processor_wasm)
+#    pragma float_control(precise, on, push)
+#  endif
 #  define RAZE_STRICT_FP_NOINLINE __attribute__((noinline))
 #  define RAZE_STRICT_FP_BODY     _Pragma("clang fp contract(off) reassociate(off)")
 #elif defined(raze_cpp_gnu)
@@ -63,12 +65,9 @@ raze_always_inline T strict_combine(T init, Rhs rhs, BinaryOp& op) {
 	strict_fp_barrier(rhs);
 	strict_fp_barrier(init);
 
-	if constexpr (is_fp && kind == numeric_reduce_kind::add)
-		init = static_cast<T>(init + static_cast<T>(rhs));
-	else if constexpr (is_fp && kind == numeric_reduce_kind::mul)
-		init = static_cast<T>(init * static_cast<T>(rhs));
-	else
-		init = algorithm::invoke(op, std::move(init), rhs);
+	if constexpr (is_fp && kind == reduce_op::add) init = static_cast<T>(init + static_cast<T>(rhs));
+	else if constexpr (is_fp && kind == reduce_op::mul) init = static_cast<T>(init * static_cast<T>(rhs));
+	else init = algorithm::invoke(op, std::move(init), rhs);
 
 	strict_fp_barrier(init);
 	return init;
@@ -82,7 +81,7 @@ raze_always_inline T strict_dot_combine(
 	strict_fp_barrier(b);
 
 	if constexpr (std::floating_point<std::remove_cvref_t<T>> &&
-	              is_dot_product_ops<ReduceOp, TransformOp, T>())
+	              is_dot_product<ReduceOp, TransformOp, T>())
 	{
 		T prod = static_cast<T>(static_cast<T>(a) * static_cast<T>(b));
 		strict_fp_barrier(prod);
@@ -105,8 +104,7 @@ RAZE_STRICT_FP_NOINLINE void strict_binary_loop(
 	RAZE_STRICT_FP_BODY
 	for (; it1 != sent1; ++it1, ++it2) {
 		if constexpr (Bounded) {
-			if (it2 == sent2)
-				break;
+			if (it2 == sent2) break;
 		}
 		init = strict_dot_combine(std::move(init), *it1, *it2, red, trans);
 	}
@@ -156,10 +154,67 @@ raze_always_inline void strict_transform_reduce_binary_loop(
 	__detail::strict_binary_loop<true>(it1, sent1, it2, sent2, init, red, trans);
 }
 
+template <class Traits, bool NoVec = false, class It, class Sent, class T, class BinaryOp>
+raze_always_inline constexpr void run_scalar_reduce(It& it, Sent sent, T& init, BinaryOp& op) {
+	if constexpr (options::is_strict<Traits>()) {
+		if (!std::is_constant_evaluated()) {
+			algorithm::strict_reduce_loop(it, sent, init, op);
+			return;
+		}
+	}
+	if constexpr (NoVec) {
+		raze_novec_loop((; it != sent; ++it), {
+			init = algorithm::invoke(op, std::move(init), *it);
+		})
+	}
+	else {
+		for (; it != sent; ++it)
+			init = algorithm::invoke(op, std::move(init), *it);
+	}
+}
+
+template <class Traits, class It, class Sent, class T, class ReduceOp, class TransformOp>
+raze_always_inline constexpr void run_scalar_transform_reduce_unary(
+	It& it, Sent sent, T& init, ReduceOp& red, TransformOp& trans)
+{
+	if constexpr (options::is_strict<Traits>()) {
+		if (!std::is_constant_evaluated()) {
+			algorithm::strict_transform_reduce_unary_loop(it, sent, init, red, trans);
+			return;
+		}
+	}
+	for (; it != sent; ++it)
+		init = algorithm::invoke(red, std::move(init), algorithm::invoke(trans, *it));
+}
+
+template <class Traits, bool Bounded, class It1, class Sent1, class It2, class Sent2,
+	class T, class ReduceOp, class TransformOp>
+raze_always_inline constexpr void run_scalar_transform_reduce_binary(
+	It1& it1, Sent1 sent1, It2& it2, Sent2 sent2, T& init, ReduceOp& red, TransformOp& trans)
+{
+	if constexpr (options::is_strict<Traits>()) {
+		if (!std::is_constant_evaluated()) {
+			if constexpr (Bounded) algorithm::strict_transform_reduce_binary_loop(it1, sent1, it2, sent2, init, red, trans);
+			else algorithm::strict_transform_reduce_binary_loop(it1, sent1, it2, init, red, trans);
+			return;
+		}
+	}
+	if constexpr (Bounded) {
+		for (; it1 != sent1 && it2 != sent2; ++it1, ++it2)
+			init = algorithm::invoke(red, std::move(init), algorithm::invoke(trans, *it1, *it2));
+	}
+	else {
+		for (; it1 != sent1; ++it1, ++it2)
+			init = algorithm::invoke(red, std::move(init), algorithm::invoke(trans, *it1, *it2));
+	}
+}
+
 #undef RAZE_STRICT_FP_BODY
 #undef RAZE_STRICT_FP_NOINLINE
 #if defined(raze_cpp_clang)
-#  pragma float_control(pop)
+#  if !defined(raze_processor_wasm)
+#    pragma float_control(pop)
+#  endif
 #elif defined(raze_cpp_msvc_only)
 #  pragma fp_contract(on)
 #  pragma float_control(pop)

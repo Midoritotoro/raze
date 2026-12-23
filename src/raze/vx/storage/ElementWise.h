@@ -1,6 +1,8 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_STORAGE_ELEMENTWISE_H_
 #define RAZE_GUARD_SRC_RAZE_VX_STORAGE_ELEMENTWISE_H_
-#include <raze/meta/Meta.h>
+#include <src/raze/meta/tuple/storage/View.h>
+#include <src/raze/meta/tuple/algorithm/ForEach.h>
+#include <src/raze/meta/tuple/algorithm/AnyOf.h>
 #include <src/raze/traits/TypeTraits.h>
 #include <src/raze/vx/hw/Cast.h>
 

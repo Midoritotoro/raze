@@ -94,16 +94,13 @@ struct is_subnormal_kernel {
  *     const auto r1 = raze::math::is_subnormal(x);
  *     const auto r2 = raze::math::is_subnormal[m](x);
  *     std::cout << std::boolalpha;
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::is_subnormal(sub)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::is_subnormal(sub)
  *               << ' ' << raze::math::is_subnormal[false](sub) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * false true false true | false true false false | true false
+ * [false, true, false, true] | [false, true, false, false] | true false
  * ```
  *
  * ### See also

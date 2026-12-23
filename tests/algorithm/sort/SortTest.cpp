@@ -66,6 +66,13 @@ RTTS_CASE("raze::algorithm::sort comparator, projections, deque, move-only, and 
     raze::algorithm::sort(mp, [](const auto& a, const auto& b) { return *a < *b; });
     for (size_t i = 1; i < mp.size(); ++i) RTTS_EXPECT(*mp[i - 1] <= *mp[i]);
 
+    // Size > insertion_threshold (16) exercises unguarded_partition_pivot and introsort_loop.
+    std::vector<std::unique_ptr<int>> mp_large;
+    std::mt19937 rng(1234u);
+    for (int i = 0; i < 64; ++i) mp_large.push_back(std::make_unique<int>(static_cast<int>(rng() % 50u)));
+    raze::algorithm::sort(mp_large, [](const auto& a, const auto& b) { return *a < *b; });
+    for (size_t i = 1; i < mp_large.size(); ++i) RTTS_EXPECT(*mp_large[i - 1] <= *mp_large[i]);
+
     auto ni = raze::algorithm::sort(rtts::make_non_common(dq));
     RTTS_EXPECT(ni == dq.end() && std::ranges::is_sorted(dq));
 

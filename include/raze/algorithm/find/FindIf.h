@@ -55,8 +55,7 @@ struct find_if_t : Traits, dispatchable<find_if_t<Traits>> {
             auto [first, last] = source_type::to_raw_range(_iterator, _sentinel);
 
             for (; first != last; ++first)
-                if (algorithm::invoke(_predicate, algorithm::invoke(_proj, *first)))
-                    break;
+                if (algorithm::invoke(_predicate, algorithm::invoke(_proj, *first))) break;
 
             source_type::from_ptr(_iterator, first);
         }
@@ -64,8 +63,7 @@ struct find_if_t : Traits, dispatchable<find_if_t<Traits>> {
         raze_always_inline constexpr void operator()() {
             raze_disable_unrolling
             for (; _iterator != _sentinel; ++_iterator) {
-                if (algorithm::invoke(_predicate, algorithm::invoke(_proj, *_iterator)))
-                    break;
+                if (algorithm::invoke(_predicate, algorithm::invoke(_proj, *_iterator))) break;
             }
         }
 

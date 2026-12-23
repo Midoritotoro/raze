@@ -77,8 +77,7 @@ struct shift_right_t : Traits, dispatchable<shift_right_t<Traits>> {
 				auto dest_head = new_first;
 				auto dest_tail = _first;
 				while (dest_head != _sent) {
-					if (dest_tail == new_first)
-						dest_tail = _first;
+					if (dest_tail == new_first) dest_tail = _first;
 					std::ranges::iter_swap(dest_tail, dest_head);
 					++dest_tail;
 					++dest_head;

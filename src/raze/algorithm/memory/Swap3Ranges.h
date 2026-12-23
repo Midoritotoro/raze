@@ -99,10 +99,8 @@ struct swap_3_ranges_t : Traits, dispatchable<swap_3_ranges_t<Traits>> {
                 advance_bytes(_first2, _first3, total);
             };
 
-            if constexpr (vx::vla_tag_type<Tag>)
-                run.template operator()<vx::vla_tag<u8, Tag::isa>>();
-            else
-                run.template operator()<vx::simd<u8, vx::runtime_abi<Tag::abi_type::isa, sizeof(Tag)>>>();
+            if constexpr (vx::vla_tag_type<Tag>) run.template operator()<vx::vla_tag<u8, Tag::isa>>();
+            else run.template operator()<vx::simd<u8, vx::runtime_abi<Tag::abi_type::isa, sizeof(Tag)>>>();
         }
 
         raze_always_inline void result() const noexcept {}

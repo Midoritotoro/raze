@@ -10,6 +10,7 @@
 #include <src/raze/utility/UninitializedTag.h>
 #include <cmath>
 #include <concepts>
+#include <cstdlib>
 #include <type_traits>
 
 __RAZE_MATH_NAMESPACE_BEGIN
@@ -67,12 +68,22 @@ raze_nodiscard raze_always_inline Vec vla_trig_apply(const auto& opts, Vec x, Fn
     using Norm = vx::vla_value_type_t<Vec>;
     constexpr sizetype max_lanes = 256u / sizeof(Norm);
     const sizetype vl = vx::vla_ptrue_cnt<Norm>();
-    alignas(64) Norm buf[max_lanes]{};
-    const sizetype n = vl <= max_lanes ? vl : max_lanes;
-    vx::store[vx::aligned](buf, x);
-    for (sizetype i = 0; i < n; ++i)
-        buf[i] = fn(buf[i]);
-    return vx::vla_apply_mask<Options>(opts, vx::load<Vec>[vx::aligned](buf));
+    if (vl <= max_lanes) {
+        alignas(64) Norm buf[max_lanes]{};
+        vx::store[vx::aligned](buf, x);
+        for (sizetype i = 0; i < vl; ++i)
+            buf[i] = fn(buf[i]);
+        return vx::vla_apply_mask<Options>(opts, vx::load<Vec>[vx::aligned](buf));
+    }
+    auto* heap = static_cast<Norm*>(std::malloc(vl * sizeof(Norm)));
+    if (!heap)
+        return vx::vla_apply_mask<Options>(opts, x);
+    vx::store(heap, x);
+    for (sizetype i = 0; i < vl; ++i)
+        heap[i] = fn(heap[i]);
+    const Vec res = vx::vla_apply_mask<Options>(opts, vx::load<Vec>(heap));
+    std::free(heap);
+    return res;
 }
 
 template <class Kernel, class ... AllowedOptions>

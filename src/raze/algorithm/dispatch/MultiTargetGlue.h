@@ -13,29 +13,14 @@
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
-template <class T>
-raze_always_inline constexpr auto unpack_mt_bound_cmp(::raze::algorithm::mt_bound_cmp<::raze::algorithm::mt_cmp_kind::eq, T> c) noexcept {
-    return equal_to<T>(c.value);
-}
-template <class T>
-raze_always_inline constexpr auto unpack_mt_bound_cmp(::raze::algorithm::mt_bound_cmp<::raze::algorithm::mt_cmp_kind::ne, T> c) noexcept {
-    return not_equal_to<T>(c.value);
-}
-template <class T>
-raze_always_inline constexpr auto unpack_mt_bound_cmp(::raze::algorithm::mt_bound_cmp<::raze::algorithm::mt_cmp_kind::lt, T> c) noexcept {
-    return less<T>(c.value);
-}
-template <class T>
-raze_always_inline constexpr auto unpack_mt_bound_cmp(::raze::algorithm::mt_bound_cmp<::raze::algorithm::mt_cmp_kind::gt, T> c) noexcept {
-    return greater<T>(c.value);
-}
-template <class T>
-raze_always_inline constexpr auto unpack_mt_bound_cmp(::raze::algorithm::mt_bound_cmp<::raze::algorithm::mt_cmp_kind::le, T> c) noexcept {
-    return less_equal<T>(c.value);
-}
-template <class T>
-raze_always_inline constexpr auto unpack_mt_bound_cmp(::raze::algorithm::mt_bound_cmp<::raze::algorithm::mt_cmp_kind::ge, T> c) noexcept {
-    return greater_equal<T>(c.value);
+template <::raze::algorithm::mt_cmp_kind K, class T>
+raze_always_inline constexpr auto unpack_mt_bound_cmp(::raze::algorithm::mt_bound_cmp<K, T> c) noexcept {
+    if constexpr (K == ::raze::algorithm::mt_cmp_kind::eq)      return equal_to<T>(c.value);
+    else if constexpr (K == ::raze::algorithm::mt_cmp_kind::ne) return not_equal_to<T>(c.value);
+    else if constexpr (K == ::raze::algorithm::mt_cmp_kind::lt) return less<T>(c.value);
+    else if constexpr (K == ::raze::algorithm::mt_cmp_kind::gt) return greater<T>(c.value);
+    else if constexpr (K == ::raze::algorithm::mt_cmp_kind::le) return less_equal<T>(c.value);
+    else                                                        return greater_equal<T>(c.value);
 }
 
 template <class Arg>
@@ -49,21 +34,22 @@ raze_always_inline constexpr decltype(auto) unpack_mt_arg(Arg&& arg) {
         using Ptr = decltype(arg.out);
         return data_destination<Ptr>(arg.out);
     }
-    else if constexpr (::raze::algorithm::is_mt_ptr_iter_trait<Clean>::value) {
-        return arg.it;
-    }
-    else if constexpr (::raze::algorithm::is_mt_bound_cmp_trait<Clean>::value) {
-        return algorithm::unpack_mt_bound_cmp(arg);
-    }
-    else {
-        return std::forward<Arg>(arg);
-    }
+    else if constexpr (::raze::algorithm::is_mt_ptr_iter_trait<Clean>::value) return arg.it;
+    else if constexpr (::raze::algorithm::is_mt_bound_cmp_trait<Clean>::value) return algorithm::unpack_mt_bound_cmp(arg);
+    else return std::forward<Arg>(arg);
+}
+
+template <class Param, class T>
+raze_always_inline constexpr decltype(auto) __mt_forward_arg(T& arg) noexcept {
+    if constexpr (std::is_lvalue_reference_v<Param>) return static_cast<Param>(arg);
+    else return std::move(arg);
 }
 
 template <template <class> class AlgoTpl, class TraitsObj, class... CallArgs>
 raze_never_inline auto __run_algo_target_stateless(::raze::algorithm::__algo_param_t<CallArgs>... args) {
     using TargetSupports = options::supports_traits<AlgoTpl, const TraitsObj>;
-    return AlgoTpl<TargetSupports>{ TargetSupports(TraitsObj{}) }.dispatch(algorithm::unpack_mt_arg(std::decay_t<decltype(args)>(args))...);
+    return AlgoTpl<TargetSupports>{ TargetSupports(TraitsObj{}) }.dispatch(
+        algorithm::unpack_mt_arg(algorithm::__mt_forward_arg<::raze::algorithm::__algo_param_t<CallArgs>>(args))...);
 }
 
 template <template <class> class AlgoTpl, class TraitsObj, class... CallArgs>
@@ -72,7 +58,8 @@ raze_never_inline auto __run_algo_target_stateful(
     ::raze::algorithm::__algo_param_t<CallArgs>... args)
 {
     using TargetSupports = options::supports_traits<AlgoTpl, const TraitsObj>;
-    return AlgoTpl<TargetSupports>{ TargetSupports(traits_obj) }.dispatch(algorithm::unpack_mt_arg(std::decay_t<decltype(args)>(args))...);
+    return AlgoTpl<TargetSupports>{ TargetSupports(traits_obj) }.dispatch(
+        algorithm::unpack_mt_arg(algorithm::__mt_forward_arg<::raze::algorithm::__algo_param_t<CallArgs>>(args))...);
 }
 
 #if !defined(RAZE_TARGET_NAMESPACE) && RAZE_AUTO_MULTITARGET_ENABLED
@@ -116,20 +103,13 @@ raze_always_inline constexpr decltype(auto) pack_arg_for_multitarget(Arg&& arg) 
         auto* p = ::raze::algorithm::to_address(arg);
         return ::raze::algorithm::mt_ptr_iter<decltype(p)>{ p };
     }
-    else if constexpr (requires { Clean::__mt_cmp_kind; typename Clean::__mt_value_type; requires Clean::by_value; }) {
+    else if constexpr (requires { Clean::__mt_cmp_kind; typename Clean::__mt_value_type; requires Clean::by_value; })
         return ::raze::algorithm::mt_bound_cmp<Clean::__mt_cmp_kind, typename Clean::__mt_value_type>{ arg._v };
-    }
-    else if constexpr (is_passthrough_multitarget_arg<Clean>()) {
-        return std::forward<Arg>(arg);
-    }
+    else if constexpr (is_passthrough_multitarget_arg<Clean>()) return std::forward<Arg>(arg);
     else if constexpr (std::invocable<const Unwrapped&, meta::placeholder<0>> ||
                        std::invocable<const Unwrapped&, meta::placeholder<0>, meta::placeholder<1>>)
-    {
         return meta::make_ast_pack(std::forward<Arg>(arg));
-    }
-    else {
-        return std::forward<Arg>(arg);
-    }
+    else return std::forward<Arg>(arg);
 }
 
 template <class Arg>
@@ -173,39 +153,19 @@ template <sizetype TargetIdx, template <class> class Pred, sizetype I = 0, class
 raze_always_inline constexpr decltype(auto) nth_matching_arg(Tuple&& t) noexcept {
     using Elem = std::remove_cvref_t<std::tuple_element_t<I, std::remove_cvref_t<Tuple>>>;
     if constexpr (Pred<Elem>::value) {
-        if constexpr (TargetIdx == 0)
-            return std::get<I>(t);
-        else
-            return nth_matching_arg<TargetIdx - 1, Pred, I + 1>(t);
+        if constexpr (TargetIdx == 0) return std::get<I>(t);
+        else return nth_matching_arg<TargetIdx - 1, Pred, I + 1>(t);
     }
-    else {
-        return nth_matching_arg<TargetIdx, Pred, I + 1>(t);
-    }
+    else return nth_matching_arg<TargetIdx, Pred, I + 1>(t);
 }
 
-template <class Src, class Ptr>
-raze_always_inline auto wrap_ptr_to_it(Src& src, Ptr* ptr) {
-    using It = typename std::remove_cvref_t<Src>::iterator_type;
-    if constexpr (std::is_pointer_v<It>) {
-        return ptr;
-    }
+template <class Wrapper, class Ptr>
+raze_always_inline auto wrap_ptr_to_iter(Wrapper& w, Ptr* ptr) {
+    using It = typename std::remove_cvref_t<Wrapper>::iterator_type;
+    if constexpr (std::is_pointer_v<It>) return ptr;
     else {
-        auto it = src.begin();
-        auto* base_p = ::raze::algorithm::to_address(src.ubegin());
-        it += (ptr - base_p);
-        return it;
-    }
-}
-
-template <class Dest, class Ptr>
-raze_always_inline auto wrap_ptr_to_dest(Dest& dest, Ptr* ptr) {
-    using It = typename std::remove_cvref_t<Dest>::iterator_type;
-    if constexpr (std::is_pointer_v<It>) {
-        return ptr;
-    }
-    else {
-        auto it = dest.begin();
-        auto* base_p = ::raze::algorithm::to_address(dest.ubegin());
+        auto it = w.begin();
+        auto* base_p = ::raze::algorithm::to_address(w.ubegin());
         it += (ptr - base_p);
         return it;
     }
@@ -214,55 +174,50 @@ raze_always_inline auto wrap_ptr_to_dest(Dest& dest, Ptr* ptr) {
 template <class ExpectedRet, class RawRet, class OrigArgsTuple>
 raze_always_inline decltype(auto) rewrap_mt_result(RawRet&& raw, OrigArgsTuple&& orig_args) {
     using RawClean = std::remove_cvref_t<RawRet>;
-    if constexpr (std::same_as<ExpectedRet, RawClean>) {
-        return std::forward<RawRet>(raw);
-    }
+    if constexpr (std::same_as<ExpectedRet, RawClean>) return std::forward<RawRet>(raw);
     else if constexpr (::raze::algorithm::is_mt_optional_trait<RawClean>::value) {
-        if (raw.has_value)
-            return ExpectedRet{ std::in_place, std::move(raw.value) };
+        if (raw.has_value) return ExpectedRet{ std::in_place, std::move(raw.value) };
         return ExpectedRet{ std::nullopt };
     }
     else if constexpr (::raze::algorithm::is_mt_subrange_trait<RawClean>::value) {
         auto& src0 = nth_matching_arg<0, is_source_trait>(orig_args);
-        return ExpectedRet{ wrap_ptr_to_it(src0, raw.first), wrap_ptr_to_it(src0, raw.last) };
+        return ExpectedRet{ wrap_ptr_to_iter(src0, raw.first), wrap_ptr_to_iter(src0, raw.last) };
     }
     else if constexpr (std::is_pointer_v<RawClean>) {
         if constexpr (tuple_has_destination<std::remove_cvref_t<OrigArgsTuple>>::value) {
             auto& dest0 = nth_matching_arg<0, is_destination_trait>(orig_args);
-            return wrap_ptr_to_dest(dest0, raw);
+            return wrap_ptr_to_iter(dest0, raw);
         }
         else {
             auto& src0 = nth_matching_arg<0, is_source_trait>(orig_args);
-            return wrap_ptr_to_it(src0, raw);
+            return wrap_ptr_to_iter(src0, raw);
         }
     }
     else if constexpr (requires { raw.in; raw.out; }) {
         auto& src0 = nth_matching_arg<0, is_source_trait>(orig_args);
         auto& dest0 = nth_matching_arg<0, is_destination_trait>(orig_args);
-        return ExpectedRet{ wrap_ptr_to_it(src0, raw.in), wrap_ptr_to_dest(dest0, raw.out) };
+        return ExpectedRet{ wrap_ptr_to_iter(src0, raw.in), wrap_ptr_to_iter(dest0, raw.out) };
     }
     else if constexpr (requires { raw.in1; raw.in2; raw.out; }) {
         auto& src0 = nth_matching_arg<0, is_source_trait>(orig_args);
         auto& src1 = nth_matching_arg<1, is_source_trait>(orig_args);
         auto& dest0 = nth_matching_arg<0, is_destination_trait>(orig_args);
-        return ExpectedRet{ wrap_ptr_to_it(src0, raw.in1), wrap_ptr_to_it(src1, raw.in2), wrap_ptr_to_dest(dest0, raw.out) };
+        return ExpectedRet{ wrap_ptr_to_iter(src0, raw.in1), wrap_ptr_to_iter(src1, raw.in2), wrap_ptr_to_iter(dest0, raw.out) };
     }
     else if constexpr (requires { raw.in1; raw.in2; }) {
         auto& src0 = nth_matching_arg<0, is_source_trait>(orig_args);
         auto& src1 = nth_matching_arg<1, is_source_trait>(orig_args);
-        return ExpectedRet{ wrap_ptr_to_it(src0, raw.in1), wrap_ptr_to_it(src1, raw.in2) };
+        return ExpectedRet{ wrap_ptr_to_iter(src0, raw.in1), wrap_ptr_to_iter(src1, raw.in2) };
     }
     else if constexpr (requires { raw.min; raw.max; } && std::is_pointer_v<std::remove_cvref_t<decltype(raw.min)>>) {
         auto& src0 = nth_matching_arg<0, is_source_trait>(orig_args);
-        return ExpectedRet{ wrap_ptr_to_it(src0, raw.min), wrap_ptr_to_it(src0, raw.max) };
+        return ExpectedRet{ wrap_ptr_to_iter(src0, raw.min), wrap_ptr_to_iter(src0, raw.max) };
     }
     else if constexpr (requires { raw.in; raw.fun; }) {
         auto& src0 = nth_matching_arg<0, is_source_trait>(orig_args);
-        return ExpectedRet{ wrap_ptr_to_it(src0, raw.in), std::move(raw.fun) };
+        return ExpectedRet{ wrap_ptr_to_iter(src0, raw.in), std::move(raw.fun) };
     }
-    else {
-        return std::forward<RawRet>(raw);
-    }
+    else return std::forward<RawRet>(raw);
 }
 #endif
 

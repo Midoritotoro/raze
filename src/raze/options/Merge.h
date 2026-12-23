@@ -12,10 +12,10 @@ template <concepts::option ... Keys1, concepts::option ... Keys2>
 constexpr raze_always_inline auto merge(const settings<Keys1...>& opts, 
     const settings<Keys2...>& defaults) noexcept
 {
-    if constexpr (sizeof...(Keys2) == 0) {
+    if constexpr (sizeof...(Keys2) == 0 && sizeof...(Keys1) <= 1) {
         return opts;
     }
-    else if constexpr (sizeof...(Keys1) == 0) {
+    else if constexpr (sizeof...(Keys1) == 0 && sizeof...(Keys2) <= 1) {
         return defaults;
     }
     else {
@@ -31,8 +31,10 @@ constexpr raze_always_inline auto merge(const settings<Keys1...>& opts,
             return settings(selector(Keys{}, os, ds)...);
         };
 
-        return select(typename uniques<keys<typename Keys1::keyword_type...>,
-            keys<typename Keys2::keyword_type...>>::type{}, opts, defaults);
+        using unique_keys_t = typename uniques<
+            keys<typename Keys1::keyword_type...>,
+            keys<typename Keys2::keyword_type...>>::type;
+        return select(typename canonical_keys<unique_keys_t>::type{}, opts, defaults);
     }
 }
 

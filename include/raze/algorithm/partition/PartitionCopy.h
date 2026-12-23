@@ -1,6 +1,13 @@
-#ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_PARTITION_PARTITIONCOPY_H_
-#define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_PARTITION_PARTITIONCOPY_H_
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_PARTITION_PARTITIONCOPY_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_PARTITIONCOPY_H_))
+#if !defined(__RAZE_IN_FOREACH_PASS)
+#  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_PARTITION_PARTITIONCOPY_H_ 1
+#endif
+#include <src/raze/algorithm/CompactStore.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
+#include <src/raze/vx/hw/configurable/memory/Load.h>
+#include <src/raze/vx/hw/configurable/bitwise/Not.h>
+#include <src/raze/vx/hw/configurable/arithmetic/Convert.h>
 #include <raze/options/Options.h>
 #include <algorithm>
 #include <functional>
@@ -24,10 +31,22 @@ struct partition_copy_t : Traits, dispatchable<partition_copy_t<Traits>> {
 		using unchecked_out1_type = typename dest_true_type::unchecked_iterator_type;
 		using unchecked_out2_type = typename dest_false_type::unchecked_iterator_type;
 
-		using vector_value_type = void;
+		using value_type = std::iter_value_t<unchecked_iterator_type>;
+		using vector_value_type = value_type;
+		using out1_value_type = destination_value_t<dest_true_type>;
+		using out2_value_type = destination_value_t<dest_false_type>;
 
 		static consteval bool vectorizable() noexcept {
-			return false;
+			return contiguous_source<source_type> &&
+				contiguous_destination<dest_true_type> &&
+				contiguous_destination<dest_false_type> &&
+				!traits::is_iterator_volatile_v<iterator_type> &&
+				!traits::is_iterator_volatile_v<out1_type> &&
+				!traits::is_iterator_volatile_v<out2_type> &&
+				std::same_as<value_type, out1_value_type> &&
+				std::same_as<value_type, out2_value_type> &&
+				vectorizable_projection<Projection, unchecked_iterator_type> &&
+				vectorizable_unary_predicate<Predicate, projected_simd_t<unchecked_iterator_type, Projection>>;
 		}
 
 		raze_no_unique_address source_type _source;
@@ -63,6 +82,65 @@ struct partition_copy_t : Traits, dispatchable<partition_copy_t<Traits>> {
 					++_out_false;
 				}
 			}
+		}
+
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(Tag, sizetype aligned_size) {
+			auto* in_ptr = algorithm::to_address(_in);
+			auto* t_ptr = algorithm::to_address(_out_true);
+			auto* f_ptr = algorithm::to_address(_out_false);
+			const auto aligned_end = bytes_pointer_offset(in_ptr, aligned_size);
+
+			raze_disable_unrolling
+			do {
+				algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(in_ptr);
+				const auto loaded = vx::load<Tag>(in_ptr);
+				const auto mask = vx::convert<vector_value_type>(_pred(_proj(loaded)));
+				t_ptr = algorithm::compact_store<Traits, Tag>(t_ptr, loaded, vx::bit_not(mask));
+				f_ptr = algorithm::compact_store<Traits, Tag>(f_ptr, loaded, mask);
+				advance_bytes(in_ptr, sizeof(Tag));
+			} while (in_ptr != aligned_end);
+
+			source_type::from_ptr(_in, in_ptr);
+			dest_true_type::from_ptr(_out_true, t_ptr);
+			dest_false_type::from_ptr(_out_false, f_ptr);
+		}
+
+		template <predicated_vector_tag Tag>
+		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
+			requires(vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
+		{
+			auto* in_ptr = algorithm::to_address(_in) + offset;
+			auto* t_ptr = algorithm::to_address(_out_true);
+			auto* f_ptr = algorithm::to_address(_out_false);
+			algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(in_ptr);
+			const auto loaded = vx::load<Tag>[vx::safe][pg](in_ptr);
+			const auto mask = vx::convert<vector_value_type>(
+				algorithm::invoke_pred(_pred, algorithm::invoke_pred(_proj, loaded)));
+			t_ptr = algorithm::compact_store_predicated<Traits, Tag>(t_ptr, loaded, vx::bit_not(mask), pg);
+			f_ptr = algorithm::compact_store_predicated<Traits, Tag>(f_ptr, loaded, mask, pg);
+			dest_true_type::from_ptr(_out_true, t_ptr);
+			dest_false_type::from_ptr(_out_false, f_ptr);
+		}
+
+		raze_always_inline void operator()(predicated_tag) {
+			source_type::from_ptr(_in, algorithm::to_address(_sent));
+		}
+
+		raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size()
+			requires(constexpr_sized_source<source_type>)
+		{
+			return source_type::static_size();
+		}
+
+		raze_nodiscard constexpr raze_always_inline auto size() const {
+			return _source.size();
+		}
+
+		static consteval auto targets() {
+			if constexpr (sizeof(vector_value_type) >= 4)
+				return algorithm::targets<arch::ISA::AVX512F, arch::ISA::AVX2FASTBMI2, arch::ISA::AVX2, arch::ISA::SSSE3>{};
+			else return algorithm::targets<arch::ISA::AVX512VBMI2, arch::ISA::AVX2, arch::ISA::SSSE3>{};
 		}
 
 		raze_nodiscard constexpr raze_always_inline
@@ -193,4 +271,11 @@ struct partition_copy_t : Traits, dispatchable<partition_copy_t<Traits>> {
 constexpr inline auto partition_copy = options::function_with_traits<partition_copy_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
+#endif
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_PARTITIONCOPY_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/partition/PartitionCopy.h>
+#  define RAZE_ALGO_TPL    partition_copy_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_PARTITIONCOPY_H_ 1
 #endif

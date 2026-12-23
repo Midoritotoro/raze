@@ -75,10 +75,8 @@ struct copy_t : Traits, dispatchable<copy_t<Traits>> {
 			auto* in_ptr = algorithm::to_address(_in_iterator);
 			auto* out_ptr = algorithm::to_address(_out_iterator);
 
-			if constexpr (options::is_restrict<Traits>())
-				__raze_memcpy(out_ptr, in_ptr, size());
-			else
-				__raze_memmove(out_ptr, in_ptr, size());
+			if constexpr (options::is_restrict<Traits>()) __raze_memcpy(out_ptr, in_ptr, size());
+			else __raze_memmove(out_ptr, in_ptr, size());
 
 			source_type::from_ptr(_in_iterator, bytes_pointer_offset(in_ptr, size()));
 			destination_type::from_ptr(_out_iterator, bytes_pointer_offset(out_ptr, size()));

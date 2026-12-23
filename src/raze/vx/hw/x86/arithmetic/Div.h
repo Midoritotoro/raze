@@ -64,14 +64,92 @@ raze_always_inline V div_(x86_tag, V x, V y) noexcept {
 			return as<V>(_mm256_cvttpd_epi32(_mm256_div_pd(_mm256_cvtepi32_pd(
 				as<__m128i>(x)), _mm256_cvtepi32_pd(as<__m128i>(y)))));
 		}
+		else if constexpr (has_avx<ISA> && epu32<T>) {
+			const auto bias_i = _mm_set1_epi32(static_cast<i32>(0x80000000u));
+			const auto bias_d = _mm256_set1_pd(2147483648.0);
+			const auto xd = _mm256_add_pd(_mm256_cvtepi32_pd(_mm_xor_si128(as<__m128i>(x), bias_i)), bias_d);
+			const auto yd = _mm256_add_pd(_mm256_cvtepi32_pd(_mm_xor_si128(as<__m128i>(y), bias_i)), bias_d);
+			const auto qd = _mm256_floor_pd(_mm256_div_pd(xd, yd));
+			return as<V>(_mm_xor_si128(_mm256_cvttpd_epi32(_mm256_sub_pd(qd, bias_d)), bias_i));
+		}
+		else if constexpr (epi16<T> && has_sse41<ISA>) {
+			const auto qlo = _mm_cvttps_epi32(_mm_div_ps(_mm_cvtepi32_ps(_mm_cvtepi16_epi32(as<__m128i>(x))),
+				_mm_cvtepi32_ps(_mm_cvtepi16_epi32(as<__m128i>(y)))));
+			const auto qhi = _mm_cvttps_epi32(_mm_div_ps(_mm_cvtepi32_ps(_mm_cvtepi16_epi32(_mm_srli_si128(as<__m128i>(x), 8))),
+				_mm_cvtepi32_ps(_mm_cvtepi16_epi32(_mm_srli_si128(as<__m128i>(y), 8)))));
+			return as<V>(_mm_packs_epi32(qlo, qhi));
+		}
+		else if constexpr (epu16<T> && has_sse41<ISA>) {
+			const auto qlo = _mm_cvttps_epi32(_mm_div_ps(_mm_cvtepi32_ps(_mm_cvtepu16_epi32(as<__m128i>(x))),
+				_mm_cvtepi32_ps(_mm_cvtepu16_epi32(as<__m128i>(y)))));
+			const auto qhi = _mm_cvttps_epi32(_mm_div_ps(_mm_cvtepi32_ps(_mm_cvtepu16_epi32(_mm_srli_si128(as<__m128i>(x), 8))),
+				_mm_cvtepi32_ps(_mm_cvtepu16_epi32(_mm_srli_si128(as<__m128i>(y), 8)))));
+			return as<V>(_mm_packus_epi32(qlo, qhi));
+		}
 	}
 	else if constexpr (sizeof(V) == 32) {
 		if constexpr (pd<T>) return as<V>(_mm256_div_pd(as<__m256d>(x), as<__m256d>(y)));
 		else if constexpr (ps<T>) return as<V>(_mm256_div_ps(as<__m256>(x), as<__m256>(y)));
+		else if constexpr (has_avx2<ISA> && epi32<T>) {
+			const auto lo = _mm256_cvttpd_epi32(_mm256_div_pd(
+				_mm256_cvtepi32_pd(_mm256_castsi256_si128(as<__m256i>(x))),
+				_mm256_cvtepi32_pd(_mm256_castsi256_si128(as<__m256i>(y)))));
+			const auto hi = _mm256_cvttpd_epi32(_mm256_div_pd(
+				_mm256_cvtepi32_pd(_mm256_extracti128_si256(as<__m256i>(x), 1)),
+				_mm256_cvtepi32_pd(_mm256_extracti128_si256(as<__m256i>(y), 1))));
+			return as<V>(_mm256_inserti128_si256(_mm256_castsi128_si256(lo), hi, 1));
+		}
+		else if constexpr (has_avx2<ISA> && epu32<T>) {
+			const auto bias_i = _mm_set1_epi32(static_cast<i32>(0x80000000u));
+			const auto bias_d = _mm256_set1_pd(2147483648.0);
+			const auto xlo = _mm256_add_pd(_mm256_cvtepi32_pd(_mm_xor_si128(_mm256_castsi256_si128(as<__m256i>(x)), bias_i)), bias_d);
+			const auto ylo = _mm256_add_pd(_mm256_cvtepi32_pd(_mm_xor_si128(_mm256_castsi256_si128(as<__m256i>(y)), bias_i)), bias_d);
+			const auto qlo = _mm_xor_si128(_mm256_cvttpd_epi32(_mm256_sub_pd(_mm256_floor_pd(_mm256_div_pd(xlo, ylo)), bias_d)), bias_i);
+			const auto xhi = _mm256_add_pd(_mm256_cvtepi32_pd(_mm_xor_si128(_mm256_extracti128_si256(as<__m256i>(x), 1), bias_i)), bias_d);
+			const auto yhi = _mm256_add_pd(_mm256_cvtepi32_pd(_mm_xor_si128(_mm256_extracti128_si256(as<__m256i>(y), 1), bias_i)), bias_d);
+			const auto qhi = _mm_xor_si128(_mm256_cvttpd_epi32(_mm256_sub_pd(_mm256_floor_pd(_mm256_div_pd(xhi, yhi)), bias_d)), bias_i);
+			return as<V>(_mm256_inserti128_si256(_mm256_castsi128_si256(qlo), qhi, 1));
+		}
+		else if constexpr (has_avx2<ISA> && epi16<T>) {
+			const auto qlo = _mm256_cvttps_epi32(_mm256_div_ps(
+				_mm256_cvtepi32_ps(_mm256_cvtepi16_epi32(_mm256_castsi256_si128(as<__m256i>(x)))),
+				_mm256_cvtepi32_ps(_mm256_cvtepi16_epi32(_mm256_castsi256_si128(as<__m256i>(y))))));
+			const auto qhi = _mm256_cvttps_epi32(_mm256_div_ps(
+				_mm256_cvtepi32_ps(_mm256_cvtepi16_epi32(_mm256_extracti128_si256(as<__m256i>(x), 1))),
+				_mm256_cvtepi32_ps(_mm256_cvtepi16_epi32(_mm256_extracti128_si256(as<__m256i>(y), 1)))));
+			return as<V>(_mm256_permute4x64_epi64(_mm256_packs_epi32(qlo, qhi), 0xD8));
+		}
+		else if constexpr (has_avx2<ISA> && epu16<T>) {
+			const auto qlo = _mm256_cvttps_epi32(_mm256_div_ps(
+				_mm256_cvtepi32_ps(_mm256_cvtepu16_epi32(_mm256_castsi256_si128(as<__m256i>(x)))),
+				_mm256_cvtepi32_ps(_mm256_cvtepu16_epi32(_mm256_castsi256_si128(as<__m256i>(y))))));
+			const auto qhi = _mm256_cvttps_epi32(_mm256_div_ps(
+				_mm256_cvtepi32_ps(_mm256_cvtepu16_epi32(_mm256_extracti128_si256(as<__m256i>(x), 1))),
+				_mm256_cvtepi32_ps(_mm256_cvtepu16_epi32(_mm256_extracti128_si256(as<__m256i>(y), 1)))));
+			return as<V>(_mm256_permute4x64_epi64(_mm256_packus_epi32(qlo, qhi), 0xD8));
+		}
 	}
 	else if constexpr (sizeof(V) == 64) {
 		if constexpr (pd<T>) return as<V>(_mm512_div_pd(as<__m512d>(x), as<__m512d>(y)));
 		else if constexpr (ps<T>) return as<V>(_mm512_div_ps(as<__m512>(x), as<__m512>(y)));
+		else if constexpr (epi32<T>) {
+			const auto qlo = _mm512_cvttpd_epi32(_mm512_div_pd(
+				_mm512_cvtepi32_pd(_mm512_castsi512_si256(as<__m512i>(x))),
+				_mm512_cvtepi32_pd(_mm512_castsi512_si256(as<__m512i>(y)))));
+			const auto qhi = _mm512_cvttpd_epi32(_mm512_div_pd(
+				_mm512_cvtepi32_pd(_mm512_extracti64x4_epi64(as<__m512i>(x), 1)),
+				_mm512_cvtepi32_pd(_mm512_extracti64x4_epi64(as<__m512i>(y), 1))));
+			return as<V>(_mm512_inserti64x4(_mm512_castsi256_si512(qlo), qhi, 1));
+		}
+		else if constexpr (epu32<T>) {
+			const auto qlo = _mm512_cvttpd_epu32(_mm512_div_pd(
+				_mm512_cvtepu32_pd(_mm512_castsi512_si256(as<__m512i>(x))),
+				_mm512_cvtepu32_pd(_mm512_castsi512_si256(as<__m512i>(y)))));
+			const auto qhi = _mm512_cvttpd_epu32(_mm512_div_pd(
+				_mm512_cvtepu32_pd(_mm512_extracti64x4_epi64(as<__m512i>(x), 1)),
+				_mm512_cvtepu32_pd(_mm512_extracti64x4_epi64(as<__m512i>(y), 1))));
+			return as<V>(_mm512_inserti64x4(_mm512_castsi256_si512(qlo), qhi, 1));
+		}
 	}
 
 	return div_fallback_<ISA, T>(x, y);
@@ -340,6 +418,11 @@ raze_always_inline V div_(x86_tag, V x, T y) noexcept {
 			const auto biased_value = _mm512_add_epi32(merged_product, first_shifted_value);
 
 			return as<V>(_mm512_srl_epi32(biased_value, divisor_information.shift2()));
+		}
+		else if constexpr (epi16<T> || epu16<T> || epi8<T> || epu8<T>) {
+			const auto lo = div_<arch::ISA::AVX2, T>(x86_tag{}, _mm512_castsi512_si256(as<__m512i>(x)), y);
+			const auto hi = div_<arch::ISA::AVX2, T>(x86_tag{}, _mm512_extracti64x4_epi64(as<__m512i>(x), 1), y);
+			return as<V>(_mm512_inserti64x4(_mm512_castsi256_si512(lo), hi, 1));
 		}
 	}
 

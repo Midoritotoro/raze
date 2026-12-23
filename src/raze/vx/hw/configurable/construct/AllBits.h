@@ -118,28 +118,23 @@ struct configurable_all_bits_t {
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
- * void print_vec(const char* label, const auto& v) {
- *     std::cout << label << ": ";
- *     for (int i = 0; i < v.size(); ++i) std::cout << v[i] << (i + 1 < v.size() ? ' ' : '\n');
- * }
- *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
  *     const V src{10, 20, 30, 40};
  *     const auto m = (src > 20); // [false, false, true, true]
  *
- *     print_vec("all_bits", raze::vx::all_bits<V>());
- *     print_vec("maskz   ", raze::vx::all_bits<V>[m]());
- *     print_vec("merged  ", raze::vx::all_bits<V>[m, src]());
+ *     std::cout << "all_bits: " << raze::vx::all_bits<V>() << '\n';
+ *     std::cout << "maskz   : " << raze::vx::all_bits<V>[m]() << '\n';
+ *     std::cout << "merged  : " << raze::vx::all_bits<V>[m, src]() << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
- * all_bits: -1 -1 -1 -1
- * maskz   : 0 0 -1 -1
- * merged  : 10 20 -1 -1
+ * all_bits: [-1, -1, -1, -1]
+ * maskz   : [0, 0, -1, -1]
+ * merged  : [10, 20, -1, -1]
  * ```
  *
  * ### See also

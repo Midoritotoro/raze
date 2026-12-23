@@ -72,8 +72,7 @@ struct mismatch_t : Traits, dispatchable<mismatch_t<Traits>> {
         constexpr raze_always_inline void operator()() {
             raze_disable_unrolling
             for (; _iterator1 != _sentinel1 && _iterator2 != _sentinel2; ++_iterator1, (void)++_iterator2)
-                if (!algorithm::invoke(_predicate, algorithm::invoke(_proj1, *_iterator1), algorithm::invoke(_proj2, *_iterator2)))
-                    break;
+                if (!algorithm::invoke(_predicate, algorithm::invoke(_proj1, *_iterator1), algorithm::invoke(_proj2, *_iterator2))) break;
         }
 
         template <vectorizable_tag Tag>

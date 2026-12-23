@@ -224,7 +224,7 @@ struct unroller_t {
 			if constexpr (requires { f(Tag{ uninitialized }, aligned_size); }) {
 				constexpr auto has_early_exit = std::same_as<decltype(f(Tag{ uninitialized }, aligned_size)), bool>;
 
-#if defined(raze_cpp_msvc_only) || (defined(raze_cpp_gnu) && !defined(RAZE_GCC_SRA_LARGE_LIMIT))
+#if defined(raze_cpp_msvc_only) || (defined(raze_cpp_gnu_only) && !defined(RAZE_GCC_SRA_LARGE_LIMIT))
 				// Ignore unrolling
 				if constexpr (has_early_exit) {
 					if (!f(Tag{ uninitialized }, aligned_size)) {
@@ -280,7 +280,7 @@ struct unroller_t {
 						f(Tag{ uninitialized }, aligned_size);
 					}
 				}
-#endif // defined(raze_cpp_msvc_only) || (defined(raze_cpp_gnu) && !defined(RAZE_GCC_SRA_LARGE_LIMIT))
+#endif // defined(raze_cpp_msvc_only) || (defined(raze_cpp_gnu_only) && !defined(RAZE_GCC_SRA_LARGE_LIMIT))
 
 				constexpr auto shift = std::countr_zero(sizeof(typename Tag::value_type));
 
@@ -305,7 +305,8 @@ struct unroller_t {
 			constexpr auto shift = std::countr_zero(sizeof(typename Tag::value_type));
 
 			if constexpr (vx::native_conditional_memory_access<vx::abi_t<Tag>::isa, typename Tag::value_type> && can_process_tail<F>()) {
-				f(Tag{ uninitialized }, algorithm::tail_mask(tail_size, make_mask_generator(static_cast<i32>(tail_size >> shift))));
+				if (tail_size != 0)
+					f(Tag{ uninitialized }, algorithm::tail_mask(tail_size, make_mask_generator(static_cast<i32>(tail_size >> shift))));
 			}
 			else {
 				f();

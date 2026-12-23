@@ -54,8 +54,7 @@ struct includes_t : Traits, dispatchable<includes_t<Traits>> {
 					_result = false;
 					return;
 				}
-				if (!algorithm::invoke(_comp, algorithm::invoke(_proj1, *_in1), algorithm::invoke(_proj2, *_in2)))
-					++_in2;
+				if (!algorithm::invoke(_comp, algorithm::invoke(_proj1, *_in1), algorithm::invoke(_proj2, *_in2))) ++_in2;
 				++_in1;
 			}
 			_result = true;

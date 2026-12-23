@@ -26,14 +26,8 @@ struct inner_product_t : Traits {
 				std::move(init), traits::fwd_fn(op1), traits::fwd_fn(op2));
 		}
 		else {
-			if constexpr (options::is_strict<Traits>()) {
-				if (!std::is_constant_evaluated()) {
-					algorithm::strict_transform_reduce_binary_loop(first1, last1, first2, init, op1, op2);
-					return init;
-				}
-			}
-			for (; first1 != last1; ++first1, ++first2)
-				init = algorithm::invoke(op1, std::move(init), algorithm::invoke(op2, *first1, *first2));
+			algorithm::run_scalar_transform_reduce_binary<Traits, false>(
+				first1, last1, first2, false, init, op1, op2);
 			return init;
 		}
 	}
@@ -48,20 +42,13 @@ struct inner_product_t : Traits {
 				std::invocable<BinaryOp1&, T,
 					std::invoke_result_t<BinaryOp2&, std::iter_reference_t<It1>, std::iter_reference_t<It2>>>)
 	{
-		if constexpr (options::is_associative<Traits>()) {
+		if constexpr (options::is_associative<Traits>())
 			return algorithm::transform_reduce[Traits::traits()](
 				std::move(first1), std::move(last1), std::move(first2), std::move(last2),
 				std::move(init), traits::fwd_fn(op1), traits::fwd_fn(op2));
-		}
 		else {
-			if constexpr (options::is_strict<Traits>()) {
-				if (!std::is_constant_evaluated()) {
-					algorithm::strict_transform_reduce_binary_loop(first1, last1, first2, last2, init, op1, op2);
-					return init;
-				}
-			}
-			for (; first1 != last1 && first2 != last2; ++first1, ++first2)
-				init = algorithm::invoke(op1, std::move(init), algorithm::invoke(op2, *first1, *first2));
+			algorithm::run_scalar_transform_reduce_binary<Traits, true>(
+				first1, last1, first2, last2, init, op1, op2);
 			return init;
 		}
 	}

@@ -1,6 +1,5 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_CONCEPTS_H_
 #define RAZE_GUARD_SRC_RAZE_VX_CONCEPTS_H_
-#include <raze/meta/Meta.h>
 #include <src/raze/vx/hw/SimdIntegralTypesCheck.h>
 #include <src/raze/vx/hw/SimdMaskTypeCheck.h>
 #include <src/raze/vx/VlaTypes.h>

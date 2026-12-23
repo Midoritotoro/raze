@@ -94,16 +94,13 @@ struct is_normal_kernel {
  *     const auto r1 = raze::math::is_normal(x);
  *     const auto r2 = raze::math::is_normal[m](x);
  *     std::cout << std::boolalpha;
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::is_normal(1.0f)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::is_normal(1.0f)
  *               << ' ' << raze::math::is_normal[false](1.0f) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * true true false false | true false false false | true false
+ * [true, true, false, false] | [true, false, false, false] | true false
  * ```
  *
  * ### See also

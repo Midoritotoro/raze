@@ -23,9 +23,7 @@ raze_always_inline bool for_each_predicated(sizetype count, Fn&& fn) {
             if constexpr (std::same_as<decltype(fn(offset, pg)), bool>) {
                 if (!fn(offset, pg)) return false;
             }
-            else {
-                fn(offset, pg);
-            }
+            else fn(offset, pg);
             offset += lanes;
         } while (offset < count);
 #elif __RAZE_RVV_VLA_ACTIVE
@@ -39,9 +37,7 @@ raze_always_inline bool for_each_predicated(sizetype count, Fn&& fn) {
                 if constexpr (std::same_as<decltype(fn(offset, pg)), bool>) {
                     if (!fn(offset, pg)) return false;
                 }
-                else {
-                    fn(offset, pg);
-                }
+                else fn(offset, pg);
                 offset += step;
             } while (offset < count);
         }
@@ -55,9 +51,7 @@ raze_always_inline bool for_each_predicated(sizetype count, Fn&& fn) {
                     if constexpr (std::same_as<decltype(fn(offset, full_pg)), bool>) {
                         if (!fn(offset, full_pg)) return false;
                     }
-                    else {
-                        fn(offset, full_pg);
-                    }
+                    else fn(offset, full_pg);
                     offset += vlmax;
                 } while (offset < aligned);
             }
@@ -66,9 +60,7 @@ raze_always_inline bool for_each_predicated(sizetype count, Fn&& fn) {
                 if constexpr (std::same_as<decltype(fn(offset, tail_pg)), bool>) {
                     if (!fn(offset, tail_pg)) return false;
                 }
-                else {
-                    fn(offset, tail_pg);
-                }
+                else fn(offset, tail_pg);
             }
         }
 #else
@@ -81,9 +73,7 @@ raze_always_inline bool for_each_predicated(sizetype count, Fn&& fn) {
             if constexpr (std::same_as<decltype(fn(offset, pg)), bool>) {
                 if (!fn(offset, pg)) return false;
             }
-            else {
-                fn(offset, pg);
-            }
+            else fn(offset, pg);
             offset += step;
         } while (offset < count);
 #endif
@@ -97,9 +87,7 @@ raze_always_inline bool for_each_predicated(sizetype count, Fn&& fn) {
             if constexpr (std::same_as<decltype(fn(offset, pg)), bool>) {
                 if (!fn(offset, pg)) return false;
             }
-            else {
-                fn(offset, pg);
-            }
+            else fn(offset, pg);
             offset += lanes;
         } while (offset < count);
     }
@@ -122,9 +110,7 @@ raze_always_inline void for_each_predicated_backward(sizetype count, Fn&& fn) {
             if constexpr (std::same_as<decltype(fn(rem, pg, active)), bool>) {
                 if (!fn(rem, pg, active)) return;
             }
-            else {
-                fn(rem, pg, active);
-            }
+            else fn(rem, pg, active);
         } while (rem != 0);
 #elif __RAZE_RVV_VLA_ACTIVE
         const sizetype vlmax = vx::size<Tag>();
@@ -136,9 +122,7 @@ raze_always_inline void for_each_predicated_backward(sizetype count, Fn&& fn) {
                 if constexpr (std::same_as<decltype(fn(rem, full_pg, vlmax)), bool>) {
                     if (!fn(rem, full_pg, vlmax)) return;
                 }
-                else {
-                    fn(rem, full_pg, vlmax);
-                }
+                else fn(rem, full_pg, vlmax);
             } while (rem >= vlmax);
         }
         if (rem != 0) {
@@ -155,9 +139,7 @@ raze_always_inline void for_each_predicated_backward(sizetype count, Fn&& fn) {
             if constexpr (std::same_as<decltype(fn(rem, pg, active)), bool>) {
                 if (!fn(rem, pg, active)) return;
             }
-            else {
-                fn(rem, pg, active);
-            }
+            else fn(rem, pg, active);
         } while (rem != 0);
 #endif
     }
@@ -171,9 +153,7 @@ raze_always_inline void for_each_predicated_backward(sizetype count, Fn&& fn) {
             if constexpr (std::same_as<decltype(fn(rem, pg, active)), bool>) {
                 if (!fn(rem, pg, active)) return;
             }
-            else {
-                fn(rem, pg, active);
-            }
+            else fn(rem, pg, active);
         } while (rem != 0);
     }
 }
@@ -182,8 +162,7 @@ template <class Tag, class Mask, class Pred>
 raze_nodiscard raze_always_inline sizetype last_set_in_pg(const Mask& mask, const Pred& pg, sizetype) noexcept {
     if constexpr (vx::vla_tag_type<Tag>)
         return vx::size<Tag>() - 1 - static_cast<sizetype>(vx::find_last_set[vx::not_null][pg](mask));
-    else
-        return Tag::size() - 1 - static_cast<sizetype>(vx::find_last_set[vx::not_null](mask & pg));
+    else return Tag::size() - 1 - static_cast<sizetype>(vx::find_last_set[vx::not_null](mask & pg));
 }
 
 template <class F, class... Args>
@@ -192,32 +171,20 @@ raze_nodiscard raze_always_inline decltype(auto) invoke_pred(F& fn, Args&&... ar
     constexpr bool has_vla = ((vx::vla_simd_or_mask_type<std::remove_cvref_t<Args>> || vx::vla_ref_type<std::remove_cvref_t<Args>>) || ...);
     constexpr bool has_ref = (vx::vla_ref_type<std::remove_cvref_t<Args>> || ...);
 
-    if constexpr (sizeof...(Args) == 1 && meta::target_identity_like<CleanF>) {
+    if constexpr (sizeof...(Args) == 1 && meta::target_identity_like<CleanF>)
         return meta::target_identity{}(std::forward<Args>(args)...);
-    }
-    else if constexpr (!has_vla || meta::target_identity_like<CleanF>) {
-        return fn(std::forward<Args>(args)...);
-    }
-    else if constexpr (meta::is_lazy_callable<CleanF>) {
-        return fn(std::forward<Args>(args)...);
-    }
+    else if constexpr (!has_vla || meta::target_identity_like<CleanF>) return fn(std::forward<Args>(args)...);
+    else if constexpr (meta::is_lazy_callable<CleanF>) return fn(std::forward<Args>(args)...);
     else if constexpr (sizeof...(Args) == 1 && std::invocable<const CleanF&, meta::placeholder<0>>) {
         using Probe = std::remove_cvref_t<decltype(fn(meta::placeholder<0>{}))>;
         if constexpr (meta::expr_node<Probe>) {
             if constexpr (has_ref && vx::is_rvv_vla_active_v)
                 return meta::eval_expr_pred(vx::vla_extract_pg(args...), fn(meta::placeholder<0>{}), vx::vla_unwrap(std::forward<Args>(args))...);
-            else
-                return meta::eval_expr(fn(meta::placeholder<0>{}), vx::vla_unwrap(std::forward<Args>(args))...);
+            else return meta::eval_expr(fn(meta::placeholder<0>{}), vx::vla_unwrap(std::forward<Args>(args))...);
         }
-        else if constexpr (!has_ref) {
-            return fn(std::forward<Args>(args)...);
-        }
-        else if constexpr (std::invocable<F&, Args&&...>) {
-            return fn(std::forward<Args>(args)...);
-        }
-        else {
-            return fn(vx::vla_unwrap(std::forward<Args>(args))...);
-        }
+        else if constexpr (!has_ref) return fn(std::forward<Args>(args)...);
+        else if constexpr (std::invocable<F&, Args&&...>) return fn(std::forward<Args>(args)...);
+        else return fn(vx::vla_unwrap(std::forward<Args>(args))...);
     }
     else if constexpr (sizeof...(Args) == 2 && std::invocable<const CleanF&, meta::placeholder<0>, meta::placeholder<1>>) {
         using Probe = std::remove_cvref_t<decltype(fn(meta::placeholder<0>{}, meta::placeholder<1>{}))>;
@@ -227,30 +194,19 @@ raze_nodiscard raze_always_inline decltype(auto) invoke_pred(F& fn, Args&&... ar
             else
                 return meta::eval_expr(fn(meta::placeholder<0>{}, meta::placeholder<1>{}), vx::vla_unwrap(std::forward<Args>(args))...);
         }
-        else if constexpr (!has_ref) {
-            return fn(std::forward<Args>(args)...);
-        }
-        else if constexpr (std::invocable<F&, Args&&...>) {
-            return fn(std::forward<Args>(args)...);
-        }
-        else {
-            return fn(vx::vla_unwrap(std::forward<Args>(args))...);
-        }
+        else if constexpr (!has_ref) return fn(std::forward<Args>(args)...);
+        else if constexpr (std::invocable<F&, Args&&...>) return fn(std::forward<Args>(args)...);
+        else return fn(vx::vla_unwrap(std::forward<Args>(args))...);
     }
-    else if constexpr (!has_ref || std::invocable<F&, Args...>) {
-        return fn(std::forward<Args>(args)...);
-    }
-    else {
-        return fn(vx::vla_unwrap(std::forward<Args>(args))...);
-    }
+    else if constexpr (!has_ref || std::invocable<F&, Args...>) return fn(std::forward<Args>(args)...);
+    else return fn(vx::vla_unwrap(std::forward<Args>(args))...);
 }
 
 template <class Fn, class Proj, class Val, class StoreFn>
 raze_always_inline constexpr void apply_projected(Fn& fn, Proj& proj, Val&& val, StoreFn&& store_fn) {
     auto&& projected = algorithm::invoke_pred(proj, val);
     algorithm::invoke_pred(fn, projected);
-    if constexpr (std::is_lvalue_reference_v<decltype(projected)>)
-        std::forward<StoreFn>(store_fn)();
+    if constexpr (std::is_lvalue_reference_v<decltype(projected)>) std::forward<StoreFn>(store_fn)();
 }
 
 template <class PredTag, bool Compact = false, class Kernel>
@@ -275,11 +231,10 @@ raze_always_inline decltype(auto) run_predicated(Kernel& work) {
     });
 
     if (completed) {
-        if constexpr (requires { work(predicated_tag{}); })
-            work(predicated_tag{});
+        if constexpr (requires { work(predicated_tag{}); }) work(predicated_tag{});
     }
 
-    if constexpr (requires { work.result(); }) return algorithm::kernel_result(work);
+    return algorithm::finish_kernel(work);
 }
 
 __RAZE_ALGORITHM_NAMESPACE_END

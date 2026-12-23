@@ -153,12 +153,9 @@ struct configurable_neg_t: options::conditional_callable<configurable_neg_t, Opt
  *     const auto r2 = raze::vx::neg[mask](vx);
  *     const auto r3 = raze::vx::neg[mask, alt](vx);
  *
- *     std::cout << "unmasked: ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r1[i] << (i + 1 < V::size() ? ' ' : '\n');
- *     std::cout << "maskz   : ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r2[i] << (i + 1 < V::size() ? ' ' : '\n');
- *     std::cout << "merged  : ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r3[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "unmasked: " << r1 << '\n';
+ *     std::cout << "maskz   : " << r2 << '\n';
+ *     std::cout << "merged  : " << r3 << '\n';
  *     std::cout << "scalar  : " << raze::vx::neg[true, 99](7)
  *               << ", " << raze::vx::neg[false, 99](7) << '\n';
  * }
@@ -166,9 +163,9 @@ struct configurable_neg_t: options::conditional_callable<configurable_neg_t, Opt
  *
  * Possible output:
  * ```text
- * unmasked: -10 20 -30 40
- * maskz   : -10 0 -30 0
- * merged  : -10 98 -30 96
+ * unmasked: [-10, 20, -30, 40]
+ * maskz   : [-10, 0, -30, 0]
+ * merged  : [-10, 98, -30, 96]
  * scalar  : -7, 99
  * ```
  *

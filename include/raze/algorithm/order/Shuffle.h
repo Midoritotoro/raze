@@ -34,8 +34,7 @@ constexpr Diff uniform_bounded_index(Gen& g, Diff bound) {
 
 		for (;;) {
 			const Wide r = static_cast<Wide>(g()) - gmin;
-			if (r <= limit)
-				return static_cast<Diff>(r % ub);
+			if (r <= limit) return static_cast<Diff>(r % ub);
 		}
 	}
 }
@@ -78,8 +77,7 @@ struct shuffle_t : Traits, dispatchable<shuffle_t<Traits>> {
 
 			for (difference_type i = n - 1; i > 0; --i) {
 				const difference_type j = detail::uniform_bounded_index<difference_type>(_g, i + 1);
-				if (i != j)
-					std::ranges::iter_swap(_first + i, _first + j);
+				if (i != j) std::ranges::iter_swap(_first + i, _first + j);
 			}
 		}
 

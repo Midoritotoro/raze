@@ -23,10 +23,8 @@ struct rotate_copy_t : Traits, dispatchable<rotate_copy_t<Traits>> {
 
         template <class It>
         static consteval auto deduce_value_type() noexcept {
-            if constexpr (std::indirectly_readable<It>)
-                return std::type_identity<std::iter_value_t<It>>{};
-            else
-                return std::type_identity<void>{};
+            if constexpr (std::indirectly_readable<It>) return std::type_identity<std::iter_value_t<It>>{};
+            else return std::type_identity<void>{};
         }
 
         using in_t = std::iter_value_t<unchecked_iterator_type>;

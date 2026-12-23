@@ -31,9 +31,7 @@ struct destroy_t : Traits, dispatchable<destroy_t<Traits>> {
 		{}
 
 		raze_always_inline constexpr void operator()() noexcept {
-			if constexpr (std::is_trivially_destructible_v<std::iter_value_t<unchecked_iterator_type>>) {
-				std::ranges::advance(_it, _sent);
-			}
+			if constexpr (std::is_trivially_destructible_v<std::iter_value_t<unchecked_iterator_type>>) std::ranges::advance(_it, _sent);
 			else {
 				for (; _it != _sent; ++_it)
 					std::destroy_at(std::addressof(*_it));

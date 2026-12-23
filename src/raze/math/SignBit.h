@@ -94,16 +94,13 @@ struct signbit_kernel {
  *     const auto r1 = raze::math::signbit(x);
  *     const auto r2 = raze::math::signbit[m](x);
  *     std::cout << std::boolalpha;
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::signbit(-0.0f)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::signbit(-0.0f)
  *               << ' ' << raze::math::signbit[false](-0.0f) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * false true false true | false true false false | true false
+ * [false, true, false, true] | [false, true, false, false] | true false
  * ```
  *
  * ### See also

@@ -482,9 +482,7 @@ struct transform_t : Traits, dispatchable<transform_t<Traits>> {
 				using P2 = std::remove_cvref_t<decltype(algorithm::invoke_pred(std::declval<Projection2&>(), std::declval<V>()))>;
 				return std::type_identity<std::common_type_t<vx::vla_value_type_t<P1>, vx::vla_value_type_t<P2>>>{};
 			}
-			else {
-				return std::type_identity<common_proj_t<Tag>>{};
-			}
+			else return std::type_identity<common_proj_t<Tag>>{};
 		}
 
 		template <predicated_vector_tag Tag>

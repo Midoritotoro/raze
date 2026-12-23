@@ -90,16 +90,13 @@ struct rcp_kernel {
  *
  *     const V r1 = raze::math::rcp(x);
  *     const V r2 = raze::math::rcp[m, alt](x);
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::rcp(4.0f)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::rcp(4.0f)
  *               << ' ' << raze::math::rcp[false, -1.0f](0.0f) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * 1 0.5 -0.25 2 | 1 0.5 -1 2 | 0.25 -1
+ * [1, 0.5, -0.25, 2] | [1, 0.5, -1, 2] | 0.25 -1
  * ```
  *
  * ### See also

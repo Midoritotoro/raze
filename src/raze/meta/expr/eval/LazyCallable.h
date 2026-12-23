@@ -243,16 +243,16 @@ raze_always_inline constexpr decltype(auto) unpack_ast_arg(Arg&& arg) noexcept {
     using Clean = std::remove_cvref_t<Arg>;
 
     if constexpr (is_ast_pack<Clean>) {
-        using ReboundOrig = std::remove_cvref_t<decltype(__RAZE_META_NS::rebind_std_callable_for_target(arg.orig()))>;
+        using ReboundOrig = std::remove_cvref_t<decltype(__RAZE_META_NS::rebind_std_callable_for_target(std::forward<Arg>(arg).orig()))>;
         using Ast1 = std::remove_cvref_t<decltype(std::declval<Clean>().ast1())>;
         using Ast2 = std::remove_cvref_t<decltype(std::declval<Clean>().ast2())>;
 
         if constexpr (!std::same_as<Ast1, no_ast> && !std::same_as<Ast2, no_ast>)
-            return lazy_dual_callable<ReboundOrig, Ast1, Ast2>{ __RAZE_META_NS::rebind_std_callable_for_target(arg.orig()), arg.ast1(), arg.ast2() };
+            return lazy_dual_callable<ReboundOrig, Ast1, Ast2>{ __RAZE_META_NS::rebind_std_callable_for_target(std::forward<Arg>(arg).orig()), std::forward<Arg>(arg).ast1(), std::forward<Arg>(arg).ast2() };
         else if constexpr (!std::same_as<Ast1, no_ast>)
-            return lazy_unary_callable<ReboundOrig, Ast1>{ __RAZE_META_NS::rebind_std_callable_for_target(arg.orig()), arg.ast1() };
+            return lazy_unary_callable<ReboundOrig, Ast1>{ __RAZE_META_NS::rebind_std_callable_for_target(std::forward<Arg>(arg).orig()), std::forward<Arg>(arg).ast1() };
         else
-            return lazy_binary_callable<ReboundOrig, Ast2>{ __RAZE_META_NS::rebind_std_callable_for_target(arg.orig()), arg.ast2() };
+            return lazy_binary_callable<ReboundOrig, Ast2>{ __RAZE_META_NS::rebind_std_callable_for_target(std::forward<Arg>(arg).orig()), std::forward<Arg>(arg).ast2() };
     }
     else if constexpr (std::same_as<Clean, std::identity> ||
                        std::same_as<Clean, std::equal_to<void>> ||

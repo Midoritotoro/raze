@@ -4,12 +4,12 @@
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_TRANSFORMREDUCE_H_ 1
 #endif
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
-#include <src/raze/algorithm/numeric/ReduceTraits.h>
+#include <src/raze/algorithm/numeric/ReduceHelpers.h>
 #include <src/raze/vx/hw/configurable/memory/Load.h>
 #include <raze/options/Options.h>
 #include <functional>
 #include <iterator>
-#include <src/raze/concurrency/ParallelDispatch.h>
+#include <src/raze/algorithm/numeric/ReduceParallel.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
@@ -33,14 +33,19 @@ struct transform_reduce_t : Traits, dispatchable<transform_reduce_t<Traits>> {
 	template <source Source, class T, class ReduceOp, class TransformOp>
 	struct kernel<Source, T, ReduceOp, TransformOp> {
 		using source_type = std::remove_cvref_t<Source>;
+		using iterator_type = typename source_type::iterator_type;
 		using unchecked_iterator_type = typename source_type::unchecked_iterator_type;
 		using unchecked_sentinel_type = typename source_type::unchecked_sentinel_type;
+		using vt = std::iter_value_t<unchecked_iterator_type>;
 
-		using vector_value_type = void;
+		static constexpr reduce_op reduce_kind = classify_reduce_op<ReduceOp, vt>();
 
 		static consteval bool vectorizable() noexcept {
-			return false;
+			return can_vectorize_unary_transform_reduce<Traits, source_type, T, ReduceOp, TransformOp>();
 		}
+
+		using vector_value_type = std::conditional_t<vectorizable(), vt, void>;
+		using align = options::alignments<Traits, 1>;
 
 		raze_no_unique_address source_type _source;
 		unchecked_iterator_type _it;
@@ -58,40 +63,39 @@ struct transform_reduce_t : Traits, dispatchable<transform_reduce_t<Traits>> {
 			  _transform(std::move(trans))
 		{}
 
+		constexpr void expects() const {
+			align::verify(_source);
+		}
+
 		raze_always_inline constexpr void operator()() {
-			if constexpr (options::is_strict<Traits>()) {
-				if (!std::is_constant_evaluated()) {
-					algorithm::strict_transform_reduce_unary_loop(_it, _sent, _init, _reduce, _transform);
-					return;
-				}
-			}
-			for (; _it != _sent; ++_it)
-				_init = algorithm::invoke(_reduce, std::move(_init), algorithm::invoke(_transform, *_it));
+			algorithm::run_scalar_transform_reduce_unary<Traits>(_it, _sent, _init, _reduce, _transform);
+		}
+
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(Tag, sizetype aligned_size) requires(vectorizable()) {
+			auto* ptr = algorithm::to_address(_it);
+			_init = algorithm::reduce_simd<reduce_kind, Traits, align, Tag>(ptr, aligned_size, _init, _transform);
+			source_type::from_ptr(_it, ptr);
+		}
+
+		template <predicated_vector_tag Tag>
+		raze_always_inline void operator()(predicated_tag, Tag) requires(vectorizable()) {
+			auto* const base = algorithm::to_address(_it);
+			const sizetype count = size() / sizeof(vt);
+			_init = algorithm::reduce_predicated<reduce_kind, Traits, align, Tag>(base, count, _init, _transform);
+			source_type::from_ptr(_it, base + count);
 		}
 
 		template <class ParTraits>
-		raze_always_inline bool operator()(parallel_tag, const ParTraits& tr, sizetype count)
+		raze_always_inline void operator()(parallel_tag, const ParTraits& tr, sizetype count)
 			requires(par::can_read_iter<unchecked_iterator_type, unchecked_sentinel_type> &&
-				std::is_copy_constructible_v<ReduceOp> && std::is_copy_constructible_v<TransformOp>)
+				std::is_copy_constructible_v<ReduceOp> && std::is_copy_constructible_v<TransformOp> &&
+				std::invocable<ReduceOp&, T, T> &&
+				std::is_move_assignable_v<T> &&
+				std::is_constructible_v<T, std::invoke_result_t<TransformOp&, std::iter_reference_t<unchecked_iterator_type>>>)
 		{
-			if constexpr (options::is_strict<ParTraits>() && std::floating_point<std::remove_cvref_t<T>>)
-				return false;
-			const auto first = _it;
-			auto red = _reduce;
-			auto trans = _transform;
-			return par::reduce_if_large<T, sizeof(std::iter_value_t<unchecked_iterator_type>)>(
-				tr, count,
-				[first, red, trans](sizetype off, sizetype cnt) -> T {
-					using diff_t = std::iter_difference_t<unchecked_iterator_type>;
-					auto local_red = red;
-					auto local_trans = trans;
-					T acc = static_cast<T>(algorithm::invoke(local_trans, first[static_cast<diff_t>(off)]));
-					for (sizetype i = 1; i < cnt; ++i)
-						acc = algorithm::invoke(local_red, std::move(acc),
-							algorithm::invoke(local_trans, first[static_cast<diff_t>(off + i)]));
-					return acc;
-				},
-				_init, _reduce);
+			par::numeric_transform_reduce<transform_reduce_t, vectorizable(), reduce_kind>(
+				tr, _it, count, _init, _reduce, _transform);
 		}
 
 		raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size()
@@ -140,46 +144,8 @@ struct transform_reduce_t : Traits, dispatchable<transform_reduce_t<Traits>> {
 		{}
 
 		raze_always_inline constexpr void operator()() {
-			if constexpr (options::is_strict<Traits>()) {
-				if (!std::is_constant_evaluated()) {
-					algorithm::strict_transform_reduce_binary_loop(_it1, _sent1, _it2, _init, _reduce, _transform);
-					return;
-				}
-			}
-			for (; _it1 != _sent1; ++_it1, ++_it2)
-				_init = algorithm::invoke(_reduce, std::move(_init), algorithm::invoke(_transform, *_it1, *_it2));
-		}
-
-		template <class ParTraits>
-		raze_always_inline bool operator()(parallel_tag, const ParTraits& tr, sizetype count)
-			requires(par::can_read_iter<unchecked_iterator1_type, unchecked_sentinel1_type> &&
-				std::random_access_iterator<It2> &&
-				std::is_copy_constructible_v<ReduceOp> && std::is_copy_constructible_v<TransformOp>)
-		{
-			if constexpr (options::is_strict<ParTraits>() && std::floating_point<std::remove_cvref_t<T>>)
-				return false;
-			const auto first1 = _it1;
-			const auto first2 = _it2;
-			auto red = _reduce;
-			auto trans = _transform;
-			constexpr sizetype s1 = sizeof(std::iter_value_t<unchecked_iterator1_type>);
-			constexpr sizetype s2 = sizeof(std::iter_value_t<It2>);
-			return par::reduce_if_large<T, (s1 < s2 ? s1 : s2)>(
-				tr, count,
-				[first1, first2, red, trans](sizetype off, sizetype cnt) -> T {
-					using d1_t = std::iter_difference_t<unchecked_iterator1_type>;
-					using d2_t = std::iter_difference_t<It2>;
-					auto local_red = red;
-					auto local_trans = trans;
-					T acc = static_cast<T>(algorithm::invoke(local_trans,
-						first1[static_cast<d1_t>(off)], first2[static_cast<d2_t>(off)]));
-					for (sizetype i = 1; i < cnt; ++i)
-						acc = algorithm::invoke(local_red, std::move(acc),
-							algorithm::invoke(local_trans,
-								first1[static_cast<d1_t>(off + i)], first2[static_cast<d2_t>(off + i)]));
-					return acc;
-				},
-				_init, _reduce);
+			algorithm::run_scalar_transform_reduce_binary<Traits, false>(
+				_it1, _sent1, _it2, false, _init, _reduce, _transform);
 		}
 
 		raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size()
@@ -210,15 +176,10 @@ struct transform_reduce_t : Traits, dispatchable<transform_reduce_t<Traits>> {
 		using vt1 = std::iter_value_t<unchecked_iterator1_type>;
 		using vt2 = std::iter_value_t<unchecked_iterator2_type>;
 
+		static constexpr reduce_op reduce_kind = classify_reduce_op<ReduceOp, vt1>();
+
 		static consteval bool vectorizable() noexcept {
-			return contiguous_source<source1_type> && contiguous_source<source2_type> &&
-				!traits::is_iterator_volatile_v<iterator1_type> &&
-				!traits::is_iterator_volatile_v<iterator2_type> &&
-				vectorizable_value_type<vt1> &&
-				std::same_as<std::remove_cvref_t<vt1>, std::remove_cvref_t<vt2>> &&
-				std::same_as<std::remove_cvref_t<T>, std::remove_cvref_t<vt1>> &&
-				is_dot_product_ops<ReduceOp, TransformOp, vt1>() &&
-				(std::integral<vt1> || options::is_associative<Traits>());
+			return can_vectorize_binary_transform_reduce<Traits, source1_type, source2_type, T, ReduceOp, TransformOp>();
 		}
 
 		using vector_value_type = std::conditional_t<vectorizable(), vt1, void>;
@@ -251,22 +212,17 @@ struct transform_reduce_t : Traits, dispatchable<transform_reduce_t<Traits>> {
 		}
 
 		raze_always_inline constexpr void operator()() {
-			if constexpr (options::is_strict<Traits>()) {
-				if (!std::is_constant_evaluated()) {
-					algorithm::strict_transform_reduce_binary_loop(_it1, _sent1, _it2, _sent2, _init, _reduce, _transform);
-					return;
-				}
-			}
-			raze_novec_loop((; _it1 != _sent1 && _it2 != _sent2; ++_it1, ++_it2), {
-				_init = algorithm::invoke(_reduce, std::move(_init), algorithm::invoke(_transform, *_it1, *_it2));
-			})
+			algorithm::run_scalar_transform_reduce_binary<Traits, true>(
+				_it1, _sent1, _it2, _sent2, _init, _reduce, _transform);
 		}
 
 		template <vectorizable_tag Tag>
 		raze_always_inline void operator()(Tag, sizetype aligned_size) requires(vectorizable()) {
 			auto* p1 = algorithm::to_address(_it1);
 			auto* p2 = algorithm::to_address(_it2);
-			_init = dot_product_ops<vt1>::template run_simd<Traits, align, Tag>(p1, p2, aligned_size, _init);
+			_init = algorithm::reduce_simd<reduce_kind, Traits, align, Tag>(
+				p1, p2, aligned_size, _init,
+				algorithm::resolve_binary_transform<ReduceOp, TransformOp, vt1>(_transform));
 			source1_type::from_ptr(_it1, p1);
 			source2_type::from_ptr(_it2, p2);
 		}
@@ -276,53 +232,24 @@ struct transform_reduce_t : Traits, dispatchable<transform_reduce_t<Traits>> {
 			auto* const base1 = algorithm::to_address(_it1);
 			auto* const base2 = algorithm::to_address(_it2);
 			const sizetype count = size() / sizeof(vt1);
-			_init = dot_product_ops<vt1>::template run_predicated<Traits, align, Tag>(base1, base2, count, _init);
+			_init = algorithm::reduce_predicated<reduce_kind, Traits, align, Tag>(
+				base1, base2, count, _init,
+				algorithm::resolve_binary_transform<ReduceOp, TransformOp, vt1>(_transform));
 			source1_type::from_ptr(_it1, base1 + count);
 			source2_type::from_ptr(_it2, base2 + count);
 		}
 
 		template <class ParTraits>
-		raze_always_inline bool operator()(parallel_tag, const ParTraits& tr, sizetype count)
+		raze_always_inline void operator()(parallel_tag, const ParTraits& tr, sizetype count)
 			requires(par::can_read_iter<unchecked_iterator1_type, unchecked_sentinel1_type> &&
 				par::can_read_iter<unchecked_iterator2_type, unchecked_sentinel2_type> &&
-				std::is_copy_constructible_v<ReduceOp> && std::is_copy_constructible_v<TransformOp>)
+				std::is_copy_constructible_v<ReduceOp> && std::is_copy_constructible_v<TransformOp> &&
+				std::invocable<ReduceOp&, T, T> &&
+				std::is_move_assignable_v<T> &&
+				std::is_constructible_v<T, std::invoke_result_t<TransformOp&, std::iter_reference_t<unchecked_iterator1_type>, std::iter_reference_t<unchecked_iterator2_type>>>)
 		{
-			if constexpr (options::is_strict<ParTraits>() && std::floating_point<std::remove_cvref_t<T>>)
-				return false;
-			const auto first1 = _it1;
-			const auto first2 = _it2;
-			auto red = _reduce;
-			auto trans = _transform;
-			const auto chunk_tr = options::drop_par(tr);
-			constexpr sizetype s1 = sizeof(vt1);
-			constexpr sizetype s2 = sizeof(vt2);
-			return par::reduce_if_large<T, (s1 < s2 ? s1 : s2)>(
-				tr, count,
-				[first1, first2, red, trans, chunk_tr](sizetype off, sizetype cnt) -> T {
-					using d1_t = std::iter_difference_t<unchecked_iterator1_type>;
-					using d2_t = std::iter_difference_t<unchecked_iterator2_type>;
-					auto local_red = red;
-					auto local_trans = trans;
-					if constexpr (vectorizable()) {
-						return options::rebind_algo<transform_reduce_t>(chunk_tr)(
-							first1 + static_cast<d1_t>(off),
-							first1 + static_cast<d1_t>(off + cnt),
-							first2 + static_cast<d2_t>(off),
-							first2 + static_cast<d2_t>(off + cnt),
-							vt1{ 0 },
-							local_red, local_trans);
-					}
-					else {
-						T acc = static_cast<T>(algorithm::invoke(local_trans,
-							first1[static_cast<d1_t>(off)], first2[static_cast<d2_t>(off)]));
-						for (sizetype i = 1; i < cnt; ++i)
-							acc = algorithm::invoke(local_red, std::move(acc),
-								algorithm::invoke(local_trans,
-									first1[static_cast<d1_t>(off + i)], first2[static_cast<d2_t>(off + i)]));
-						return acc;
-					}
-				},
-				_init, _reduce);
+			par::numeric_transform_reduce<transform_reduce_t, vectorizable(), reduce_kind>(
+				tr, _it1, _it2, count, _init, _reduce, _transform);
 		}
 
 		raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size()
@@ -380,9 +307,15 @@ struct transform_reduce_t : Traits, dispatchable<transform_reduce_t<Traits>> {
 				std::invocable<BinaryOp1&, T,
 					std::invoke_result_t<BinaryOp2&, std::iter_reference_t<It1>, std::iter_reference_t<It2>>>)
 	{
-		return this->dispatch(get_source(std::move(first1), std::move(last1)),
-			std::move(first2), std::move(init),
-			traits::fwd_fn(reduce_op), traits::fwd_fn(transform_op));
+		if constexpr (std::sized_sentinel_for<Sent1, It1> && std::random_access_iterator<It2>) {
+			auto last2 = first2 + (last1 - first1);
+			return (*this)(std::move(first1), std::move(last1), std::move(first2), std::move(last2),
+				std::move(init), std::move(reduce_op), std::move(transform_op));
+		}
+		else
+			return this->dispatch(get_source(std::move(first1), std::move(last1)),
+				std::move(first2), std::move(init),
+				traits::fwd_fn(reduce_op), traits::fwd_fn(transform_op));
 	}
 
 	template <std::input_iterator It1, std::sentinel_for<It1> Sent1,

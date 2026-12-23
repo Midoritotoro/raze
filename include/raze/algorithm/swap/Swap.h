@@ -30,8 +30,7 @@ struct swap_ranges_t : Traits, dispatchable<swap_ranges_t<Traits>> {
 
 		template <class T>
 		static consteval auto deduce_vector_value_type() noexcept {
-			if constexpr (vectorizable_value_type<T>)
-				return T{};
+			if constexpr (vectorizable_value_type<T>) return T{};
 			else if constexpr (sizeof(T) <= 8 && sizeof(T) != 0 && ((sizeof(T) & (sizeof(T) - 1)) == 0))
 				return typename IntegerForSizeof<T>::Unsigned{};
 		}

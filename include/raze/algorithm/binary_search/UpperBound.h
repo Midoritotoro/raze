@@ -49,9 +49,7 @@ struct upper_bound_t : Traits, dispatchable<upper_bound_t<Traits>> {
 					_first = algorithm::next_iter(mid);
 					len -= half + 1;
 				}
-				else {
-					len = half;
-				}
+				else len = half;
 			}
 		}
 

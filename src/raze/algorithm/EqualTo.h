@@ -76,17 +76,13 @@ RAZE_DEFINE_COMPARATOR(greater_equal, >=, vx::is_greater_equal, ::raze::algorith
 
 template <std::integral Target, std::integral Source>
 constexpr bool in_integral_range(Source v) noexcept {
-    if constexpr (std::is_signed_v<Target> == std::is_signed_v<Source>) {
+    if constexpr (std::is_signed_v<Target> == std::is_signed_v<Source>)
         return v >= std::numeric_limits<Target>::min() &&
                v <= std::numeric_limits<Target>::max();
-    }
-    else if constexpr (std::is_signed_v<Source>) {
+    else if constexpr (std::is_signed_v<Source>)
         return v >= 0 &&
                static_cast<std::make_unsigned_t<Source>>(v) <= std::numeric_limits<Target>::max();
-    }
-    else {
-        return v <= static_cast<std::make_unsigned_t<Target>>(std::numeric_limits<Target>::max());
-    }
+    else return v <= static_cast<std::make_unsigned_t<Target>>(std::numeric_limits<Target>::max());
 }
 
 template <class ElemT, class Proj, class T, class Fn>
@@ -106,8 +102,7 @@ raze_always_inline constexpr decltype(auto) with_equal_to(const T& value, Fn&& f
                           (std::is_signed_v<ProjectedElem> == std::is_signed_v<DecayedVal> ||
                            (sizeof(ProjectedElem) < sizeof(DecayedVal) && std::is_signed_v<DecayedVal>)))
             {
-                if (in_integral_range<ProjectedElem>(value))
-                    return fn(equal_to<ProjectedElem>(static_cast<ProjectedElem>(value)));
+                if (in_integral_range<ProjectedElem>(value)) return fn(equal_to<ProjectedElem>(static_cast<ProjectedElem>(value)));
                 return fn(equal_to<DecayedVal>(value));
             }
             else if constexpr (std::floating_point<ProjectedElem> && std::floating_point<DecayedVal>) {
@@ -115,8 +110,7 @@ raze_always_inline constexpr decltype(auto) with_equal_to(const T& value, Fn&& f
                     value <= static_cast<DecayedVal>(std::numeric_limits<ProjectedElem>::max()))
                 {
                     const auto narrowed = static_cast<ProjectedElem>(value);
-                    if (static_cast<DecayedVal>(narrowed) == value)
-                        return fn(equal_to<ProjectedElem>(narrowed));
+                    if (static_cast<DecayedVal>(narrowed) == value) return fn(equal_to<ProjectedElem>(narrowed));
                 }
                 return fn(equal_to<DecayedVal>(value));
             }

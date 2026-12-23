@@ -142,11 +142,6 @@ struct configurable_clear_first_t: options::conditional_callable<configurable_cl
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
- * void print_mask(const char* label, const auto& m) {
- *     std::cout << label << ": ";
- *     for (int i = 0; i < m.size(); ++i) std::cout << m[i] << (i + 1 < m.size() ? ' ' : '\n');
- * }
- *
  * int main() {
  *     using Mask = raze::vx::simd_mask<int, raze::vx::fixed_abi<4>>;
  *
@@ -155,17 +150,17 @@ struct configurable_clear_first_t: options::conditional_callable<configurable_cl
  *     const Mask empty(false);
  *
  *     std::cout << std::boolalpha;
- *     print_mask("clear_first(m)          ", raze::vx::clear_first(m));
- *     print_mask("clear_first[not_null](m)", raze::vx::clear_first[raze::vx::not_null](m));
- *     print_mask("clear_first(empty)      ", raze::vx::clear_first(empty));
+ *     std::cout << "clear_first(m)          : " << raze::vx::clear_first(m) << '\n';
+ *     std::cout << "clear_first[not_null](m): " << raze::vx::clear_first[raze::vx::not_null](m) << '\n';
+ *     std::cout << "clear_first(empty)      : " << raze::vx::clear_first(empty) << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
- * clear_first(m)          : false false false true
- * clear_first[not_null](m): false false false true
- * clear_first(empty)      : false false false false
+ * clear_first(m)          : [false, false, false, true]
+ * clear_first[not_null](m): [false, false, false, true]
+ * clear_first(empty)      : [false, false, false, false]
  * ```
  *
  * ### See also

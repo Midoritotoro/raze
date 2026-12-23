@@ -218,9 +218,7 @@ struct configurable_fold_t : options::conditional_callable<configurable_fold_t, 
  *     std::cout << "merged mul : " << raze::vx::fold[m, src](x, raze::vx::mul) << '\n';
  *
  *     const auto u = raze::vx::fold[raze::vx::uniform](x, raze::vx::add);
- *     std::cout << "uniform    :";
- *     for (int i = 0; i < u.size(); ++i) std::cout << ' ' << u[i];
- *     std::cout << '\n';
+ *     std::cout << "uniform    : " << u << '\n';
  * }
  * ```
  *
@@ -230,7 +228,7 @@ struct configurable_fold_t : options::conditional_callable<configurable_fold_t, 
  * min        : 2
  * masked max : 7
  * merged mul : 3500
- * uniform    : 17 17 17 17
+ * uniform    : [17, 17, 17, 17]
  * ```
  *
  * ### See also

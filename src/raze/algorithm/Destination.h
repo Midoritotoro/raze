@@ -50,14 +50,7 @@ struct data_destination<It, false> {
 	raze_nodiscard raze_always_inline constexpr iterator_type
 		wrap(unchecked_iterator_type uit) const
 	{
-		if constexpr (std::same_as<iterator_type, unchecked_iterator_type>) {
-			return uit;
-		}
-		else {
-			iterator_type it = _it;
-			traits::seek_iter(it, std::move(uit));
-			return it;
-		}
+		return algorithm::wrap_iter(_it, std::move(uit));
 	}
 
 	iterator_type _it;
@@ -97,14 +90,7 @@ struct data_destination<It, true> {
 	raze_nodiscard raze_always_inline constexpr iterator_type
 		wrap(unchecked_iterator_type uit) const
 	{
-		if constexpr (std::same_as<iterator_type, unchecked_iterator_type>) {
-			return uit;
-		}
-		else {
-			iterator_type it = _it;
-			traits::seek_iter(it, std::move(uit));
-			return it;
-		}
+		return algorithm::wrap_iter(_it, std::move(uit));
 	}
 
 	template <class I>

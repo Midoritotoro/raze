@@ -185,11 +185,6 @@ struct configurable_select_t: options::conditional_callable<configurable_select_
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
- * void print_vec(const char* label, const auto& v) {
- *     std::cout << label << ": ";
- *     for (int i = 0; i < v.size(); ++i) std::cout << v[i] << (i + 1 < v.size() ? ' ' : '\n');
- * }
- *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
@@ -197,19 +192,19 @@ struct configurable_select_t: options::conditional_callable<configurable_select_
  *     const V b{10, 20, 30, 40};
  *     const auto m = (a > 2); // [false, false, true, true]
  *
- *     print_vec("direct 3-arg", raze::vx::select(m, a, b));
- *     print_vec("direct 2-arg", raze::vx::select(m, a));
- *     print_vec("maskz       ", raze::vx::select[m](a));
- *     print_vec("merged      ", raze::vx::select[m, b](a));
+ *     std::cout << "direct 3-arg: " << raze::vx::select(m, a, b) << '\n';
+ *     std::cout << "direct 2-arg: " << raze::vx::select(m, a) << '\n';
+ *     std::cout << "maskz       : " << raze::vx::select[m](a) << '\n';
+ *     std::cout << "merged      : " << raze::vx::select[m, b](a) << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
- * direct 3-arg: 10 20 3 4
- * direct 2-arg: 0 0 3 4
- * maskz       : 0 0 3 4
- * merged      : 10 20 3 4
+ * direct 3-arg: [10, 20, 3, 4]
+ * direct 2-arg: [0, 0, 3, 4]
+ * maskz       : [0, 0, 3, 4]
+ * merged      : [10, 20, 3, 4]
  * ```
  *
  * ### See also

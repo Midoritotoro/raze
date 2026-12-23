@@ -1,6 +1,6 @@
 #ifndef RAZE_GUARD_SRC_RAZE_ALGORITHM_LOCALIZE_H_
 #define RAZE_GUARD_SRC_RAZE_ALGORITHM_LOCALIZE_H_
-#include <raze/meta/Meta.h>
+#include <src/raze/meta/tuple/storage/Tuple.h>
 #include <src/raze/traits/FunctionPass.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -43,8 +43,7 @@ struct localized_mut {
     raze_always_inline constexpr ~localized_mut()
         noexcept(!by_value || std::is_empty_v<T> || std::is_nothrow_copy_assignable_v<T>)
     {
-        if constexpr (by_value && !std::is_empty_v<T>)
-            _orig = _local;
+        if constexpr (by_value && !std::is_empty_v<T>) _orig = _local;
     }
 
     localized_mut(const localized_mut&) = delete;

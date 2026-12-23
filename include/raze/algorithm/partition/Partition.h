@@ -55,8 +55,7 @@ struct partition_t : Traits, dispatchable<partition_t<Traits>> {
 							_part_point = left;
 							return;
 						}
-						if (!algorithm::invoke(_pred, algorithm::invoke(_proj, *left)))
-							break;
+						if (!algorithm::invoke(_pred, algorithm::invoke(_proj, *left))) break;
 						++left;
 					}
 

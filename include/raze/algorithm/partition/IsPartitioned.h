@@ -38,8 +38,7 @@ struct is_partitioned_t : Traits, dispatchable<is_partitioned_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			for (; _it != _sent; ++_it) {
-				if (!algorithm::invoke(_pred, algorithm::invoke(_proj, *_it)))
-					break;
+				if (!algorithm::invoke(_pred, algorithm::invoke(_proj, *_it))) break;
 			}
 			for (; _it != _sent; ++_it) {
 				if (algorithm::invoke(_pred, algorithm::invoke(_proj, *_it))) {

@@ -140,16 +140,13 @@ struct configurable_is_unordered_t : options::conditional_callable<configurable_
  *     const auto r1 = raze::math::is_unordered(a, b);
  *     const auto r2 = raze::math::is_unordered[m](a, b);
  *     std::cout << std::boolalpha;
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::is_unordered(qnan, 1.0f)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::is_unordered(qnan, 1.0f)
  *               << ' ' << raze::math::is_unordered[false](qnan, 1.0f) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * false true true true | false true false true | true false
+ * [false, true, true, true] | [false, true, false, true] | true false
  * ```
  *
  * ### See also

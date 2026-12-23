@@ -1,6 +1,13 @@
-#ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REMOVE_UNIQUE_H_
-#define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REMOVE_UNIQUE_H_
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REMOVE_UNIQUE_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_UNIQUE_H_))
+#if !defined(__RAZE_IN_FOREACH_PASS)
+#  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REMOVE_UNIQUE_H_ 1
+#endif
+#include <src/raze/algorithm/CompactStore.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
+#include <src/raze/vx/hw/configurable/memory/Load.h>
+#include <src/raze/vx/hw/configurable/arithmetic/Convert.h>
+#include <raze/algorithm/find/AdjacentFind.h>
 #include <raze/options/Options.h>
 #include <utility>
 #include <functional>
@@ -17,60 +24,101 @@ struct unique_t : Traits, dispatchable<unique_t<Traits>> {
 		using unchecked_iterator_type = typename source_type::unchecked_iterator_type;
 		using unchecked_sentinel_type = typename source_type::unchecked_sentinel_type;
 
-		using vector_value_type = void;
+		using value_type = std::iter_value_t<unchecked_iterator_type>;
+		using vector_value_type = value_type;
 
 		static consteval bool vectorizable() noexcept {
-			return false;
+			return contiguous_source<source_type> &&
+				!traits::is_iterator_volatile_v<iterator_type> &&
+				vectorizable_projection<Projection, unchecked_iterator_type> &&
+				vectorizable_binary_predicate<Predicate, projected_simd_t<unchecked_iterator_type, Projection>>;
 		}
 
 		raze_no_unique_address source_type _source;
-		unchecked_iterator_type _first;
+		unchecked_iterator_type _write;
+		unchecked_iterator_type _read;
 		raze_no_unique_address unchecked_sentinel_type _sent;
-		unchecked_iterator_type _result_begin;
-		unchecked_iterator_type _result_end;
 		raze_no_unique_address Predicate _pred;
 		raze_no_unique_address Projection _proj;
 
 		constexpr explicit kernel(Source&& src, Predicate pred, Projection proj)
 			: _source(std::forward<Source>(src)),
-			  _first(_source.ubegin()),
+			  _write(_source.ubegin()),
+			  _read(algorithm::next_iter(_write, 2)),
 			  _sent(_source.uend()),
-			  _result_begin(_first),
-			  _result_end(_first),
 			  _pred(std::move(pred)),
 			  _proj(std::move(proj))
 		{}
 
 		raze_always_inline constexpr void operator()() {
-			if (_first == _sent) return;
-
-			auto next = algorithm::next_iter(_first);
-			while (next != _sent && !algorithm::invoke(_pred, algorithm::invoke(_proj, *_first), algorithm::invoke(_proj, *next))) {
-				_first = next;
-				++next;
-			}
-
-			if (next == _sent) {
-				_result_begin = next;
-				_result_end = next;
-				return;
-			}
-
-			auto write = _first;
-			auto read = next;
-			while (++read != _sent) {
-				if (!algorithm::invoke(_pred, algorithm::invoke(_proj, *write), algorithm::invoke(_proj, *read))) {
-					++write;
-					*write = algorithm::iter_move(read);
+			while (_read != _sent) {
+				if (!algorithm::invoke(_pred, algorithm::invoke(_proj, *_write), algorithm::invoke(_proj, *_read))) {
+					++_write;
+					*_write = algorithm::iter_move(_read);
 				}
+				++_read;
 			}
+			++_write;
+		}
 
-			_result_begin = ++write;
-			_result_end = read;
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(Tag, sizetype aligned_size) {
+			auto* write_ptr = algorithm::to_address(_write) + 1;
+			auto* read_ptr = algorithm::to_address(_read);
+			const auto aligned_end = bytes_pointer_offset(read_ptr, aligned_size);
+
+			raze_disable_unrolling
+			do {
+				const auto curr = vx::load<Tag>(read_ptr);
+				const auto prev = vx::load<Tag>(read_ptr - 1);
+				const auto eq_mask = vx::convert<vector_value_type>(_pred(_proj(prev), _proj(curr)));
+				write_ptr = algorithm::compact_store<Traits, Tag>(write_ptr, curr, eq_mask);
+				advance_bytes(read_ptr, sizeof(Tag));
+			} while (read_ptr != aligned_end);
+
+			source_type::from_ptr(_write, write_ptr - 1);
+			source_type::from_ptr(_read, read_ptr);
+		}
+
+		template <predicated_vector_tag Tag>
+		raze_always_inline void operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
+			requires(vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
+		{
+			auto* read_ptr = algorithm::to_address(_read) + offset;
+			auto* write_ptr = algorithm::to_address(_write) + 1;
+			const auto curr = vx::load<Tag>[vx::safe][pg](read_ptr);
+			const auto prev = vx::load<Tag>[vx::safe][pg](read_ptr - 1);
+			const auto eq_mask = vx::convert<vector_value_type>(
+				algorithm::invoke_pred(_pred, algorithm::invoke_pred(_proj, prev), algorithm::invoke_pred(_proj, curr)));
+			write_ptr = algorithm::compact_store_predicated<Traits, Tag>(write_ptr, curr, eq_mask, pg);
+			source_type::from_ptr(_write, write_ptr - 1);
+		}
+
+		raze_always_inline void operator()(predicated_tag) {
+			source_type::from_ptr(_read, algorithm::to_address(_sent));
+			++_write;
+		}
+
+		raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size()
+			requires(constexpr_sized_source<source_type>)
+		{
+			constexpr sizetype total = source_type::static_size();
+			return std::integral_constant<sizetype, (total > 2 * sizeof(value_type) ? total - 2 * sizeof(value_type) : 0)>{};
+		}
+
+		raze_nodiscard constexpr raze_always_inline auto size() const {
+			const auto total = _source.size();
+			return total > 2 * sizeof(value_type) ? total - 2 * sizeof(value_type) : sizetype(0);
+		}
+
+		static consteval auto targets() {
+			if constexpr (sizeof(vector_value_type) >= 4)
+				return algorithm::targets<arch::ISA::AVX512F, arch::ISA::AVX2FASTBMI2, arch::ISA::AVX2, arch::ISA::SSSE3>{};
+			else return algorithm::targets<arch::ISA::AVX512VBMI2, arch::ISA::AVX2, arch::ISA::SSSE3>{};
 		}
 
 		raze_nodiscard constexpr raze_always_inline std::ranges::subrange<iterator_type> result() {
-			return { _source.wrap(std::move(_result_begin)), _source.wrap(std::move(_result_end)) };
+			return { _source.wrap(std::move(_write)), _source.wrap(std::move(_read)) };
 		}
 	};
 
@@ -80,7 +128,15 @@ struct unique_t : Traits, dispatchable<unique_t<Traits>> {
 	operator()(It first, Sent last, Predicate pred = {}, Proj proj = {}) const
 		requires(std::indirect_equivalence_relation<Predicate, std::projected<It, Proj>>)
 	{
-		return this->dispatch(get_source(std::move(first), std::move(last)),
+		if (first == last) return { first, first };
+
+		auto found = ::raze::algorithm::adjacent_find[options::drop_alignment(Traits::traits())](first, last, pred, proj);
+		if (found == last) return { found, found };
+
+		auto read = algorithm::next_iter(found, 2);
+		if (read == last) return { algorithm::next_iter(found), read };
+
+		return this->dispatch(get_source(std::move(found), std::move(last)),
 			traits::fwd_fn(pred), traits::fwd_fn(proj));
 	}
 
@@ -92,7 +148,7 @@ struct unique_t : Traits, dispatchable<unique_t<Traits>> {
 			std::indirect_equivalence_relation<Predicate,
 				std::projected<std::ranges::iterator_t<R>, Proj>>)
 	{
-		return this->dispatch(get_source(std::forward<R>(r)),
+		return (*this)(std::ranges::begin(r), std::ranges::end(r),
 			traits::fwd_fn(pred), traits::fwd_fn(proj));
 	}
 };
@@ -175,4 +231,11 @@ struct unique_t : Traits, dispatchable<unique_t<Traits>> {
 constexpr inline auto unique = options::function_with_traits<unique_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
+#endif
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_UNIQUE_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/remove/Unique.h>
+#  define RAZE_ALGO_TPL    unique_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_UNIQUE_H_ 1
 #endif

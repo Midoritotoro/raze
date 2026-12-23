@@ -76,7 +76,7 @@ raze_always_inline decltype(auto) run_symmetric(Kernel& work) {
 
     if (front != back) work();
 
-    if constexpr (requires { work.result(); }) return algorithm::kernel_result(work);
+    return algorithm::finish_kernel(work);
 }
 
 __RAZE_ALGORITHM_NAMESPACE_END

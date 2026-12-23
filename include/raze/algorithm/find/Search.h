@@ -3,9 +3,8 @@
 #if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_SEARCH_H_ 1
 #endif
-#include <raze/vx/Algorithm.h>
+#include <src/raze/algorithm/find/SubrangeSearchCommon.h>
 #include <raze/algorithm/find/Equal.h>
-#include <src/raze/algorithm/UncheckedAlgorithms.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
@@ -13,16 +12,14 @@ template <bool IsFstatic, class T, class Predicate, class Projection1, class Pro
 raze_never_inline bool __search_verify_tail_long_stateless(
     const T* cand_mid, const T* needle_mid, sizetype mid_len)
 {
-    if constexpr (IsFstatic) {
+    if constexpr (IsFstatic)
         return algorithm::equal[options::fstatic](
             cand_mid, cand_mid + mid_len, needle_mid, needle_mid + mid_len,
             Predicate{}, Projection1{}, Projection2{});
-    }
-    else {
+    else
         return algorithm::equal(
             cand_mid, cand_mid + mid_len, needle_mid, needle_mid + mid_len,
             Predicate{}, Projection1{}, Projection2{});
-    }
 }
 
 template <bool IsFstatic, class T, class Predicate, class Projection1, class Projection2>
@@ -30,16 +27,14 @@ raze_never_inline bool __search_verify_tail_long(
     const T* cand_mid, const T* needle_mid, sizetype mid_len,
     Predicate& pred, Projection1& proj1, Projection2& proj2)
 {
-    if constexpr (IsFstatic) {
+    if constexpr (IsFstatic)
         return algorithm::equal[options::fstatic](
             cand_mid, cand_mid + mid_len, needle_mid, needle_mid + mid_len,
             pred, proj1, proj2);
-    }
-    else {
+    else
         return algorithm::equal(
             cand_mid, cand_mid + mid_len, needle_mid, needle_mid + mid_len,
             pred, proj1, proj2);
-    }
 }
 
 template <class Traits>
@@ -111,9 +106,7 @@ struct search_t : Traits, dispatchable<search_t<Traits>> {
 
             if constexpr (std::sized_sentinel_for<unchecked_sentinel1_type, unchecked_iterator1_type> &&
                           std::sized_sentinel_for<unchecked_sentinel2_type, unchecked_iterator2_type>)
-            {
                 return (_sentinel1 - _iterator1) < (_sentinel2 - _iterator2);
-            }
 
             return false;
         }
@@ -137,67 +130,26 @@ struct search_t : Traits, dispatchable<search_t<Traits>> {
         raze_always_inline bool verify_middle(
             const value_type* cand_mid, const value_type* needle_mid, sizetype mid_len)
         {
-            if (mid_len == 0) return true;
-
-            if constexpr (vx::vla_tag_type<Tag>) {
-                return algorithm::for_each_predicated<Tag>(mid_len, [&](sizetype off, const typename Tag::mask_type& pg) raze_always_inline_lambda -> bool {
-                    const auto mask = algorithm::invoke_pred(_predicate,
-                        algorithm::invoke_pred(_proj1, vx::load<Tag>[vx::safe][pg](cand_mid + off)),
-                        algorithm::invoke_pred(_proj2, vx::load<Tag>[vx::safe][pg](needle_mid + off)));
-                    return vx::all_of[pg](mask);
-                });
-            }
-            else {
-                using SingleTag = vx::simd<value_type,
-                    vx::resize_abi_t<vx::abi_t<Tag>, Tag::size() / meta::size_v<Tag>>>;
-                constexpr auto step = static_cast<sizetype>(SingleTag::size());
-
-                while (mid_len >= step) {
-                    const auto mask = _predicate(
-                        _proj1(vx::load<SingleTag>(cand_mid)),
-                        _proj2(vx::load<SingleTag>(needle_mid)));
-
-                    if (!vx::all_of(mask)) return false;
-
-                    cand_mid += step;
-                    needle_mid += step;
-                    mid_len -= step;
-                }
-
-                raze_novec_loop((sizetype i = 0; i < mid_len; ++i), {
-                    if (!algorithm::invoke(_predicate, algorithm::invoke(_proj1, cand_mid[i]), algorithm::invoke(_proj2, needle_mid[i])))
-                        return false;
-                })
-
-                return true;
-            }
+            return algorithm::subrange_verify_middle<Tag>(
+                cand_mid, needle_mid, mid_len, _predicate, _proj1, _proj2);
         }
 
         raze_always_inline bool verify_tail_middle(
             const value_type* cand_mid, const value_type* needle_mid, sizetype mid_len)
         {
-            if (mid_len == 0) return true;
-
-            if (mid_len * sizeof(value_type) < 32) {
-                raze_novec_loop((sizetype i = 0; i < mid_len; ++i), {
-                    if (!algorithm::invoke(_predicate, algorithm::invoke(_proj1, cand_mid[i]), algorithm::invoke(_proj2, needle_mid[i])))
-                        return false;
-                })
-                return true;
-            }
-
-            if constexpr (std::is_empty_v<Predicate> && std::is_default_constructible_v<Predicate> &&
-                          std::is_empty_v<Projection1> && std::is_default_constructible_v<Projection1> &&
-                          std::is_empty_v<Projection2> && std::is_default_constructible_v<Projection2>)
-            {
-                return __search_verify_tail_long_stateless<
-                    options::is_fstatic<traits_type>(), value_type, Predicate, Projection1, Projection2>(
-                    cand_mid, needle_mid, mid_len);
-            }
-            else {
-                return __search_verify_tail_long<options::is_fstatic<traits_type>()>(
-                    cand_mid, needle_mid, mid_len, _predicate, _proj1, _proj2);
-            }
+            return algorithm::subrange_verify_tail_middle(
+                cand_mid, needle_mid, mid_len, _predicate, _proj1, _proj2,
+                [this](const value_type* cm, const value_type* nm, sizetype ml) raze_always_inline_lambda {
+                    if constexpr (std::is_empty_v<Predicate> && std::is_default_constructible_v<Predicate> &&
+                                  std::is_empty_v<Projection1> && std::is_default_constructible_v<Projection1> &&
+                                  std::is_empty_v<Projection2> && std::is_default_constructible_v<Projection2>)
+                        return __search_verify_tail_long_stateless<
+                            options::is_fstatic<traits_type>(), value_type, Predicate, Projection1, Projection2>(
+                            cm, nm, ml);
+                    else
+                        return __search_verify_tail_long<options::is_fstatic<traits_type>()>(
+                            cm, nm, ml, _predicate, _proj1, _proj2);
+                });
         }
 
         raze_always_inline constexpr void operator()() {
@@ -221,8 +173,7 @@ struct search_t : Traits, dispatchable<search_t<Traits>> {
 
                             raze_novec_loop((; ptr != stop_ptr; ++ptr), {
                                 const bool hit_first = algorithm::invoke(_predicate, algorithm::invoke(_proj1, ptr[0]), algorithm::invoke(_proj2, needle_first));
-                                if (!hit_first)
-                                    continue;
+                                if (!hit_first) continue;
                                 if (needle_len == 1 ||
                                     (algorithm::invoke(_predicate, algorithm::invoke(_proj1, ptr[last_idx]), algorithm::invoke(_proj2, needle_last)) &&
                                      (!use_mid || needle_len < 3 ||
@@ -291,8 +242,7 @@ struct search_t : Traits, dispatchable<search_t<Traits>> {
                             return;
                         }
 
-                        if (!algorithm::invoke(_predicate, algorithm::invoke(_proj1, *it1), algorithm::invoke(_proj2, *it2)))
-                            break;
+                        if (!algorithm::invoke(_predicate, algorithm::invoke(_proj1, *it1), algorithm::invoke(_proj2, *it2))) break;
                     }
                 }
             }
@@ -472,8 +422,7 @@ struct search_t : Traits, dispatchable<search_t<Traits>> {
                         i32 pos = -1;
                         for (;;) {
                             const auto bit = vx::find_next_set[pg](combined, pos);
-                            if (bit <= pos || bit >= static_cast<i32>(lanes))
-                                break;
+                            if (bit <= pos || bit >= static_cast<i32>(lanes)) break;
 
                             auto* cand = cur_ptr + bit;
                             if (verify_middle<Tag>(cand + 1, needle_mid, mid_len)) {

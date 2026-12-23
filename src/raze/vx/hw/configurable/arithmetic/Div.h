@@ -220,12 +220,9 @@ struct configurable_div_t : options::conditional_callable<configurable_div_t, Op
  *     const auto r2 = raze::vx::div[mask](vx, vy);
  *     const auto r3 = raze::vx::div[mask, alt](vx, vy);
  *
- *     std::cout << "unmasked: ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r1[i] << (i + 1 < V::size() ? ' ' : '\n');
- *     std::cout << "maskz   : ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r2[i] << (i + 1 < V::size() ? ' ' : '\n');
- *     std::cout << "merged  : ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r3[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "unmasked: " << r1 << '\n';
+ *     std::cout << "maskz   : " << r2 << '\n';
+ *     std::cout << "merged  : " << r3 << '\n';
  *     std::cout << "scalar  : " << raze::vx::div[true, -1](20, 4)
  *               << ", " << raze::vx::div[false, -1](20, 0) << '\n';
  * }
@@ -233,9 +230,9 @@ struct configurable_div_t : options::conditional_callable<configurable_div_t, Op
  *
  * Possible output:
  * ```text
- * unmasked: 5 5 5 5
- * maskz   : 0 0 5 5
- * merged  : -1 -2 5 5
+ * unmasked: [5, 5, 5, 5]
+ * maskz   : [0, 0, 5, 5]
+ * merged  : [-1, -2, 5, 5]
  * scalar  : 5, -1
  * ```
  *

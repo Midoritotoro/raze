@@ -137,27 +137,21 @@ struct configurable_slide_left_merge_t : options::conditional_callable<configura
  * #include <type_traits>
  * #include <raze/vx/Algorithm.h>
  *
- * void print_vec(const char* label, const auto& v) {
- *     std::cout << label << ':';
- *     for (int i = 0; i < v.size(); ++i) std::cout << ' ' << v[i];
- *     std::cout << '\n';
- * }
- *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
  *     const V x{10, 20, 30, 40};
  *     const V y{50, 60, 70, 80};
  *
- *     print_vec("compile-time 1", raze::vx::slide_left_merge(x, y, std::integral_constant<raze::sizetype, 1>{}));
- *     print_vec("runtime 2     ", raze::vx::slide_left_merge(x, y, 2));
+ *     std::cout << "compile-time 1: " << raze::vx::slide_left_merge(x, y, std::integral_constant<raze::sizetype, 1>{}) << '\n';
+ *     std::cout << "runtime 2     : " << raze::vx::slide_left_merge(x, y, 2) << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
- * compile-time 1: 20 30 40 50
- * runtime 2     : 30 40 50 60
+ * compile-time 1: [20, 30, 40, 50]
+ * runtime 2     : [30, 40, 50, 60]
  * ```
  *
  * ### See also

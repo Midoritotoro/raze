@@ -124,28 +124,23 @@ struct configurable_broadcast_t {
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
- * void print_vec(const char* label, const auto& v) {
- *     std::cout << label << ": ";
- *     for (int i = 0; i < v.size(); ++i) std::cout << v[i] << (i + 1 < v.size() ? ' ' : '\n');
- * }
- *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
  *     const V src{10, 20, 30, 40};
  *     const auto m = (src > 20); // [false, false, true, true]
  *
- *     print_vec("unmasked", raze::vx::broadcast<V>(42));
- *     print_vec("maskz   ", raze::vx::broadcast<V>[m](42));
- *     print_vec("merged  ", raze::vx::broadcast<V>[m, src](42));
+ *     std::cout << "unmasked: " << raze::vx::broadcast<V>(42) << '\n';
+ *     std::cout << "maskz   : " << raze::vx::broadcast<V>[m](42) << '\n';
+ *     std::cout << "merged  : " << raze::vx::broadcast<V>[m, src](42) << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
- * unmasked: 42 42 42 42
- * maskz   : 0 0 42 42
- * merged  : 10 20 42 42
+ * unmasked: [42, 42, 42, 42]
+ * maskz   : [0, 0, 42, 42]
+ * merged  : [10, 20, 42, 42]
  * ```
  *
  * ### See also

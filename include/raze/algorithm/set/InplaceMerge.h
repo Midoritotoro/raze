@@ -21,9 +21,7 @@ constexpr It merge_lower_bound(It first, Diff len, const Val& val, Comp& comp, P
 			first = algorithm::next_iter(mid);
 			len -= half + 1;
 		}
-		else {
-			len = half;
-		}
+		else len = half;
 	}
 	return first;
 }
@@ -37,9 +35,7 @@ constexpr It merge_upper_bound(It first, Diff len, const Val& val, Comp& comp, P
 			first = algorithm::next_iter(mid);
 			len -= half + 1;
 		}
-		else {
-			len = half;
-		}
+		else len = half;
 	}
 	return first;
 }
@@ -82,6 +78,85 @@ constexpr void inplace_merge_without_buffer(It first, It middle, It last,
 		len1 - len11, len2 - len21, comp, proj);
 }
 
+template <class Traits, class It, class Comp, class Proj, class Value>
+constexpr void inplace_merge_with_buffer(It first, It middle, It last, Comp& comp, Proj& proj,
+	temporary_buffer<Value>& buf)
+{
+	if (first == middle || middle == last) return;
+
+	using value_type = std::iter_value_t<It>;
+	const auto len1 = std::ranges::distance(first, middle);
+	const auto len2 = std::ranges::distance(middle, last);
+
+	if (!std::is_constant_evaluated()) {
+		if constexpr (std::is_move_constructible_v<value_type> && std::is_move_assignable_v<value_type>) {
+			const auto min_len = (len1 < len2) ? len1 : len2;
+			if (min_len >= 8 && buf.ptr != nullptr && static_cast<std::size_t>(min_len) <= buf.capacity) {
+				buf.clear();
+				if (len1 <= len2) {
+					for (auto it = first; it != middle; ++it)
+						buf.emplace_back(algorithm::iter_move(it));
+
+					auto* b_it = buf.ptr;
+					auto* const b_end = buf.ptr + buf.constructed;
+					auto r_it = middle;
+					auto out = first;
+
+					while (b_it != b_end && r_it != last) {
+						if (algorithm::invoke(comp, algorithm::invoke(proj, *r_it), algorithm::invoke(proj, *b_it))) {
+							*out = algorithm::iter_move(r_it);
+							++r_it;
+						}
+						else {
+							*out = std::move(*b_it);
+							++b_it;
+						}
+						++out;
+					}
+
+					while (b_it != b_end) {
+						*out = std::move(*b_it);
+						++b_it;
+						++out;
+					}
+				}
+				else {
+					for (auto it = middle; it != last; ++it)
+						buf.emplace_back(algorithm::iter_move(it));
+
+					auto* b_it = buf.ptr + buf.constructed;
+					auto* const b_begin = buf.ptr;
+					auto l_it = middle;
+					auto out = last;
+
+					while (b_it != b_begin && l_it != first) {
+						auto l_prev = std::ranges::prev(l_it);
+						auto* b_prev = b_it - 1;
+						--out;
+						if (algorithm::invoke(comp, algorithm::invoke(proj, *b_prev), algorithm::invoke(proj, *l_prev))) {
+							*out = algorithm::iter_move(l_prev);
+							l_it = l_prev;
+						}
+						else {
+							*out = std::move(*b_prev);
+							b_it = b_prev;
+						}
+					}
+
+					while (b_it != b_begin) {
+						--b_it;
+						--out;
+						*out = std::move(*b_it);
+					}
+				}
+				return;
+			}
+		}
+	}
+
+	inplace_merge_without_buffer<Traits>(first, middle, last, len1, len2, comp, proj);
+}
+
 template <class Traits, class It, class Comp, class Proj>
 constexpr void inplace_merge_impl(It first, It middle, It last, Comp& comp, Proj& proj) {
 	if (first == middle || middle == last) return;
@@ -96,62 +171,7 @@ constexpr void inplace_merge_impl(It first, It middle, It last, Comp& comp, Proj
 			if (min_len >= 8) {
 				temporary_buffer<value_type> buf(static_cast<std::size_t>(min_len));
 				if (buf.ptr != nullptr) {
-					if (len1 <= len2) {
-						for (auto it = first; it != middle; ++it)
-							buf.emplace_back(algorithm::iter_move(it));
-
-						auto* b_it = buf.ptr;
-						auto* const b_end = buf.ptr + buf.constructed;
-						auto r_it = middle;
-						auto out = first;
-
-						while (b_it != b_end && r_it != last) {
-							if (algorithm::invoke(comp, algorithm::invoke(proj, *r_it), algorithm::invoke(proj, *b_it))) {
-								*out = algorithm::iter_move(r_it);
-								++r_it;
-							}
-							else {
-								*out = std::move(*b_it);
-								++b_it;
-							}
-							++out;
-						}
-
-						while (b_it != b_end) {
-							*out = std::move(*b_it);
-							++b_it;
-							++out;
-						}
-					}
-					else {
-						for (auto it = middle; it != last; ++it)
-							buf.emplace_back(algorithm::iter_move(it));
-
-						auto* b_it = buf.ptr + buf.constructed;
-						auto* const b_begin = buf.ptr;
-						auto l_it = middle;
-						auto out = last;
-
-						while (b_it != b_begin && l_it != first) {
-							auto l_prev = std::ranges::prev(l_it);
-							auto* b_prev = b_it - 1;
-							--out;
-							if (algorithm::invoke(comp, algorithm::invoke(proj, *b_prev), algorithm::invoke(proj, *l_prev))) {
-								*out = algorithm::iter_move(l_prev);
-								l_it = l_prev;
-							}
-							else {
-								*out = std::move(*b_prev);
-								b_it = b_prev;
-							}
-						}
-
-						while (b_it != b_begin) {
-							--b_it;
-							--out;
-							*out = std::move(*b_it);
-						}
-					}
+					inplace_merge_with_buffer<Traits>(first, middle, last, comp, proj, buf);
 					return;
 				}
 			}

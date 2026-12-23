@@ -17,9 +17,12 @@ struct ast_pack : expr_slot<0, OrigFn>, expr_slot<1, UnaryAst>, expr_slot<2, Bin
           expr_slot<1, UnaryAst>(std::move(ast1)),
           expr_slot<2, BinaryAst>(std::move(ast2)) {}
 
-    raze_always_inline constexpr decltype(auto) orig() const noexcept { return expr_slot<0, OrigFn>::get(); }
-    raze_always_inline constexpr decltype(auto) ast1() const noexcept { return expr_slot<1, UnaryAst>::get(); }
-    raze_always_inline constexpr decltype(auto) ast2() const noexcept { return expr_slot<2, BinaryAst>::get(); }
+    raze_always_inline constexpr decltype(auto) orig() const& noexcept { return expr_slot<0, OrigFn>::get(); }
+    raze_always_inline constexpr decltype(auto) ast1() const& noexcept { return expr_slot<1, UnaryAst>::get(); }
+    raze_always_inline constexpr decltype(auto) ast2() const& noexcept { return expr_slot<2, BinaryAst>::get(); }
+    raze_always_inline constexpr decltype(auto) orig() && noexcept { return std::move(*this).expr_slot<0, OrigFn>::get(); }
+    raze_always_inline constexpr decltype(auto) ast1() && noexcept { return std::move(*this).expr_slot<1, UnaryAst>::get(); }
+    raze_always_inline constexpr decltype(auto) ast2() && noexcept { return std::move(*this).expr_slot<2, BinaryAst>::get(); }
 
     raze_always_inline constexpr auto operator()(placeholder<0>) const noexcept
         requires (!std::same_as<UnaryAst, no_ast>)

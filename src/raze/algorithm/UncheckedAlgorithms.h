@@ -39,9 +39,7 @@ consteval sizetype kernel_rvv_max_lmul() noexcept {
 
 template <class Traits, arch::ISA Isa, class Kernel>
 consteval sizetype select_vla_lmul() noexcept {
-    if constexpr (options::is_compact<Traits>() || options::is_small<Traits>()) {
-        return 1;
-    }
+    if constexpr (options::is_compact<Traits>() || options::is_small<Traits>()) return 1;
     else if constexpr (vx::has_rvv<Isa> && !RAZE_RVV_FIXED_VLEN) {
         constexpr sizetype max_lmul = kernel_rvv_max_lmul<Kernel>();
         constexpr sizetype max_w = options::get_max_width<Traits>();
@@ -55,9 +53,7 @@ consteval sizetype select_vla_lmul() noexcept {
         else if constexpr (capped >= 2) return 2;
         else                            return 1;
     }
-    else {
-        return 1;
-    }
+    else return 1;
 }
 
 template <class Kernel>
@@ -102,9 +98,8 @@ class dispatchable {
         constexpr arch::ISA static_isa = target_policy.template resolve_static_isa<Value>();
         constexpr bool has_supported_isa = (static_isa != arch::ISA::None);
 
-        if constexpr (!has_supported_isa && (InTargetPass || options::is_fstatic<Traits>())) {
+        if constexpr (!has_supported_isa && (InTargetPass || options::is_fstatic<Traits>()))
             return options::unroller<Traits, vx::scalar_tag>(work);
-        }
         else {
             constexpr bool is_fstatic = InTargetPass ||
                 (IsGccOrClang && has_supported_isa) ||
@@ -135,39 +130,26 @@ class dispatchable {
             using EffTraits = std::conditional_t<(vla_lmul > 1),
                 options::rebind_unroll_t<(options::get_unrolling<Traits>() / vla_lmul), Traits>, Traits>;
 
-            if constexpr (use_vla_symmetric) {
-                return algorithm::run_symmetric<EffTraits, VlaTag>(work);
-            }
-            else if constexpr (use_vla_backward) {
-                return algorithm::run_backward<EffTraits, VlaTag>(work);
-            }
+            if constexpr (use_vla_symmetric) return algorithm::run_symmetric<EffTraits, VlaTag>(work);
+            else if constexpr (use_vla_backward) return algorithm::run_backward<EffTraits, VlaTag>(work);
             else if constexpr (use_vla_2arg) {
                 work(predicated_tag{}, VlaTag{});
-                if constexpr (requires { work.result(); }) return algorithm::kernel_result(work);
-                else return;
+                return algorithm::finish_kernel(work);
             }
-            else if constexpr (use_vla_4arg) {
-                return algorithm::run_predicated<VlaTag, is_compact_loop>(work);
-            }
+            else if constexpr (use_vla_4arg) return algorithm::run_predicated<VlaTag, is_compact_loop>(work);
             else if constexpr (is_fstatic && has_supported_isa && (vx::has_sve<static_isa> || vx::has_rvv<static_isa>) &&
                                !(vx::has_sve<static_isa> && max_w > 0 && vx::default_width<static_isa> > max_w)) {
                 constexpr sizetype lanes = vx::default_width<static_isa> / (8 * sizeof(Value));
                 using PredTag = vx::simd<Value, vx::runtime_abi<static_isa, lanes>>;
                 using PredMask = typename PredTag::mask_type;
-                if constexpr (symmetric_kernel_for<Kernel, PredTag>) {
-                    return algorithm::run_symmetric<Traits, PredTag>(work);
-                }
-                else if constexpr (backward_kernel_for<Kernel, PredTag>) {
-                    return algorithm::run_backward<Traits, PredTag>(work);
-                }
+                if constexpr (symmetric_kernel_for<Kernel, PredTag>) return algorithm::run_symmetric<Traits, PredTag>(work);
+                else if constexpr (backward_kernel_for<Kernel, PredTag>) return algorithm::run_backward<Traits, PredTag>(work);
                 else if constexpr (requires(Kernel& w, PredTag tag) { w(predicated_tag{}, tag); }) {
                     work(predicated_tag{}, PredTag{ ::raze::uninitialized });
-                    if constexpr (requires { work.result(); }) return algorithm::kernel_result(work);
-                    else return;
+                    return algorithm::finish_kernel(work);
                 }
-                else if constexpr (requires(Kernel& w, PredTag tag, sizetype off, const PredMask& pg) { w(predicated_tag{}, tag, off, pg); }) {
+                else if constexpr (requires(Kernel& w, PredTag tag, sizetype off, const PredMask& pg) { w(predicated_tag{}, tag, off, pg); })
                     return algorithm::run_predicated<PredTag>(work);
-                }
                 else {
                     constexpr auto dispatcher = target_policy.template make_dispatcher<Value, Traits, Kernel, is_fstatic, static_isa>();
                     return dispatcher(work.size(), work);
@@ -200,7 +182,7 @@ public:
 #if !defined(RAZE_TARGET_NAMESPACE)
         if constexpr (options::is_par<Traits>() && !options::is_small<Traits>() && kernel_has_parallel<Kernel, Traits>) {
 #if RAZE_AUTO_MULTITARGET_ENABLED
-            auto work = algorithm::make_kernel<F>(std::forward<Args>(args)...);
+            auto work = algorithm::make_kernel<F>(__RAZE_META_NS::unpack_ast_arg(std::forward<Args>(args))...);
 #endif
             if (!std::is_constant_evaluated()) {
                 if constexpr (requires { work.expects(); } && raze::is_debug) work.expects();
@@ -211,12 +193,9 @@ public:
                     if constexpr (byte_size != 0) {
                         constexpr sizetype count = byte_size / elem_size;
                         if constexpr (std::same_as<decltype(work(parallel_tag{}, static_cast<const F*>(this)->traits(), count)), bool>) {
-                            if (!work(parallel_tag{}, static_cast<const F*>(this)->traits(), count))
-                                work();
+                            if (!work(parallel_tag{}, static_cast<const F*>(this)->traits(), count)) work();
                         }
-                        else {
-                            work(parallel_tag{}, static_cast<const F*>(this)->traits(), count);
-                        }
+                        else work(parallel_tag{}, static_cast<const F*>(this)->traits(), count);
                     }
                 }
                 else {
@@ -224,16 +203,12 @@ public:
                     if (byte_size != 0) {
                         const sizetype count = byte_size / elem_size;
                         if constexpr (std::same_as<decltype(work(parallel_tag{}, static_cast<const F*>(this)->traits(), count)), bool>) {
-                            if (!work(parallel_tag{}, static_cast<const F*>(this)->traits(), count))
-                                work();
+                            if (!work(parallel_tag{}, static_cast<const F*>(this)->traits(), count)) work();
                         }
-                        else {
-                            work(parallel_tag{}, static_cast<const F*>(this)->traits(), count);
-                        }
+                        else work(parallel_tag{}, static_cast<const F*>(this)->traits(), count);
                     }
                 }
-                if constexpr (requires { work.result(); }) return algorithm::kernel_result(work);
-                else return;
+                return algorithm::finish_kernel(work);
             }
             else {
                 if constexpr (requires { work.exit(); } && requires { work.default_result(); }) {
@@ -329,15 +304,13 @@ public:
             if (!std::is_constant_evaluated()) {
                 if constexpr (use_native) {
                     work(native_tag{});
-                    if constexpr (requires { work.result(); }) return algorithm::kernel_result(work);
-                    else return;
+                    return algorithm::finish_kernel(work);
                 }
             }
 
             if constexpr (can_manual_vectorize) {
-                if (!std::is_constant_evaluated()) {
+                if (!std::is_constant_evaluated())
                     return dispatch_manual_vectorized<Traits, Value, in_target_pass, is_gcc_or_clang, has_best>(target_policy, work);
-                }
             }
 #if defined(raze_cpp_clang) || defined(raze_cpp_gnu)
             else if constexpr (can_auto_vectorize) return algorithm::invoke_scalar_autovec<in_target_pass || options::is_fstatic<Traits>() || options::is_small<Traits>(), max_width>(work);

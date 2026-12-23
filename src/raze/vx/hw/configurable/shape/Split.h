@@ -70,27 +70,21 @@ struct configurable_split_t : options::conditional_callable<configurable_split_t
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
- * void print_vec(const char* label, const auto& v) {
- *     std::cout << label << ':';
- *     for (int i = 0; i < v.size(); ++i) std::cout << ' ' << v[i];
- *     std::cout << '\n';
- * }
- *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
  *     const V x{10, 20, 30, 40};
  *     const auto [lo, hi] = raze::vx::split(x);
  *
- *     print_vec("lo", lo);
- *     print_vec("hi", hi);
+ *     std::cout << "lo: " << lo << '\n';
+ *     std::cout << "hi: " << hi << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
- * lo: 10 20
- * hi: 30 40
+ * lo: [10, 20]
+ * hi: [30, 40]
  * ```
  *
  * ### See also

@@ -644,12 +644,12 @@ raze_always_inline auto generic_shuffle_native_(V x, Index idx) noexcept {
 			else if constexpr (has_avx2<ISA>) {
 				const auto byte_shuffle_mask = byte_shuffle_mask_avx2<ISA>(idx);
 
-				// If the index in __byte_shuffle_mask is > 15, then it is located at the top of the ymm register 
+				// If the index in byte_shuffle_mask is > 15, then it is located at the top of the ymm register 
 				const auto is_upper_half = _mm256_cmpgt_epi8(byte_shuffle_mask, _mm256_set1_epi8(15));
 
-				// __upper: {__x[2], __x[3], __x[2], __x[3]}
+				// upper: {__x[2], __x[3], __x[2], __x[3]}
 				const auto upper = _mm256_shuffle_epi8(_mm256_permute4x64_epi64(as<__m256i>(x), 0xEE), byte_shuffle_mask);
-				// __lower: {__x[0], __x[1], __x[0], __x[1]}
+				// lower: {__x[0], __x[1], __x[0], __x[1]}
 				const auto lower = _mm256_shuffle_epi8(_mm256_inserti128_si256(as<__m256i>(x), as<__m128i>(x), 1), byte_shuffle_mask);
 
 				return as<V>(select_<ISA, T>(x86_tag{}, upper, lower, is_upper_half));

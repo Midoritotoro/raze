@@ -28,7 +28,7 @@ struct options:
 
     template <concepts::keyword Keyword>
     constexpr raze_always_inline auto drop(const Keyword& kw) const noexcept {
-        auto dropped = drop(kw, *this);
+        auto dropped = __RAZE_OPTIONS_NS::drop(kw, *this);
         return options<decltype(dropped)>{dropped};
     }
 
@@ -36,14 +36,14 @@ struct options:
     constexpr raze_always_inline auto drop(const Keyword0& kw0,
         const Keywords& ... kws) const noexcept
     {
-        auto dropped = drop(kw0, *this);
+        auto dropped = __RAZE_OPTIONS_NS::drop(kw0, *this);
         return options<decltype(dropped)>{dropped}.drop(kws...);
     }
 
     template <concepts::keyword Keyword>
     constexpr raze_always_inline auto extract(const Keyword& kw) const noexcept {
         auto value = (*this)[kw];
-        auto dropped = drop(kw, *this);
+        auto dropped = __RAZE_OPTIONS_NS::drop(kw, *this);
 
         return std::tuple{value, options<decltype(dropped)>{dropped}};
     }

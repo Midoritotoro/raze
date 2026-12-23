@@ -65,9 +65,7 @@ int main() {
     const V y{10.0f, 20.0f, 30.0f, 40.0f};
     const auto r = raze::math::fma(2.0f, x, y);
 
-    std::cout << "vx fma   : ";
-    for (int i = 0; i < V::size(); ++i)
-        std::cout << r[i] << (i + 1 < V::size() ? ' ' : '\n');
+    std::cout << "vx fma   : " << r << '\n';
 
     // 2. Runtime-dispatched algorithm over contiguous ranges
     std::array<int, 5> src{10, 20, 30, 40, 50};
@@ -78,7 +76,7 @@ int main() {
 
 Possible output:
 ```text
-vx fma   : 12 24 36 48
+vx fma   : [12, 24, 36, 48]
 found idx: 2
 ```
 

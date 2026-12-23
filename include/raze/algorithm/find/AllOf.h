@@ -3,126 +3,17 @@
 #if !defined(__RAZE_IN_FOREACH_PASS)
 #  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_ALLOF_H_ 1
 #endif
-#include <src/raze/vx/hw/configurable/mask/AllOf.h>
-#include <src/raze/vx/hw/configurable/arithmetic/Convert.h>
-#include <src/raze/vx/hw/configurable/memory/Load.h>
-#include <src/raze/vx/VlaRef.h>
-#include <src/raze/algorithm/UncheckedAlgorithms.h>
+#include <src/raze/algorithm/find/QuantifierKernel.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
 template <class Traits>
 struct all_of_t : Traits, dispatchable<all_of_t<Traits>> {
     template <source Source, class Predicate, class Projection>
-    struct kernel {
-        using source_type = std::remove_cvref_t<Source>;
-        using iterator_type = typename source_type::iterator_type;
-
-        using unchecked_iterator_type = typename source_type::unchecked_iterator_type;
-        using unchecked_sentinel_type = typename source_type::unchecked_sentinel_type;
-
-        using vector_value_type = std::iter_value_t<unchecked_iterator_type>;
-
-        source_type _source;
-        unchecked_iterator_type _iterator;
-        unchecked_sentinel_type _sentinel;
-        raze_no_unique_address Predicate _predicate;
-        raze_no_unique_address Projection _proj;
-        bool _result = true;
-
-        static consteval bool vectorizable() noexcept {
-            return contiguous_source<source_type> && !traits::is_iterator_volatile_v<iterator_type>
-                && vectorizable_projection<Projection, unchecked_iterator_type>
-                && vectorizable_unary_predicate<Predicate, projected_simd_t<unchecked_iterator_type, Projection>>;
-        }
-
+    struct kernel : quantifier_kernel<quantifier_kind::all, Traits, Source, Predicate, Projection> {
+        using base_type = quantifier_kernel<quantifier_kind::all, Traits, Source, Predicate, Projection>;
         constexpr explicit kernel(Source&& source, Predicate pred, Projection proj)
-            : _source(std::forward<Source>(source)),
-              _iterator(_source.ubegin()), _sentinel(_source.uend()),
-              _predicate(std::move(pred)), _proj(std::move(proj))
-        {}
-
-        raze_always_inline constexpr void operator()(autovectorizable_tag)
-            requires(contiguous_source<source_type> && !traits::is_iterator_volatile_v<iterator_type>)
-        {
-            auto [first, last] = source_type::to_raw_range(_iterator, _sentinel);
-
-            for (; first != last; ++first) {
-                if (!algorithm::invoke(_predicate, algorithm::invoke(_proj, *first))) {
-                    _result = false;
-                    break;
-                }
-            }
-
-            source_type::from_ptr(_iterator, first);
-        }
-
-        raze_always_inline constexpr void operator()() {
-            raze_disable_unrolling
-            for (; _iterator != _sentinel; ++_iterator) {
-                if (!algorithm::invoke(_predicate, algorithm::invoke(_proj, *_iterator))) {
-                    _result = false;
-                    return;
-                }
-            }
-        }
-
-        template <vectorizable_tag Tag>
-        raze_always_inline bool operator()(Tag, sizetype aligned_size) {
-            auto* ptr = algorithm::to_address(_iterator);
-            const auto aligned_end = bytes_pointer_offset(ptr, aligned_size);
-
-            raze_disable_unrolling do {
-                if (!vx::all_of(_predicate(_proj(vx::load<Tag>(ptr))))) {
-                    _result = false;
-                    return false;
-                }
-
-                advance_bytes(ptr, sizeof(Tag));
-            } while (ptr != aligned_end);
-
-            source_type::from_ptr(_iterator, ptr);
-            return true;
-        }
-
-        template <vectorizable_tag Tag>
-        raze_always_inline void operator()(Tag, tail_mask_type auto const& ignore) {
-            if (ignore.tail_bytes() == 0) return;
-
-            const auto mask = vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[ignore](algorithm::to_address(_iterator)))));
-            _result = vx::all_of[ignore](mask);
-        }
-
-        template <predicated_vector_tag Tag>
-        raze_always_inline bool operator()(predicated_tag, Tag, sizetype offset, typename Tag::mask_type const& pg)
-            requires(vla_same_width_tag<Tag, Projection, iterator_type, vector_value_type>)
-        {
-            auto* ptr = algorithm::to_address(_iterator) + offset;
-            const auto loaded = vx::load<Tag>[vx::safe][pg](ptr);
-            decltype(auto) ref = vx::vla_wrap(loaded, pg);
-            const auto mask = vx::convert<vector_value_type>(
-                algorithm::invoke_pred(_predicate, algorithm::invoke_pred(_proj, ref)));
-
-            if (!vx::all_of[pg](mask)) {
-                _result = false;
-                return false;
-            }
-            return true;
-        }
-
-        raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size()
-            requires(constexpr_sized_source<source_type>)
-        {
-            return source_type::static_size();
-        }
-
-        raze_nodiscard constexpr raze_always_inline auto size() const {
-            return _source.size();
-        }
-
-        raze_nodiscard constexpr raze_always_inline bool result() const {
-            return _result;
-        }
+            : base_type(std::forward<Source>(source), std::move(pred), std::move(proj)) {}
     };
 
     template <std::input_iterator It, std::sentinel_for<It> Sent, class Predicate, class Projection = std::identity>
@@ -217,7 +108,7 @@ struct all_of_t : Traits, dispatchable<all_of_t<Traits>> {
  * - `raze::algorithm::none_of`
  * - `raze::algorithm::find_if_not`
 */
-constexpr inline auto all_of = options::function_with_traits<all_of_t>;
+constexpr inline auto all_of = options::function_with_traits<all_of_t>[options::unroll<4>];
 
 __RAZE_ALGORITHM_NAMESPACE_END
 #endif

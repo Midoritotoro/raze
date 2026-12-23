@@ -50,8 +50,7 @@ struct is_heap_until_t : Traits, dispatchable<is_heap_until_t<Traits>> {
 					_result = _first + child;
 					return;
 				}
-				if ((child & 1) == 0)
-					++parent;
+				if ((child & 1) == 0) ++parent;
 			}
 
 			_result = last;

@@ -175,9 +175,7 @@ constexpr raze_always_inline auto values(const settings<Options...>& s) noexcept
 }
 
 template <concepts::settings S1, concepts::settings S2>
-struct is_equivalent_settings: std::bool_constant<is_equivalent<keywords_impl_t<S1, keys>, keywords_impl_t<S2, keys>>::value &&  
-    is_equivalent<keywords_impl_t<S2, keys>,  keywords_impl_t<S1, keys>>::value>
-{};
+struct is_equivalent_settings : is_equivalent<keywords_impl_t<S1, keys>, keywords_impl_t<S2, keys>> {};
 
 template <concepts::settings S1, concepts::settings S2>
 constexpr inline bool is_equivalent_settings_v = is_equivalent_settings<S1, S2>::value;

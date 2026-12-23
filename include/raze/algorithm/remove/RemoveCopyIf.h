@@ -133,10 +133,9 @@ struct remove_copy_if_t : Traits, dispatchable<remove_copy_if_t<Traits>> {
 			return this->dispatch(get_source(algorithm::next_iter(std::move(found)), std::move(last)),
 				get_destination(std::move(prefix.out)), traits::fwd_fn(pred), traits::fwd_fn(proj));
 		}
-		else {
+		else
 			return this->dispatch(get_source(std::move(first), std::move(last)),
 				get_destination(std::move(out)), traits::fwd_fn(pred), traits::fwd_fn(proj));
-		}
 	}
 
 	template <std::ranges::input_range R, std::weakly_incrementable OutIt, class Pred, class Proj = std::identity>

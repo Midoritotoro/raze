@@ -94,16 +94,13 @@ struct is_inf_kernel {
  *     const auto r1 = raze::math::is_inf(x);
  *     const auto r2 = raze::math::is_inf[m](x);
  *     std::cout << std::boolalpha;
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::is_inf(inf)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::is_inf(inf)
  *               << ' ' << raze::math::is_inf[false](inf) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * false true true false | false true false false | true false
+ * [false, true, true, false] | [false, true, false, false] | true false
  * ```
  *
  * ### See also

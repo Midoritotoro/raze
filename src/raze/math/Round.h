@@ -83,16 +83,13 @@ struct round_kernel {
  *
  *     const V r1 = raze::math::round(x);
  *     const V r2 = raze::math::round[m, alt](x);
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::round(2.5f)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::round(2.5f)
  *               << ' ' << raze::math::round[false, 42.0f](2.5f) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * -3 -1 2 3 | 0 0 2 3 | 3 42
+ * [-3, -1, 2, 3] | [0, 0, 2, 3] | 3 42
  * ```
  *
  * ### See also

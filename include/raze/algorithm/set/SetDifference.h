@@ -65,9 +65,7 @@ struct set_difference_t : Traits, dispatchable<set_difference_t<Traits>> {
 					++_in1;
 					++_out;
 				}
-				else if (algorithm::invoke(_comp, algorithm::invoke(_proj2, *_in2), algorithm::invoke(_proj1, *_in1))) {
-					++_in2;
-				}
+				else if (algorithm::invoke(_comp, algorithm::invoke(_proj2, *_in2), algorithm::invoke(_proj1, *_in1))) ++_in2;
 				else {
 					++_in1;
 					++_in2;

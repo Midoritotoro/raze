@@ -169,16 +169,13 @@ struct configurable_fms_t : options::conditional_callable<configurable_fms_t, Op
  *
  *     const V r1 = raze::math::fms(x, y, z);
  *     const V r2 = raze::math::fms[m, alt](x, y, z);
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::fms(2.0f, 3.0f, 1.0f)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::fms(2.0f, 3.0f, 1.0f)
  *               << ' ' << raze::math::fms[false, 99.0f](2.0f, 3.0f, 1.0f) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * 5 -16 8 3 | 5 -1 8 -1 | 5 99
+ * [5, -16, 8, 3] | [5, -1, 8, -1] | 5 99
  * ```
  *
  * ### See also

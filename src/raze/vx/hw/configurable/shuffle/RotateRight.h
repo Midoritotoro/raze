@@ -127,26 +127,20 @@ struct configurable_rotate_right_t : options::conditional_callable<configurable_
  * #include <type_traits>
  * #include <raze/vx/Algorithm.h>
  *
- * void print_vec(const char* label, const auto& v) {
- *     std::cout << label << ':';
- *     for (int i = 0; i < v.size(); ++i) std::cout << ' ' << v[i];
- *     std::cout << '\n';
- * }
- *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
  *     const V x{10, 20, 30, 40};
  *
- *     print_vec("compile-time 1", raze::vx::rotate_right(x, std::integral_constant<raze::sizetype, 1>{}));
- *     print_vec("runtime 2     ", raze::vx::rotate_right(x, 2));
+ *     std::cout << "compile-time 1: " << raze::vx::rotate_right(x, std::integral_constant<raze::sizetype, 1>{}) << '\n';
+ *     std::cout << "runtime 2     : " << raze::vx::rotate_right(x, 2) << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
- * compile-time 1: 40 10 20 30
- * runtime 2     : 30 40 10 20
+ * compile-time 1: [40, 10, 20, 30]
+ * runtime 2     : [30, 40, 10, 20]
  * ```
  *
  * ### See also

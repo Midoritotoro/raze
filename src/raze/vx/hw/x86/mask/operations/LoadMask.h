@@ -7,6 +7,7 @@
 #include <src/raze/vx/hw/x86/mask/operations/ToMask.h>
 #include <src/raze/vx/hw/x86/mask/operations/ToVector.h>
 #include <src/raze/vx/hw/x86/access/Insert.h>
+#include <cstring>
 
 __RAZE_VX_NAMESPACE_BEGIN
 
@@ -18,32 +19,100 @@ raze_always_inline M load_mask_(x86_tag, const bool* mem, Policy policy = Policy
 	else if constexpr (intrin_type<M>) {
 		if constexpr (sizeof(T) == 1) {
 			using IntVec = traits::deduce_simd_vector_type<i8, sizeof(M) * 8>;
-			return as<M>(negate_<ISA, i8>(x86_tag{}, load_<ISA, IntVec>(x86_tag{}, mem, policy)));
+			const auto raw = load_<ISA, IntVec>(x86_tag{}, mem, policy);
+			if constexpr (sizeof(M) == 16)
+				return as<M>(_mm_xor_si128(_mm_cmpeq_epi8(raw, _mm_setzero_si128()), _mm_set1_epi8(-1)));
+			else if constexpr (sizeof(M) == 32 && has_avx2<ISA>)
+				return as<M>(_mm256_xor_si256(_mm256_cmpeq_epi8(raw, _mm256_setzero_si256()), _mm256_set1_epi8(-1)));
+			else
+				return as<M>(negate_<ISA, i8>(x86_tag{}, raw));
 		}
 		else {
-			using BitMask = std::conditional_t<(N <= 8), u8,
-				std::conditional_t<(N <= 16), u16,
-				std::conditional_t<(N <= 32), u32, u64>>>;
-			BitMask mask = 0;
+			__m128i raw8{};
+			if constexpr (N == 8) {
+				raw8 = _mm_loadl_epi64(reinterpret_cast<const __m128i*>(mem));
+			}
+			else if constexpr (N == 4) {
+				i32 v = 0;
+				std::memcpy(&v, mem, 4);
+				raw8 = _mm_cvtsi32_si128(v);
+			}
+			else if constexpr (N == 2) {
+				u16 v = 0;
+				std::memcpy(&v, mem, 2);
+				raw8 = _mm_cvtsi32_si128(static_cast<i32>(v));
+			}
+			else if constexpr (N == 16) {
+				raw8 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(mem));
+			}
+			else {
+				alignas(16) u8 buf[16]{};
+				std::memcpy(buf, mem, N);
+				raw8 = _mm_load_si128(reinterpret_cast<const __m128i*>(buf));
+			}
 
-			for (u32 i = 0; i < N; ++i)
-				if (mem[i])
-					mask |= static_cast<BitMask>(BitMask(1) << i);
+			const auto nz8 = _mm_xor_si128(_mm_cmpeq_epi8(raw8, _mm_setzero_si128()), _mm_set1_epi8(-1));
 
-			return to_vector_<ISA, M, T>(x86_tag{}, mask);
+			if constexpr (sizeof(M) == 16) {
+				if constexpr (has_sse41<ISA>) {
+					if constexpr (sizeof(T) == 2) return as<M>(_mm_cvtepi8_epi16(nz8));
+					else if constexpr (sizeof(T) == 4) return as<M>(_mm_cvtepi8_epi32(nz8));
+					else return as<M>(_mm_cvtepi8_epi64(nz8));
+				}
+				else {
+					if constexpr (sizeof(T) == 2) return as<M>(_mm_unpacklo_epi8(nz8, nz8));
+					else if constexpr (sizeof(T) == 4) {
+						const auto w16 = _mm_unpacklo_epi8(nz8, nz8);
+						return as<M>(_mm_unpacklo_epi16(w16, w16));
+					}
+					else {
+						const auto w16 = _mm_unpacklo_epi8(nz8, nz8);
+						const auto w32 = _mm_unpacklo_epi16(w16, w16);
+						return as<M>(_mm_unpacklo_epi32(w32, w32));
+					}
+				}
+			}
+			else if constexpr (sizeof(M) == 32 && has_avx2<ISA>) {
+				if constexpr (sizeof(T) == 2) return as<M>(_mm256_cvtepi8_epi16(nz8));
+				else if constexpr (sizeof(T) == 4) return as<M>(_mm256_cvtepi8_epi32(nz8));
+				else return as<M>(_mm256_cvtepi8_epi64(nz8));
+			}
+			else {
+				const auto bitmask = _mm_movemask_epi8(nz8) & ((N >= 16) ? 0xFFFF : ((1 << N) - 1));
+				return to_vector_<ISA, M, T>(x86_tag{}, bitmask);
+			}
 		}
 	}
-	else if constexpr ((N == 16 && has_sse2<ISA>) || (N == 32 && has_avx2<ISA>) || (N == 64 && has_avx512bw<ISA>)) {
+	else if constexpr (has_avx512bw<ISA> && (N == 16 || N == 32 || N == 64)) {
 		using Vec = traits::deduce_simd_vector_type<i8, N * 8>;
-		return static_cast<M>(to_mask_<ISA, i8>(x86_tag{}, negate_<ISA, i8>(x86_tag{}, load_<ISA, Vec>(x86_tag{}, mem, policy))));
+		const auto raw = load_<ISA, Vec>(x86_tag{}, mem, policy);
+		if constexpr (N == 16) return static_cast<M>(_mm_test_epi8_mask(raw, raw));
+		else if constexpr (N == 32) return static_cast<M>(_mm256_test_epi8_mask(raw, raw));
+		else return static_cast<M>(_mm512_test_epi8_mask(raw, raw));
+	}
+	else if constexpr ((N == 16 && has_sse2<ISA>) || (N == 32 && has_avx2<ISA>)) {
+		using Vec = traits::deduce_simd_vector_type<i8, N * 8>;
+		const auto raw = load_<ISA, Vec>(x86_tag{}, mem, policy);
+		if constexpr (N == 16)
+			return static_cast<M>(_mm_movemask_epi8(_mm_xor_si128(_mm_cmpeq_epi8(raw, _mm_setzero_si128()), _mm_set1_epi8(-1))));
+		else
+			return static_cast<M>(_mm256_movemask_epi8(_mm256_xor_si256(_mm256_cmpeq_epi8(raw, _mm256_setzero_si256()), _mm256_set1_epi8(-1))));
+	}
+	else if constexpr (N <= 16 && has_sse2<ISA>) {
+		__m128i raw8{};
+		if constexpr (N == 8) raw8 = _mm_loadl_epi64(reinterpret_cast<const __m128i*>(mem));
+		else if constexpr (N == 4) { i32 v = 0; std::memcpy(&v, mem, 4); raw8 = _mm_cvtsi32_si128(v); }
+		else if constexpr (N == 2) { u16 v = 0; std::memcpy(&v, mem, 2); raw8 = _mm_cvtsi32_si128(static_cast<i32>(v)); }
+		else { alignas(16) u8 buf[16]{}; std::memcpy(buf, mem, N); raw8 = _mm_load_si128(reinterpret_cast<const __m128i*>(buf)); }
+		const auto nz8 = _mm_xor_si128(_mm_cmpeq_epi8(raw8, _mm_setzero_si128()), _mm_set1_epi8(-1));
+		constexpr u32 keep = (N == 16) ? 0xFFFFu : ((1u << N) - 1u);
+		return static_cast<M>(_mm_movemask_epi8(nz8) & keep);
 	}
 	else {
 		M mask = 0;
-
 		for (u32 i = 0; i < N; ++i)
 			if (mem[i])
 				mask |= static_cast<M>(M(1) << i);
-
 		return mask;
 	}
 }

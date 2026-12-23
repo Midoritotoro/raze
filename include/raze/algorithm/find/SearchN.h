@@ -56,8 +56,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
         {}
 
         constexpr bool exit() const noexcept {
-            if (_count <= 0)
-                return true;
+            if (_count <= 0) return true;
 
             if constexpr (contiguous_source<source_type>)
                 return (_source.size() / sizeof(vector_value_type)) < static_cast<sizetype>(_count);
@@ -66,8 +65,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
         }
 
         constexpr std::ranges::subrange<iterator_type> default_result() const {
-            if (_count <= 0)
-                return { _source.wrap(_iterator), _source.wrap(_iterator) };
+            if (_count <= 0) return { _source.wrap(_iterator), _source.wrap(_iterator) };
 
             auto end = algorithm::next_iter(_iterator, _sentinel);
             return { _source.wrap(end), _source.wrap(end) };
@@ -76,8 +74,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
         constexpr ::raze::algorithm::mt_subrange<iterator_type> mt_default_result() const
             requires(std::same_as<iterator_type, unchecked_iterator_type>)
         {
-            if (_count <= 0)
-                return { _iterator, _iterator };
+            if (_count <= 0) return { _iterator, _iterator };
 
             auto end = algorithm::next_iter(_iterator, _sentinel);
             return { end, end };
@@ -99,9 +96,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
                         return;
                     }
                 }
-                else {
-                    cur = 0;
-                }
+                else cur = 0;
             }
 
             _candidate = it;
@@ -140,8 +135,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
             }
 
             while (p != low) {
-                if (!_predicate(_proj(*--p), _value))
-                    return matched_cnt;
+                if (!_predicate(_proj(*--p), _value)) return matched_cnt;
                 ++matched_cnt;
             }
 
@@ -163,8 +157,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
                 if (!_predicate(_proj(*probe), _value)) {
                     left_bound = probe + 1;
                     // Check distance before advancing to never form a pointer > `aligned_end` (UB).
-                    if (aligned_end - probe <= _count)
-                        break;
+                    if (aligned_end - probe <= _count) break;
 
                     probe += _count;
                     continue;
@@ -177,8 +170,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
                 while (left != min_check && _predicate(_proj(*(left - 1)), _value))
                     --left;
 
-                if (left == min_check && left_bound < ptr)
-                    left = left_bound;
+                if (left == min_check && left_bound < ptr) left = left_bound;
 
                 const auto matched = static_cast<SizeType>(probe + 1 - left);
                 if (matched == _count) {
@@ -242,16 +234,14 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
                     _current_count = tail_cur;
                     source_type::from_ptr(_iterator, aligned_end);
 
-                    if (tail_cur > 0)
-                        source_type::from_ptr(_candidate, left);
+                    if (tail_cur > 0) source_type::from_ptr(_candidate, left);
 
                     return true;
                 }
 
                 // `*right` is a mismatch, so no run of `_count` can cross `right`.
                 left_bound = right + 1;
-                if (aligned_end - right <= _count)
-                    break;
+                if (aligned_end - right <= _count) break;
 
                 probe = right + _count;
             }
@@ -261,8 +251,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
             _current_count = tail_cur;
             source_type::from_ptr(_iterator, aligned_end);
 
-            if (tail_cur > 0)
-                source_type::from_ptr(_candidate, aligned_end - tail_cur);
+            if (tail_cur > 0) source_type::from_ptr(_candidate, aligned_end - tail_cur);
 
             return true;
         }
@@ -300,8 +289,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
                 _current_count = cur;
                 source_type::from_ptr(_iterator, aligned_end);
 
-                if (cur > 0)
-                    source_type::from_ptr(_candidate, aligned_end - cur);
+                if (cur > 0) source_type::from_ptr(_candidate, aligned_end - cur);
 
                 return true;
             }
@@ -309,9 +297,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
             // For large `_count` (>= 2 vectors and >= 256 bytes), probe every `_count`-th element instead of streaming all cache lines.
             if (_count >= static_cast<SizeType>(Tag::size() * 2) &&
                 static_cast<sizetype>(_count) * sizeof(vector_value_type) >= 256)
-            {
                 return stride_search<Tag>(ptr, aligned_end, cur);
-            }
 
             const auto target = ProjTag(_value);
             raze_disable_unrolling do {
@@ -365,8 +351,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
                 for (;;) {
                     const auto begin = vx::find_next_set(mask, pos);
                     // Guard against `find_next_set` returning 0 when no bits remain > `pos` (prevents 0 <-> pos loops).
-                    if (begin <= pos || begin >= Tag::size())
-                        break;
+                    if (begin <= pos || begin >= Tag::size()) break;
 
                     // Since `_count >= 2`, an isolated 1 at the last lane can only carry `cur = 1` to the next chunk.
                     if (begin == Tag::size() - 1) {
@@ -375,8 +360,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
                     }
 
                     auto end = vx::find_next_set(not_mask, begin);
-                    if (end <= begin || end > Tag::size())
-                        end = Tag::size();
+                    if (end <= begin || end > Tag::size()) end = Tag::size();
 
                     const auto run = static_cast<SizeType>(end - begin);
 
@@ -400,8 +384,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
             _current_count = cur;
             source_type::from_ptr(_iterator, ptr);
 
-            if (cur > 0)
-                source_type::from_ptr(_candidate, ptr - cur);
+            if (cur > 0) source_type::from_ptr(_candidate, ptr - cur);
 
             return true;
         }
@@ -446,8 +429,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
             if (_count >= static_cast<SizeType>(lanes * 2) &&
                 static_cast<sizetype>(_count) * sizeof(vector_value_type) >= 256)
             {
-                if (!stride_search<Tag>(base, base + count, cur))
-                    return;
+                if (!stride_search<Tag>(base, base + count, cur)) return;
 
                 source_type::from_ptr(_candidate, algorithm::to_address(_sentinel));
                 source_type::from_ptr(_result_end, algorithm::to_address(_sentinel));
@@ -498,16 +480,14 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
                 }
 
                 if (_count >= static_cast<SizeType>(lanes)) {
-                    if (rem <= lanes)
-                        return false;
+                    if (rem <= lanes) return true;
                     cur = static_cast<SizeType>(vx::find_last_set[vx::not_null][pg](not_mask));
                     return true;
                 }
 
                 for (;;) {
                     const auto begin = vx::find_next_set[pg](mask, pos);
-                    if (begin <= pos || begin >= static_cast<i32>(active))
-                        break;
+                    if (begin <= pos || begin >= static_cast<i32>(active)) break;
 
                     if (static_cast<sizetype>(begin) == active - 1) {
                         cur = 1;
@@ -515,8 +495,7 @@ struct search_n_t : Traits, dispatchable<search_n_t<Traits>> {
                     }
 
                     auto end = vx::find_next_set[pg](not_mask, begin);
-                    if (end <= begin || end > static_cast<i32>(active))
-                        end = static_cast<i32>(active);
+                    if (end <= begin || end > static_cast<i32>(active)) end = static_cast<i32>(active);
 
                     const auto run = static_cast<SizeType>(end - begin);
 

@@ -117,9 +117,7 @@ struct find_last_if_t : Traits, dispatchable<find_last_if_t<Traits>> {
 
         raze_always_inline void operator()(backward_tag, sizetype processed) noexcept {
             const sizetype count = _source.size() / sizeof(vector_value_type);
-            if (processed < count) {
-                source_type::from_ptr(_back, algorithm::to_address(_end) - processed);
-            }
+            if (processed < count) source_type::from_ptr(_back, algorithm::to_address(_end) - processed);
         }
 
         constexpr raze_always_inline std::ranges::subrange<iterator_type> result() const {

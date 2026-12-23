@@ -12,6 +12,7 @@
 #include <exception>
 #include <memory>
 #include <ranges>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -172,42 +173,7 @@ public:
 	 * @param count Number of tasks to submit.
 	 */
 	raze_never_inline void submit_bulk(inline_task* tasks, sizetype count) noexcept {
-#if RAZE_HAS_THREADS
-		if (count == 0)
-			return;
-
-		++_tls_submit_depth;
-		struct depth_guard {
-			~depth_guard() noexcept { --_tls_submit_depth; }
-		} guard;
-
-		const bool can_help = _tls_submit_depth <= max_help_depth;
-		const i32  id       = __local_id();
-
-		if (id != -1) {
-			if (_queues[id]->push_bulk(tasks, count)) {
-				_parker.notify_all();
-				return;
-			}
-			for (sizetype i = 0; i < count; ++i) {
-				__push_with_backpressure([&]() noexcept {
-					return _queues[id]->push(std::move(tasks[i])) || _inject_queue->emplace(std::move(tasks[i]));
-				}, can_help);
-				_parker.notify_one();
-			}
-		}
-		else {
-			for (sizetype i = 0; i < count; ++i) {
-				__push_with_backpressure([&]() noexcept {
-					return _inject_queue->emplace(std::move(tasks[i]));
-				}, can_help);
-			}
-			_parker.notify_all();
-		}
-#else
-		for (sizetype i = 0; i < count; ++i)
-			tasks[i]();
-#endif
+		__submit_bulk_impl(std::span<inline_task>{ tasks, count }, count);
 	}
 
 	/**
@@ -223,43 +189,7 @@ public:
 			submit_bulk(std::ranges::data(tasks), std::ranges::size(tasks));
 		}
 		else {
-#if RAZE_HAS_THREADS
-			const sizetype count = std::ranges::size(tasks);
-			if (count == 0)
-				return;
-
-			++_tls_submit_depth;
-			struct depth_guard {
-				~depth_guard() noexcept { --_tls_submit_depth; }
-			} guard;
-
-			const bool can_help = _tls_submit_depth <= max_help_depth;
-			const i32  id       = __local_id();
-
-			if (id != -1) {
-				if (_queues[id]->push_bulk(std::forward<Range>(tasks))) {
-					_parker.notify_all();
-					return;
-				}
-				for (auto&& task : tasks) {
-					__push_with_backpressure([&]() noexcept {
-						return _queues[id]->push(std::move(task)) || _inject_queue->emplace(std::move(task));
-					}, can_help);
-					_parker.notify_one();
-				}
-			}
-			else {
-				for (auto&& task : tasks) {
-					__push_with_backpressure([&]() noexcept {
-						return _inject_queue->emplace(std::move(task));
-					}, can_help);
-				}
-				_parker.notify_all();
-			}
-#else
-			for (auto&& task : tasks)
-				task();
-#endif
+			__submit_bulk_impl(std::forward<Range>(tasks), std::ranges::size(tasks));
 		}
 	}
 
@@ -305,6 +235,47 @@ public:
 	}
 
 private:
+	template <class Range>
+	void __submit_bulk_impl(Range&& tasks, sizetype count) noexcept {
+#if RAZE_HAS_THREADS
+		if (count == 0)
+			return;
+
+		++_tls_submit_depth;
+		struct depth_guard {
+			~depth_guard() noexcept { --_tls_submit_depth; }
+		} guard;
+
+		const bool can_help = _tls_submit_depth <= max_help_depth;
+		const i32  id       = __local_id();
+
+		if (id != -1) {
+			if (_queues[id]->push_bulk(std::forward<Range>(tasks))) {
+				__notify_for_count(count);
+				return;
+			}
+			for (auto&& task : tasks) {
+				__push_with_backpressure([&]() noexcept {
+					return _queues[id]->push(std::move(task)) || _inject_queue->emplace(std::move(task));
+				}, can_help);
+				_parker.notify_one();
+			}
+		}
+		else {
+			for (auto&& task : tasks) {
+				__push_with_backpressure([&]() noexcept {
+					return _inject_queue->emplace(std::move(task));
+				}, can_help);
+			}
+			__notify_for_count(count);
+		}
+#else
+		(void)count;
+		for (auto&& task : tasks)
+			task();
+#endif
+	}
+
 #if RAZE_HAS_THREADS
 	enum class __pop_status : u8 {
 		empty     = 0,
@@ -324,14 +295,27 @@ private:
 		return __try_steal(id, task);
 	}
 
+	raze_always_inline void __notify_for_count(sizetype count) noexcept {
+		if (count == 1) {
+			_parker.notify_one();
+		}
+		else if (count < _thread_count) {
+			for (sizetype i = 0; i < count; ++i)
+				_parker.notify_one();
+		}
+		else {
+			_parker.notify_all();
+		}
+	}
+
 	raze_never_inline __pop_status __try_steal(i32 id, inline_task& task) noexcept {
 		const sizetype start_idx = __detail::fast_rand(_tls_rand_state) % _thread_count;
 		bool any_contended = false;
 
 		for (i32 attempt = 0; attempt < 3; ++attempt) {
 			bool contended = false;
+			sizetype victim = start_idx;
 			for (sizetype i = 0; i < _thread_count; ++i) {
-				const sizetype victim = (start_idx + i) % _thread_count;
 				if (id < 0 || victim != static_cast<sizetype>(id)) {
 					const steal_status st = _queues[victim]->try_steal(task);
 					if (st == steal_status::success)
@@ -341,6 +325,8 @@ private:
 						any_contended = true;
 					}
 				}
+				if (++victim == _thread_count)
+					victim = 0;
 			}
 			if (!contended)
 				break;

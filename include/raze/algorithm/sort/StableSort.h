@@ -7,8 +7,8 @@ __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
 namespace detail {
 
-template <class Traits, class It, class Comp, class Proj>
-constexpr void stable_sort_impl(It first, It last, Comp& comp, Proj& proj) {
+template <class Traits, class It, class Comp, class Proj, class Value>
+constexpr void stable_sort_impl(It first, It last, Comp& comp, Proj& proj, temporary_buffer<Value>& buf) {
 	constexpr std::ptrdiff_t insertion_threshold = 16;
 
 	const auto n = last - first;
@@ -17,6 +17,27 @@ constexpr void stable_sort_impl(It first, It last, Comp& comp, Proj& proj) {
 		return;
 	}
 
+	auto mid = first + (n >> 1);
+	stable_sort_impl<Traits>(first, mid, comp, proj, buf);
+	stable_sort_impl<Traits>(mid, last, comp, proj, buf);
+	inplace_merge_with_buffer<Traits>(first, mid, last, comp, proj, buf);
+}
+
+template <class Traits, class It, class Comp, class Proj>
+constexpr void stable_sort_impl(It first, It last, Comp& comp, Proj& proj) {
+	using value_type = std::iter_value_t<It>;
+	const auto n = last - first;
+	if (n <= 16) {
+		insertion_sort(first, last, comp, proj);
+		return;
+	}
+	if (!std::is_constant_evaluated()) {
+		if constexpr (std::is_move_constructible_v<value_type> && std::is_move_assignable_v<value_type>) {
+			temporary_buffer<value_type> buf(static_cast<std::size_t>((n + 1) >> 1));
+			stable_sort_impl<Traits>(first, last, comp, proj, buf);
+			return;
+		}
+	}
 	auto mid = first + (n >> 1);
 	stable_sort_impl<Traits>(first, mid, comp, proj);
 	stable_sort_impl<Traits>(mid, last, comp, proj);

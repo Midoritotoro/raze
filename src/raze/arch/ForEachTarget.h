@@ -75,6 +75,10 @@
 #  pragma pop_macro("RAZE_ALGO_TPL")
 #endif
 
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_MT_MEMORY_EXPORTED)
+#  include <src/raze/arch/MemoryMultiTargetExport.h>
+#endif
+
 #if !defined(RAZE_ALGO_CORE_ALREADY_INCLUDED)
 #  undef  RAZE_ONCE
 #  define RAZE_ONCE 0

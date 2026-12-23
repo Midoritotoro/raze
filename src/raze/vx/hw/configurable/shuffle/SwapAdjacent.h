@@ -100,26 +100,20 @@ struct configurable_swap_adjacent_t : options::conditional_callable<configurable
  * #include <type_traits>
  * #include <raze/vx/Algorithm.h>
  *
- * void print_vec(const char* label, const auto& v) {
- *     std::cout << label << ':';
- *     for (int i = 0; i < v.size(); ++i) std::cout << ' ' << v[i];
- *     std::cout << '\n';
- * }
- *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
  *     const V x{1, 2, 3, 4};
  *
- *     print_vec("group 1", raze::vx::swap_adjacent(x, std::integral_constant<raze::sizetype, 1>{}));
- *     print_vec("group 2", raze::vx::swap_adjacent(x, std::integral_constant<raze::sizetype, 2>{}));
+ *     std::cout << "group 1: " << raze::vx::swap_adjacent(x, std::integral_constant<raze::sizetype, 1>{}) << '\n';
+ *     std::cout << "group 2: " << raze::vx::swap_adjacent(x, std::integral_constant<raze::sizetype, 2>{}) << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
- * group 1: 2 1 4 3
- * group 2: 3 4 1 2
+ * group 1: [2, 1, 4, 3]
+ * group 2: [3, 4, 1, 2]
  * ```
  *
  * ### See also

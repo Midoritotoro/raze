@@ -50,9 +50,7 @@ struct equal_range_t : Traits, dispatchable<equal_range_t<Traits>> {
 					_first = algorithm::next_iter(mid);
 					len -= half + 1;
 				}
-				else if (algorithm::invoke(_comp, _value, algorithm::invoke(_proj, *mid))) {
-					len = half;
-				}
+				else if (algorithm::invoke(_comp, _value, algorithm::invoke(_proj, *mid))) len = half;
 				else {
 					auto left = _first;
 					auto left_len = half;
@@ -63,9 +61,7 @@ struct equal_range_t : Traits, dispatchable<equal_range_t<Traits>> {
 							left = algorithm::next_iter(lm);
 							left_len -= lh + 1;
 						}
-						else {
-							left_len = lh;
-						}
+						else left_len = lh;
 					}
 
 					auto right = algorithm::next_iter(mid);
@@ -77,9 +73,7 @@ struct equal_range_t : Traits, dispatchable<equal_range_t<Traits>> {
 							right = algorithm::next_iter(rm);
 							right_len -= rh + 1;
 						}
-						else {
-							right_len = rh;
-						}
+						else right_len = rh;
 					}
 
 					_res_begin = left;

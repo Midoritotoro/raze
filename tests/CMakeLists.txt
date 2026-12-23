@@ -13,6 +13,7 @@ find_package(raze)
 
 
 add_subdirectory(algorithm)
+add_subdirectory(concurrency)
 add_subdirectory(math)
 add_subdirectory(meta)
 add_subdirectory(vx)

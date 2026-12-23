@@ -27,11 +27,25 @@ raze_always_inline V fnma_(x86_tag, V x, V y, V z) noexcept {
 		else if constexpr (ps<T>) return _mm512_fnmadd_ps(x, y, z);
 	}
 
-	return add_<ISA, T>(x86_tag{}, negate_<ISA, T>(x86_tag{}, mul_<ISA, T>(x86_tag{}, x, y)), z);
+	return sub_<ISA, T>(x86_tag{}, z, mul_<ISA, T>(x86_tag{}, x, y));
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
 raze_always_inline V fnma_(x86_tag, V x, V y, V z, M mask) noexcept {
+#if RAZE_HAS_AVX512F_SUPPORT || defined(RAZE_TARGET_NAMESPACE) || defined(raze_cpp_msvc_only)
+	if constexpr (sizeof(V) == 64 && has_avx512f<ISA>) {
+		if constexpr (pd<T>) return _mm512_maskz_fnmadd_pd(mask, x, y, z);
+		else if constexpr (ps<T>) return _mm512_maskz_fnmadd_ps(mask, x, y, z);
+	}
+	else if constexpr (sizeof(V) == 32 && has_avx512vl<ISA>) {
+		if constexpr (pd<T>) return _mm256_maskz_fnmadd_pd(mask, x, y, z);
+		else if constexpr (ps<T>) return _mm256_maskz_fnmadd_ps(mask, x, y, z);
+	}
+	else if constexpr (sizeof(V) == 16 && has_avx512vl<ISA>) {
+		if constexpr (pd<T>) return _mm_maskz_fnmadd_pd(mask, x, y, z);
+		else if constexpr (ps<T>) return _mm_maskz_fnmadd_ps(mask, x, y, z);
+	}
+#endif
 	return select_<ISA, T>(x86_tag{}, fnma_<ISA, T>(x86_tag{}, x, y, z), mask);
 }
 

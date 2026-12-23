@@ -27,12 +27,15 @@ raze_always_inline constexpr decltype(auto) kernel_default_result(Kernel& work) 
     return work.default_result();
 }
 
+template <class Kernel>
+raze_always_inline constexpr decltype(auto) finish_kernel(Kernel& work) {
+    if constexpr (requires { work.result(); }) return algorithm::kernel_result(work);
+}
+
 template <class K>
 consteval auto deduce_expected_kernel_ret() {
-    if constexpr (requires(K& w) { w.result(); })
-        return std::type_identity<decltype(std::declval<K&>().result())>{};
-    else
-        return std::type_identity<void>{};
+    if constexpr (requires(K& w) { w.result(); }) return std::type_identity<decltype(std::declval<K&>().result())>{};
+    else return std::type_identity<void>{};
 }
 
 template <class Kernel>
@@ -41,22 +44,17 @@ consteval sizetype parallel_elem_size() noexcept {
         return sizeof(std::iter_value_t<typename Kernel::unchecked_iterator_type>);
     else if constexpr (requires { typename Kernel::unchecked_iterator1_type; })
         return sizeof(std::iter_value_t<typename Kernel::unchecked_iterator1_type>);
-    else
-        return sizeof(typename Kernel::vector_value_type);
+    else return sizeof(typename Kernel::vector_value_type);
 }
 
 template <class F, class... Args>
 raze_always_inline constexpr auto make_kernel(Args&&... args) {
 #if defined(raze_cpp_clang) && raze_cpp_clang < 1800
-    if constexpr (requires { typename F::kernel(std::forward<Args>(args)...); }) {
+    if constexpr (requires { typename F::kernel(std::forward<Args>(args)...); })
         return typename F::kernel(std::forward<Args>(args)...);
-    }
-    else if constexpr (requires { typename F::template kernel<Args...>(std::forward<Args>(args)...); }) {
+    else if constexpr (requires { typename F::template kernel<Args...>(std::forward<Args>(args)...); })
         return typename F::template kernel<Args...>(std::forward<Args>(args)...);
-    }
-    else {
-        return typename F::template kernel<std::remove_cvref_t<Args>...>(std::forward<Args>(args)...);
-    }
+    else return typename F::template kernel<std::remove_cvref_t<Args>...>(std::forward<Args>(args)...);
 #else
     return typename F::kernel(std::forward<Args>(args)...);
 #endif
@@ -82,9 +80,6 @@ concept vla_same_width_tag = !vx::vla_tag_type<Tag> || same_width_proj<Proj, It,
 
 template <class T>
 concept scalar_tag = std::same_as<T, vx::scalar_tag>;
-
-template <class T>
-concept tail_tag = requires { typename T::original_type; } && !vx::simd_type<T>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
 #endif

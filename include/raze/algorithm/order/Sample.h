@@ -76,8 +76,7 @@ struct sample_t : Traits, dispatchable<sample_t<Traits>> {
 				while (_first != _sent) {
 					++seen;
 					const difference_type idx = detail::uniform_bounded_index<difference_type>(_g, seen);
-					if (idx < _n)
-						_out[idx] = *_first;
+					if (idx < _n) _out[idx] = *_first;
 					++_first;
 				}
 

@@ -30,12 +30,10 @@ constexpr void insertion_sort(It first, It last, Comp& comp, Proj& proj) {
 
 template <class It, class Comp, class Proj>
 constexpr void sort3(It a, It b, It c, Comp& comp, Proj& proj) {
-	if (algorithm::invoke(comp, algorithm::invoke(proj, *b), algorithm::invoke(proj, *a)))
-		std::ranges::iter_swap(a, b);
+	if (algorithm::invoke(comp, algorithm::invoke(proj, *b), algorithm::invoke(proj, *a))) std::ranges::iter_swap(a, b);
 	if (algorithm::invoke(comp, algorithm::invoke(proj, *c), algorithm::invoke(proj, *b))) {
 		std::ranges::iter_swap(b, c);
-		if (algorithm::invoke(comp, algorithm::invoke(proj, *b), algorithm::invoke(proj, *a)))
-			std::ranges::iter_swap(a, b);
+		if (algorithm::invoke(comp, algorithm::invoke(proj, *b), algorithm::invoke(proj, *a))) std::ranges::iter_swap(a, b);
 	}
 }
 
@@ -47,13 +45,20 @@ constexpr It unguarded_partition_pivot(It first, It last, Comp& comp, Proj& proj
 
 	auto pivot_it = first + 1;
 	std::ranges::iter_swap(pivot_it, mid);
+	using proj_res_t = decltype(algorithm::invoke(proj, *pivot_it));
+	using pivot_store_t = std::conditional_t<
+		std::is_trivially_copyable_v<std::remove_cvref_t<proj_res_t>> &&
+		sizeof(std::remove_cvref_t<proj_res_t>) <= sizeof(void*) * 2,
+		std::remove_cvref_t<proj_res_t>,
+		proj_res_t>;
+	pivot_store_t pivot_val = algorithm::invoke(proj, *pivot_it);
 
 	auto i = pivot_it;
 	auto j = back;
 
 	for (;;) {
-		do { ++i; } while (algorithm::invoke(comp, algorithm::invoke(proj, *i), algorithm::invoke(proj, *pivot_it)));
-		do { --j; } while (algorithm::invoke(comp, algorithm::invoke(proj, *pivot_it), algorithm::invoke(proj, *j)));
+		do { ++i; } while (algorithm::invoke(comp, algorithm::invoke(proj, *i), pivot_val));
+		do { --j; } while (algorithm::invoke(comp, pivot_val, algorithm::invoke(proj, *j)));
 		if (i >= j) break;
 		std::ranges::iter_swap(i, j);
 	}

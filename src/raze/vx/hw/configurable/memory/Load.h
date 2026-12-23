@@ -95,34 +95,37 @@ struct configurable_load_t {
                 const auto& condition = opts[options::condition_key];
 
                 if constexpr (Mask::has_alternative)
-                    meta::for_each([&mem] <class Chunk, class MaskChunk, class SourceChunk> (
-                        Chunk& chunk, const MaskChunk& mchunk, const SourceChunk& src_chunk) raze_always_inline_lambda
+                    meta::for_each_index([&mem] <class Idx, class Chunk, class MaskChunk, class SourceChunk> (
+                        Idx, Chunk& chunk, const MaskChunk& mchunk, const SourceChunk& src_chunk) raze_always_inline_lambda
                     {
                         if constexpr (Options::contains(aligned))
                             chunk = load_<Abi::isa, Value, is_safe>(arch_tag<Abi::isa>, mem, ustorage(mchunk), ustorage(src_chunk), aligned_policy{});
                         else
                             chunk = load_<Abi::isa, Value, is_safe>(arch_tag<Abi::isa>, mem, ustorage(mchunk), ustorage(src_chunk));
 
-                        algorithm::advance_bytes(mem, sizeof(Value) * Chunk::size);
+                        if constexpr (Idx::value + 1 < meta::size_v<V>)
+                            algorithm::advance_bytes(mem, sizeof(Value) * Chunk::size);
                     }, x, condition.mask(), condition.alternative());
                 else
-                    meta::for_each([&mem] <class Chunk, class MaskChunk> (
-                        Chunk& chunk, const MaskChunk& mchunk) raze_always_inline_lambda
+                    meta::for_each_index([&mem] <class Idx, class Chunk, class MaskChunk> (
+                        Idx, Chunk& chunk, const MaskChunk& mchunk) raze_always_inline_lambda
                     {
                         if constexpr (Options::contains(aligned))
                             chunk = load_<Abi::isa, typename Chunk::unwrapped_type, Value, is_safe>(arch_tag<Abi::isa>, mem, ustorage(mchunk), aligned_policy{});
                         else
                             chunk = load_<Abi::isa, typename Chunk::unwrapped_type, Value, is_safe>(arch_tag<Abi::isa>, mem, ustorage(mchunk));
 
-                        algorithm::advance_bytes(mem, sizeof(Value) * Chunk::size);
+                        if constexpr (Idx::value + 1 < meta::size_v<V>)
+                            algorithm::advance_bytes(mem, sizeof(Value) * Chunk::size);
                     }, x, condition.mask());
             }
             else {
-                meta::for_each([&mem] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
+                meta::for_each_index([&mem] <class Idx, class Chunk> (Idx, Chunk& chunk) raze_always_inline_lambda {
                     if constexpr (Options::contains(aligned)) chunk = load_<Abi::isa, typename Chunk::unwrapped_type>(arch_tag<Abi::isa>, mem, aligned_policy{});
                     else chunk = load_<Abi::isa, typename Chunk::unwrapped_type>(arch_tag<Abi::isa>, mem);
 
-                    algorithm::advance_bytes(mem, sizeof(Value) * Chunk::size);
+                    if constexpr (Idx::value + 1 < meta::size_v<V>)
+                        algorithm::advance_bytes(mem, sizeof(Value) * Chunk::size);
                 }, x);
             }
 
@@ -180,11 +183,6 @@ struct configurable_load_t {
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
- * void print_vec(const char* label, const auto& v) {
- *     std::cout << label << ": ";
- *     for (int i = 0; i < v.size(); ++i) std::cout << v[i] << (i + 1 < v.size() ? ' ' : '\n');
- * }
- *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
@@ -194,17 +192,17 @@ struct configurable_load_t {
  *     const auto v = raze::vx::load<V>[raze::vx::aligned](data.data());
  *     const auto m = (v > 20); // [false, false, true, true]
  *
- *     print_vec("aligned", v);
- *     print_vec("maskz  ", raze::vx::load<V>[m][raze::vx::safe](data.data()));
- *     print_vec("merged ", raze::vx::load<V>[m, src](data.data()));
+ *     std::cout << "aligned: " << v << '\n';
+ *     std::cout << "maskz  : " << raze::vx::load<V>[m][raze::vx::safe](data.data()) << '\n';
+ *     std::cout << "merged : " << raze::vx::load<V>[m, src](data.data()) << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
- * aligned: 10 20 30 40
- * maskz  : 0 0 30 40
- * merged : 99 98 30 40
+ * aligned: [10, 20, 30, 40]
+ * maskz  : [0, 0, 30, 40]
+ * merged : [99, 98, 30, 40]
  * ```
  *
  * ### See also

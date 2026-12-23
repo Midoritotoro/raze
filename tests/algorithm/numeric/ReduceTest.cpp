@@ -1,7 +1,11 @@
 #include <tests/rts/rts.h>
 #include <raze/algorithm/numeric/Reduce.h>
+#include <raze/vx/Algorithm.h>
 
+#include <algorithm>
 #include <array>
+#include <cstdint>
+#include <limits>
 #include <list>
 #include <numeric>
 #include <ranges>
@@ -89,4 +93,90 @@ RTTS_CASE_TPL("raze::algorithm::reduce fuzz", rtts::algorithm::all_types)
 <class T>(rtts::type<T>) {
     for (unsigned seed : fuzz_seeds)
         reduce_fuzz<T>(seed, 40);
+};
+
+RTTS_CASE("raze::algorithm::reduce extended ops and AST callables") {
+    namespace opt = raze::options;
+    namespace vx = raze::vx;
+
+    auto xnor_op = [](auto a, auto b) { return ~(a ^ b); };
+    auto land_op = [](auto a, auto b) { return a && b; };
+    auto lor_op  = [](auto a, auto b) { return a || b; };
+    auto add_op  = [](auto a, auto b) { return a + b; };
+    auto mul_op  = [](auto a, auto b) { return a * b; };
+
+    for (size_t sz : { size_t(0), size_t(1), size_t(7), size_t(31), size_t(64), size_t(137) }) {
+        std::vector<int> vi(sz);
+        std::vector<uint32_t> vu(sz);
+        for (size_t i = 0; i < sz; ++i) {
+            vi[i] = static_cast<int>((i * 17 + 5) % 97) - 48;
+            vu[i] = static_cast<uint32_t>(i * 2654435761u + 13u);
+        }
+
+        const int exp_add  = std::reduce(vi.begin(), vi.end(), 11, std::plus<>{});
+        const int exp_min  = sz ? std::min(-5, *std::ranges::min_element(vi)) : -5;
+        const int exp_max  = sz ? std::max(-100, *std::ranges::max_element(vi)) : -100;
+        const uint32_t exp_xnor = std::reduce(vu.begin(), vu.end(), 0xA5A5A5A5u,
+            [](uint32_t a, uint32_t b) { return ~(a ^ b); });
+
+        RTTS_EQUAL(raze::algorithm::reduce(vi, 11, add_op), exp_add);
+        RTTS_EQUAL(raze::algorithm::reduce(vi, -5, vx::vertical_min), exp_min);
+        RTTS_EQUAL(raze::algorithm::reduce(vi, -5, std::ranges::min), exp_min);
+        RTTS_EQUAL(raze::algorithm::reduce(vi, -100, vx::vertical_max), exp_max);
+        RTTS_EQUAL(raze::algorithm::reduce(vi, -100, std::ranges::max), exp_max);
+        RTTS_EQUAL(raze::algorithm::reduce(vu, 0xA5A5A5A5u, xnor_op), exp_xnor);
+        RTTS_EQUAL(raze::algorithm::reduce[opt::fscalar](vu, 0xA5A5A5A5u, xnor_op), exp_xnor);
+
+        // logical_and / logical_or with all-nonzero, containing-zero, and all-zero inputs.
+        std::vector<int> nz(sz, 3), has_zero(sz, 2), all_zero(sz, 0);
+        if (sz > 0) has_zero[sz / 2] = 0;
+
+        auto ref_land = [](const std::vector<int>& v, int init) {
+            return std::reduce(v.begin(), v.end(), init, std::logical_and<>{});
+        };
+        auto ref_lor = [](const std::vector<int>& v, int init) {
+            return std::reduce(v.begin(), v.end(), init, std::logical_or<>{});
+        };
+
+        for (int init : { 0, 1, 5 }) {
+            RTTS_EQUAL(raze::algorithm::reduce(nz, init, std::logical_and<>{}), ref_land(nz, init));
+            RTTS_EQUAL(raze::algorithm::reduce(has_zero, init, std::logical_and<>{}), ref_land(has_zero, init));
+            RTTS_EQUAL(raze::algorithm::reduce(all_zero, init, std::logical_and<>{}), ref_land(all_zero, init));
+            RTTS_EQUAL(raze::algorithm::reduce(nz, init, land_op), ref_land(nz, init));
+            RTTS_EQUAL(raze::algorithm::reduce(has_zero, init, land_op), ref_land(has_zero, init));
+
+            RTTS_EQUAL(raze::algorithm::reduce(nz, init, std::logical_or<>{}), ref_lor(nz, init));
+            RTTS_EQUAL(raze::algorithm::reduce(has_zero, init, std::logical_or<>{}), ref_lor(has_zero, init));
+            RTTS_EQUAL(raze::algorithm::reduce(all_zero, init, std::logical_or<>{}), ref_lor(all_zero, init));
+            RTTS_EQUAL(raze::algorithm::reduce(all_zero, init, lor_op), ref_lor(all_zero, init));
+            RTTS_EQUAL(raze::algorithm::reduce(has_zero, init, lor_op), ref_lor(has_zero, init));
+        }
+    }
+
+    // mul via generic lambda
+    std::vector<int> mv(64, 1);
+    mv[5] = 2; mv[33] = 3; mv[60] = 7;
+    RTTS_EQUAL(raze::algorithm::reduce(mv, 1, mul_op), 42);
+
+    // Floating-point min/max/logical_and/logical_or with negative values and -0.0f.
+    std::vector<float> vf(100);
+    for (size_t i = 0; i < vf.size(); ++i)
+        vf[i] = static_cast<float>(static_cast<int>(i) - 50) * 0.5f;
+    RTTS_EQUAL(raze::algorithm::reduce[opt::associative](vf, 1000.0f, vx::vertical_min), -25.0f);
+    RTTS_EQUAL(raze::algorithm::reduce[opt::associative](vf, -1000.0f, vx::vertical_max), 24.5f);
+    RTTS_EQUAL(raze::algorithm::reduce[opt::associative](vf, 1.0f, std::logical_and<>{}), 0.0f);
+    RTTS_EQUAL(raze::algorithm::reduce[opt::associative](vf, 0.0f, std::logical_or<>{}), 1.0f);
+
+    std::vector<float> neg_zero(64, -0.0f);
+    RTTS_EQUAL(raze::algorithm::reduce[opt::associative](neg_zero, 0.0f, std::logical_or<>{}), 0.0f);
+    RTTS_EQUAL(raze::algorithm::reduce[opt::associative](neg_zero, 1.0f, std::logical_and<>{}), 0.0f);
+    neg_zero[19] = 0.25f;
+    RTTS_EQUAL(raze::algorithm::reduce[opt::associative](neg_zero, 0.0f, std::logical_or<>{}), 1.0f);
+
+    // Negative init for int min/max with empty vector.
+    std::vector<int> empty_i;
+    RTTS_EQUAL(raze::algorithm::reduce(empty_i, -7, vx::vertical_min), -7);
+    RTTS_EQUAL(raze::algorithm::reduce(empty_i, -7, vx::vertical_max), -7);
+    RTTS_EQUAL(raze::algorithm::reduce(empty_i, 5, std::logical_and<>{}), 5);
+    RTTS_EQUAL(raze::algorithm::reduce(empty_i, 5, std::logical_or<>{}), 5);
 };

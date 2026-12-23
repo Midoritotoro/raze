@@ -29,15 +29,9 @@ struct algo_unroller_t {
         constexpr raze_always_inline auto operator()(sizetype aligned_size, sizetype tail_size, F& f) const
             requires(!std::same_as<Tag, vx::scalar_tag>)
         {
-            if constexpr (symmetric_kernel_for<F, Tag>) {
-                return algorithm::run_symmetric<Traits, Tag>(f);
-            }
-            else if constexpr (backward_kernel_for<F, Tag>) {
-                return algorithm::run_backward<Traits, Tag>(f);
-            }
-            else {
-                return typename options::unroller_t<Traits>::template impl<Tag>{}(aligned_size, tail_size, f);
-            }
+            if constexpr (symmetric_kernel_for<F, Tag>) return algorithm::run_symmetric<Traits, Tag>(f);
+            else if constexpr (backward_kernel_for<F, Tag>) return algorithm::run_backward<Traits, Tag>(f);
+            else return typename options::unroller_t<Traits>::template impl<Tag>{}(aligned_size, tail_size, f);
         }
 
         template <class F>
@@ -46,14 +40,10 @@ struct algo_unroller_t {
         {
             if constexpr (symmetric_kernel_for<F, Tag>) {
                 f();
-                if constexpr (requires { f.result(); }) return algorithm::kernel_result(f);
+                return algorithm::finish_kernel(f);
             }
-            else if constexpr (backward_kernel_for<F, Tag>) {
-                return algorithm::run_backward_tail<Tag>(tail_size, f);
-            }
-            else {
-                return typename options::unroller_t<Traits>::template impl<Tag>{}(tail_size, f);
-            }
+            else if constexpr (backward_kernel_for<F, Tag>) return algorithm::run_backward_tail<Tag>(tail_size, f);
+            else return typename options::unroller_t<Traits>::template impl<Tag>{}(tail_size, f);
         }
 
         template <class F>

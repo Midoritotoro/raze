@@ -157,12 +157,9 @@ struct configurable_shr_t: options::conditional_callable<configurable_shr_t, Opt
  *     const auto r2 = raze::vx::bit_shr[mask](vx, 2);
  *     const auto r3 = raze::vx::bit_shr[mask, alt](vx, 2);
  *
- *     std::cout << "unmasked: ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r1[i] << (i + 1 < V::size() ? ' ' : '\n');
- *     std::cout << "maskz   : ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r2[i] << (i + 1 < V::size() ? ' ' : '\n');
- *     std::cout << "merged  : ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r3[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "unmasked: " << r1 << '\n';
+ *     std::cout << "maskz   : " << r2 << '\n';
+ *     std::cout << "merged  : " << r3 << '\n';
  *     std::cout << "scalar  : " << raze::vx::bit_shr[true, 0](-16, 2u)
  *               << ", " << raze::vx::bit_shr[false, 99](-16, 2u) << '\n';
  * }
@@ -170,9 +167,9 @@ struct configurable_shr_t: options::conditional_callable<configurable_shr_t, Opt
  *
  * Possible output:
  * ```text
- * unmasked: 4 -4 8 -8
- * maskz   : 4 0 8 0
- * merged  : 4 98 8 96
+ * unmasked: [4, -4, 8, -8]
+ * maskz   : [4, 0, 8, 0]
+ * merged  : [4, 98, 8, 96]
  * scalar  : -4, 99
  * ```
  *

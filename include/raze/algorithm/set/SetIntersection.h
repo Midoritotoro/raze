@@ -61,12 +61,8 @@ struct set_intersection_t : Traits, dispatchable<set_intersection_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			while (_in1 != _sent1 && _in2 != _sent2) {
-				if (algorithm::invoke(_comp, algorithm::invoke(_proj1, *_in1), algorithm::invoke(_proj2, *_in2))) {
-					++_in1;
-				}
-				else if (algorithm::invoke(_comp, algorithm::invoke(_proj2, *_in2), algorithm::invoke(_proj1, *_in1))) {
-					++_in2;
-				}
+				if (algorithm::invoke(_comp, algorithm::invoke(_proj1, *_in1), algorithm::invoke(_proj2, *_in2))) ++_in1;
+				else if (algorithm::invoke(_comp, algorithm::invoke(_proj2, *_in2), algorithm::invoke(_proj1, *_in1))) ++_in2;
 				else {
 					*_out = *_in1;
 					++_in1;

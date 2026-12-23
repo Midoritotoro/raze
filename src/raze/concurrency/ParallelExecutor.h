@@ -54,6 +54,7 @@ struct parallel_desc {
 };
 
 using map_fn_t = void (*)(void* ctx, sizetype offset, sizetype count) noexcept;
+using chunk_fn_t = void (*)(void* ctx, sizetype worker_idx, sizetype offset, sizetype count) noexcept;
 
 template <sizetype ReqThreads, sizetype ReqGrain, sizetype ElemSize, sizetype AlignBytes>
 struct parallel_config {
@@ -90,7 +91,7 @@ constexpr raze_always_inline const concurrency::parallel_desc* select_cfg() noex
 __RAZE_CONCURRENCY_NAMESPACE_BEGIN
 
 struct parallel_executor {
-	using chunk_fn_t = void (*)(void* ctx, sizetype worker_idx, sizetype offset, sizetype count) noexcept;
+	using chunk_fn_t = concurrency::chunk_fn_t;
 
 	struct __parallel_plan {
 		thread_pool*   pool         = nullptr;
@@ -304,11 +305,16 @@ struct parallel_executor {
 
 	raze_never_inline static void wait_latch(spin_latch& latch, thread_pool& pool) noexcept {
 		__detail::spin_backoff backoff;
+		u32 empty_spins = 0;
 		while (!latch.try_wait()) {
-			if (pool.try_execute_one()) {
-				backoff.reset();
-				continue;
+			if ((empty_spins < 8) || ((empty_spins & 7u) == 0)) {
+				if (pool.try_execute_one()) {
+					backoff.reset();
+					empty_spins = 0;
+					continue;
+				}
 			}
+			++empty_spins;
 			backoff.wait_step();
 		}
 	}
@@ -586,6 +592,37 @@ struct parallel_executor {
 		return init;
 	}
 
+	template <class T, bool HasPool, class ChunkFn, class CombineOp>
+	raze_always_inline static void __dispatch_reduce_desc(
+		thread_pool* custom_pool,
+		sizetype total_size,
+		const parallel_desc* desc,
+		ChunkFn& chunk_fn,
+		T& init,
+		CombineOp& combine_op
+	) noexcept {
+		if constexpr (__use_stateless_val_reduce<T, CombineOp>) {
+			if constexpr (HasPool) {
+				if (custom_pool != nullptr) {
+					init = __parallel_reduce_with_pool_s<T, std::remove_reference_t<ChunkFn>, CombineOp>(
+						custom_pool, total_size, desc, chunk_fn, init);
+					return;
+				}
+			}
+			init = __parallel_reduce_default_s<T, std::remove_reference_t<ChunkFn>, CombineOp>(
+				total_size, desc, chunk_fn, init);
+		}
+		else {
+			if constexpr (HasPool) {
+				if (custom_pool != nullptr) {
+					__parallel_reduce_with_pool<T>(custom_pool, total_size, desc, chunk_fn, init, combine_op);
+					return;
+				}
+			}
+			__parallel_reduce_default<T>(total_size, desc, chunk_fn, init, combine_op);
+		}
+	}
+
 	template <class T, sizetype ReqThreads, sizetype ReqGrain, sizetype ElemSize, sizetype AlignBytes,
 		bool HasPool = true, class ChunkFn, class CombineOp>
 	raze_always_inline static void parallel_reduce_run(
@@ -603,26 +640,7 @@ struct parallel_executor {
 		}
 		else {
 			const auto* desc = par::select_cfg<ReqThreads, ReqGrain, ElemSize, AlignBytes>();
-			if constexpr (__use_stateless_val_reduce<T, CombineOp>) {
-				if constexpr (HasPool) {
-					if (custom_pool != nullptr) {
-						init = __parallel_reduce_with_pool_s<T, std::remove_reference_t<ChunkFn>, CombineOp>(
-							custom_pool, total_size, desc, chunk_fn, init);
-						return;
-					}
-				}
-				init = __parallel_reduce_default_s<T, std::remove_reference_t<ChunkFn>, CombineOp>(
-					total_size, desc, chunk_fn, init);
-			}
-			else {
-				if constexpr (HasPool) {
-					if (custom_pool != nullptr) {
-						__parallel_reduce_with_pool<T>(custom_pool, total_size, desc, chunk_fn, init, combine_op);
-						return;
-					}
-				}
-				__parallel_reduce_default<T>(total_size, desc, chunk_fn, init, combine_op);
-			}
+			__dispatch_reduce_desc<T, HasPool>(custom_pool, total_size, desc, chunk_fn, init, combine_op);
 		}
 	}
 
@@ -646,26 +664,11 @@ struct parallel_executor {
 			if (total_size <= desc->effective_grain())
 				return false;
 			if constexpr (__use_stateless_val_reduce<T, CombineOp>) {
-				if constexpr (HasPool) {
-					if (custom_pool != nullptr) {
-						init = __parallel_reduce_with_pool_s<T, std::remove_reference_t<ChunkFn>, CombineOp>(
-							custom_pool, total_size, desc, chunk_fn, init);
-						return true;
-					}
-				}
-				init = __parallel_reduce_default_s<T, std::remove_reference_t<ChunkFn>, CombineOp>(
-					total_size, desc, chunk_fn, init);
+				__dispatch_reduce_desc<T, HasPool>(custom_pool, total_size, desc, chunk_fn, init, combine_op);
 			}
 			else {
 				T acc = std::move(init);
-				if constexpr (HasPool) {
-					if (custom_pool != nullptr) {
-						__parallel_reduce_with_pool<T>(custom_pool, total_size, desc, chunk_fn, acc, combine_op);
-						init = std::move(acc);
-						return true;
-					}
-				}
-				__parallel_reduce_default<T>(total_size, desc, chunk_fn, acc, combine_op);
+				__dispatch_reduce_desc<T, HasPool>(custom_pool, total_size, desc, chunk_fn, acc, combine_op);
 				init = std::move(acc);
 			}
 			return true;
@@ -706,42 +709,33 @@ __RAZE_CONCURRENCY_NAMESPACE_END
 extern "C" raze_never_inline inline void raze_par_map_pool(
 	void*                                   custom_pool,
 	void*                                   ctx,
-	raze::concurrency::map_fn_t             fn,
+	raze::concurrency::chunk_fn_t           fn,
 	raze::sizetype                          total_size,
 	const raze::concurrency::parallel_desc* desc
 ) noexcept {
 	if (total_size <= desc->effective_grain() || desc->requested_threads() == 1) {
-		fn(ctx, raze::sizetype{ 0 }, total_size);
+		fn(ctx, raze::sizetype{ 0 }, raze::sizetype{ 0 }, total_size);
 		return;
 	}
 	auto* pool = static_cast<raze::concurrency::thread_pool*>(custom_pool);
 	raze::concurrency::parallel_executor::__parallel_plan plan;
 	raze::concurrency::parallel_executor::__prepare_parallel_desc(pool, total_size, desc, plan);
 	if (plan.worker_count <= 1) {
-		fn(ctx, raze::sizetype{ 0 }, total_size);
+		fn(ctx, raze::sizetype{ 0 }, raze::sizetype{ 0 }, total_size);
 		return;
 	}
-	struct map_adapter {
-		void*                       ctx;
-		raze::concurrency::map_fn_t fn;
-	} ad{ ctx, fn };
 	raze::concurrency::parallel_executor::__dispatch_chunks_erased(
-		*plan.pool, total_size, plan.geom, plan.worker_count,
-		static_cast<void*>(&ad),
-		+[](void* raw, raze::sizetype, raze::sizetype off, raze::sizetype cnt) noexcept {
-			auto* a = static_cast<map_adapter*>(raw);
-			a->fn(a->ctx, off, cnt);
-		});
+		*plan.pool, total_size, plan.geom, plan.worker_count, ctx, fn);
 }
 
 extern "C" raze_never_inline inline void raze_par_map(
 	void*                                   ctx,
-	raze::concurrency::map_fn_t             fn,
+	raze::concurrency::chunk_fn_t           fn,
 	raze::sizetype                          total_size,
 	const raze::concurrency::parallel_desc* desc
 ) noexcept {
 	if (total_size <= desc->effective_grain() || desc->requested_threads() == 1) {
-		fn(ctx, raze::sizetype{ 0 }, total_size);
+		fn(ctx, raze::sizetype{ 0 }, raze::sizetype{ 0 }, total_size);
 		return;
 	}
 	raze_par_map_pool(nullptr, ctx, fn, total_size, desc);
@@ -754,10 +748,10 @@ raze_always_inline void run_map(
 	concurrency::thread_pool* custom_pool,
 	sizetype total_size,
 	void* ctx,
-	concurrency::map_fn_t fn
+	concurrency::chunk_fn_t fn
 ) noexcept {
 	if constexpr (ReqThreads == 1) {
-		fn(ctx, sizetype{ 0 }, total_size);
+		fn(ctx, sizetype{ 0 }, sizetype{ 0 }, total_size);
 	}
 	else {
 		const auto* desc = select_cfg<ReqThreads, ReqGrain, ElemSize, AlignBytes>();

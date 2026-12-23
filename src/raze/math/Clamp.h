@@ -105,16 +105,13 @@ struct configurable_clamp_t : options::conditional_callable<configurable_clamp_t
  *
  *     const V r1 = raze::math::clamp(v, 0, 10);
  *     const V r2 = raze::math::clamp[m, alt](v, 0, 10);
- *     for (int i = 0; i < 4; ++i) std::cout << r1[i] << ' ';
- *     std::cout << "| ";
- *     for (int i = 0; i < 4; ++i) std::cout << r2[i] << ' ';
- *     std::cout << "| " << raze::math::clamp(15, 0, 10)
+ *     std::cout << r1 << " | " << r2 << " | " << raze::math::clamp(15, 0, 10)
  *               << ' ' << raze::math::clamp[false, -1](15, 0, 10) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * 0 4 10 8 | 99 4 10 8 | 10 -1
+ * [0, 4, 10, 8] | [99, 4, 10, 8] | 10 -1
  * ```
  *
  * ### See also

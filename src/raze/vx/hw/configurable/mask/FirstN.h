@@ -1,5 +1,6 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_MASK_FIRSTN_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_MASK_FIRSTN_H_
+#include <src/raze/meta/tuple/algorithm/ForEach.h>
 #include <src/raze/options/As.h>
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
@@ -149,26 +150,21 @@ struct configurable_first_n_t : options::conditional_callable<configurable_first
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
- * void print_mask(const char* label, const auto& m) {
- *     std::cout << label << ": ";
- *     for (int i = 0; i < m.size(); ++i) std::cout << m[i] << (i + 1 < m.size() ? ' ' : '\n');
- * }
- *
  * int main() {
  *     using Mask = raze::vx::simd_mask<int, raze::vx::fixed_abi<4>>;
  *
  *     std::cout << std::boolalpha;
- *     print_mask("first_n(0)", raze::vx::first_n(0, raze::options::as<Mask>{}));
- *     print_mask("first_n(2)", raze::vx::first_n(2, raze::options::as<Mask>{}));
- *     print_mask("first_n(5)", raze::vx::first_n(5, raze::options::as<Mask>{}));
+ *     std::cout << "first_n(0): " << raze::vx::first_n(0, raze::options::as<Mask>{}) << '\n';
+ *     std::cout << "first_n(2): " << raze::vx::first_n(2, raze::options::as<Mask>{}) << '\n';
+ *     std::cout << "first_n(5): " << raze::vx::first_n(5, raze::options::as<Mask>{}) << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
- * first_n(0): false false false false
- * first_n(2): true true false false
- * first_n(5): true true true true
+ * first_n(0): [false, false, false, false]
+ * first_n(2): [true, true, false, false]
+ * first_n(5): [true, true, true, true]
  * ```
  *
  * ### See also

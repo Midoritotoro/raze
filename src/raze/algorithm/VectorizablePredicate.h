@@ -12,9 +12,6 @@ __RAZE_ALGORITHM_NAMESPACE_BEGIN
 template <class It>
 using simd_value_t = vx::simd<std::iter_value_t<It>, vx::default_abi>;
 
-template <class It>
-using simd_mask_value_t = vx::simd_mask<std::iter_value_t<It>, vx::default_abi>;
-
 /**
  * @brief Checks if decayed type `T` is supported as a SIMD element type (arithmetic except `bool`).
  */
@@ -169,68 +166,35 @@ concept vectorizable_binary_function = valid_simd_target<T1> && valid_simd_targe
             std::declval<simd_target_t<T2>&>()) };
     };
 
-template <class Comp, class T = void>
-struct is_std_equal : std::false_type {};
+template <class Comp, class T, template <class> class StdOp, class RangesOp, class TargetOp>
+struct is_std_comparator : std::false_type {};
 
-template <>
-struct is_std_equal<std::equal_to<void>, void> : std::true_type {};
+template <template <class> class StdOp, class RangesOp, class TargetOp>
+struct is_std_comparator<StdOp<void>, void, StdOp, RangesOp, TargetOp> : std::true_type {};
 
-template <class T>
-struct is_std_equal<std::equal_to<void>, T> : std::true_type {};
+template <class T, template <class> class StdOp, class RangesOp, class TargetOp>
+struct is_std_comparator<StdOp<void>, T, StdOp, RangesOp, TargetOp> : std::true_type {};
 
-template <class T>
-struct is_std_equal<std::equal_to<T>, T> : std::true_type {};
+template <class T, template <class> class StdOp, class RangesOp, class TargetOp>
+struct is_std_comparator<StdOp<T>, T, StdOp, RangesOp, TargetOp> : std::true_type {};
 
-template <class T>
-struct is_std_equal<std::ranges::equal_to, T> : std::true_type {};
+template <class T, template <class> class StdOp, class RangesOp, class TargetOp>
+struct is_std_comparator<RangesOp, T, StdOp, RangesOp, TargetOp> : std::true_type {};
 
-template <class T>
-struct is_std_equal<meta::target_equal_to, T> : std::true_type {};
+template <class T, template <class> class StdOp, class RangesOp, class TargetOp>
+struct is_std_comparator<TargetOp, T, StdOp, RangesOp, TargetOp> : std::true_type {};
 
-template <class Comp, class T = void>
-concept is_equal_comparator = is_std_equal<std::remove_cvref_t<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Comp>>>, T>::value;
-
-template <class Comp, class T = void>
-struct is_std_less : std::false_type {};
-
-template <>
-struct is_std_less<std::less<void>, void> : std::true_type {};
-
-template <class T>
-struct is_std_less<std::less<void>, T> : std::true_type {};
-
-template <class T>
-struct is_std_less<std::less<T>, T> : std::true_type {};
-
-template <class T>
-struct is_std_less<std::ranges::less, T> : std::true_type {};
-
-template <class T>
-struct is_std_less<meta::target_less, T> : std::true_type {};
+template <class Comp>
+using unwrap_comparator_t = std::remove_cvref_t<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Comp>>>;
 
 template <class Comp, class T = void>
-struct is_std_greater : std::false_type {};
-
-template <>
-struct is_std_greater<std::greater<void>, void> : std::true_type {};
-
-template <class T>
-struct is_std_greater<std::greater<void>, T> : std::true_type {};
-
-template <class T>
-struct is_std_greater<std::greater<T>, T> : std::true_type {};
-
-template <class T>
-struct is_std_greater<std::ranges::greater, T> : std::true_type {};
-
-template <class T>
-struct is_std_greater<meta::target_greater, T> : std::true_type {};
+concept is_equal_comparator = is_std_comparator<unwrap_comparator_t<Comp>, T, std::equal_to, std::ranges::equal_to, meta::target_equal_to>::value;
 
 template <class Comp, class T = void>
-concept is_less_comparator = is_std_less<std::remove_cvref_t<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Comp>>>, T>::value;
+concept is_less_comparator = is_std_comparator<unwrap_comparator_t<Comp>, T, std::less, std::ranges::less, meta::target_less>::value;
 
 template <class Comp, class T = void>
-concept is_greater_comparator = is_std_greater<std::remove_cvref_t<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Comp>>>, T>::value;
+concept is_greater_comparator = is_std_comparator<unwrap_comparator_t<Comp>, T, std::greater, std::ranges::greater, meta::target_greater>::value;
 
 template <class T, class U>
 concept has_common_type = requires { typename std::common_type<T, U>::type; };

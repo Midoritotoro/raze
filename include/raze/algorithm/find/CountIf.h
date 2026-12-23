@@ -114,7 +114,8 @@ struct count_if_t : Traits, dispatchable<count_if_t<Traits>> {
         raze_always_inline void operator()(Tag, tail_mask_type auto const& ignore) {
             if (ignore.tail_bytes() == 0) return;
 
-            _count += vx::count_set[ignore](vx::convert<vector_value_type>(_predicate(_proj(vx::load<Tag>[ignore](algorithm::to_address(_iterator))))));
+            _count += vx::count_set[ignore](vx::convert<vector_value_type>(_predicate(_proj(
+                vx::load<Tag>[ignore](algorithm::to_address(_iterator))))));
         }
 
         template <predicated_vector_tag Tag>

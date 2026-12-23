@@ -15,8 +15,7 @@ constexpr void heap_sift_up(It first, Diff hole, Comp& comp, Proj& proj) {
 	if (hole <= 0) return;
 
 	Diff parent = (hole - 1) >> 1;
-	if (!algorithm::invoke(comp, algorithm::invoke(proj, first[parent]), algorithm::invoke(proj, first[hole])))
-		return;
+	if (!algorithm::invoke(comp, algorithm::invoke(proj, first[parent]), algorithm::invoke(proj, first[hole]))) return;
 
 	auto value = algorithm::iter_move(first + hole);
 	do {
@@ -36,12 +35,9 @@ constexpr void heap_sift_down(It first, Diff len, Diff hole, Comp& comp, Proj& p
 
 	if (child + 1 < len &&
 		algorithm::invoke(comp, algorithm::invoke(proj, first[child]), algorithm::invoke(proj, first[child + 1])))
-	{
 		++child;
-	}
 
-	if (!algorithm::invoke(comp, algorithm::invoke(proj, first[hole]), algorithm::invoke(proj, first[child])))
-		return;
+	if (!algorithm::invoke(comp, algorithm::invoke(proj, first[hole]), algorithm::invoke(proj, first[child]))) return;
 
 	auto value = algorithm::iter_move(first + hole);
 	do {
@@ -51,9 +47,7 @@ constexpr void heap_sift_down(It first, Diff len, Diff hole, Comp& comp, Proj& p
 		if (child >= len) break;
 		if (child + 1 < len &&
 			algorithm::invoke(comp, algorithm::invoke(proj, first[child]), algorithm::invoke(proj, first[child + 1])))
-		{
 			++child;
-		}
 	} while (algorithm::invoke(comp, algorithm::invoke(proj, value), algorithm::invoke(proj, first[child])));
 
 	first[hole] = std::move(value);
@@ -94,8 +88,7 @@ struct push_heap_t : Traits, dispatchable<push_heap_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			const auto n = _last - _first;
-			if (n > 1)
-				detail::heap_sift_up(_first, n - 1, _comp, _proj);
+			if (n > 1) detail::heap_sift_up(_first, n - 1, _comp, _proj);
 		}
 
 		raze_nodiscard constexpr raze_always_inline iterator_type result() {

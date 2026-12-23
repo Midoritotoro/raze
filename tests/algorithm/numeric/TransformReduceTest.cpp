@@ -1,7 +1,11 @@
 #include <tests/rts/rts.h>
 #include <raze/algorithm/numeric/TransformReduce.h>
+#include <raze/vx/Algorithm.h>
+#include <raze/math/Math.h>
 
+#include <algorithm>
 #include <array>
+#include <cstdint>
 #include <list>
 #include <numeric>
 #include <ranges>
@@ -104,4 +108,75 @@ RTTS_CASE_TPL("raze::algorithm::transform_reduce fuzz", rtts::algorithm::all_typ
 <class T>(rtts::type<T>) {
     for (unsigned seed : fuzz_seeds)
         transform_reduce_fuzz<T>(seed, 40);
+};
+
+RTTS_CASE("raze::algorithm::transform_reduce extended ops and generalized binary") {
+    namespace opt = raze::options;
+    namespace vx = raze::vx;
+
+    auto abs_diff = [](auto x, auto y) { return raze::math::abs(x - y); };
+    auto sq_diff  = [](auto x, auto y) { auto d = x - y; return d * d; };
+    auto xnor_op  = [](auto a, auto b) { return ~(a ^ b); };
+
+    for (size_t sz : { size_t(0), size_t(1), size_t(7), size_t(31), size_t(64), size_t(137) }) {
+        std::vector<int> a(sz), b(sz);
+        std::vector<uint32_t> ua(sz);
+        for (size_t i = 0; i < sz; ++i) {
+            a[i] = static_cast<int>((i * 13 + 3) % 41) - 20;
+            b[i] = static_cast<int>((i * 7 + 9) % 41) - 20;
+            ua[i] = static_cast<uint32_t>(i * 1103515245u + 12345u);
+        }
+
+        // Binary L2 squared distance (plus + sq_diff)
+        const int exp_l2 = std::transform_reduce(a.begin(), a.end(), b.begin(), 0, std::plus<>{},
+            [](int x, int y) { int d = x - y; return d * d; });
+        RTTS_EQUAL(raze::algorithm::transform_reduce(a, b, 0, std::plus<>{}, sq_diff), exp_l2);
+        RTTS_EQUAL(raze::algorithm::transform_reduce[opt::fscalar](a, b, 0, std::plus<>{}, sq_diff), exp_l2);
+
+        // Binary Chebyshev distance (max + abs_diff)
+        const int exp_cheb = std::transform_reduce(a.begin(), a.end(), b.begin(), 0,
+            [](int x, int y) { return x > y ? x : y; },
+            [](int x, int y) { return std::abs(x - y); });
+        RTTS_EQUAL(raze::algorithm::transform_reduce(a, b, 0, vx::vertical_max, abs_diff), exp_cheb);
+        RTTS_EQUAL(raze::algorithm::transform_reduce(a, b, 0, std::ranges::max, abs_diff), exp_cheb);
+
+        // Binary L1 distance (plus + abs_diff)
+        const int exp_l1 = std::transform_reduce(a.begin(), a.end(), b.begin(), 0, std::plus<>{},
+            [](int x, int y) { return std::abs(x - y); });
+        RTTS_EQUAL(raze::algorithm::transform_reduce(a, b, 0, std::plus<>{}, abs_diff), exp_l1);
+
+        // Binary min + plus
+        const int exp_min_sum = std::transform_reduce(a.begin(), a.end(), b.begin(), 1000,
+            [](int x, int y) { return x < y ? x : y; }, std::plus<>{});
+        RTTS_EQUAL(raze::algorithm::transform_reduce(a, b, 1000, vx::vertical_min, std::plus<>{}), exp_min_sum);
+
+        // Unary min, max, bit_xnor, logical_and, logical_or
+        const int exp_umin = std::transform_reduce(a.begin(), a.end(), 1000,
+            [](int x, int y) { return x < y ? x : y; }, [](int x) { return x * 2; });
+        const int exp_umax = std::transform_reduce(a.begin(), a.end(), -1000,
+            [](int x, int y) { return x > y ? x : y; }, [](int x) { return x * 2; });
+        const uint32_t exp_uxnor = std::transform_reduce(ua.begin(), ua.end(), ~0u,
+            [](uint32_t x, uint32_t y) { return ~(x ^ y); }, [](uint32_t x) { return x + 1u; });
+        const int exp_ulor = std::transform_reduce(a.begin(), a.end(), 0, std::logical_or<>{},
+            [](int x) { return x * x; });
+        const int exp_uland = std::transform_reduce(a.begin(), a.end(), 1, std::logical_and<>{},
+            [](int x) { return x + 100; });
+
+        RTTS_EQUAL(raze::algorithm::transform_reduce(a, 1000, vx::vertical_min, [](auto x) { return x * 2; }), exp_umin);
+        RTTS_EQUAL(raze::algorithm::transform_reduce(a, -1000, vx::vertical_max, [](auto x) { return x * 2; }), exp_umax);
+        RTTS_EQUAL(raze::algorithm::transform_reduce(ua, ~0u, xnor_op, [](auto x) { return x + 1u; }), exp_uxnor);
+        RTTS_EQUAL(raze::algorithm::transform_reduce(a, 0, std::logical_or<>{}, [](auto x) { return x * x; }), exp_ulor);
+        RTTS_EQUAL(raze::algorithm::transform_reduce(a, 1, std::logical_and<>{}, [](auto x) { return x + 100; }), exp_uland);
+    }
+
+    // Floating-point associative Chebyshev & L2
+    std::vector<float> fa(100), fb(100);
+    for (size_t i = 0; i < fa.size(); ++i) {
+        fa[i] = static_cast<float>(static_cast<int>(i % 19) - 9) * 0.5f;
+        fb[i] = static_cast<float>(static_cast<int>((i * 3) % 19) - 9) * 0.25f;
+    }
+    const float exp_fcheb = std::transform_reduce(fa.begin(), fa.end(), fb.begin(), 0.0f,
+        [](float x, float y) { return x > y ? x : y; },
+        [](float x, float y) { return std::abs(x - y); });
+    RTTS_EQUAL(raze::algorithm::transform_reduce[opt::associative](fa, fb, 0.0f, vx::vertical_max, abs_diff), exp_fcheb);
 };

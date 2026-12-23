@@ -188,12 +188,9 @@ struct configurable_not_t: options::conditional_callable<configurable_not_t, Opt
  *     const auto r3 = raze::vx::bit_not[mask, alt](vx);
  *
  *     std::cout << std::hex;
- *     std::cout << "unmasked: ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r1[i] << (i + 1 < V::size() ? ' ' : '\n');
- *     std::cout << "maskz   : ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r2[i] << (i + 1 < V::size() ? ' ' : '\n');
- *     std::cout << "merged  : ";
- *     for (int i = 0; i < V::size(); ++i) std::cout << r3[i] << (i + 1 < V::size() ? ' ' : '\n');
+ *     std::cout << "unmasked: " << r1 << '\n';
+ *     std::cout << "maskz   : " << r2 << '\n';
+ *     std::cout << "merged  : " << r3 << '\n';
  *     std::cout << "scalar  : " << raze::vx::bit_not[true, 0u](0xFFFFFF00u)
  *               << ", " << raze::vx::bit_not[false, 0x77u](0xFFFFFF00u) << '\n';
  * }
@@ -201,9 +198,9 @@ struct configurable_not_t: options::conditional_callable<configurable_not_t, Opt
  *
  * Possible output:
  * ```text
- * unmasked: ffffffff fffffff0 ff 0
- * maskz   : 0 0 ff 0
- * merged  : 1 2 ff 0
+ * unmasked: [ffffffff, fffffff0, ff, 0]
+ * maskz   : [0, 0, ff, 0]
+ * merged  : [1, 2, ff, 0]
  * scalar  : ff, 77
  * ```
  *
