@@ -1,6 +1,14 @@
-#ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_HEAP_ISHEAPUNTIL_H_
-#define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_HEAP_ISHEAPUNTIL_H_
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_HEAP_ISHEAPUNTIL_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_ISHEAPUNTIL_H_))
+#if !defined(__RAZE_IN_FOREACH_PASS)
+#  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_HEAP_ISHEAPUNTIL_H_ 1
+#endif
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
+#include <src/raze/vx/hw/configurable/bitwise/Or.h>
+#include <src/raze/vx/hw/configurable/mask/AnyOf.h>
+#include <src/raze/vx/hw/configurable/mask/FindFirstSet.h>
+#include <src/raze/vx/hw/configurable/memory/Load.h>
+#include <src/raze/vx/hw/configurable/shuffle/Shuffle.h>
 #include <raze/options/Options.h>
 #include <utility>
 #include <functional>
@@ -18,10 +26,22 @@ struct is_heap_until_t : Traits, dispatchable<is_heap_until_t<Traits>> {
 		using unchecked_sentinel_type = typename source_type::unchecked_sentinel_type;
 		using difference_type = std::iter_difference_t<unchecked_iterator_type>;
 
-		using vector_value_type = void;
+		using value_type = std::iter_value_t<unchecked_iterator_type>;
+		using vector_value_type = value_type;
 
 		static consteval bool vectorizable() noexcept {
-			return false;
+			return contiguous_source<source_type>
+				&& !traits::is_iterator_volatile_v<iterator_type>
+				&& vectorizable_projection<Projection, unchecked_iterator_type>
+				&& vectorizable_binary_predicate<Comp, projected_simd_t<unchecked_iterator_type, Projection>>;
+		}
+
+		template <class Tag, sizetype Half>
+		static consteval auto make_dup_half_pattern() noexcept {
+			constexpr sizetype W = Tag::size();
+			return [] <sizetype... Is> (std::index_sequence<Is...>) consteval {
+				return vx::shuffle_pattern<Tag, (Half * (W / 2) + Is / 2)...>{};
+			}(std::make_index_sequence<W>{});
 		}
 
 		raze_no_unique_address source_type _source;
@@ -54,6 +74,45 @@ struct is_heap_until_t : Traits, dispatchable<is_heap_until_t<Traits>> {
 			}
 
 			_result = last;
+		}
+
+		template <vectorizable_tag Tag>
+		raze_always_inline bool operator()(Tag, sizetype) requires(vx::native<Tag> && (Tag::size() >= 2)) {
+			const auto* base = algorithm::to_address(_first);
+			const sizetype n = static_cast<sizetype>(algorithm::iter_distance(_first, _sent));
+			constexpr sizetype W = Tag::size();
+			constexpr auto dup_lo = make_dup_half_pattern<Tag, 0>();
+			constexpr auto dup_hi = make_dup_half_pattern<Tag, 1>();
+
+			sizetype p = 0;
+			while (2 * p + 2 * W < n) {
+				const auto vp = vx::load<Tag>(base + p);
+				const auto bad_lo = _comp(_proj(vx::shuffle(vp, dup_lo)), _proj(vx::load<Tag>(base + 2 * p + 1)));
+				const auto bad_hi = _comp(_proj(vx::shuffle(vp, dup_hi)), _proj(vx::load<Tag>(base + 2 * p + 1 + W)));
+				if (vx::any_of(vx::bit_or(bad_lo, bad_hi))) {
+					if (vx::any_of(bad_lo)) _result = _first + (2 * p + 1 + static_cast<sizetype>(vx::find_first_set[vx::not_null](bad_lo)));
+					else _result = _first + (2 * p + 1 + W + static_cast<sizetype>(vx::find_first_set[vx::not_null](bad_hi)));
+					return false;
+				}
+				p += W;
+			}
+
+			sizetype parent = p;
+			for (sizetype child = 2 * p + 1; child < n; ++child) {
+				if (algorithm::invoke(_comp, algorithm::invoke(_proj, base[parent]), algorithm::invoke(_proj, base[child]))) {
+					_result = _first + child;
+					return false;
+				}
+				if ((child & 1) == 0) ++parent;
+			}
+
+			_result = _first + n;
+			return false;
+		}
+
+		raze_nodiscard constexpr raze_always_inline auto size() const {
+			const auto total = _source.size();
+			return total > 2 * sizeof(value_type) ? total / 2 : sizetype(0);
 		}
 
 		raze_nodiscard constexpr raze_always_inline iterator_type result() {
@@ -156,4 +215,11 @@ struct is_heap_until_t : Traits, dispatchable<is_heap_until_t<Traits>> {
 constexpr inline auto is_heap_until = options::function_with_traits<is_heap_until_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
+#endif
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_ISHEAPUNTIL_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/heap/IsHeapUntil.h>
+#  define RAZE_ALGO_TPL    is_heap_until_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_ISHEAPUNTIL_H_ 1
 #endif

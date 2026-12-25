@@ -38,9 +38,9 @@ raze_always_inline V right_shift_(x86_tag, V x, u32 shift) noexcept {
 				return as<V>(select_<ISA, i32>(x86_tag{}, high_shifted, low_shifted, _mm_set_epi32(-1, 0, -1, 0)));
 			}
 		}
-		else if constexpr (epu64<T>) return as<V>(_mm_srl_epi64(as<__m128i>(x), __right_shift_count(shift)));
+		else if constexpr (epu64<T> || pd<T>) return as<V>(_mm_srl_epi64(as<__m128i>(x), __right_shift_count(shift)));
 		else if constexpr (epi32<T>) return as<V>(_mm_sra_epi32(as<__m128i>(x), __right_shift_count(shift)));
-		else if constexpr (epu32<T>) return as<V>(_mm_srl_epi32(as<__m128i>(x), __right_shift_count(shift)));
+		else if constexpr (epu32<T> || ps<T>) return as<V>(_mm_srl_epi32(as<__m128i>(x), __right_shift_count(shift)));
 		else if constexpr (epi16<T>) return as<V>(_mm_sra_epi16(as<__m128i>(x), __right_shift_count(shift)));
 		else if constexpr (epu16<T>) return as<V>(_mm_srl_epi16(as<__m128i>(x), __right_shift_count(shift)));
 		else if constexpr (epu8<T>) {
@@ -78,9 +78,9 @@ raze_always_inline V right_shift_(x86_tag, V x, u32 shift) noexcept {
 					return as<V>(_mm256_blend_epi32(low_shifted, high_shifted, 0xAA));
 				}
 			}
-			else if constexpr (epu64<T>) return as<V>(_mm256_srl_epi64(as<__m256i>(x), __right_shift_count(shift)));
+			else if constexpr (epu64<T> || pd<T>) return as<V>(_mm256_srl_epi64(as<__m256i>(x), __right_shift_count(shift)));
 			else if constexpr (epi32<T>) return as<V>(_mm256_sra_epi32(as<__m256i>(x), __right_shift_count(shift)));
-			else if constexpr (epu32<T>) return as<V>(_mm256_srl_epi32(as<__m256i>(x), __right_shift_count(shift)));
+			else if constexpr (epu32<T> || ps<T>) return as<V>(_mm256_srl_epi32(as<__m256i>(x), __right_shift_count(shift)));
 			else if constexpr (epi16<T>) return as<V>(_mm256_sra_epi16(as<__m256i>(x), __right_shift_count(shift)));
 			else if constexpr (epu16<T>) return as<V>(_mm256_srl_epi16(as<__m256i>(x), __right_shift_count(shift)));
 			else if constexpr (epi8<T>) {
@@ -106,9 +106,9 @@ raze_always_inline V right_shift_(x86_tag, V x, u32 shift) noexcept {
 	}
 	else if constexpr (sizeof(V) == 64) {
 		if constexpr (epi64<T>) return as<V>(_mm512_sra_epi64(as<__m512i>(x), __right_shift_count(shift)));
-		else if constexpr (epu64<T>) return as<V>(_mm512_srl_epi64(as<__m512i>(x), __right_shift_count(shift)));
+		else if constexpr (epu64<T> || pd<T>) return as<V>(_mm512_srl_epi64(as<__m512i>(x), __right_shift_count(shift)));
 		else if constexpr (epi32<T>) return as<V>(_mm512_sra_epi32(as<__m512i>(x), __right_shift_count(shift)));
-		else if constexpr (epu32<T>) return as<V>(_mm512_srl_epi32(as<__m512i>(x), __right_shift_count(shift)));
+		else if constexpr (epu32<T> || ps<T>) return as<V>(_mm512_srl_epi32(as<__m512i>(x), __right_shift_count(shift)));
 		else if constexpr (has_avx512bw<ISA>) {
 			if constexpr (epi16<T>) return as<V>(_mm512_sra_epi16(as<__m512i>(x), __right_shift_count(shift)));
 			else if constexpr (epu16<T>) return as<V>(_mm512_srl_epi16(as<__m512i>(x), __right_shift_count(shift)));
@@ -138,17 +138,24 @@ raze_always_inline V right_shift_(x86_tag, V x, u32 shift) noexcept {
 		}
 	}
 	else {
-		V result = 0;
-
-		if (shift < sizeof(T) * 8) {
-			result = x >> shift;
+		if constexpr (std::floating_point<T>) {
+			if (shift >= sizeof(T) * 8) return V(0);
+			using U = typename IntegerForSizeof<T>::Unsigned;
+			return math::bit_cast<V>(static_cast<U>(math::bit_cast<U>(x) >> shift));
 		}
 		else {
-			if constexpr (std::is_signed_v<T>)
-				result = x >> (sizeof(T) * 8 - 1);
-		}
+			V result = 0;
 
-		return result;
+			if (shift < sizeof(T) * 8) {
+				result = x >> shift;
+			}
+			else {
+				if constexpr (std::is_signed_v<T>)
+					result = x >> (sizeof(T) * 8 - 1);
+			}
+
+			return result;
+		}
 	}
 }
 
@@ -156,9 +163,9 @@ template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mas
 raze_always_inline V right_shift_(x86_tag, V x, u32 shift, M mask) noexcept {
 	if constexpr (sizeof(V) == 16 && has_avx512vl<ISA>) {
 		if constexpr (epi64<T>) return as<V>(_mm_maskz_sra_epi64(mask, as<__m128i>(x), __right_shift_count(shift)));
-		else if constexpr (epu64<T>) return as<V>(_mm_maskz_srl_epi64(mask, as<__m128i>(x), __right_shift_count(shift)));
+		else if constexpr (epu64<T> || pd<T>) return as<V>(_mm_maskz_srl_epi64(mask, as<__m128i>(x), __right_shift_count(shift)));
 		else if constexpr (epi32<T>) return as<V>(_mm_maskz_sra_epi32(mask, as<__m128i>(x), __right_shift_count(shift)));
-		else if constexpr (epu32<T>) return as<V>(_mm_maskz_srl_epi32(mask, as<__m128i>(x), __right_shift_count(shift)));
+		else if constexpr (epu32<T> || ps<T>) return as<V>(_mm_maskz_srl_epi32(mask, as<__m128i>(x), __right_shift_count(shift)));
 		else if constexpr (has_avx512bw<ISA>) {
 			if constexpr (epi16<T>) return as<V>(_mm_maskz_sra_epi16(mask, as<__m128i>(x), __right_shift_count(shift)));
 			else if constexpr (epu16<T>) return as<V>(_mm_maskz_srl_epi16(mask, as<__m128i>(x), __right_shift_count(shift)));
@@ -166,9 +173,9 @@ raze_always_inline V right_shift_(x86_tag, V x, u32 shift, M mask) noexcept {
 	}
 	else if constexpr (sizeof(V) == 32 && has_avx512vl<ISA>) {
 		if constexpr (epi64<T>) return as<V>(_mm256_maskz_sra_epi64(mask, as<__m256i>(x), __right_shift_count(shift)));
-		else if constexpr (epu64<T>) return as<V>(_mm256_maskz_srl_epi64(mask, as<__m256i>(x), __right_shift_count(shift)));
+		else if constexpr (epu64<T> || pd<T>) return as<V>(_mm256_maskz_srl_epi64(mask, as<__m256i>(x), __right_shift_count(shift)));
 		else if constexpr (epi32<T>) return as<V>(_mm256_maskz_sra_epi32(mask, as<__m256i>(x), __right_shift_count(shift)));
-		else if constexpr (epu32<T>) return as<V>(_mm256_maskz_srl_epi32(mask, as<__m256i>(x), __right_shift_count(shift)));
+		else if constexpr (epu32<T> || ps<T>) return as<V>(_mm256_maskz_srl_epi32(mask, as<__m256i>(x), __right_shift_count(shift)));
 		else if constexpr (has_avx512bw<ISA>) {
 			if constexpr (epi16<T>) return as<V>(_mm256_maskz_sra_epi16(mask, as<__m256i>(x), __right_shift_count(shift)));
 			else if constexpr (epu16<T>) return as<V>(_mm256_maskz_srl_epi16(mask, as<__m256i>(x), __right_shift_count(shift)));
@@ -176,9 +183,9 @@ raze_always_inline V right_shift_(x86_tag, V x, u32 shift, M mask) noexcept {
 	}
 	else if constexpr (sizeof(V) == 64) {
 		if constexpr (epi64<T>) return as<V>(_mm512_maskz_sra_epi64(mask, as<__m512i>(x), __right_shift_count(shift)));
-		else if constexpr (epu64<T>) return as<V>(_mm512_maskz_srl_epi64(mask, as<__m512i>(x), __right_shift_count(shift)));
+		else if constexpr (epu64<T> || pd<T>) return as<V>(_mm512_maskz_srl_epi64(mask, as<__m512i>(x), __right_shift_count(shift)));
 		else if constexpr (epi32<T>) return as<V>(_mm512_maskz_sra_epi32(mask, as<__m512i>(x), __right_shift_count(shift)));
-		else if constexpr (epu32<T>) return as<V>(_mm512_maskz_srl_epi32(mask, as<__m512i>(x), __right_shift_count(shift)));
+		else if constexpr (epu32<T> || ps<T>) return as<V>(_mm512_maskz_srl_epi32(mask, as<__m512i>(x), __right_shift_count(shift)));
 		else if constexpr (has_avx512bw<ISA>) {
 			if constexpr (epi16<T>) return as<V>(_mm512_maskz_sra_epi16(mask, as<__m512i>(x), __right_shift_count(shift)));
 			else if constexpr (epu16<T>) return as<V>(_mm512_maskz_srl_epi16(mask, as<__m512i>(x), __right_shift_count(shift)));
@@ -192,9 +199,9 @@ template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mas
 raze_always_inline V right_shift_(x86_tag, V x, u32 shift, M mask, V src) noexcept {
 	if constexpr (sizeof(V) == 16 && has_avx512vl<ISA>) {
 		if constexpr (epi64<T>) return as<V>(_mm_mask_sra_epi64(as<__m128i>(src), mask, as<__m128i>(x), __right_shift_count(shift)));
-		else if constexpr (epu64<T>) return as<V>(_mm_mask_srl_epi64(as<__m128i>(src), mask, as<__m128i>(x), __right_shift_count(shift)));
+		else if constexpr (epu64<T> || pd<T>) return as<V>(_mm_mask_srl_epi64(as<__m128i>(src), mask, as<__m128i>(x), __right_shift_count(shift)));
 		else if constexpr (epi32<T>) return as<V>(_mm_mask_sra_epi32(as<__m128i>(src), mask, as<__m128i>(x), __right_shift_count(shift)));
-		else if constexpr (epu32<T>) return as<V>(_mm_mask_srl_epi32(as<__m128i>(src), mask, as<__m128i>(x), __right_shift_count(shift)));
+		else if constexpr (epu32<T> || ps<T>) return as<V>(_mm_mask_srl_epi32(as<__m128i>(src), mask, as<__m128i>(x), __right_shift_count(shift)));
 		else if constexpr (has_avx512bw<ISA>) {
 			if constexpr (epi16<T>) return as<V>(_mm_mask_sra_epi16(as<__m128i>(src), mask, as<__m128i>(x), __right_shift_count(shift)));
 			else if constexpr (epu16<T>) return as<V>(_mm_mask_srl_epi16(as<__m128i>(src), mask, as<__m128i>(x), __right_shift_count(shift)));
@@ -202,9 +209,9 @@ raze_always_inline V right_shift_(x86_tag, V x, u32 shift, M mask, V src) noexce
 	}
 	else if constexpr (sizeof(V) == 32 && has_avx512vl<ISA>) {
 		if constexpr (epi64<T>) return as<V>(_mm256_mask_sra_epi64(as<__m256i>(src), mask, as<__m256i>(x), __right_shift_count(shift)));
-		else if constexpr (epu64<T>) return as<V>(_mm256_mask_srl_epi64(as<__m256i>(src), mask, as<__m256i>(x), __right_shift_count(shift)));
+		else if constexpr (epu64<T> || pd<T>) return as<V>(_mm256_mask_srl_epi64(as<__m256i>(src), mask, as<__m256i>(x), __right_shift_count(shift)));
 		else if constexpr (epi32<T>) return as<V>(_mm256_mask_sra_epi32(as<__m256i>(src), mask, as<__m256i>(x), __right_shift_count(shift)));
-		else if constexpr (epu32<T>) return as<V>(_mm256_mask_srl_epi32(as<__m256i>(src), mask, as<__m256i>(x), __right_shift_count(shift)));
+		else if constexpr (epu32<T> || ps<T>) return as<V>(_mm256_mask_srl_epi32(as<__m256i>(src), mask, as<__m256i>(x), __right_shift_count(shift)));
 		else if constexpr (has_avx512bw<ISA>) {
 			if constexpr (epi16<T>) return as<V>(_mm256_mask_sra_epi16(as<__m256i>(src), mask, as<__m256i>(x), __right_shift_count(shift)));
 			else if constexpr (epu16<T>) return as<V>(_mm256_mask_srl_epi16(as<__m256i>(src), mask, as<__m256i>(x), __right_shift_count(shift)));
@@ -212,9 +219,9 @@ raze_always_inline V right_shift_(x86_tag, V x, u32 shift, M mask, V src) noexce
 	}
 	else if constexpr (sizeof(V) == 64) {
 		if constexpr (epi64<T>) return as<V>(_mm512_mask_sra_epi64(as<__m512i>(src), mask, as<__m512i>(x), __right_shift_count(shift)));
-		else if constexpr (epu64<T>) return as<V>(_mm512_mask_srl_epi64(as<__m512i>(src), mask, as<__m512i>(x), __right_shift_count(shift)));
+		else if constexpr (epu64<T> || pd<T>) return as<V>(_mm512_mask_srl_epi64(as<__m512i>(src), mask, as<__m512i>(x), __right_shift_count(shift)));
 		else if constexpr (epi32<T>) return as<V>(_mm512_mask_sra_epi32(as<__m512i>(src), mask, as<__m512i>(x), __right_shift_count(shift)));
-		else if constexpr (epu32<T>) return as<V>(_mm512_mask_srl_epi32(as<__m512i>(src), mask, as<__m512i>(x), __right_shift_count(shift)));
+		else if constexpr (epu32<T> || ps<T>) return as<V>(_mm512_mask_srl_epi32(as<__m512i>(src), mask, as<__m512i>(x), __right_shift_count(shift)));
 		else if constexpr (has_avx512bw<ISA>) {
 			if constexpr (epi16<T>) return as<V>(_mm512_mask_sra_epi16(as<__m512i>(src), mask, as<__m512i>(x), __right_shift_count(shift)));
 			else if constexpr (epu16<T>) return as<V>(_mm512_mask_srl_epi16(as<__m512i>(src), mask, as<__m512i>(x), __right_shift_count(shift)));

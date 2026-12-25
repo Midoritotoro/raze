@@ -10,8 +10,10 @@ __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
 template <class Traits>
 struct transform_inclusive_scan_t : Traits, dispatchable<transform_inclusive_scan_t<Traits>> {
-	template <source Source, destination Destination, class BinaryOp, class UnaryOp>
-	struct no_init_kernel {
+	struct no_init_tag {};
+
+	template <source Source, destination Destination, class BinaryOp, class UnaryOp, class T = no_init_tag>
+	struct kernel {
 		using source_type = std::remove_cvref_t<Source>;
 		using dest_type = std::remove_cvref_t<Destination>;
 
@@ -35,8 +37,10 @@ struct transform_inclusive_scan_t : Traits, dispatchable<transform_inclusive_sca
 		unchecked_out_iterator_type _out;
 		raze_no_unique_address BinaryOp _bop;
 		raze_no_unique_address UnaryOp _uop;
+		raze_no_unique_address T _init{};
 
-		constexpr explicit no_init_kernel(Source&& src, Destination&& dst, BinaryOp bop, UnaryOp uop)
+		constexpr explicit kernel(Source&& src, Destination&& dst, BinaryOp bop, UnaryOp uop)
+			requires(std::same_as<T, no_init_tag>)
 			: _source(std::forward<Source>(src)),
 			  _dest(std::forward<Destination>(dst)),
 			  _in(_source.ubegin()),
@@ -46,52 +50,8 @@ struct transform_inclusive_scan_t : Traits, dispatchable<transform_inclusive_sca
 			  _uop(std::move(uop))
 		{}
 
-		raze_always_inline constexpr void operator()() {
-			if (_in == _sent) return;
-
-			auto acc = algorithm::invoke(_uop, *_in);
-			*_out = acc;
-			++_out;
-			for (++_in; _in != _sent; ++_in, ++_out) {
-				acc = algorithm::invoke(_bop, std::move(acc), algorithm::invoke(_uop, *_in));
-				*_out = acc;
-			}
-		}
-
-		raze_nodiscard constexpr raze_always_inline
-		std::ranges::in_out_result<iterator_type, out_iterator_type> result() {
-			return { _source.wrap(std::move(_in)), _dest.wrap(std::move(_out)) };
-		}
-	};
-
-	template <source Source, destination Destination, class BinaryOp, class UnaryOp, class T>
-	struct init_kernel {
-		using source_type = std::remove_cvref_t<Source>;
-		using dest_type = std::remove_cvref_t<Destination>;
-
-		using iterator_type = typename source_type::iterator_type;
-		using out_iterator_type = typename dest_type::iterator_type;
-
-		using unchecked_iterator_type = typename source_type::unchecked_iterator_type;
-		using unchecked_sentinel_type = typename source_type::unchecked_sentinel_type;
-		using unchecked_out_iterator_type = typename dest_type::unchecked_iterator_type;
-
-		using vector_value_type = void;
-
-		static consteval bool vectorizable() noexcept {
-			return false;
-		}
-
-		raze_no_unique_address source_type _source;
-		raze_no_unique_address dest_type _dest;
-		unchecked_iterator_type _in;
-		raze_no_unique_address unchecked_sentinel_type _sent;
-		unchecked_out_iterator_type _out;
-		raze_no_unique_address BinaryOp _bop;
-		raze_no_unique_address UnaryOp _uop;
-		T _init;
-
-		constexpr explicit init_kernel(Source&& src, Destination&& dst, BinaryOp bop, UnaryOp uop, T init)
+		constexpr explicit kernel(Source&& src, Destination&& dst, BinaryOp bop, UnaryOp uop, T init)
+			requires(!std::same_as<T, no_init_tag>)
 			: _source(std::forward<Source>(src)),
 			  _dest(std::forward<Destination>(dst)),
 			  _in(_source.ubegin()),
@@ -103,9 +63,22 @@ struct transform_inclusive_scan_t : Traits, dispatchable<transform_inclusive_sca
 		{}
 
 		raze_always_inline constexpr void operator()() {
-			for (; _in != _sent; ++_in, ++_out) {
-				_init = algorithm::invoke(_bop, std::move(_init), algorithm::invoke(_uop, *_in));
-				*_out = _init;
+			if constexpr (std::same_as<T, no_init_tag>) {
+				if (_in == _sent) return;
+
+				auto acc = algorithm::invoke(_uop, *_in);
+				*_out = acc;
+				++_out;
+				for (++_in; _in != _sent; ++_in, ++_out) {
+					acc = algorithm::invoke(_bop, std::move(acc), algorithm::invoke(_uop, *_in));
+					*_out = acc;
+				}
+			}
+			else {
+				for (; _in != _sent; ++_in, ++_out) {
+					_init = algorithm::invoke(_bop, std::move(_init), algorithm::invoke(_uop, *_in));
+					*_out = _init;
+				}
 			}
 		}
 
@@ -114,9 +87,6 @@ struct transform_inclusive_scan_t : Traits, dispatchable<transform_inclusive_sca
 			return { _source.wrap(std::move(_in)), _dest.wrap(std::move(_out)) };
 		}
 	};
-
-	template <class... Args>
-	struct kernel;
 
 	template <std::input_iterator It, std::sentinel_for<It> Sent, std::weakly_incrementable Out,
 		class BinaryOp, class UnaryOp>
@@ -127,13 +97,8 @@ struct transform_inclusive_scan_t : Traits, dispatchable<transform_inclusive_sca
 				std::decay_t<std::invoke_result_t<UnaryOp&, std::iter_reference_t<It>>>,
 				std::invoke_result_t<UnaryOp&, std::iter_reference_t<It>>>)
 	{
-		auto src = get_source(std::move(first), std::move(last));
-		auto dst = get_destination(std::move(result));
-		auto work = no_init_kernel<decltype(src), decltype(dst),
-			decltype(traits::fwd_fn(bop)), decltype(traits::fwd_fn(uop))>(
-			std::move(src), std::move(dst), traits::fwd_fn(bop), traits::fwd_fn(uop));
-		work();
-		return work.result();
+		return this->dispatch(get_source(std::move(first), std::move(last)),
+			get_destination(std::move(result)), traits::fwd_fn(bop), traits::fwd_fn(uop));
 	}
 
 	template <std::ranges::input_range R, std::weakly_incrementable Out,
@@ -145,13 +110,8 @@ struct transform_inclusive_scan_t : Traits, dispatchable<transform_inclusive_sca
 				std::decay_t<std::invoke_result_t<UnaryOp&, std::ranges::range_reference_t<R>>>,
 				std::invoke_result_t<UnaryOp&, std::ranges::range_reference_t<R>>>)
 	{
-		auto src = get_source(std::forward<R>(r));
-		auto dst = get_destination(std::move(result));
-		auto work = no_init_kernel<decltype(src), decltype(dst),
-			decltype(traits::fwd_fn(bop)), decltype(traits::fwd_fn(uop))>(
-			std::move(src), std::move(dst), traits::fwd_fn(bop), traits::fwd_fn(uop));
-		work();
-		return work.result();
+		return this->dispatch(get_source(std::forward<R>(r)),
+			get_destination(std::move(result)), traits::fwd_fn(bop), traits::fwd_fn(uop));
 	}
 
 	template <std::input_iterator It, std::sentinel_for<It> Sent, std::weakly_incrementable Out,
@@ -161,13 +121,8 @@ struct transform_inclusive_scan_t : Traits, dispatchable<transform_inclusive_sca
 		requires(std::invocable<UnaryOp&, std::iter_reference_t<It>> &&
 			std::invocable<BinaryOp&, T, std::invoke_result_t<UnaryOp&, std::iter_reference_t<It>>>)
 	{
-		auto src = get_source(std::move(first), std::move(last));
-		auto dst = get_destination(std::move(result));
-		auto work = init_kernel<decltype(src), decltype(dst),
-			decltype(traits::fwd_fn(bop)), decltype(traits::fwd_fn(uop)), T>(
-			std::move(src), std::move(dst), traits::fwd_fn(bop), traits::fwd_fn(uop), std::move(init));
-		work();
-		return work.result();
+		return this->dispatch(get_source(std::move(first), std::move(last)),
+			get_destination(std::move(result)), traits::fwd_fn(bop), traits::fwd_fn(uop), std::move(init));
 	}
 
 	template <std::ranges::input_range R, std::weakly_incrementable Out,
@@ -177,13 +132,8 @@ struct transform_inclusive_scan_t : Traits, dispatchable<transform_inclusive_sca
 		requires(std::invocable<UnaryOp&, std::ranges::range_reference_t<R>> &&
 			std::invocable<BinaryOp&, T, std::invoke_result_t<UnaryOp&, std::ranges::range_reference_t<R>>>)
 	{
-		auto src = get_source(std::forward<R>(r));
-		auto dst = get_destination(std::move(result));
-		auto work = init_kernel<decltype(src), decltype(dst),
-			decltype(traits::fwd_fn(bop)), decltype(traits::fwd_fn(uop)), T>(
-			std::move(src), std::move(dst), traits::fwd_fn(bop), traits::fwd_fn(uop), std::move(init));
-		work();
-		return work.result();
+		return this->dispatch(get_source(std::forward<R>(r)),
+			get_destination(std::move(result)), traits::fwd_fn(bop), traits::fwd_fn(uop), std::move(init));
 	}
 };
 

@@ -1,6 +1,9 @@
-#ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_EXCLUSIVESCAN_H_
-#define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_EXCLUSIVESCAN_H_
-#include <src/raze/algorithm/UncheckedAlgorithms.h>
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_EXCLUSIVESCAN_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_EXCLUSIVESCAN_H_))
+#if !defined(__RAZE_IN_FOREACH_PASS)
+#  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_EXCLUSIVESCAN_H_ 1
+#endif
+#include <src/raze/algorithm/numeric/ScanCommon.h>
 #include <raze/options/Options.h>
 #include <algorithm>
 #include <functional>
@@ -22,10 +25,17 @@ struct exclusive_scan_t : Traits, dispatchable<exclusive_scan_t<Traits>> {
 		using unchecked_sentinel_type = typename source_type::unchecked_sentinel_type;
 		using unchecked_out_iterator_type = typename dest_type::unchecked_iterator_type;
 
-		using vector_value_type = void;
+		using value_type = std::iter_value_t<unchecked_iterator_type>;
+		using vector_value_type = value_type;
+		static constexpr reduce_op op_kind = classify_reduce_op<BinaryOp, value_type>();
 
 		static consteval bool vectorizable() noexcept {
-			return false;
+			return contiguous_source<source_type> && contiguous_destination<dest_type>
+				&& !traits::is_iterator_volatile_v<iterator_type>
+				&& !traits::is_iterator_volatile_v<out_iterator_type>
+				&& std::same_as<T, value_type>
+				&& std::same_as<value_type, destination_value_t<dest_type>>
+				&& scan_op_vectorizable<Traits, value_type, BinaryOp>();
 		}
 
 		raze_no_unique_address source_type _source;
@@ -52,6 +62,31 @@ struct exclusive_scan_t : Traits, dispatchable<exclusive_scan_t<Traits>> {
 				*_out = std::move(_init);
 				_init = std::move(next);
 			}
+		}
+
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(Tag, sizetype aligned_size) requires(vx::native<Tag>) {
+			const auto* in_ptr = algorithm::to_address(_in);
+			auto* out_ptr = algorithm::to_address(_out);
+			const auto* aligned_end = bytes_pointer_offset(in_ptr, aligned_size);
+			auto carry_v = vx::broadcast<Tag>(_init);
+
+			raze_disable_unrolling
+			while (in_ptr != aligned_end) {
+				const auto inc_v = simd_scan_combine<op_kind>(carry_v, simd_prefix_scan<op_kind>(vx::load<Tag>(in_ptr)));
+				const auto exc_v = vx::slide_right_merge(inc_v, carry_v, std::integral_constant<sizetype, 1>{});
+				vx::store(out_ptr, exc_v);
+				carry_v = vx::splat<Tag::size() - 1>(inc_v);
+				advance_bytes(in_ptr, out_ptr, sizeof(Tag));
+			}
+
+			_init = carry_v[0];
+			source_type::from_ptr(_in, in_ptr);
+			dest_type::from_ptr(_out, out_ptr);
+		}
+
+		raze_nodiscard constexpr raze_always_inline auto size() const {
+			return _source.size();
 		}
 
 		raze_nodiscard constexpr raze_always_inline
@@ -155,4 +190,11 @@ struct exclusive_scan_t : Traits, dispatchable<exclusive_scan_t<Traits>> {
 constexpr inline auto exclusive_scan = options::function_with_traits<exclusive_scan_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
+#endif
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_EXCLUSIVESCAN_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/numeric/ExclusiveScan.h>
+#  define RAZE_ALGO_TPL    exclusive_scan_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_EXCLUSIVESCAN_H_ 1
 #endif

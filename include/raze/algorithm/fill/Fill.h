@@ -134,8 +134,8 @@ struct fill_t : Traits, dispatchable<fill_t<Traits>> {
 			_iterator += static_cast<std::iter_difference_t<unchecked_iterator_type>>(count);
 		}
 
-		constexpr raze_always_inline iterator_type result() const {
-			return _source.wrap(_iterator);
+		constexpr raze_always_inline iterator_type result() {
+			return _source.wrap(std::move(_iterator));
 		}
 
 		raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size() requires(constexpr_sized_source<Source>) {

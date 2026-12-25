@@ -12,6 +12,10 @@ raze_always_inline auto invoke_unmasked(Op, const Args&... args) noexcept {
         auto&& [a, b] = std::tie(args...);
         return vx::bit_shl(a, static_cast<u32>(b));
     }
+    else if constexpr (std::same_as<Op, expr_ops::shl_sat_op>) {
+        auto&& [a, b] = std::tie(args...);
+        return vx::bit_shl[vx::saturated](a, static_cast<u32>(b));
+    }
     else if constexpr (std::same_as<Op, expr_ops::shr_op>) {
         auto&& [a, b] = std::tie(args...);
         return vx::bit_shr(a, static_cast<u32>(b));
@@ -108,6 +112,10 @@ raze_always_inline auto invoke_masked_z(const M& m, const Args&... args) noexcep
         auto&& [a, b] = std::tie(args...);
         return vx::bit_shl[m](a, static_cast<u32>(b));
     }
+    else if constexpr (std::same_as<BaseOp, expr_ops::shl_sat_op>) {
+        auto&& [a, b] = std::tie(args...);
+        return vx::bit_shl[vx::saturated][m](a, static_cast<u32>(b));
+    }
     else if constexpr (std::same_as<BaseOp, expr_ops::shr_op>) {
         auto&& [a, b] = std::tie(args...);
         return vx::bit_shr[m](a, static_cast<u32>(b));
@@ -147,6 +155,10 @@ raze_always_inline auto invoke_masked_m(const M& m, const Alt& alt, const Args&.
     if constexpr (std::same_as<BaseOp, expr_ops::shl_op>) {
         auto&& [a, b] = std::tie(args...);
         return vx::bit_shl[m][src](a, static_cast<u32>(b));
+    }
+    else if constexpr (std::same_as<BaseOp, expr_ops::shl_sat_op>) {
+        auto&& [a, b] = std::tie(args...);
+        return vx::bit_shl[vx::saturated][m][src](a, static_cast<u32>(b));
     }
     else if constexpr (std::same_as<BaseOp, expr_ops::shr_op>) {
         auto&& [a, b] = std::tie(args...);

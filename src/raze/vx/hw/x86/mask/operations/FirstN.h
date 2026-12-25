@@ -41,7 +41,14 @@ raze_always_inline auto first_n_(x86_tag, u64 elements) noexcept {
 
         if constexpr (has_bmi2<ISA>) {
             if constexpr (sizeof(M) <= 4) return static_cast<M>(_bzhi_u32(static_cast<u32>(full_mask), clamped));
+#if defined(raze_processor_x86_64)
             else return static_cast<M>(_bzhi_u64(static_cast<u64>(full_mask), clamped));
+#else
+            else {
+                if (clamped >= N) return full_mask;
+                return static_cast<M>((M(1) << clamped) - 1);
+            }
+#endif
         }
         else {
             if (clamped >= N)

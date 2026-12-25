@@ -47,7 +47,9 @@ template <arch::ISA ISA, arithmetic_type T, sve_sizeless_type V>
 raze_nodiscard raze_always_inline V rotate_right_(armsve_tag, V x, i32 shift) noexcept {
     const std::size_t vl = static_cast<std::size_t>(sve_vl_for<V, T>());
     if (vl <= 1) return x;
-    const std::size_t sh = static_cast<std::size_t>(shift) % vl;
+    const std::size_t sh = (shift >= 0)
+        ? (static_cast<std::size_t>(shift) % vl)
+        : ((vl - (static_cast<std::size_t>(-static_cast<std::int64_t>(shift)) % vl)) % vl);
     if (sh == 0) return x;
     return rotate_left_<ISA, T>(armsve_tag{}, x, static_cast<i32>(vl - sh));
 }

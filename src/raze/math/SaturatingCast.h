@@ -1,6 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_MATH_SATURATINGCAST_H_
 #define RAZE_GUARD_SRC_RAZE_MATH_SATURATINGCAST_H_
 #include <src/raze/vx/Concepts.h>
+#include <src/raze/vx/hw/configurable/Elementwise.h>
 #include <concepts>
 #include <limits>
 #include <type_traits>
@@ -64,7 +65,7 @@ __RAZE_MATH_NAMESPACE_BEGIN
  * ### See also
  * `raze::math::clamp`
 */
-template <vx::arithmetic_type R, vx::arithmetic_type T>
+template <vx::scalar_arithmetic_type R, vx::scalar_arithmetic_type T>
 raze_always_inline constexpr R saturating_cast(T x) noexcept {
 	constexpr int digits_r = std::numeric_limits<R>::digits;
 	constexpr int digits_t = std::numeric_limits<T>::digits;

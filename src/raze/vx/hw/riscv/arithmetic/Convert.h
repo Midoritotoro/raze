@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_RISCV_ARITHMETIC_CONVERT_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_RISCV_ARITHMETIC_CONVERT_H_
+#include <src/raze/meta/tuple/algorithm/Cat.h>
+#include <src/raze/meta/tuple/storage/Apply.h>
 #include <src/raze/vx/hw/riscv/RiscvCommon.h>
 #include <src/raze/vx/hw/cpu/Convert.h>
 #include <limits>
@@ -65,7 +67,7 @@ raze_nodiscard raze_always_inline auto rvv_widen_u32_u64(vuint32m1_t x) noexcept
 
 template <arch::ISA ISA, bool Saturated, arithmetic_type From, arithmetic_type To, rvv_intrin_type V>
 raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> convert_(riscv_tag, V x) noexcept 
-    requires (rvv_convert_ret_is_rvv_<deduce_convert_return_type<ISA, From, To, V>>())
+    requires ((sizeof(To) >= sizeof(From)) && rvv_convert_ret_is_rvv_<deduce_convert_return_type<ISA, From, To, V>>())
 {
     using R = deduce_convert_return_type<ISA, From, To, V>;
     constexpr std::size_t vl_from = rvv_vl<From>();

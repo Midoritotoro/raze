@@ -270,10 +270,12 @@ consteval u64 tier_feature_mask(ISA tier) noexcept {
                 bit(features::POPCNT) | bit(features::BMI1) | bit(features::LZCNT);
         case ISA::AVX512VLBWDQ:
             return feature_mask_of(ISA::AVX512VLBWDQ) |
+                bit(features::AVX2) | bit(features::FMA3) |
                 bit(features::AVX512CD) | bit(features::POPCNT) |
                 bit(features::BMI1) | bit(features::BMI2) | bit(features::LZCNT);
         case ISA::AVX512VBMI2VLDQ:
             return feature_mask_of(ISA::AVX512VBMI2VLDQ) |
+                bit(features::AVX2) | bit(features::FMA3) |
                 bit(features::AVX512CD) | bit(features::POPCNT) |
                 bit(features::BMI1) | bit(features::BMI2) | bit(features::LZCNT);
         case ISA::NEON:
@@ -503,7 +505,7 @@ inline u64 ProcessorFeatures::init_cache() noexcept {
         if (leaf7_eax >= 1) {
             std::memset(registers.data(), 0, registers.size() * sizeof(u32));
             cpuidex(registers.data(), 7, 1);
-            fsrs = ((registers[0] >> 10) & 1) != 0;
+            fsrs = ((registers[0] >> 11) & 1) != 0;
         }
     }
 

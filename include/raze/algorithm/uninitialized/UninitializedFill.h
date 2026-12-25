@@ -1,5 +1,6 @@
 #ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_UNINITIALIZED_UNINITIALIZEDFILL_H_
 #define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_UNINITIALIZED_UNINITIALIZEDFILL_H_
+#include <raze/algorithm/fill/Fill.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <raze/algorithm/uninitialized/DestroyAt.h>
 
@@ -14,10 +15,19 @@ struct uninitialized_fill_t : Traits, dispatchable<uninitialized_fill_t<Traits>>
 		using unchecked_iterator_type = typename source_type::unchecked_iterator_type;
 		using unchecked_sentinel_type = typename source_type::unchecked_sentinel_type;
 
+		using value_type = std::iter_value_t<unchecked_iterator_type>;
 		using vector_value_type = void;
 
 		static consteval bool vectorizable() noexcept {
 			return false;
+		}
+
+		static consteval bool native() noexcept {
+			return contiguous_source<source_type>
+				&& !traits::is_iterator_volatile_v<iterator_type>
+				&& std::same_as<std::remove_cvref_t<T>, value_type>
+				&& std::is_trivially_copy_constructible_v<value_type>
+				&& std::is_trivially_copy_assignable_v<value_type>;
 		}
 
 		raze_no_unique_address source_type _source;
@@ -39,6 +49,10 @@ struct uninitialized_fill_t : Traits, dispatchable<uninitialized_fill_t<Traits>>
 			for (; _cur != _sent; ++_cur)
 				std::construct_at(std::addressof(*_cur), _value);
 			guard.active = false;
+		}
+
+		raze_always_inline void operator()(native_tag) requires(native()) {
+			_cur = algorithm::fill[options::drop_alignment<Traits>()](_first, _sent, _value);
 		}
 
 		raze_nodiscard constexpr raze_always_inline iterator_type result() {

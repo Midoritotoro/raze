@@ -20,7 +20,7 @@ template <std::unsigned_integral T>
 raze_always_inline i32 lzcnt_clz(T v) noexcept {
     constexpr auto digits = std::numeric_limits<T>::digits;
 
-#if defined(raze_cpp_msvc_only)
+#if defined(raze_cpp_msvc_only) && defined(raze_processor_x86)
     if constexpr (digits == 64) {
 #  if defined(raze_processor_x86_64)
         return static_cast<i32>(__lzcnt64(static_cast<u64>(v)));

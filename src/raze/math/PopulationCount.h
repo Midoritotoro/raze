@@ -16,6 +16,7 @@
 #include <concepts>
 #include <limits>
 
+raze_warning_push
 raze_disable_warning_msvc(4293)
 
 __RAZE_MATH_NAMESPACE_BEGIN
@@ -122,9 +123,10 @@ constexpr raze_always_inline i32 popcnt_n_bits(T v) noexcept {
     static_assert(Bits <= 64);
     static_assert(Bits <= raze_sizeof_in_bits(T));
 
-    constexpr auto max_for_n_bits = (Bits == raze_sizeof_in_bits(T))
-        ? math::max_limit<T>()
-        : T(((T(1) << Bits) - 1));
+    constexpr auto max_for_n_bits = []() consteval noexcept -> T {
+        if constexpr (Bits == raze_sizeof_in_bits(T)) return math::max_limit<T>();
+        else return static_cast<T>((T(1) << Bits) - 1);
+    }();
     constexpr sizetype mask_size = (Bits <= 8) ? 1 : (Bits <= 16) ? 2 : (Bits <= 32) ? 4 : 8;
 
     using UT = typename IntegerForSize<mask_size>::Unsigned;
@@ -132,4 +134,5 @@ constexpr raze_always_inline i32 popcnt_n_bits(T v) noexcept {
 }
 
 __RAZE_MATH_NAMESPACE_END
+raze_warning_pop
 #endif

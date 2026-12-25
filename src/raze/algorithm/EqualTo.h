@@ -85,8 +85,8 @@ constexpr bool in_integral_range(Source v) noexcept {
     else return v <= static_cast<std::make_unsigned_t<Target>>(std::numeric_limits<Target>::max());
 }
 
-template <class ElemT, class Proj, class T, class Fn>
-raze_always_inline constexpr decltype(auto) with_equal_to(const T& value, Fn&& fn) {
+template <template <class> class CmpTpl, class ElemT, class Proj, class T, class Fn>
+raze_always_inline constexpr decltype(auto) with_bound_cmp(const T& value, Fn&& fn) {
     using DecayedElem = std::remove_cvref_t<ElemT>;
     using DecayedVal = std::decay_t<const T&>;
 
@@ -102,22 +102,37 @@ raze_always_inline constexpr decltype(auto) with_equal_to(const T& value, Fn&& f
                           (std::is_signed_v<ProjectedElem> == std::is_signed_v<DecayedVal> ||
                            (sizeof(ProjectedElem) < sizeof(DecayedVal) && std::is_signed_v<DecayedVal>)))
             {
-                if (in_integral_range<ProjectedElem>(value)) return fn(equal_to<ProjectedElem>(static_cast<ProjectedElem>(value)));
-                return fn(equal_to<DecayedVal>(value));
+                if (in_integral_range<ProjectedElem>(value)) return fn(CmpTpl<ProjectedElem>(static_cast<ProjectedElem>(value)));
+                return fn(CmpTpl<DecayedVal>(value));
             }
             else if constexpr (std::floating_point<ProjectedElem> && std::floating_point<DecayedVal>) {
-                if (value >= static_cast<DecayedVal>(std::numeric_limits<ProjectedElem>::lowest()) &&
-                    value <= static_cast<DecayedVal>(std::numeric_limits<ProjectedElem>::max()))
-                {
-                    const auto narrowed = static_cast<ProjectedElem>(value);
-                    if (static_cast<DecayedVal>(narrowed) == value) return fn(equal_to<ProjectedElem>(narrowed));
+                if constexpr (sizeof(ProjectedElem) >= sizeof(DecayedVal)) {
+                    return fn(CmpTpl<ProjectedElem>(static_cast<ProjectedElem>(value)));
                 }
-                return fn(equal_to<DecayedVal>(value));
+                else {
+                    if (value >= static_cast<DecayedVal>(std::numeric_limits<ProjectedElem>::lowest()) &&
+                        value <= static_cast<DecayedVal>(std::numeric_limits<ProjectedElem>::max()))
+                    {
+                        const auto narrowed = static_cast<ProjectedElem>(value);
+                        if (static_cast<DecayedVal>(narrowed) == value) return fn(CmpTpl<ProjectedElem>(narrowed));
+                    }
+                    return fn(CmpTpl<DecayedVal>(value));
+                }
             }
         }
     }
 
-    return fn(equal_to<DecayedVal>(value));
+    return fn(CmpTpl<DecayedVal>(value));
+}
+
+template <class ElemT, class Proj, class T, class Fn>
+raze_always_inline constexpr decltype(auto) with_equal_to(const T& value, Fn&& fn) {
+    return algorithm::with_bound_cmp<equal_to, ElemT, Proj>(value, std::forward<Fn>(fn));
+}
+
+template <class ElemT, class Proj, class T, class Fn>
+raze_always_inline constexpr decltype(auto) with_not_equal_to(const T& value, Fn&& fn) {
+    return algorithm::with_bound_cmp<not_equal_to, ElemT, Proj>(value, std::forward<Fn>(fn));
 }
 
 template <class P> struct is_algo_equal_to : std::false_type {};

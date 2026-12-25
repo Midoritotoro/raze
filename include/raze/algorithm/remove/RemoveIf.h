@@ -62,7 +62,7 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
 				algorithm::prefetch_read<options::get_prefetch_distance<Traits>()>(in_ptr);
 				const auto loaded = vx::load<Tag>(in_ptr);
 				const auto mask = vx::convert<vector_value_type>(_predicate(_proj(loaded)));
-				out_ptr = algorithm::compact_store<Traits, Tag>(out_ptr, loaded, mask);
+				out_ptr = algorithm::compact_store<Traits, Tag, true>(out_ptr, loaded, mask);
 				advance_bytes(in_ptr, sizeof(Tag));
 			} while (in_ptr != aligned_end);
 
@@ -85,7 +85,7 @@ struct remove_if_t : Traits, dispatchable<remove_if_t<Traits>> {
 		}
 
 		raze_always_inline void operator()(predicated_tag) {
-			source_type::from_ptr(_in_iterator, algorithm::to_address(_in_sentinel));
+			source_type::from_ptr(_in_iterator, algorithm::to_address(_in_iterator) + static_cast<sizetype>(algorithm::iter_distance(_in_iterator, _in_sentinel)));
 		}
 
 		constexpr raze_always_inline std::ranges::subrange<iterator_type> result() const {

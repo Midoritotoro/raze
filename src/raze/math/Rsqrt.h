@@ -52,7 +52,7 @@ struct rsqrt_kernel {
  * V operator()(const V& x) const noexcept;
  *
  * template <std::floating_point T>
- * constexpr T operator()(const T& x) const noexcept;
+ * T operator()(const T& x) const noexcept;
  * ```
  *
  * ### Parameters

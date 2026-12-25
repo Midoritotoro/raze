@@ -7,6 +7,8 @@
 #include <src/raze/vx/hw/configurable/Elementwise.h>
 #include <src/raze/vx/hw/configurable/arithmetic/VerticalMax.h>
 #include <src/raze/vx/hw/configurable/arithmetic/VerticalMin.h>
+#include <src/raze/vx/hw/configurable/compare/IsLess.h>
+#include <src/raze/vx/hw/configurable/merge/Select.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN
 
@@ -28,12 +30,14 @@ struct configurable_clamp_t : options::conditional_callable<configurable_clamp_t
     raze_nodiscard raze_always_inline constexpr std::common_type_t<T1, T2, T3>
         operator()(const T1& v, const T2& low, const T3& high) const noexcept
     {
-        using T = std::common_type_t<T1, T2, T3>;
-        return options::dispatch_call(*this, static_cast<T>(v), static_cast<T>(low), static_cast<T>(high));
+        return options::dispatch_call(*this, v, low, high);
     }
 
-    template <vx::scalar_arithmetic_type T>
-    static raze_always_inline constexpr T deferred_call(auto opts, const T& v, const T& low, const T& high) noexcept {
+    template <vx::scalar_arithmetic_type T1, vx::scalar_arithmetic_type T2, vx::scalar_arithmetic_type T3>
+    static raze_always_inline constexpr std::common_type_t<T1, T2, T3>
+        deferred_call(auto opts, const T1& v, const T2& low, const T3& high) noexcept
+    {
+        using T = std::common_type_t<T1, T2, T3>;
         using Mask = options::fetch_t<options::condition_key, Options>;
 
         if constexpr (options::complete_mask<Mask>) {
@@ -41,19 +45,26 @@ struct configurable_clamp_t : options::conditional_callable<configurable_clamp_t
             const auto mask = condition.mask();
 
             if constexpr (Mask::has_alternative)
-                return mask ? math::min(math::max(v, low), high) : static_cast<T>(condition.alternative());
+                return mask ? static_cast<T>(math::min(math::max(v, low), high)) : static_cast<T>(condition.alternative());
             else
-                return mask ? math::min(math::max(v, low), high) : T(0);
+                return mask ? static_cast<T>(math::min(math::max(v, low), high)) : T(0);
         }
         else {
-            return math::min(math::max(v, low), high);
+            return static_cast<T>(math::min(math::max(v, low), high));
         }
     }
 
     template <class V>
         requires (vx::simd_type<V> || vx::vla_simd_type<V>)
     static raze_always_inline V deferred_call(auto opts, const V& v, const V& low, const V& high) noexcept {
-        return vx::vmin[opts](vx::vmax(v, low), high);
+        using Elem = typename vx::__elem_value_type<V>::type;
+        if constexpr (std::floating_point<Elem>) {
+            const auto clamped = vx::select(vx::is_less(v, low), low, vx::select(vx::is_less(high, v), high, v));
+            return vx::select[opts](clamped);
+        }
+        else {
+            return vx::vmin[opts](vx::vmax(v, low), high);
+        }
     }
 };
 

@@ -12,7 +12,7 @@ raze_nodiscard raze_always_inline V rsqrt_(armneon_tag, V x) noexcept {
         const auto a = neon_f32(x);
         if constexpr (Raw) {
             const auto e = vrsqrteq_f32(a);
-            return as<V>(vmulq_f32(e, vrsqrtsq_f32(vmulq_f32(e, e), a)));
+            return as<V>(vmulq_f32(e, vrsqrtsq_f32(vmulq_f32(a, e), e)));
         }
         else return as<V>(vdivq_f32(vdupq_n_f32(1.0f), vsqrtq_f32(a)));
     }
@@ -20,7 +20,7 @@ raze_nodiscard raze_always_inline V rsqrt_(armneon_tag, V x) noexcept {
         const auto a = neon_f64(x);
         if constexpr (Raw) {
             const auto e = vrsqrteq_f64(a);
-            return as<V>(vmulq_f64(e, vrsqrtsq_f64(vmulq_f64(e, e), a)));
+            return as<V>(vmulq_f64(e, vrsqrtsq_f64(vmulq_f64(a, e), e)));
         }
         else return as<V>(vdivq_f64(vdupq_n_f64(1.0), vsqrtq_f64(a)));
     }

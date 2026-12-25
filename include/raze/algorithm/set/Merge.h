@@ -1,6 +1,9 @@
-#ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_SET_MERGE_H_
-#define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_SET_MERGE_H_
-#include <src/raze/algorithm/UncheckedAlgorithms.h>
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_SET_MERGE_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_MERGE_H_))
+#if !defined(__RAZE_IN_FOREACH_PASS)
+#  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_SET_MERGE_H_ 1
+#endif
+#include <src/raze/algorithm/set/SetCommon.h>
 #include <raze/options/Options.h>
 #include <algorithm>
 #include <functional>
@@ -26,10 +29,15 @@ struct merge_t : Traits, dispatchable<merge_t<Traits>> {
 		using unchecked_sentinel2_type = typename source2_type::unchecked_sentinel_type;
 		using unchecked_out_iterator_type = typename dest_type::unchecked_iterator_type;
 
-		using vector_value_type = void;
+		using value_type = std::iter_value_t<unchecked_iterator1_type>;
+		using vector_value_type = value_type;
+		static constexpr bool is_greater = is_greater_comparator<Comp, value_type>;
 
 		static consteval bool vectorizable() noexcept {
-			return false;
+			return set_vectorizable_inputs<source1_type, source2_type, Comp, Proj1, Proj2>()
+				&& contiguous_destination<dest_type>
+				&& !traits::is_iterator_volatile_v<out_iterator_type>
+				&& std::same_as<value_type, destination_value_t<dest_type>>;
 		}
 
 		raze_no_unique_address source1_type _source1;
@@ -76,6 +84,48 @@ struct merge_t : Traits, dispatchable<merge_t<Traits>> {
 				*_out = *_in1;
 			for (; _in2 != _sent2; ++_in2, ++_out)
 				*_out = *_in2;
+		}
+
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(Tag, sizetype) requires(vx::native<Tag>) {
+			constexpr sizetype W = Tag::size();
+			const auto* p1 = algorithm::to_address(_in1);
+			const auto* e1 = p1 + static_cast<sizetype>(algorithm::iter_distance(_in1, _sent1));
+			const auto* p2 = algorithm::to_address(_in2);
+			const auto* e2 = p2 + static_cast<sizetype>(algorithm::iter_distance(_in2, _sent2));
+			auto* out = algorithm::to_address(_out);
+
+			while (p1 != e1 && p2 != e2) {
+				while (static_cast<sizetype>(e1 - p1) >= W && !set_cmp_lt<is_greater>(*p2, p1[W - 1])) {
+					vx::store(out, vx::load<Tag>(p1));
+					out += W; p1 += W;
+				}
+				if (p1 == e1) break;
+				while (static_cast<sizetype>(e2 - p2) >= W && set_cmp_lt<is_greater>(p2[W - 1], *p1)) {
+					vx::store(out, vx::load<Tag>(p2));
+					out += W; p2 += W;
+				}
+				if (p2 == e2) break;
+				const auto r1 = static_cast<sizetype>(e1 - p1), r2 = static_cast<sizetype>(e2 - p2);
+				const auto* l1 = p1 + (r1 < 64 ? r1 : sizetype(64));
+				const auto* l2 = p2 + (r2 < 64 ? r2 : sizetype(64));
+				while (p1 != l1 && p2 != l2) {
+					if (set_cmp_lt<is_greater>(*p2, *p1)) *out++ = *p2++;
+					else *out++ = *p1++;
+				}
+			}
+
+			if (p1 != e1) { const auto rem = static_cast<sizetype>(e1 - p1); __raze_memmove(out, p1, rem * sizeof(value_type)); out += rem; p1 = e1; }
+			if (p2 != e2) { const auto rem = static_cast<sizetype>(e2 - p2); __raze_memmove(out, p2, rem * sizeof(value_type)); out += rem; p2 = e2; }
+
+			source1_type::from_ptr(_in1, p1);
+			source2_type::from_ptr(_in2, p2);
+			dest_type::from_ptr(_out, out);
+		}
+
+		raze_nodiscard constexpr raze_always_inline auto size() const {
+			const auto s1 = _source1.size(), s2 = _source2.size();
+			return s1 > s2 ? s1 : s2;
 		}
 
 		raze_nodiscard constexpr raze_always_inline
@@ -204,4 +254,11 @@ struct merge_t : Traits, dispatchable<merge_t<Traits>> {
 constexpr inline auto merge = options::function_with_traits<merge_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
+#endif
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_MERGE_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/set/Merge.h>
+#  define RAZE_ALGO_TPL    merge_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_MERGE_H_ 1
 #endif

@@ -164,8 +164,8 @@ struct replace_copy_if_t : Traits, dispatchable<replace_copy_if_t<Traits>> {
 			destination_type::from_ptr(_out_iterator, algorithm::to_address(_out_iterator) + count);
 		}
 
-		constexpr raze_always_inline std::ranges::unary_transform_result<iterator_type, destination_iterator_type> result() const {
-			return { _source.wrap(_in_iterator), _destination.wrap(_out_iterator) };
+		constexpr raze_always_inline std::ranges::unary_transform_result<iterator_type, destination_iterator_type> result() {
+			return { _source.wrap(std::move(_in_iterator)), _destination.wrap(std::move(_out_iterator)) };
 		}
 
 		raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size() requires(constexpr_sized_source<Source>) {

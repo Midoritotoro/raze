@@ -92,7 +92,8 @@ template <class Pattern>
 raze_always_inline pattern_vector_t<Pattern> splat_(x86_tag, const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
 	using V = pattern_vector_t<Pattern>;
 
-	if constexpr (native<V>) {
+	if constexpr (p.template at<0>() == shuffle_zero) return zero<V>();
+	else if constexpr (native<V>) {
 		using Ret = decltype(splat_native_<abi_t<V>::isa, typename V::value_type>(ustorage(meta::get<0>(x)), p.template at<0>()));
 
 		if constexpr (!std::is_void_v<Ret>) {
@@ -106,7 +107,7 @@ raze_always_inline pattern_vector_t<Pattern> splat_(x86_tag, const pattern_vecto
 		else return generic_shuffle_(x86_tag{}, x, p);
 	}
 
-	return x[p.template at<0>()];
+	else return x[p.template at<0>()];
 }
 
 __RAZE_VX_NAMESPACE_END

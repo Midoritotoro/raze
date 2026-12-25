@@ -1,5 +1,6 @@
 #ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_LEXICOGRAPHICALCOMPARE_H_
 #define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_LEXICOGRAPHICALCOMPARE_H_
+#include <raze/algorithm/find/Mismatch.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <raze/options/Options.h>
 #include <utility>
@@ -49,6 +50,32 @@ struct lexicographical_compare_t : Traits, dispatchable<lexicographical_compare_
 		{}
 
 		raze_always_inline constexpr void operator()() {
+			if constexpr (contiguous_source<source1_type> && contiguous_source<source2_type>
+				&& !traits::is_iterator_volatile_v<typename source1_type::iterator_type>
+				&& !traits::is_iterator_volatile_v<typename source2_type::iterator_type>
+				&& std::same_as<std::iter_value_t<unchecked_iterator1_type>, std::iter_value_t<unchecked_iterator2_type>>
+				&& std::is_arithmetic_v<std::iter_value_t<unchecked_iterator1_type>>
+				&& meta::target_identity_like<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Proj1>>>
+				&& meta::target_identity_like<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Proj2>>>
+				&& (is_less_comparator<Comp, std::iter_value_t<unchecked_iterator1_type>>
+					|| is_greater_comparator<Comp, std::iter_value_t<unchecked_iterator1_type>>))
+			{
+				if (!std::is_constant_evaluated() && !options::is_fscalar<Traits>()) {
+					using T = std::iter_value_t<unchecked_iterator1_type>;
+					while (true) {
+						auto [m1, m2] = algorithm::mismatch[options::drop_alignment<Traits>()](_it1, _sent1, _it2, _sent2);
+						if (m1 == _sent1) { _result = (m2 != _sent2); return; }
+						if (m2 == _sent2) { _result = false; return; }
+						if constexpr (std::floating_point<T>) {
+							if (!static_cast<bool>(algorithm::invoke(_comp, *m1, *m2)) &&
+								!static_cast<bool>(algorithm::invoke(_comp, *m2, *m1)))
+							{ _it1 = m1 + 1; _it2 = m2 + 1; continue; }
+						}
+						_result = static_cast<bool>(algorithm::invoke(_comp, *m1, *m2));
+						return;
+					}
+				}
+			}
 			for (; _it1 != _sent1 && _it2 != _sent2; ++_it1, ++_it2) {
 				if (algorithm::invoke(_comp, algorithm::invoke(_proj1, *_it1), algorithm::invoke(_proj2, *_it2))) {
 					_result = true;

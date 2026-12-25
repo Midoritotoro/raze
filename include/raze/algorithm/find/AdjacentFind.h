@@ -116,7 +116,7 @@ struct adjacent_find_t : Traits, dispatchable<adjacent_find_t<Traits>> {
         }
 
         raze_always_inline void operator()(predicated_tag) {
-            source_type::from_ptr(_iterator, algorithm::to_address(_sentinel));
+            source_type::from_ptr(_iterator, algorithm::to_address(_iterator) + static_cast<sizetype>(algorithm::iter_distance(_iterator, _sentinel)));
         }
 
         raze_nodiscard constexpr raze_always_inline auto size() const {

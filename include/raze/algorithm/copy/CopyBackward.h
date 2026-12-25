@@ -96,7 +96,7 @@ struct copy_backward_t : Traits, dispatchable<copy_backward_t<Traits>> {
 		raze_always_inline void operator()(backward_tag::store, Tag, sizetype offset, auto&& v) const noexcept
 			requires(copy_backward_supported_tag<Tag, vt_in, vt_out>)
 		{
-			const sizetype count = size() / sizeof(vt_in);
+			const sizetype count = static_cast<sizetype>(algorithm::to_address(_in_end) - algorithm::to_address(_in_iterator));
 			auto* out_base = algorithm::to_address(_out_iterator) - count;
 
 			if constexpr (std::same_as<vt_in, vt_out>) vx::store(out_base + offset, v);
@@ -107,7 +107,7 @@ struct copy_backward_t : Traits, dispatchable<copy_backward_t<Traits>> {
 		raze_always_inline void operator()(backward_tag, Tag, sizetype offset, const typename Tag::mask_type& pg, sizetype) const noexcept
 			requires(std::same_as<vt_in, vt_out>)
 		{
-			const sizetype count = size() / sizeof(vt_in);
+			const sizetype count = static_cast<sizetype>(algorithm::to_address(_in_end) - algorithm::to_address(_in_iterator));
 			auto* out_base = algorithm::to_address(_out_iterator) - count;
 			vx::store[vx::safe][pg](out_base + offset, vx::load<Tag>[vx::safe][pg](algorithm::to_address(_in_iterator) + offset));
 		}

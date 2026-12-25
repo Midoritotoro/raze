@@ -37,7 +37,7 @@ struct fold_left_first_with_iter_t : Traits, dispatchable<fold_left_first_with_i
 		raze_always_inline constexpr void operator()() {
 			if (_it == _sent) return;
 
-			_accum.emplace(*_it);
+			_accum.emplace(std::iter_value_t<unchecked_iterator_type>(*_it));
 			for (++_it; _it != _sent; ++_it)
 				*_accum = algorithm::invoke(_f, std::move(*_accum), *_it);
 		}

@@ -12,9 +12,11 @@ raze_nodiscard raze_always_inline V round_(ppc_tag, V x) noexcept {
     if constexpr (std::is_same_v<T, f32>) {
         const auto fx = ppc_f32(x);
         const f32 prev_half = math::bit_cast<f32>(u32(0x3EFFFFFFu));
-        const auto bias = has_vsx<ISA>
-            ? vec_cpsgn(fx, vec_splats(prev_half))
-            : as<traits::ppc_f32_t>(vec_or(vec_and(ppc_u32(fx), vec_splats(0x80000000u)), vec_splats(u32(0x3EFFFFFFu))));
+        traits::ppc_f32_t bias;
+        if constexpr (has_vsx<ISA>)
+            bias = vec_cpsgn(fx, vec_splats(prev_half));
+        else
+            bias = as<traits::ppc_f32_t>(vec_or(vec_and(ppc_u32(fx), vec_splats(0x80000000u)), vec_splats(u32(0x3EFFFFFFu))));
         const auto rounded = vec_trunc(vec_add(fx, bias));
         const auto in_range = vec_cmplt(vec_abs(fx), vec_splats(8388608.0f));
         return as<V>(vec_sel(fx, rounded, in_range));

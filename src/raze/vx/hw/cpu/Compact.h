@@ -3,6 +3,7 @@
 #include <src/raze/algorithm/AdvanceBytes.h>
 #include <src/raze/vx/hw/cpu/CpuCommon.h>
 #include <src/raze/vx/hw/x86/memory/AlignmentPolicy.h>
+#include <cstring>
 
 __RAZE_VX_NAMESPACE_BEGIN
 
@@ -12,14 +13,18 @@ raze_always_inline void* compress_store_(cpu_tag, void* ptr, V x, M mask, Policy
     const auto arr = cpu_unpack<T>(x);
     const u64 bits = cpu_unpack_mask<T, N>(mask);
 
-    T* dst = static_cast<T*>(ptr);
-    T* start = dst;
+    auto* dst = static_cast<unsigned char*>(ptr);
+    sizetype written = 0;
 
-    for (sizetype i = 0; i < N; ++i)
-        if (!((bits >> i) & 1ull))
-            *dst++ = arr[i];
+    for (sizetype i = 0; i < N; ++i) {
+        if (!((bits >> i) & 1ull)) {
+            std::memcpy(dst, &arr[i], sizeof(T));
+            dst += sizeof(T);
+            ++written;
+        }
+    }
 
-    return algorithm::bytes_pointer_offset(ptr, static_cast<sizetype>(dst - start) * sizeof(T));
+    return algorithm::bytes_pointer_offset(ptr, written * sizeof(T));
 }
 
 __RAZE_VX_NAMESPACE_END

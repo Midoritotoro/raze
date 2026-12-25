@@ -27,8 +27,8 @@ raze_nodiscard raze_always_inline V ternarylogic_(armsve_tag, V x, V y, V z, std
         else if constexpr (Op == 0x9C) return sve_ret<V>(svbcax_u64(uy, ux, uz));
         else if constexpr (Op == 0xA6) return sve_ret<V>(svbcax_u64(uz, uy, ux));
         else if constexpr (Op == 0xC6) return sve_ret<V>(svbcax_u64(uy, uz, ux));
-        else if constexpr (Op == 0xB4) return sve_ret<V>(svbcax_u64(ux, uz, uy));
-        else if constexpr (Op == 0xD2) return sve_ret<V>(svbcax_u64(ux, uy, uz));
+        else if constexpr (Op == 0xB4) return sve_ret<V>(svbcax_u64(ux, uy, uz));
+        else if constexpr (Op == 0xD2) return sve_ret<V>(svbcax_u64(ux, uz, uy));
     }
 #endif
     return sve_ret<V>(ternarylogic_emulated_(sve_u8(x), sve_u8(y), sve_u8(z), op,

@@ -201,7 +201,9 @@ struct configurable_rem_t : options::conditional_callable<configurable_rem_t, Op
  * for every selected lane.
  *
  * ### Notes
- * - Division by `0` and signed `min() % -1` evaluate to `0`.
+ * - Masked-out lanes (and masked vector-scalar calls with a `0` divisor on all-false masks) do not trap.
+ * - Unmasked integral remainder by `0` or signed `min() % -1` is domain-restricted on hardware SIMD backends
+ *   (the pure scalar/CPU backend returns `0`).
  *
  * ### Example
  * ```cpp

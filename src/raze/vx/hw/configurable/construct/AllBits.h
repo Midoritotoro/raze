@@ -40,7 +40,7 @@ struct configurable_all_bits_t {
         {
             using Mask = options::fetch_t<options::condition_key, Options>;
             using Elem = tag_value_type_t<V>;
-            using RawV = vla_raw_simd_t<Elem>;
+            using RawV = vla_raw_simd_t<Elem, vla_lmul_v<V>>;
             constexpr auto isa = target_isa();
 
             if constexpr (options::complete_mask<Mask>) {

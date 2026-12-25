@@ -30,7 +30,8 @@ raze_nodiscard raze_always_inline T extract_(ppc_tag, V v, std::integral_constan
 #endif
     else if constexpr (sizeof(T) == 1) return math::bit_cast<T>(vec_extract(ppc_u8(v), static_cast<int>(I)));
     else if constexpr (sizeof(T) == 2) return math::bit_cast<T>(vec_extract(ppc_u16(v), static_cast<int>(I)));
-    else return math::bit_cast<T>(vec_extract(ppc_u32(v), static_cast<int>(I)));
+    else if constexpr (sizeof(T) == 4) return math::bit_cast<T>(vec_extract(ppc_u32(v), static_cast<int>(I)));
+    else return cpu_extract<T>(v, static_cast<u8>(I));
 }
 
 template <ppc_intrin_type Extract, arch::ISA ISA, ppc_intrin_type V, sizetype I>

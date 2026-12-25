@@ -1,6 +1,5 @@
 #ifndef RAZE_GUARD_SRC_RAZE_ALGORITHM_MEMORY_MEMORYCOMMON_H_
 #define RAZE_GUARD_SRC_RAZE_ALGORITHM_MEMORY_MEMORYCOMMON_H_
-
 #include <raze/Types.h>
 #include <src/raze/compatibility/Compatibility.h>
 #include <src/raze/algorithm/AdvanceBytes.h>
@@ -626,12 +625,14 @@ inline raze_never_inline void* memmove_backward_avx512_outline(u8* d, const u8* 
     return d;
 }
 
-template <bool Enabled = true>
+template <bool Enabled = true, bool HasErms = true>
 inline raze_never_inline void* memmove_large_avx512_outline(u8* d, const u8* s, sizetype n) noexcept {
     if constexpr (Enabled) {
         if (is_disjoint_ranges(d, s, n)) {
-            if (n >= current_erms_copy_threshold) rep_movsb(d, s, n);
-            else copy_forward_avx512_outline<true>(d, s, n);
+            if constexpr (HasErms) {
+                if (n >= erms_copy_threshold_v<arch::ISA::AVX512F>) { rep_movsb(d, s, n); return d; }
+            }
+            copy_forward_avx512_outline<true>(d, s, n);
         }
         else if (is_forward_safe(d, s, n)) copy_forward_avx512_outline<true>(d, s, n);
         else if (d != s) memmove_backward_avx512_outline<true>(d, s, n);
@@ -691,7 +692,7 @@ inline raze_never_inline void* memmove_kernel(void* dst, const void* src, sizety
     if constexpr (has_a512) {
         if (n <= 64) { copy_le64_avx512<has_a512>(d, s, n); return dst; }
         if (n <= 128) { copy_65_to_128_avx512<has_a512>(d, s, n); return dst; }
-        return memmove_large_avx512_outline<has_a512>(d, s, n);
+        return memmove_large_avx512_outline<has_a512, HasErms>(d, s, n);
     }
     else if constexpr (vx::has_avx2<isa>) memmove_simd_body<vx::simd<u8, vx::fixed_abi<32>>, HasErms>(d, s, n);
     else if constexpr (vx::has_sse2<isa>) memmove_simd_body<vx::simd<u8, vx::fixed_abi<16>>, HasErms>(d, s, n);
@@ -758,7 +759,7 @@ inline raze_never_inline void* msvc_memmove_avx512_erms(void* dst, const void* s
     const auto* s = static_cast<const u8*>(src);
     if (n <= 64) { copy_le64_avx512<true>(d, s, n); return dst; }
     if (n <= 128) { copy_65_to_128_avx512<true>(d, s, n); return dst; }
-    return memmove_large_avx512_outline<true>(d, s, n);
+    return memmove_large_avx512_outline<true, true>(d, s, n);
 }
 
 inline raze_never_inline void* msvc_memset_avx512_erms(void* dst, int ch, sizetype n) noexcept {
@@ -873,5 +874,4 @@ raze_always_inline void* dispatch_mem_outline(Args... args) noexcept {
 } // namespace memory_detail
 
 __RAZE_ALGORITHM_NAMESPACE_END
-
 #endif

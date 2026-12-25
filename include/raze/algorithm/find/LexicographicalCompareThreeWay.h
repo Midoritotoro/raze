@@ -1,5 +1,6 @@
 #ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_LEXICOGRAPHICALCOMPARETHREEWAY_H_
 #define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_LEXICOGRAPHICALCOMPARETHREEWAY_H_
+#include <raze/algorithm/find/Mismatch.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <raze/options/Options.h>
 #include <utility>
@@ -54,6 +55,24 @@ struct lexicographical_compare_three_way_t : Traits, dispatchable<lexicographica
 		{}
 
 		raze_always_inline constexpr void operator()() {
+			if constexpr (contiguous_source<source1_type> && contiguous_source<source2_type>
+				&& !traits::is_iterator_volatile_v<typename source1_type::iterator_type>
+				&& !traits::is_iterator_volatile_v<typename source2_type::iterator_type>
+				&& std::same_as<std::iter_value_t<unchecked_iterator1_type>, std::iter_value_t<unchecked_iterator2_type>>
+				&& std::is_arithmetic_v<std::iter_value_t<unchecked_iterator1_type>>
+				&& meta::target_identity_like<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Proj1>>>
+				&& meta::target_identity_like<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Proj2>>>
+				&& std::same_as<std::remove_cvref_t<traits::function_unwrapped<meta::unwrap_lazy_callable_t<Comp>>>, std::compare_three_way>)
+			{
+				if (!std::is_constant_evaluated() && !options::is_fscalar<Traits>()) {
+					auto [m1, m2] = algorithm::mismatch[options::drop_alignment<Traits>()](_it1, _sent1, _it2, _sent2);
+					if (m1 != _sent1 && m2 != _sent2) _result = algorithm::invoke(_comp, *m1, *m2);
+					else if (m1 != _sent1) _result = std::strong_ordering::greater;
+					else if (m2 != _sent2) _result = std::strong_ordering::less;
+					else _result = std::strong_ordering::equal;
+					return;
+				}
+			}
 			for (; _it1 != _sent1 && _it2 != _sent2; ++_it1, ++_it2) {
 				if (auto cmp = algorithm::invoke(_comp, algorithm::invoke(_proj1, *_it1), algorithm::invoke(_proj2, *_it2)); cmp != 0) {
 					_result = cmp;

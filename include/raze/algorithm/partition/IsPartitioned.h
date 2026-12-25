@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_PARTITION_ISPARTITIONED_H_
 #define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_PARTITION_ISPARTITIONED_H_
+#include <raze/algorithm/find/FindIf.h>
+#include <raze/algorithm/find/FindIfNot.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <raze/options/Options.h>
 #include <utility>
@@ -37,6 +39,12 @@ struct is_partitioned_t : Traits, dispatchable<is_partitioned_t<Traits>> {
 		{}
 
 		raze_always_inline constexpr void operator()() {
+			if (!std::is_constant_evaluated() && !options::is_fscalar<Traits>()) {
+				auto it = algorithm::find_if_not[options::drop_alignment<Traits>()](std::move(_it), _sent, _pred, _proj);
+				if (it == _sent) { _result = true; return; }
+				_result = (algorithm::find_if[options::drop_alignment<Traits>()](std::move(it), _sent, _pred, _proj) == _sent);
+				return;
+			}
 			for (; _it != _sent; ++_it) {
 				if (!algorithm::invoke(_pred, algorithm::invoke(_proj, *_it))) break;
 			}

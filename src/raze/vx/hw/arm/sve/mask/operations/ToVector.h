@@ -38,10 +38,9 @@ raze_nodiscard raze_always_inline V to_vector_(armsve_tag, M mask) noexcept
     }
     else if constexpr (sizeof(T) == 2) {
         const auto idx = svindex_u16(0, 1);
-        const auto qidx = svlsr_n_u16_x(pg, idx, 4);
-        const auto shifted = svlsr_u16_x(pg, svreinterpret_u16_u64(svdup_n_u64(static_cast<u64>(mask))), svmul_n_u16_x(pg, qidx, 16u));
-        const auto mvec = svlsr_u16_x(pg, shifted, svand_n_u16_x(pg, idx, 15u));
-        p = svcmpne_n_u16(pg, svand_n_u16_x(pg, mvec, 1u), 0u);
+        const auto mwords = svtbl_u16(svreinterpret_u16_u64(svdup_n_u64(static_cast<u64>(mask))), svlsr_n_u16_x(pg, idx, 4));
+        const auto bit = svlsl_u16_x(pg, svdup_n_u16(1u), svand_n_u16_x(pg, idx, 15u));
+        p = svcmpne_n_u16(pg, svand_u16_x(pg, mwords, bit), 0u);
     }
     else {
         const auto idx = svindex_u8(0, 1);

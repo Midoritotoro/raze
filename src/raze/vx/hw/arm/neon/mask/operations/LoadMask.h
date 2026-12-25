@@ -36,12 +36,11 @@ raze_nodiscard raze_always_inline M load_mask_(armneon_tag, const bool* mem, Pol
         return as<M>(vmvnq_u32(vceqzq_u32(vmovl_u16(vget_low_u16(vmovl_u8(vreinterpret_u8_u32(vdup_n_u32(raw32))))))));
     }
     else {
-        u64 b = 0;
-        if (N >= 1 && mem[0]) b |= ~u64(0);
-        auto v = vdupq_n_u64(b);
-
+        auto v = vdupq_n_u64(0);
+        if constexpr (N >= 1)
+            if (mem[0]) v = vsetq_lane_u64(~u64(0), v, 0);
         if constexpr (N >= 2)
-            v = vsetq_lane_u64(mem[1] ? ~u64(0) : 0ull, v, 1);
+            if (mem[1]) v = vsetq_lane_u64(~u64(0), v, 1);
 
         return as<M>(v);
     }

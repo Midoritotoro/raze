@@ -71,11 +71,21 @@
 
 #if defined(raze_processor_x86)
 
-#  define __RAZE_STATIC_VBMI2           (RAZE_HAS_AVX512VBMI2_SUPPORT && RAZE_HAS_AVX512VL_SUPPORT && RAZE_HAS_AVX512DQ_SUPPORT && RAZE_HAS_AVX512BW_SUPPORT)
-#  define __RAZE_STATIC_AVX512          (__RAZE_STATIC_VBMI2 || (RAZE_HAS_AVX512F_SUPPORT && RAZE_HAS_AVX512BW_SUPPORT && RAZE_HAS_AVX512DQ_SUPPORT && RAZE_HAS_AVX512VL_SUPPORT))
-#  define __RAZE_STATIC_AVX2_FAST_BMI2  (__RAZE_STATIC_AVX512 || (RAZE_HAS_AVX2_SUPPORT && RAZE_HAS_FMA3_SUPPORT && RAZE_HAS_FAST_BMI2_SUPPORT))
-#  define __RAZE_STATIC_AVX2            (__RAZE_STATIC_AVX2_FAST_BMI2 || (RAZE_HAS_AVX2_SUPPORT && RAZE_HAS_FMA3_SUPPORT))
-#  define __RAZE_STATIC_SSE42           (__RAZE_STATIC_AVX2 || RAZE_HAS_SSE42_SUPPORT)
+#  if defined(__BMI__) && defined(__BMI2__) && defined(__LZCNT__) && defined(__POPCNT__)
+#    define __RAZE_STATIC_BITMANIP 1
+#  else
+#    define __RAZE_STATIC_BITMANIP 0
+#  endif
+#  if defined(__POPCNT__)
+#    define __RAZE_STATIC_POPCNT 1
+#  else
+#    define __RAZE_STATIC_POPCNT 0
+#  endif
+#  define __RAZE_STATIC_VBMI2           (RAZE_HAS_AVX512VBMI2_SUPPORT && RAZE_HAS_AVX512VL_SUPPORT && RAZE_HAS_AVX512DQ_SUPPORT && RAZE_HAS_AVX512BW_SUPPORT && RAZE_HAS_AVX512CD_SUPPORT && RAZE_HAS_FMA3_SUPPORT && __RAZE_STATIC_BITMANIP)
+#  define __RAZE_STATIC_AVX512          (__RAZE_STATIC_VBMI2 || (RAZE_HAS_AVX512F_SUPPORT && RAZE_HAS_AVX512BW_SUPPORT && RAZE_HAS_AVX512DQ_SUPPORT && RAZE_HAS_AVX512VL_SUPPORT && RAZE_HAS_AVX512CD_SUPPORT && RAZE_HAS_FMA3_SUPPORT && __RAZE_STATIC_BITMANIP))
+#  define __RAZE_STATIC_AVX2_FAST_BMI2  (__RAZE_STATIC_AVX512 || (RAZE_HAS_AVX2_SUPPORT && RAZE_HAS_FMA3_SUPPORT && RAZE_HAS_FAST_BMI2_SUPPORT && __RAZE_STATIC_BITMANIP))
+#  define __RAZE_STATIC_AVX2            (__RAZE_STATIC_AVX2_FAST_BMI2 || (RAZE_HAS_AVX2_SUPPORT && RAZE_HAS_FMA3_SUPPORT && __RAZE_STATIC_BITMANIP))
+#  define __RAZE_STATIC_SSE42           (__RAZE_STATIC_AVX2 || (RAZE_HAS_SSE42_SUPPORT && __RAZE_STATIC_POPCNT))
 
 #  if !defined(RAZE_DISABLE_SSE2) && !__RAZE_STATIC_SSE42
 #    define __RAZE_RUN_SSE2 1
@@ -564,7 +574,7 @@ R cached_fn<ExportTag, R(*)(Args...)>::init_and_call(Args... args) {
             if constexpr (__RAZE_RUN_VSX) {                                                    \
                 return __RAZE_CHOOSE_VSX(fn);                                                  \
             }                                                                                  \
-            return nullptr;                                                                    \
+            return single();                                                                   \
         }                                                                                      \
     }
 #elif defined(raze_processor_arm_64)
@@ -593,7 +603,7 @@ R cached_fn<ExportTag, R(*)(Args...)>::init_and_call(Args... args) {
             if constexpr (__RAZE_RUN_NEON) {                                                   \
                 return __RAZE_CHOOSE_NEON(fn);                                                 \
             }                                                                                  \
-            return nullptr;                                                                    \
+            return single();                                                                   \
         }                                                                                      \
     }
 #elif defined(raze_processor_riscv)
@@ -616,7 +626,7 @@ R cached_fn<ExportTag, R(*)(Args...)>::init_and_call(Args... args) {
             if constexpr (__RAZE_RUN_RVV10) {                                                  \
                 return __RAZE_CHOOSE_RVV10(fn);                                                \
             }                                                                                  \
-            return nullptr;                                                                    \
+            return single();                                                                   \
         }                                                                                      \
     }
 #else
@@ -666,7 +676,7 @@ R cached_fn<ExportTag, R(*)(Args...)>::init_and_call(Args... args) {
             if constexpr (__RAZE_RUN_SSE2) {                                                   \
                 return __RAZE_CHOOSE_SSE2(fn);                                                 \
             }                                                                                  \
-            return nullptr;                                                                    \
+            return single();                                                                   \
         }                                                                                      \
     }
 #endif

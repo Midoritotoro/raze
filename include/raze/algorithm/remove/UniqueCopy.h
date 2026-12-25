@@ -1,6 +1,12 @@
-#ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REMOVE_UNIQUECOPY_H_
-#define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REMOVE_UNIQUECOPY_H_
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REMOVE_UNIQUECOPY_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_UNIQUECOPY_H_))
+#if !defined(__RAZE_IN_FOREACH_PASS)
+#  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_REMOVE_UNIQUECOPY_H_ 1
+#endif
+#include <src/raze/algorithm/CompactStore.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
+#include <src/raze/vx/hw/configurable/arithmetic/Convert.h>
+#include <src/raze/vx/hw/configurable/memory/Load.h>
 #include <raze/options/Options.h>
 #include <algorithm>
 #include <functional>
@@ -31,10 +37,16 @@ struct unique_copy_t : Traits, dispatchable<unique_copy_t<Traits>> {
 		using unchecked_sentinel_type = typename source_type::unchecked_sentinel_type;
 		using unchecked_out_iterator_type = typename destination_type::unchecked_iterator_type;
 
-		using vector_value_type = void;
+		using value_type = std::iter_value_t<unchecked_iterator_type>;
+		using vector_value_type = value_type;
 
 		static consteval bool vectorizable() noexcept {
-			return false;
+			return contiguous_source<source_type> && contiguous_destination<destination_type>
+				&& !traits::is_iterator_volatile_v<iterator_type>
+				&& !traits::is_iterator_volatile_v<out_iterator_type>
+				&& std::same_as<value_type, destination_value_t<destination_type>>
+				&& vectorizable_projection<Projection, unchecked_iterator_type>
+				&& vectorizable_binary_predicate<Predicate, projected_simd_t<unchecked_iterator_type, Projection>>;
 		}
 
 		raze_no_unique_address source_type _source;
@@ -93,6 +105,44 @@ struct unique_copy_t : Traits, dispatchable<unique_copy_t<Traits>> {
 					}
 				}
 			}
+		}
+
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(Tag, sizetype aligned_size) requires(vx::native<Tag>) {
+			const auto* in_ptr = algorithm::to_address(_in);
+			const auto* end_ptr = in_ptr + static_cast<sizetype>(algorithm::iter_distance(_in, _sent));
+			auto* out_ptr = algorithm::to_address(_out);
+
+			*out_ptr++ = *in_ptr++;
+			const auto* aligned_end = bytes_pointer_offset(in_ptr, aligned_size);
+
+			raze_disable_unrolling
+			while (in_ptr != aligned_end) {
+				const auto curr = vx::load<Tag>(in_ptr);
+				const auto prev = vx::load<Tag>(in_ptr - 1);
+				const auto eq_mask = vx::convert<vector_value_type>(_pred(_proj(prev), _proj(curr)));
+				out_ptr = algorithm::compact_store<Traits, Tag>(out_ptr, curr, eq_mask);
+				advance_bytes(in_ptr, sizeof(Tag));
+			}
+
+			for (; in_ptr != end_ptr; ++in_ptr) {
+				if (!algorithm::invoke(_pred, algorithm::invoke(_proj, *(in_ptr - 1)), algorithm::invoke(_proj, *in_ptr)))
+					*out_ptr++ = *in_ptr;
+			}
+
+			source_type::from_ptr(_in, in_ptr);
+			destination_type::from_ptr(_out, out_ptr);
+		}
+
+		raze_nodiscard constexpr raze_always_inline auto size() const {
+			const auto total = _source.size();
+			return total > sizeof(value_type) ? total - sizeof(value_type) : sizetype(0);
+		}
+
+		static consteval auto targets() {
+			if constexpr (sizeof(vector_value_type) >= 4)
+				return algorithm::targets<arch::ISA::AVX512F, arch::ISA::AVX2FASTBMI2, arch::ISA::AVX2, arch::ISA::SSSE3>{};
+			else return algorithm::targets<arch::ISA::AVX512VBMI2, arch::ISA::AVX2, arch::ISA::SSSE3>{};
 		}
 
 		raze_nodiscard constexpr raze_always_inline
@@ -213,4 +263,11 @@ struct unique_copy_t : Traits, dispatchable<unique_copy_t<Traits>> {
 constexpr inline auto unique_copy = options::function_with_traits<unique_copy_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
+#endif
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_UNIQUECOPY_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/remove/UniqueCopy.h>
+#  define RAZE_ALGO_TPL    unique_copy_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_UNIQUECOPY_H_ 1
 #endif

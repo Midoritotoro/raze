@@ -1,6 +1,9 @@
-#ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_SET_SETINTERSECTION_H_
-#define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_SET_SETINTERSECTION_H_
-#include <src/raze/algorithm/UncheckedAlgorithms.h>
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_SET_SETINTERSECTION_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_SETINTERSECTION_H_))
+#if !defined(__RAZE_IN_FOREACH_PASS)
+#  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_SET_SETINTERSECTION_H_ 1
+#endif
+#include <src/raze/algorithm/set/SetCommon.h>
 #include <raze/options/Options.h>
 #include <algorithm>
 #include <functional>
@@ -26,10 +29,15 @@ struct set_intersection_t : Traits, dispatchable<set_intersection_t<Traits>> {
 		using unchecked_sentinel2_type = typename source2_type::unchecked_sentinel_type;
 		using unchecked_out_iterator_type = typename dest_type::unchecked_iterator_type;
 
-		using vector_value_type = void;
+		using value_type = std::iter_value_t<unchecked_iterator1_type>;
+		using vector_value_type = value_type;
+		static constexpr bool is_greater = is_greater_comparator<Comp, value_type>;
 
 		static consteval bool vectorizable() noexcept {
-			return false;
+			return set_vectorizable_inputs<source1_type, source2_type, Comp, Proj1, Proj2>()
+				&& contiguous_destination<dest_type>
+				&& !traits::is_iterator_volatile_v<out_iterator_type>
+				&& std::same_as<value_type, destination_value_t<dest_type>>;
 		}
 
 		raze_no_unique_address source1_type _source1;
@@ -73,6 +81,48 @@ struct set_intersection_t : Traits, dispatchable<set_intersection_t<Traits>> {
 
 			std::ranges::advance(_in1, _sent1);
 			std::ranges::advance(_in2, _sent2);
+		}
+
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(Tag, sizetype) requires(vx::native<Tag>) {
+			using WorkTag = set_allpairs_tag_t<Tag>;
+			constexpr sizetype W = WorkTag::size();
+			const auto* p1 = algorithm::to_address(_in1);
+			const auto* e1 = p1 + static_cast<sizetype>(algorithm::iter_distance(_in1, _sent1));
+			const auto* p2 = algorithm::to_address(_in2);
+			const auto* e2 = p2 + static_cast<sizetype>(algorithm::iter_distance(_in2, _sent2));
+			auto* out = algorithm::to_address(_out);
+			sizetype dup_cooldown = 0;
+
+			while (static_cast<sizetype>(e1 - p1) > W && static_cast<sizetype>(e2 - p2) > W) {
+				if (set_cmp_lt<is_greater>(p1[W - 1], *p2)) { set_gallop_skip<is_greater>(p1, e1, *p2, W); continue; }
+				if (set_cmp_lt<is_greater>(p2[W - 1], *p1)) { set_gallop_skip<is_greater>(p2, e2, *p1, W); continue; }
+				if constexpr (sizeof(value_type) >= 2) {
+					if (dup_cooldown == 0) {
+						const auto va = vx::load<WorkTag>(p1);
+						const auto vb = vx::load<WorkTag>(p2);
+						if (set_is_strictly_monotone<is_greater>(p1, va) && set_is_strictly_monotone<is_greater>(p2, vb)) {
+							out = vx::compress_store(out, va, vx::bit_not(set_block_in_set(va, vb)));
+							const auto a_last = p1[W - 1], b_last = p2[W - 1];
+							if (!set_cmp_lt<is_greater>(b_last, a_last)) p1 += W;
+							if (!set_cmp_lt<is_greater>(a_last, b_last)) p2 += W;
+							continue;
+						}
+						dup_cooldown = 4;
+					}
+					else --dup_cooldown;
+				}
+				set_intersection_scalar_steps<is_greater>(p1, e1, p2, e2, out, dup_cooldown ? 16 : W);
+			}
+
+			source1_type::from_ptr(_in1, p1);
+			source2_type::from_ptr(_in2, p2);
+			dest_type::from_ptr(_out, out);
+		}
+
+		raze_nodiscard constexpr raze_always_inline auto size() const {
+			const auto s1 = _source1.size(), s2 = _source2.size();
+			return s1 > s2 ? s1 : s2;
 		}
 
 		raze_nodiscard constexpr raze_always_inline
@@ -201,4 +251,11 @@ struct set_intersection_t : Traits, dispatchable<set_intersection_t<Traits>> {
 constexpr inline auto set_intersection = options::function_with_traits<set_intersection_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
+#endif
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_SETINTERSECTION_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/set/SetIntersection.h>
+#  define RAZE_ALGO_TPL    set_intersection_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_SETINTERSECTION_H_ 1
 #endif

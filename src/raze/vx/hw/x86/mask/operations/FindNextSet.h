@@ -12,6 +12,7 @@ raze_always_inline i32 find_next_set_(x86_tag, M x, u32 shift) noexcept {
         return shift == 0 ? !x : 1;
     }
     else {
+        if (shift >= N) return static_cast<i32>(N);
         auto mask = to_mask_<ISA, T>(x86_tag{}, x);
         using Mask = decltype(mask);
 

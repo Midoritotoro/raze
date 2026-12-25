@@ -18,7 +18,13 @@ raze_always_inline T mirror_fold_(x86_tag, V x, Reduce reduce) noexcept {
             }
             else {
                 x = reduce(x, as<V>(_mm_srli_si128(as<__m128i>(x), 8)));
+#if defined(raze_processor_x86_64)
                 return _mm_cvtsi128_si64(as<__m128i>(x));
+#else
+                const u64 lo = static_cast<u32>(_mm_cvtsi128_si32(as<__m128i>(x)));
+                const u64 hi = static_cast<u32>(_mm_cvtsi128_si32(_mm_srli_si128(as<__m128i>(x), 4)));
+                return static_cast<T>(lo | (hi << 32));
+#endif
             }
         }
         else if constexpr (sizeof(T) == 4) {
@@ -62,7 +68,13 @@ raze_always_inline T mirror_fold_(x86_tag, V x, Reduce reduce) noexcept {
             x = reduce(x, as<V>(_mm512_shuffle_i64x2(as<__m512i>(x), as<__m512i>(x), 0x4E)));
             x = reduce(x, as<V>(_mm512_permutex_epi64(as<__m512i>(x), 0x4E)));
             x = reduce(x, as<V>(_mm512_permutex_epi64(as<__m512i>(x), 0xB1)));
+#if defined(raze_processor_x86_64)
             return static_cast<T>(_mm_cvtsi128_si64(as<__m128i>(x)));
+#else
+            const u64 lo = static_cast<u32>(_mm_cvtsi128_si32(as<__m128i>(x)));
+            const u64 hi = static_cast<u32>(_mm_cvtsi128_si32(_mm_srli_si128(as<__m128i>(x), 4)));
+            return static_cast<T>(lo | (hi << 32));
+#endif
         }
         else {
             using Low = traits::deduce_simd_vector_type<T, 256>;

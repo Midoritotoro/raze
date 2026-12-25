@@ -45,13 +45,14 @@ raze_nodiscard raze_always_inline auto mask_andnot_(riscv_tag, M1 x, M2 y, Contr
     const auto res = mask_andnot_<ISA, T>(riscv_tag{}, x, y, vl);
 
     if constexpr (rvv_bool_type<decltype(res)> || vla_pred_type<decltype(res)> || rvv_bool_type<S> || vla_pred_type<S>) {
+        const auto pr = rvv_to_pred<T>(res, vl);
         const auto ps = rvv_to_pred<T>(src, vl);
         const auto pm = rvv_to_pred<T>(mask, vl);
 
-        if constexpr (sizeof(T) == 1)      return __riscv_vmor_mm_b8(__riscv_vmand_mm_b8(res, pm, vl), __riscv_vmandn_mm_b8(ps, pm, vl), vl);
-        else if constexpr (sizeof(T) == 2) return __riscv_vmor_mm_b16(__riscv_vmand_mm_b16(res, pm, vl), __riscv_vmandn_mm_b16(ps, pm, vl), vl);
-        else if constexpr (sizeof(T) == 4) return __riscv_vmor_mm_b32(__riscv_vmand_mm_b32(res, pm, vl), __riscv_vmandn_mm_b32(ps, pm, vl), vl);
-        else                               return __riscv_vmor_mm_b64(__riscv_vmand_mm_b64(res, pm, vl), __riscv_vmandn_mm_b64(ps, pm, vl), vl);
+        if constexpr (sizeof(T) == 1)      return __riscv_vmor_mm_b8(__riscv_vmand_mm_b8(pr, pm, vl), __riscv_vmandn_mm_b8(ps, pm, vl), vl);
+        else if constexpr (sizeof(T) == 2) return __riscv_vmor_mm_b16(__riscv_vmand_mm_b16(pr, pm, vl), __riscv_vmandn_mm_b16(ps, pm, vl), vl);
+        else if constexpr (sizeof(T) == 4) return __riscv_vmor_mm_b32(__riscv_vmand_mm_b32(pr, pm, vl), __riscv_vmandn_mm_b32(ps, pm, vl), vl);
+        else                               return __riscv_vmor_mm_b64(__riscv_vmand_mm_b64(pr, pm, vl), __riscv_vmandn_mm_b64(ps, pm, vl), vl);
     }
     else {
         return rvv_select_raw<T>(res, src, mask, vl);

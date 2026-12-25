@@ -23,6 +23,7 @@ struct configurable_split_t : options::conditional_callable<configurable_split_t
 
     template <simd_type V>
     static raze_always_inline pair_type<V> deferred_call(auto, const V& x) noexcept {
+        static_assert(!options::complete_mask<options::fetch_t<options::condition_key, Options>>, "Not supported. ");
         using First = typename pair_type<V>::first_type;
         using Second = typename pair_type<V>::second_type;
         

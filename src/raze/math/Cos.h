@@ -1,82 +1,19 @@
 #ifndef RAZE_GUARD_SRC_RAZE_MATH_COS_H_
 #define RAZE_GUARD_SRC_RAZE_MATH_COS_H_
-#include <src/raze/vx/Concepts.h>
-#include <src/raze/vx/hw/configurable/merge/Select.h>
-#include <src/raze/math/MathDispatch.h>
-#include <src/raze/math/MathConstants.h>
-#include <src/raze/math/SinTables.h>
-#include <cmath>
+#include <src/raze/math/MathBackendIncludes.h>
 
 __RAZE_MATH_NAMESPACE_BEGIN
 
-template <std::floating_point T>
-raze_always_inline T fast_cos_impl(T x) noexcept {
-    constexpr auto sine_table_size = 256;
+struct cos_kernel {
+    template <class Options>
+    using expr_op_t = std::conditional_t<Options::contains(fast), ::raze::meta::expr_ops::fast_math_op<::raze::meta::expr_ops::cos_op>, ::raze::meta::expr_ops::cos_op>;
 
-    auto ci = int(x * (T(0.5) * sine_table_size / pi));
-    auto si = int(ci + sine_table_size / 4);
-    const auto d = T(x - ci * (T(2.0) * pi / sine_table_size));
+    template <class Options, std::floating_point T>
+    raze_nodiscard static raze_always_inline T apply_scalar(T x) noexcept { return std::cos(x); }
 
-    ci &= (sine_table_size - 1);
-    si &= (sine_table_size - 1);
-
-    return sine_table[si] - (sine_table[ci] + T(0.5) * sine_table[si] * d) * d;
-}
-
-template <std::floating_point T>
-raze_always_inline T cos_impl(const T& x) noexcept {
-    return std::cos(x);
-}
-
-template <vx::floating_point_simd V>
-raze_always_inline V cos_impl(const V& x) noexcept {
-    using T = typename V::value_type;
-    alignas(64) T buf[V::size()];
-    vx::store[vx::aligned](buf, x);
-    for (sizetype i = 0; i < V::size(); ++i)
-        buf[i] = cos_impl(buf[i]);
-    return vx::load<V>[vx::aligned](buf);
-}
-
-template <class Options>
-struct configurable_cos_t: options::conditional_callable<configurable_cos_t, Options> {
-    RAZE_LAZY_UNARY_OP(cos_op)
-
-    template <vx::vla_fp_simd_type V>
-    raze_nodiscard raze_always_inline V operator()(const V& x) const noexcept {
-        return options::dispatch_call(*this, x);
-    }
-
-    template <vx::vla_fp_simd_type V>
-    static raze_always_inline V deferred_call(auto opts, const V& x) noexcept {
-        return vla_trig_apply<Options>(opts, x, [](auto v) raze_always_inline_lambda { return cos_impl(v); });
-    }
-
-    template <vx::floating_point_simd_or_scalar_type T>
-    raze_nodiscard raze_always_inline T operator()(const T& x) const noexcept {
-        return options::dispatch_call(*this, x);
-    }
-
-    template <std::floating_point T>
-    static raze_always_inline auto deferred_call(auto opts, T x) noexcept {
-        return vx::apply_scalar_options<Options, T>(opts, [&]() raze_always_inline_lambda {
-            return cos_impl(x);
-        });
-    }
-
-    template <vx::floating_point_simd V>
-    static raze_always_inline auto deferred_call(auto opts, const V& x) noexcept {
-        using Mask = options::fetch_t<options::condition_key, Options>;
-
-        if constexpr (options::complete_mask<Mask>) {
-            auto condition = opts[options::condition_key];
-            const auto mask = condition.mask();
-
-            if constexpr (Mask::has_alternative) 
-                return vx::select[mask][condition.alternative()](cos_impl(x));
-            else return vx::select[mask](cos_impl(x));
-        }
-        else return cos_impl(x);
+    template <arch::ISA ISA, std::floating_point Value, class Options, class ... Args>
+    raze_nodiscard static raze_always_inline auto apply_vec(Args&& ... args) noexcept {
+        return vx::cos_<ISA, Value, Options::contains(fast)>(vx::arch_tag<ISA>, std::forward<Args>(args)...);
     }
 };
 
@@ -85,58 +22,53 @@ struct configurable_cos_t: options::conditional_callable<configurable_cos_t, Opt
  * @razeheader{raze/math/Math.h}
  * @memberof raze::math
  * @hideinitializer
- * @brief Computes the element-wise cosine of a floating-point scalar or SIMD vector (in radians).
+ * @brief Computes the element-wise cosine `cos(x)` of a floating-point scalar or SIMD vector.
  *
  * ### Declarations
  * ```cpp
- * template <vx::floating_point_simd_or_scalar_type T>
+ * template <vx::floating_point_simd V>
+ * V operator()(const V& x) const noexcept;
+ *
+ * template <std::floating_point T>
  * T operator()(const T& x) const noexcept;
  * ```
  *
  * ### Parameters
- * - `x` — Angle in radians (floating-point scalar or SIMD vector).
+ * - `x` — Input angle in radians (floating-point scalar or SIMD vector).
  *
  * ### Mask semantics
  * Supports vector masks (`[m]`, `[m, src]`) and scalar boolean conditions (`[cond]`, `[cond, fallback]`).
  * See @ref mask_semantics.
  *
  * ### Return value
- * Element-wise `std::cos(x)`. Unselected lanes are zero-filled (`[m]`, `[cond]`) or filled from
+ * Element-wise `cos(x)`. Unselected lanes are zero-filled (`[m]`, `[cond]`) or filled from
  * `src` / `fallback` (`[m, src]`, `[cond, fallback]`).
  *
  * ### Notes
- * Follows `std::cos` IEEE-754 special-value behavior: `cos(±0.0) == 1.0`, and `±Inf` or `NaN`
- * yield `NaN`.
+ * Uses native SIMD Cody–Waite range reduction with Payne–Hanek fallback for huge angles on platform
+ * backends (`x86`, `NEON`, `SVE`). Returns `1.0` for `±0.0` and `NaN` for `±Inf` and `NaN`.
  *
  * ### Example
  * ```cpp
- * #include <iomanip>
  * #include <iostream>
  * #include <raze/math/Math.h>
  * #include <raze/vx/Algorithm.h>
  *
  * int main() {
  *     using V = raze::vx::simd<float, raze::vx::fixed_abi<4>>;
- *     const V x{0.0f, 0.5f, 1.0f, -1.0f};
- *     const V alt{9.0f, 9.0f, 9.0f, 9.0f};
- *     const auto m = (x >= 0.0f);
- *
- *     const V r1 = raze::math::cos(x);
- *     const V r2 = raze::math::cos[m, alt](x);
- *     std::cout << std::fixed << std::setprecision(4);
- *     std::cout << r1 << " | " << r2 << " | " << raze::math::cos(0.0f)
- *               << ' ' << raze::math::cos[false, 2.0f](1.0f) << '\n';
+ *     const V x{0.0f, raze::math::half_pi_v<float>, raze::math::pi_v<float>, raze::math::two_pi_v<float>};
+ *     std::cout << raze::math::cos(x) << " | " << raze::math::cos(0.0f) << '\n';
  * }
  * ```
  * Possible output:
  * ```text
- * [1.0000, 0.8776, 0.5403, 0.5403] | [1.0000, 0.8776, 0.5403, 9.0000] | 1.0000 2.0000
+ * [1, -4.37114e-08, -1, 1] | 1
  * ```
  *
  * ### See also
- * `raze::math::sin`, `raze::math::tan`
+ * `raze::math::sin`, `raze::math::tan`, `raze::math::sincos`, `raze::math::acos`
 */
-constexpr inline auto cos = options::functor<configurable_cos_t>;
+constexpr inline auto cos = options::functor<unary_fp_value_factory<cos_kernel, fast_option>::template callable>;
 
 __RAZE_MATH_NAMESPACE_END
 #endif

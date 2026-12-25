@@ -128,67 +128,67 @@ struct shuffle_pattern {
 	}
 	
     template <sizetype I, sizetype... Is>
-	raze_always_inline static constexpr sizetype make_mask(
+	raze_always_inline static constexpr u64 make_mask(
         bool (pred)(sizetype, sizetype),
         std::index_sequence<Is...>) noexcept
     {
-        return ((pred(Idxs, I) ? (sizetype{1} << Is) : sizetype{0}) | ...);
+        return ((pred(Idxs, I) ? (u64{1} << Is) : u64{0}) | ...);
     }
 
     template <sizetype I>
-	raze_always_inline constexpr sizetype operator==(std::integral_constant<sizetype, I>) const noexcept {
+	raze_always_inline constexpr u64 operator==(std::integral_constant<sizetype, I>) const noexcept {
         return make_mask<I>(
             [](sizetype a, sizetype b) constexpr noexcept { return a == b; },
             std::make_index_sequence<sizeof...(Idxs)>{});
     }
 
     template <sizetype I>
-	raze_always_inline constexpr sizetype operator!=(std::integral_constant<sizetype, I>) const noexcept {
+	raze_always_inline constexpr u64 operator!=(std::integral_constant<sizetype, I>) const noexcept {
         return make_mask<I>(
             [](sizetype a, sizetype b) constexpr noexcept { return a != b; },
             std::make_index_sequence<sizeof...(Idxs)>{});
     }
 
     template <sizetype I>
-	raze_always_inline constexpr sizetype operator<(std::integral_constant<sizetype, I>) const noexcept {
+	raze_always_inline constexpr u64 operator<(std::integral_constant<sizetype, I>) const noexcept {
         return make_mask<I>(
             [](sizetype a, sizetype b) constexpr noexcept { return a < b; },
             std::make_index_sequence<sizeof...(Idxs)>{});
     }
 
     template <sizetype I>
-	raze_always_inline constexpr sizetype operator<=(std::integral_constant<sizetype, I>) const noexcept {
+	raze_always_inline constexpr u64 operator<=(std::integral_constant<sizetype, I>) const noexcept {
         return make_mask<I>(
             [](sizetype a, sizetype b) constexpr noexcept { return a <= b; },
             std::make_index_sequence<sizeof...(Idxs)>{});
     }
 
     template <sizetype I>
-	raze_always_inline constexpr sizetype operator>(std::integral_constant<sizetype, I>) const noexcept {
+	raze_always_inline constexpr u64 operator>(std::integral_constant<sizetype, I>) const noexcept {
         return make_mask<I>(
             [](sizetype a, sizetype b) constexpr noexcept { return a > b; },
             std::make_index_sequence<sizeof...(Idxs)>{});
     }
 
     template <sizetype I>
-	raze_always_inline constexpr sizetype operator>=(std::integral_constant<sizetype, I>) const noexcept {
+	raze_always_inline constexpr u64 operator>=(std::integral_constant<sizetype, I>) const noexcept {
         return make_mask<I>(
             [](sizetype a, sizetype b) constexpr noexcept { return a >= b; },
             std::make_index_sequence<sizeof...(Idxs)>{});
     }
 
 	template <sizetype... OtherIdxs, sizetype... Is>
-    raze_always_inline static constexpr sizetype make_mask2(
+    raze_always_inline static constexpr u64 make_mask2(
         bool (pred)(sizetype, sizetype),
         std::index_sequence<Is...>) noexcept
     {
         constexpr sizetype this_arr[] = { Idxs ... };
         constexpr sizetype other_arr[] = { OtherIdxs ... };
-        return ((pred(this_arr[Is], other_arr[Is]) ? (sizetype{1} << Is) : sizetype{0}) | ...);
+        return ((pred(this_arr[Is], other_arr[Is]) ? (u64{1} << Is) : u64{0}) | ...);
     }
 
     template <simd_type OtherV, sizetype... OtherIdxs>
-    raze_always_inline constexpr sizetype operator==(const shuffle_pattern<OtherV, OtherIdxs...>&) const noexcept
+    raze_always_inline constexpr u64 operator==(const shuffle_pattern<OtherV, OtherIdxs...>&) const noexcept
         requires(sizeof...(Idxs) == sizeof...(OtherIdxs))
     {
         return make_mask2<OtherIdxs...>(
@@ -197,7 +197,7 @@ struct shuffle_pattern {
     }
 
     template <simd_type OtherV, sizetype... OtherIdxs>
-    raze_always_inline constexpr sizetype operator!=(const shuffle_pattern<OtherV, OtherIdxs...>&) const noexcept
+    raze_always_inline constexpr u64 operator!=(const shuffle_pattern<OtherV, OtherIdxs...>&) const noexcept
         requires(sizeof...(Idxs) == sizeof...(OtherIdxs))
     {
         return make_mask2<OtherIdxs...>(
@@ -206,7 +206,7 @@ struct shuffle_pattern {
     }
 
     template <simd_type OtherV, sizetype... OtherIdxs>
-    raze_always_inline constexpr sizetype operator<(const shuffle_pattern<OtherV, OtherIdxs...>&) const noexcept
+    raze_always_inline constexpr u64 operator<(const shuffle_pattern<OtherV, OtherIdxs...>&) const noexcept
         requires(sizeof...(Idxs) == sizeof...(OtherIdxs))
     {
         return make_mask2<OtherIdxs...>(
@@ -215,7 +215,7 @@ struct shuffle_pattern {
     }
 
     template <simd_type OtherV, sizetype... OtherIdxs>
-    raze_always_inline constexpr sizetype operator<=(const shuffle_pattern<OtherV, OtherIdxs...>&) const noexcept
+    raze_always_inline constexpr u64 operator<=(const shuffle_pattern<OtherV, OtherIdxs...>&) const noexcept
         requires(sizeof...(Idxs) == sizeof...(OtherIdxs))
     {
         return make_mask2<OtherIdxs...>(
@@ -224,7 +224,7 @@ struct shuffle_pattern {
     }
 
     template <simd_type OtherV, sizetype... OtherIdxs>
-    raze_always_inline constexpr sizetype operator>(const shuffle_pattern<OtherV, OtherIdxs...>&) const noexcept
+    raze_always_inline constexpr u64 operator>(const shuffle_pattern<OtherV, OtherIdxs...>&) const noexcept
         requires(sizeof...(Idxs) == sizeof...(OtherIdxs))
     {
         return make_mask2<OtherIdxs...>(
@@ -233,7 +233,7 @@ struct shuffle_pattern {
     }
 
     template <simd_type OtherV, sizetype... OtherIdxs>
-    raze_always_inline constexpr sizetype operator>=(const shuffle_pattern<OtherV, OtherIdxs...>&) const noexcept
+    raze_always_inline constexpr u64 operator>=(const shuffle_pattern<OtherV, OtherIdxs...>&) const noexcept
         requires(sizeof...(Idxs) == sizeof...(OtherIdxs))
     {
         return make_mask2<OtherIdxs...>(

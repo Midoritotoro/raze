@@ -206,7 +206,7 @@ struct extreme_val_kernel {
 
         const sizetype len = last - first;
 
-        raze_vectorize for (sizetype i = 0; i < len; ++i)
+        for (sizetype i = 0; i < len; ++i)
             best = extreme_is_better<IsMax>(comp, algorithm::invoke(proj, first[i]), algorithm::invoke(proj, best)) ? first[i] : best;
 
         store_value(std::move(best));
@@ -247,17 +247,38 @@ struct extreme_val_kernel {
             auto vbest = vx::load<Tag>[alignment](ptr);
             ptr += Tag::size();
 
-            raze_disable_unrolling
-            while (ptr != aligned_end) {
-                vbest = extreme_vertical<use_vertical_min>(vbest, vx::load<Tag>[alignment](ptr));
-                ptr += Tag::size();
-            }
+            if constexpr (std::floating_point<value_type>) {
+                raze_disable_unrolling
+                while (ptr != aligned_end) {
+                    const auto loaded = vx::load<Tag>[alignment](ptr);
+#if defined(raze_processor_x86)
+                    vbest = extreme_vertical<use_vertical_min>(loaded, vbest);
+#else
+                    vbest = vx::select(extreme_better_mask<IsMax>(_comp, loaded, vbest), loaded, vbest);
+#endif
+                    ptr += Tag::size();
+                }
 
-            merge_value(extreme_horizontal<use_vertical_min>(vbest));
+                for (sizetype i = 0; i < Tag::size(); ++i)
+                    merge_value(vbest[i]);
+            }
+            else {
+                raze_disable_unrolling
+                while (ptr != aligned_end) {
+                    vbest = extreme_vertical<use_vertical_min>(vbest, vx::load<Tag>[alignment](ptr));
+                    ptr += Tag::size();
+                }
+
+                merge_value(extreme_horizontal<use_vertical_min>(vbest));
+            }
         }
         else {
             auto vbest = vx::load<Tag>[alignment](ptr);
             auto pbest = _proj(vbest);
+            using idx_vec_t = vx::simd<u64, vx::resize_abi_t<vx::abi_t<Tag>, Tag::size()>>;
+            auto vbest_idx = vx::zero<idx_vec_t>();
+            auto vcurr_idx = vx::broadcast<idx_vec_t>(u64(1));
+            const auto vone = vx::broadcast<idx_vec_t>(u64(1));
             ptr += Tag::size();
 
             raze_disable_unrolling
@@ -267,12 +288,27 @@ struct extreme_val_kernel {
                 const auto better = extreme_better_mask<IsMax>(_comp, ploaded, pbest);
                 vbest = vx::select(vx::convert<value_type>(better), loaded, vbest);
                 pbest = vx::select(better, ploaded, pbest);
+                vbest_idx = vx::select(vx::convert<u64>(better), vcurr_idx, vbest_idx);
+                vcurr_idx += vone;
                 ptr += Tag::size();
             }
 
-            merge_value(vx::fold(vbest, [comp = _comp, proj = _proj](const auto& x, const auto& y) raze_always_inline_lambda {
-                return vx::select(vx::convert<value_type>(extreme_better_mask<IsMax>(comp, proj(y), proj(x))), y, x);
-            }));
+            using proj_value_type = typename decltype(pbest)::value_type;
+            sizetype best_lane = 0;
+            u64 best_chunk = vbest_idx[0];
+            proj_value_type best_p = pbest[0];
+            for (sizetype i = 1; i < Tag::size(); ++i) {
+                const proj_value_type cand_p = pbest[i];
+                const u64 cand_chunk = vbest_idx[i];
+                if (extreme_is_better<IsMax>(_comp, cand_p, best_p) ||
+                    (!extreme_is_better<IsMax>(_comp, best_p, cand_p) && cand_chunk < best_chunk))
+                {
+                    best_lane = i;
+                    best_chunk = cand_chunk;
+                    best_p = cand_p;
+                }
+            }
+            merge_value(vbest[best_lane]);
         }
 
         source_type::from_ptr(_iterator, ptr);
@@ -323,7 +359,7 @@ struct extreme_val_kernel {
             }));
         }
 
-        source_type::from_ptr(_iterator, algorithm::to_address(_sentinel));
+        source_type::from_ptr(_iterator, algorithm::to_address(_iterator) + static_cast<sizetype>(algorithm::iter_distance(_iterator, _sentinel)));
     }
 
     raze_nodiscard constexpr raze_always_inline std::optional<value_type> result() const {
@@ -532,7 +568,7 @@ struct extreme_element_kernel {
             }
         }
 
-        source_type::from_ptr(_iterator, algorithm::to_address(_sentinel));
+        source_type::from_ptr(_iterator, algorithm::to_address(_iterator) + static_cast<sizetype>(algorithm::iter_distance(_iterator, _sentinel)));
         source_type::from_ptr(_best, best_ptr);
     }
 

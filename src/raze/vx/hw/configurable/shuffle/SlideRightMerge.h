@@ -60,11 +60,13 @@ struct configurable_slide_right_merge_t : options::conditional_callable<configur
     static raze_always_inline V deferred_call(auto, const V& x,
         const V& y, std::integral_constant<sizetype, Elements> i) noexcept
     {
+        static_assert(!options::complete_mask<options::fetch_t<options::condition_key, Options>>, "Not supported. ");
         return slide_right_merge_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, x, y, i);
     }
 
     template <vla_simd_type V>
     static raze_always_inline V deferred_call(auto, const V& x, const V& y, i32 i) noexcept {
+        static_assert(!options::complete_mask<options::fetch_t<options::condition_key, Options>>, "Not supported. ");
         return slide_right_merge_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, x, y, i);
     }
 
@@ -84,11 +86,13 @@ struct configurable_slide_right_merge_t : options::conditional_callable<configur
     static raze_always_inline auto deferred_call(auto, const V& x,
         const V& y, std::integral_constant<sizetype, Elements> i) noexcept 
     {
+        static_assert(!options::complete_mask<options::fetch_t<options::condition_key, Options>>, "Not supported. ");
         return slide_right_merge_(arch_tag<abi_t<V>::isa>, x, y, i);
     }
 
     template <simd_type V>
     static raze_always_inline auto deferred_call(auto, const V& x, const V& y, i32 i) noexcept {
+        static_assert(!options::complete_mask<options::fetch_t<options::condition_key, Options>>, "Not supported. ");
         return slide_right_merge_(arch_tag<abi_t<V>::isa>, x, y, i);
     }
 };

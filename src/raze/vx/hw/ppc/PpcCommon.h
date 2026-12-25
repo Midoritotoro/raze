@@ -108,8 +108,15 @@ raze_nodiscard raze_always_inline M ppc_clear_lane(M x, u32 pos) noexcept {
     }
     else {
 #if RAZE_HAS_VSX_SUPPORT
-        const auto m = (traits::ppc_u64_t)vec_cmpeq(ppc_iota_u64(), vec_splats(static_cast<unsigned long long>(pos)));
-        return as<M>(vec_andc(ppc_u64(x), m));
+        if constexpr (has_vsx_p8<target_isa()>) {
+            const auto m = (traits::ppc_u64_t)vec_cmpeq(ppc_iota_u64(), vec_splats(static_cast<unsigned long long>(pos)));
+            return as<M>(vec_andc(ppc_u64(x), m));
+        }
+        else {
+            const auto m = (traits::ppc_u32_t)vec_cmpeq(ppc_iota_u32(), vec_splats(static_cast<u32>(pos) * 2u));
+            const auto m64 = (traits::ppc_u32_t)vec_or(m, vec_cmpeq(ppc_iota_u32(), vec_splats(static_cast<u32>(pos) * 2u + 1u)));
+            return as<M>(vec_andc(ppc_u32(x), m64));
+        }
 #else
         return x;
 #endif
@@ -133,37 +140,53 @@ raze_nodiscard raze_always_inline V ppc_xxeval(V x, V y, V z) noexcept {
 
 template <class M>
 raze_nodiscard raze_always_inline u32 ppc_extractm_u8(M m) noexcept {
+    auto v = ppc_u8(m);
+#  if raze_byte_order != raze_little_endian
+    v = vec_reve(v);
+#  endif
 #  if defined(raze_cpp_clang)
-    return static_cast<u32>(__builtin_altivec_vextractbm(ppc_u8(m)));
+    return static_cast<u32>(__builtin_altivec_vextractbm(v));
 #  else
-    return static_cast<u32>(vec_extractm(ppc_u8(m)));
+    return static_cast<u32>(vec_extractm(v));
 #  endif
 }
 
 template <class M>
 raze_nodiscard raze_always_inline u32 ppc_extractm_u16(M m) noexcept {
+    auto v = ppc_u16(m);
+#  if raze_byte_order != raze_little_endian
+    v = vec_reve(v);
+#  endif
 #  if defined(raze_cpp_clang)
-    return static_cast<u32>(__builtin_altivec_vextracthm(ppc_u16(m)));
+    return static_cast<u32>(__builtin_altivec_vextracthm(v));
 #  else
-    return static_cast<u32>(vec_extractm(ppc_u16(m)));
+    return static_cast<u32>(vec_extractm(v));
 #  endif
 }
 
 template <class M>
 raze_nodiscard raze_always_inline u32 ppc_extractm_u32(M m) noexcept {
+    auto v = ppc_u32(m);
+#  if raze_byte_order != raze_little_endian
+    v = vec_reve(v);
+#  endif
 #  if defined(raze_cpp_clang)
-    return static_cast<u32>(__builtin_altivec_vextractwm(ppc_u32(m)));
+    return static_cast<u32>(__builtin_altivec_vextractwm(v));
 #  else
-    return static_cast<u32>(vec_extractm(ppc_u32(m)));
+    return static_cast<u32>(vec_extractm(v));
 #  endif
 }
 
 template <class M>
 raze_nodiscard raze_always_inline u32 ppc_extractm_u64(M m) noexcept {
+    auto v = ppc_u64(m);
+#  if raze_byte_order != raze_little_endian
+    v = vec_reve(v);
+#  endif
 #  if defined(raze_cpp_clang)
-    return static_cast<u32>(__builtin_altivec_vextractdm(ppc_u64(m)));
+    return static_cast<u32>(__builtin_altivec_vextractdm(v));
 #  else
-    return static_cast<u32>(vec_extractm(ppc_u64(m)));
+    return static_cast<u32>(vec_extractm(v));
 #  endif
 }
 

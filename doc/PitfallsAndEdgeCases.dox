@@ -69,10 +69,13 @@
  * - **`raze::math::raw` approximation precision:** `math::rcp[math::raw]` and
  *   `math::rsqrt[math::raw]` emit single hardware approximation instructions (~11–14 bits
  *   precision on x86) without Newton-Raphson refinement. Omit `math::raw` for full IEEE precision.
- * - **Signed `abs(INT_MIN)` and integer `div`/`rem`:** Signed integer `math::abs` wraps
+ * - **Signed `abs(INT_MIN)`, `[saturated]`, and integer `div`/`rem`:** Signed integer `math::abs` wraps
  *   `std::numeric_limits<Signed>::min()` in two's complement just like hardware vector abs
- *   (`vpabsd`); integer `vx::div` and `vx::rem` follow hardware/C++ lane semantics where
- *   zero divisors or `INT_MIN / -1` are undefined/domain-restricted unless handled by the caller.
+ *   (`vpabsd`). Attach `[raze::math::saturated]` to clamp `abs(INT_MIN)` to `INT_MAX`, and to compute
+ *   `math::fma` / `math::fms` with exact intermediate width and single final saturation (portable
+ *   128-bit software fallback on MSVC). Integer `vx::div` and `vx::rem` follow hardware/C++ lane
+ *   semantics where zero divisors or `INT_MIN / -1` are undefined/domain-restricted unless handled
+ *   by the caller.
  * - **Strict in-place aliasing & `options::restrict`:** Unless an algorithm explicitly allows
  *   in-place transformation (like `for_each`, `replace`, `reverse`, `transform` with matching
  *   `dst`), overlapping input and output ranges violate unsequenced execution guarantees
@@ -148,11 +151,11 @@
  *     std::array<int, 4> compacted{-1, -1, -1, -1};
  *     const auto drop_mask = (a < 10); // true at indices 1 (-5) and 3 (2) -> drops them
  *     raze::vx::compress_store(compacted.data(), a, drop_mask);
- *     std::cout << "compress_store   : " << compacted[0] << ' ' << compacted[1]
- *               << ' ' << compacted[2] << ' ' << compacted[3] << '\n';
+ *     std::cout << "compress_store   : " << raze::vx::load<V>(compacted.data()) << '\n';
  *
  *     // 3. find_last_set uses reverse indexing: lane 3 -> 0, lane 2 -> 1
  *     const auto m = (a >= 10); // true at lanes 0 (10) and 2 (30)
+ *     std::cout << std::boolalpha << "mask             : " << m << '\n';
  *     std::cout << "find_first_set   : " << raze::vx::find_first_set(m) << '\n';
  *     std::cout << "find_last_set    : " << raze::vx::find_last_set(m) << " (lane 2 -> 3 - 2 = 1)\n";
  * }
@@ -162,7 +165,8 @@
  * ```text
  * math::min(scalar): -5
  * vx::vertical_min : [5, -5, 20, 2]
- * compress_store   : 10 30 -1 -1
+ * compress_store   : [10, 30, -1, -1]
+ * mask             : [true, false, true, false]
  * find_first_set   : 0
  * find_last_set    : 1 (lane 2 -> 3 - 2 = 1)
  * ```

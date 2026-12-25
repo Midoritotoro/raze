@@ -13,7 +13,8 @@ raze_nodiscard raze_always_inline V rsqrt_(armsve_tag, V x) noexcept {
         const auto a = sve_f32(x);
         if constexpr (Raw) {
             const auto e = svrsqrte_f32(a);
-            return sve_ret<V>(svmul_f32_x(sve_ptrue_for<V, u32>(), e, svrsqrts_f32(svmul_f32_x(sve_ptrue_for<V, u32>(), e, e), a)));
+            const auto pg = sve_ptrue_for<V, u32>();
+            return sve_ret<V>(svmul_f32_x(pg, e, svrsqrts_f32(svmul_f32_x(pg, a, e), e)));
         }
         else return sve_ret<V>(svdivr_n_f32_x(sve_ptrue_for<V, u32>(), svsqrt_f32_x(sve_ptrue_for<V, u32>(), a), 1.0f));
     }
@@ -21,7 +22,8 @@ raze_nodiscard raze_always_inline V rsqrt_(armsve_tag, V x) noexcept {
         const auto a = sve_f64(x);
         if constexpr (Raw) {
             const auto e = svrsqrte_f64(a);
-            return sve_ret<V>(svmul_f64_x(sve_ptrue_for<V, u64>(), e, svrsqrts_f64(svmul_f64_x(sve_ptrue_for<V, u64>(), e, e), a)));
+            const auto pg = sve_ptrue_for<V, u64>();
+            return sve_ret<V>(svmul_f64_x(pg, e, svrsqrts_f64(svmul_f64_x(pg, a, e), e)));
         }
         else return sve_ret<V>(svdivr_n_f64_x(sve_ptrue_for<V, u64>(), svsqrt_f64_x(sve_ptrue_for<V, u64>(), a), 1.0));
     }

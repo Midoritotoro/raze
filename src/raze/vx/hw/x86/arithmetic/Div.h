@@ -459,10 +459,17 @@ raze_always_inline V div_(x86_tag, V x, V y, M mask) noexcept {
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
 raze_always_inline V div_(x86_tag, V x, T y, M mask) noexcept {
-	if constexpr (std::is_integral_v<T> && arithmetic_type<V>)
-		return mask ? static_cast<V>(x / y) : static_cast<V>(0);
-	else
+	if constexpr (std::is_integral_v<T>) {
+		if constexpr (arithmetic_type<V>)
+			return (mask && y != T(0)) ? static_cast<V>(x / y) : static_cast<V>(0);
+		else {
+			if (y == T(0)) return broadcast_<ISA, V>(x86_tag{}, T(0));
+			return select_<ISA, T>(x86_tag{}, div_<ISA, T>(x86_tag{}, x, y), mask);
+		}
+	}
+	else {
 		return select_<ISA, T>(x86_tag{}, div_<ISA, T>(x86_tag{}, x, y), mask);
+	}
 }
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
@@ -495,10 +502,17 @@ raze_always_inline V div_(x86_tag, V x, V y, M mask, V src) noexcept {
 
 template <arch::ISA	ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
 raze_always_inline V div_(x86_tag, V x, T y, M mask, V src) noexcept {
-	if constexpr (std::is_integral_v<T> && arithmetic_type<V>)
-		return mask ? static_cast<V>(x / y) : src;
-	else
+	if constexpr (std::is_integral_v<T>) {
+		if constexpr (arithmetic_type<V>)
+			return mask ? (y == T(0) ? static_cast<V>(0) : static_cast<V>(x / y)) : src;
+		else {
+			if (y == T(0)) return select_<ISA, T>(x86_tag{}, broadcast_<ISA, V>(x86_tag{}, T(0)), src, mask);
+			return select_<ISA, T>(x86_tag{}, div_<ISA, T>(x86_tag{}, x, y), src, mask);
+		}
+	}
+	else {
 		return select_<ISA, T>(x86_tag{}, div_<ISA, T>(x86_tag{}, x, y), src, mask);
+	}
 }
 
 __RAZE_VX_NAMESPACE_END

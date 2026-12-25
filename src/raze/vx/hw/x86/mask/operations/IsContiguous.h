@@ -30,9 +30,11 @@ raze_always_inline bool is_contiguous_(x86_tag, M mask, i32 n, i32 k) noexcept {
 				return true;
 			return static_cast<u32>(math::ctz_n_bits<ISA, 64, true>(inv)) >= len;
 		}
+#if defined(raze_processor_x86_64)
 		else if constexpr (has_bmi2<ISA>) {
 			return _bzhi_u64(inv, len) == 0;
 		}
+#endif
 		else {
 			return (inv & ((1ull << len) - 1ull)) == 0;
 		}

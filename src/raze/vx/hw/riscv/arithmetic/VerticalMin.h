@@ -130,6 +130,8 @@ raze_nodiscard raze_always_inline V vertical_min_(riscv_tag, T x, V y, M mask) n
 template <arch::ISA ISA, arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V vertical_min_(riscv_tag, V x, V y, M mask, V src, std::size_t vl) noexcept {
     if constexpr (vla_pred_type<M>) {
+        if constexpr (std::is_floating_point_v<T>)
+            return rvv_select_raw<T>(vertical_min_<ISA, T>(riscv_tag{}, x, y, static_cast<std::size_t>(mask.vl)), src, mask, vl);
         (void)vl;
         const std::size_t mvl = static_cast<std::size_t>(mask.vl);
         if constexpr (std::is_same_v<T, f32>) return rvv_ret<V>(__riscv_vfmin_vv_f32m1_tu(rvv_f32(src), rvv_f32(x), rvv_f32(y), mvl));

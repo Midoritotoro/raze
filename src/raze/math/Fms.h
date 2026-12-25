@@ -6,33 +6,62 @@
 #include <src/raze/vx/hw/configurable/Elementwise.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/configurable/arithmetic/SaturatedOption.h>
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
 #if defined(raze_processor_arm_64)
 #  if RAZE_HAS_NEON_SUPPORT
 #    include <src/raze/vx/hw/arm/neon/arithmetic/Fms.h>
+#    include <src/raze/vx/hw/arm/neon/arithmetic/Saturated.h>
 #  endif
 #  if __RAZE_CUR_HAS_SVE
 #    include <src/raze/vx/hw/arm/sve/arithmetic/Fms.h>
+#    include <src/raze/vx/hw/arm/sve/arithmetic/Saturated.h>
 #  endif
 #elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
 #  include <src/raze/vx/hw/ppc/arithmetic/Fms.h>
+#  include <src/raze/vx/hw/ppc/arithmetic/Saturated.h>
 #elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
 #  include <src/raze/vx/hw/riscv/arithmetic/Fms.h>
+#  include <src/raze/vx/hw/riscv/arithmetic/Saturated.h>
 #elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
 #  include <src/raze/vx/hw/wasm/arithmetic/Fms.h>
+#  include <src/raze/vx/hw/wasm/arithmetic/Saturated.h>
 #elif defined(raze_processor_x86)
 #  include <src/raze/vx/hw/x86/arithmetic/Fms.h>
+#  include <src/raze/vx/hw/x86/arithmetic/Saturated.h>
 #endif
 
 
 __RAZE_MATH_NAMESPACE_BEGIN
 
 template <class Options>
-struct configurable_fms_t : options::conditional_callable<configurable_fms_t, Options> {
-    RAZE_LAZY_TERNARY_OP(fms_op)
+struct configurable_fms_t : options::conditional_callable<configurable_fms_t, Options, vx::saturated_option> {
+    using expr_op = std::conditional_t<Options::contains(vx::saturated), ::raze::meta::expr_ops::fms_sat_op, ::raze::meta::expr_ops::fms_op>;
+    template <class A, class B, class C>
+        requires (::raze::meta::any_expr_node_v<A, B, C> &&
+                  !vx::simd_or_mask_type<A> && !vx::simd_or_mask_type<B> && !vx::simd_or_mask_type<C> &&
+                  !vx::vla_simd_or_mask_type<A> && !vx::vla_simd_or_mask_type<B> && !vx::vla_simd_or_mask_type<C>)
+    raze_nodiscard raze_always_inline constexpr auto operator()(const A& x, const B& y, const C& z) const noexcept {
+        return ::raze::meta::make_expr<expr_op>(x, y, z);
+    }
 
     template <class A, class B, class C>
-        requires (vx::vla_simd_type<A> || vx::vla_simd_type<B> || vx::vla_simd_type<C>)
+        requires ((vx::vla_ref_type<A> || vx::vla_ref_type<B> || vx::vla_ref_type<C>) && !::raze::meta::any_expr_node_v<A, B, C>)
+    raze_nodiscard raze_always_inline auto operator()(const A& x, const B& y, const C& z) const noexcept {
+        if constexpr (vx::is_rvv_vla_active_v) {
+            using _raze_opts_t = std::remove_cvref_t<decltype(this->options())>;
+            if constexpr (!options::complete_mask<options::fetch_t<options::condition_key, _raze_opts_t>>) {
+                const auto _raze_pg = vx::vla_extract_pg(x, y, z);
+                if constexpr (requires { (*this)[_raze_pg](vx::vla_unwrap(x), vx::vla_unwrap(y), vx::vla_unwrap(z)); })
+                    return (*this)[_raze_pg](vx::vla_unwrap(x), vx::vla_unwrap(y), vx::vla_unwrap(z));
+            }
+        }
+        return (*this)(vx::vla_unwrap(x), vx::vla_unwrap(y), vx::vla_unwrap(z));
+    }
+
+    template <class A, class B, class C>
+        requires ((vx::vla_simd_type<A> || vx::vla_simd_type<B> || vx::vla_simd_type<C>) &&
+                  !vx::vla_ref_type<A> && !vx::vla_ref_type<B> && !vx::vla_ref_type<C>)
     raze_nodiscard raze_always_inline auto operator()(const A& x, const B& y, const C& z) const noexcept {
         using V = std::conditional_t<vx::vla_simd_type<A>, std::remove_cvref_t<A>,
             std::conditional_t<vx::vla_simd_type<B>, std::remove_cvref_t<B>,
@@ -52,26 +81,30 @@ struct configurable_fms_t : options::conditional_callable<configurable_fms_t, Op
         using Mask = options::fetch_t<options::condition_key, Options>;
         using Elem = vx::vla_value_type_t<V>;
         constexpr auto isa = vx::target_isa();
+        auto call = [&]<class ... Args>(Args&& ... args) raze_always_inline_lambda {
+            if constexpr (Options::contains(vx::saturated)) return vx::fms_sat_<isa, Elem>(vx::arch_tag<isa>, std::forward<Args>(args)...);
+            else return vx::fms_<isa, Elem>(vx::arch_tag<isa>, std::forward<Args>(args)...);
+        };
         if constexpr (options::complete_mask<Mask>) {
             const auto& condition = opts[options::condition_key];
             if constexpr (Mask::has_alternative)
-                return vx::fms_<isa, Elem>(vx::arch_tag<isa>, x, y, z, condition.mask(), vx::vla_cast_alt<V>(condition.alternative()));
+                return call(x, y, z, condition.mask(), vx::vla_cast_alt<V>(condition.alternative()));
             else
-                return vx::fms_<isa, Elem>(vx::arch_tag<isa>, x, y, z, condition.mask());
+                return call(x, y, z, condition.mask());
         }
-        else {
-            return vx::fms_<isa, Elem>(vx::arch_tag<isa>, x, y, z);
-        }
+        else return call(x, y, z);
     }
 
     template <class A, class B, class C>
-        requires (vx::simd_type<A> || vx::simd_type<B> || vx::simd_type<C>)
+        requires (vx::__valid_elementwise_args<false, vx::any_element, A, B, C> &&
+                  !vx::vla_simd_type<A> && !vx::vla_simd_type<B> && !vx::vla_simd_type<C> &&
+                  !vx::vla_ref_type<A> && !vx::vla_ref_type<B> && !vx::vla_ref_type<C>)
     raze_nodiscard raze_always_inline auto operator()(const A& x, const B& y, const C& z) const noexcept {
-        using V = std::conditional_t<vx::simd_type<A>, std::remove_cvref_t<A>,
-            std::conditional_t<vx::simd_type<B>, std::remove_cvref_t<B>,
-            std::remove_cvref_t<C>>>;
-
-        return options::dispatch_call(*this, V(x), V(y), V(z));
+        using V = vx::__first_vector_t<false, A, B, C>;
+        return options::dispatch_call(*this,
+            vx::__normalize_arg<V>(x),
+            vx::__normalize_arg<V>(y),
+            vx::__normalize_arg<V>(z));
     }
 
     template <vx::scalar_arithmetic_type T1, vx::scalar_arithmetic_type T2, vx::scalar_arithmetic_type T3>
@@ -83,7 +116,8 @@ struct configurable_fms_t : options::conditional_callable<configurable_fms_t, Op
     template <vx::scalar_arithmetic_type T>
     static raze_always_inline constexpr T deferred_call(auto opts, const T& x, const T& y, const T& z) noexcept {
         return vx::apply_scalar_options<Options, T>(opts, [&]() raze_always_inline_lambda {
-            return vx::cpu_scalar_ops<T>::fms(x, y, z);
+            if constexpr (Options::contains(vx::saturated)) return vx::cpu_scalar_ops<T>::fms_sat(x, y, z);
+            else return vx::cpu_scalar_ops<T>::fms(x, y, z);
         });
     }
 
@@ -96,7 +130,8 @@ struct configurable_fms_t : options::conditional_callable<configurable_fms_t, Op
         V r = x;
 
         auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            chunk = vx::fms_<Abi::isa, Value>(vx::arch_tag<Abi::isa>, vx::ustorage(chunk), vx::ustorage<Args>(args)...);
+            if constexpr (Options::contains(vx::saturated)) chunk = vx::fms_sat_<Abi::isa, Value>(vx::arch_tag<Abi::isa>, vx::ustorage(chunk), vx::ustorage<Args>(args)...);
+            else chunk = vx::fms_<Abi::isa, Value>(vx::arch_tag<Abi::isa>, vx::ustorage(chunk), vx::ustorage<Args>(args)...);
         };
 
         if constexpr (options::complete_mask<Mask>) {
@@ -138,6 +173,11 @@ struct configurable_fms_t : options::conditional_callable<configurable_fms_t, Op
  * - `x` — First multiplicand (SIMD vector or scalar arithmetic value).
  * - `y` — Second multiplicand (SIMD vector or scalar arithmetic value).
  * - `z` — Subtrahend (SIMD vector or scalar arithmetic value).
+ *
+ * ### Options
+ * - `raze::math::saturated` — Computes `(x * y) - z` with exact intermediate width and a single
+ *   saturation to `[min, max]` for integral types (128-bit exact intermediate on 64-bit integers).
+ *   Floating-point inputs retain standard IEEE-754 fused multiply-subtract semantics.
  *
  * ### Mask semantics
  * Supports vector masks (`[m]`, `[m, src]`) and scalar boolean conditions (`[cond]`, `[cond, fallback]`).

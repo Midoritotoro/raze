@@ -246,8 +246,8 @@
  *
  * | Category | Supported Primitives |
  * | :--- | :--- |
- * | **Arithmetic** | `+`, `-`, `*`, `/`, `%`, `vx::add`, `vx::sub`, `vx::mul`, `vx::div`, `vx::rem`, `vx::neg`, `vx::vertical_max`, `vx::vertical_min`, `vx::convert<T>` |
- * | **Math** | `math::abs`, `math::fma`, `math::fms`, `math::fnma`, `math::fnms`, `math::sqrt`, `math::rsqrt`, `math::rcp`, `math::clamp`, `math::copysign`, `math::floor`, `math::ceil`, `math::trunc`, `math::round`, `math::nearest`, `math::sin`, `math::cos`, `math::tan` |
+ * | **Arithmetic** | `+`, `-`, `*`, `/`, `%`, `vx::add`, `vx::sub`, `vx::mul`, `vx::div`, `vx::rem`, `vx::neg`, `vx::vertical_max`, `vx::vertical_min`, `vx::convert<T>`, and saturated variants (`add_sat_op`, `sub_sat_op`, `mul_sat_op`, `div_sat_op`, `neg_sat_op`, `shl_sat_op`) |
+ * | **Math** | `math::abs`, `math::sign`, `math::fma`, `math::fms`, `math::fnma`, `math::fnms`, `abs_sat_op`/`fma_sat_op`/`fms_sat_op`, `math::sqrt`, `math::rsqrt`, `math::rcp`, `math::cbrt`, `math::pow`, `math::hypot`, `math::clamp`, `math::copysign`, `math::fdim`, `math::lerp`, `math::midpoint`, `math::fmod`, `math::remainder`, `math::floor`, `math::ceil`, `math::trunc`, `math::round`, `math::nearest`, `math::sin`, `math::cos`, `math::tan`, `math::cot`, `math::sinc_pi`, `math::asin`, `math::acos`, `math::atan`, `math::atan2`, `math::exp`, `math::exp2`, `math::exp10`, `math::expm1`, `math::log`, `math::log2`, `math::log10`, `math::log1p`, `math::sinh`, `math::cosh`, `math::tanh`, `math::asinh`, `math::acosh`, `math::atanh`, `math::erf`, `math::erfc`, `math::lgamma`, `math::tgamma` |
  * | **Bitwise & Shifts** | `~`, `&`, `\|`, `^`, `<<`, `>>`, `vx::bit_*`, `vx::ternarylogic` |
  * | **Compare & Classification** | `==`, `!=`, `<`, `<=`, `>`, `>=`, `!`, `&&`, `\|\|`, `vx::is_*`, `math::is_nan`, `math::is_inf`, `math::is_finite`, `math::is_not_finite`, `math::is_normal`, `math::is_subnormal`, `math::is_zero`, `math::signbit`, `math::is_unordered` |
  * | **Selection, Masks & Shuffles** | `vx::select`, masked `op[m](...)` / `op[m, alt](...)`, `vx::reverse`, `vx::rotate_left`, `vx::rotate_right`, `vx::slide_*`, `vx::swap_adjacent`, `vx::shuffle`, `vx::splat<I>` |

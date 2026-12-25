@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_PPC_ARITHMETIC_CONVERT_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_PPC_ARITHMETIC_CONVERT_H_
+#include <src/raze/meta/tuple/algorithm/Cat.h>
+#include <src/raze/meta/tuple/storage/Apply.h>
 #include <src/raze/vx/hw/ppc/PpcCommon.h>
 #include <src/raze/vx/hw/cpu/Convert.h>
 #include <src/raze/vx/hw/ppc/compare/Greater.h>
@@ -173,7 +175,15 @@ raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> c
                 const auto src = (Saturated && !to_sgn) ? vec_max(ppc_s8(x), vec_splat_s8(0)) : ppc_s8(x);
                 const auto r32 = convert_<ISA, false, i8, i32>(ppc_tag{}, src);
                 auto w = [](traits::ppc_s32_t v) raze_always_inline_lambda {
-                    return meta::make_tuple(as<Reg>(vec_unpackh(v)), as<Reg>(vec_unpackl(v)));
+                    if constexpr (has_vsx_p8<ISA>) return meta::make_tuple(as<Reg>(vec_unpackh(v)), as<Reg>(vec_unpackl(v)));
+                    else {
+                        const auto s = vec_sra(v, vec_splats(31u));
+#if raze_byte_order == raze_little_endian
+                        return meta::make_tuple(as<Reg>(vec_mergeh(v, s)), as<Reg>(vec_mergel(v, s)));
+#else
+                        return meta::make_tuple(as<Reg>(vec_mergeh(s, v)), as<Reg>(vec_mergel(s, v)));
+#endif
+                    }
                 };
                 return meta::cat(w(as<traits::ppc_s32_t>(meta::get<0>(r32))), w(as<traits::ppc_s32_t>(meta::get<1>(r32))),
                                  w(as<traits::ppc_s32_t>(meta::get<2>(r32))), w(as<traits::ppc_s32_t>(meta::get<3>(r32))));
@@ -207,9 +217,21 @@ raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> c
                 const auto src = (Saturated && !to_sgn) ? vec_max(ppc_s16(x), vec_splat_s16(0)) : ppc_s16(x);
                 const auto w0 = vec_unpackh(src);
                 const auto w1 = vec_unpackl(src);
-                return meta::make_tuple(
-                    as<Reg>(vec_unpackh(w0)), as<Reg>(vec_unpackl(w0)),
-                    as<Reg>(vec_unpackh(w1)), as<Reg>(vec_unpackl(w1)));
+                if constexpr (has_vsx_p8<ISA>)
+                    return meta::make_tuple(
+                        as<Reg>(vec_unpackh(w0)), as<Reg>(vec_unpackl(w0)),
+                        as<Reg>(vec_unpackh(w1)), as<Reg>(vec_unpackl(w1)));
+                else {
+                    const auto s0 = vec_sra(w0, vec_splats(31u));
+                    const auto s1 = vec_sra(w1, vec_splats(31u));
+#if raze_byte_order == raze_little_endian
+                    return meta::make_tuple(as<Reg>(vec_mergeh(w0, s0)), as<Reg>(vec_mergel(w0, s0)),
+                                            as<Reg>(vec_mergeh(w1, s1)), as<Reg>(vec_mergel(w1, s1)));
+#else
+                    return meta::make_tuple(as<Reg>(vec_mergeh(s0, w0)), as<Reg>(vec_mergel(s0, w0)),
+                                            as<Reg>(vec_mergeh(s1, w1)), as<Reg>(vec_mergel(s1, w1)));
+#endif
+                }
             }
             else {
                 const auto [w0, w1] = ppc_widen_u16_u32<traits::ppc_u32_t>(ppc_u16(x));
@@ -226,7 +248,15 @@ raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> c
             using Reg = meta::element_t<0, R>;
             if constexpr (frm_sgn) {
                 const auto src = (Saturated && !to_sgn) ? vec_max(ppc_s32(x), vec_splat_s32(0)) : ppc_s32(x);
-                return meta::make_tuple(as<Reg>(vec_unpackh(src)), as<Reg>(vec_unpackl(src)));
+                if constexpr (has_vsx_p8<ISA>) return meta::make_tuple(as<Reg>(vec_unpackh(src)), as<Reg>(vec_unpackl(src)));
+                else {
+                    const auto s = vec_sra(src, vec_splats(31u));
+#if raze_byte_order == raze_little_endian
+                    return meta::make_tuple(as<Reg>(vec_mergeh(src, s)), as<Reg>(vec_mergel(src, s)));
+#else
+                    return meta::make_tuple(as<Reg>(vec_mergeh(s, src)), as<Reg>(vec_mergel(s, src)));
+#endif
+                }
             }
             else {
                 return ppc_widen_u32_u64<Reg>(ppc_u32(x));
@@ -369,7 +399,11 @@ raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> c
         if constexpr (sizeof(From) == 4) {
             const auto fx = ppc_f32(x);
             if constexpr (sizeof(To) == 4) {
-                if constexpr (std::is_signed_v<To>) return as<R>(vec_cts(fx, 0));
+                if constexpr (std::is_signed_v<To>) {
+                    auto r = vec_cts(fx, 0);
+                    if constexpr (Saturated) r = vec_and(r, vec_cmpeq(fx, fx));
+                    return as<R>(r);
+                }
                 else return as<R>(vec_ctu(fx, 0));
             }
             else if constexpr (sizeof(To) == 8) {
@@ -378,14 +412,26 @@ raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> c
                 const traits::ppc_f64_t d0 = vec_doubleh(fx);
                 const traits::ppc_f64_t d1 = vec_doublel(fx);
 
-                if constexpr (std::is_signed_v<To>) return meta::make_tuple(as<Reg>(vec_signed(d0)), as<Reg>(vec_signed(d1)));
+                if constexpr (std::is_signed_v<To>) {
+                    auto r0 = vec_signed(d0);
+                    auto r1 = vec_signed(d1);
+                    if constexpr (Saturated) {
+                        r0 = vec_and(r0, vec_cmpeq(d0, d0));
+                        r1 = vec_and(r1, vec_cmpeq(d1, d1));
+                    }
+                    return meta::make_tuple(as<Reg>(r0), as<Reg>(r1));
+                }
                 else return meta::make_tuple(as<Reg>(vec_unsigned(d0)), as<Reg>(vec_unsigned(d1)));
 #else
                 return R{};
 #endif
             }
             else {
-                if constexpr (std::is_signed_v<To>) return ppc_narrow_32_to_small<Saturated, i32, To, R>(vec_cts(fx, 0));
+                if constexpr (std::is_signed_v<To>) {
+                    auto r = vec_cts(fx, 0);
+                    if constexpr (Saturated) r = vec_and(r, vec_cmpeq(fx, fx));
+                    return ppc_narrow_32_to_small<Saturated, i32, To, R>(r);
+                }
                 else return ppc_narrow_u32_to_small<Saturated, u32, To, R>(vec_ctu(fx, 0));
             }
         }
@@ -393,15 +439,27 @@ raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> c
 #if RAZE_HAS_VSX_SUPPORT
             const auto dx = ppc_f64(x);
             if constexpr (sizeof(To) == 8) {
-                if constexpr (std::is_signed_v<To>) return as<R>(vec_signed(dx));
+                if constexpr (std::is_signed_v<To>) {
+                    auto r = vec_signed(dx);
+                    if constexpr (Saturated) r = vec_and(r, vec_cmpeq(dx, dx));
+                    return as<R>(r);
+                }
                 else return as<R>(vec_unsigned(dx));
             }
             else if constexpr (sizeof(To) == 4) {
-                if constexpr (std::is_signed_v<To>) return convert_<ISA, Saturated, i64, i32>(ppc_tag{}, vec_signed(dx));
+                if constexpr (std::is_signed_v<To>) {
+                    auto r = vec_signed(dx);
+                    if constexpr (Saturated) r = vec_and(r, vec_cmpeq(dx, dx));
+                    return convert_<ISA, Saturated, i64, i32>(ppc_tag{}, r);
+                }
                 else return convert_<ISA, Saturated, u64, u32>(ppc_tag{}, vec_unsigned(dx));
             }
             else {
-                if constexpr (std::is_signed_v<To>) return convert_<ISA, Saturated, i64, To>(ppc_tag{}, vec_signed(dx));
+                if constexpr (std::is_signed_v<To>) {
+                    auto r = vec_signed(dx);
+                    if constexpr (Saturated) r = vec_and(r, vec_cmpeq(dx, dx));
+                    return convert_<ISA, Saturated, i64, To>(ppc_tag{}, r);
+                }
                 else return convert_<ISA, Saturated, u64, To>(ppc_tag{}, vec_unsigned(dx));
             }
 #else
@@ -427,11 +485,7 @@ raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> c
                 dx = vec_sel(vec_sel(dx, fmin, lo_msk), fmax, hi_msk);
             }
             const traits::ppc_f32_t e = vec_floate(dx);
-#  if raze_byte_order == raze_little_endian
             const traits::ppc_u8_t idx = { 0,1,2,3, 8,9,10,11, 0,1,2,3, 8,9,10,11 };
-#  else
-            const traits::ppc_u8_t idx = { 4,5,6,7, 12,13,14,15, 4,5,6,7, 12,13,14,15 };
-#  endif
             return as<R>(vec_perm(ppc_u8(e), ppc_u8(e), idx));
         }
 #else

@@ -44,7 +44,13 @@ struct fold_right_last_t : Traits, dispatchable<fold_right_last_t<Traits>> {
 		raze_always_inline constexpr void operator()() {
 			auto tail = algorithm::next_iter(_first, _sent);
 			--tail;
-			result_value_type acc(*tail);
+			std::iter_value_t<unchecked_iterator_type> init(*tail);
+			if (tail == _first) {
+				_accum.emplace(std::move(init));
+				return;
+			}
+			--tail;
+			result_value_type acc = algorithm::invoke(_f, *tail, std::move(init));
 			while (tail != _first) {
 				--tail;
 				acc = algorithm::invoke(_f, *tail, std::move(acc));

@@ -1,5 +1,8 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_WASM_ARITHMETIC_CONVERT_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_WASM_ARITHMETIC_CONVERT_H_
+#include <src/raze/meta/tuple/algorithm/Cat.h>
+#include <src/raze/meta/tuple/storage/Apply.h>
+#include <src/raze/math/SaturatingCast.h>
 #include <src/raze/vx/hw/wasm/WasmCommon.h>
 #include <src/raze/vx/hw/cpu/Convert.h>
 #include <limits>
@@ -283,10 +286,16 @@ raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> c
         }
         else {
             if constexpr (sizeof(To) == 8) {
-                if constexpr (std::is_signed_v<To>) return wasm_i64x2_make(static_cast<i64>(wasm_f64x2_extract_lane(x, 0)),
-                    static_cast<i64>(wasm_f64x2_extract_lane(x, 1)));
-                else return wasm_u64x2_make(static_cast<u64>(wasm_f64x2_extract_lane(x, 0)),
-                    static_cast<u64>(wasm_f64x2_extract_lane(x, 1)));
+                const f64 d0 = wasm_f64x2_extract_lane(x, 0);
+                const f64 d1 = wasm_f64x2_extract_lane(x, 1);
+                if constexpr (Saturated) {
+                    if constexpr (std::is_signed_v<To>) return wasm_i64x2_make(math::saturating_cast<i64>(d0), math::saturating_cast<i64>(d1));
+                    else return wasm_u64x2_make(math::saturating_cast<u64>(d0), math::saturating_cast<u64>(d1));
+                }
+                else {
+                    if constexpr (std::is_signed_v<To>) return wasm_i64x2_make(static_cast<i64>(d0), static_cast<i64>(d1));
+                    else return wasm_u64x2_make(static_cast<u64>(d0), static_cast<u64>(d1));
+                }
             }
             else if constexpr (sizeof(To) == 4) {
                 if constexpr (std::is_signed_v<To>) return wasm_i32x4_trunc_sat_f64x2_zero(x);

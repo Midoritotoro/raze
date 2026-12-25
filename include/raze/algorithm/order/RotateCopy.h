@@ -99,8 +99,8 @@ struct rotate_copy_t : Traits, dispatchable<rotate_copy_t<Traits>> {
             destination_type::from_ptr(_out, out_ptr);
         }
 
-        constexpr raze_always_inline std::ranges::in_out_result<iterator_type, out_iterator_type> result() const {
-            return { _source.wrap(_last), _dest.wrap(_out) };
+        constexpr raze_always_inline std::ranges::in_out_result<iterator_type, out_iterator_type> result() {
+            return { _source.wrap(std::move(_last)), _dest.wrap(std::move(_out)) };
         }
     };
 

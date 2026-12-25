@@ -14,7 +14,9 @@ raze_nodiscard raze_always_inline V rotate_right_(riscv_tag, const V& x, i32 shi
 {
     using T = typename V::value_type;
     constexpr std::size_t vl = rvv_vl<T>();
-    const std::size_t sh = static_cast<std::size_t>(shift) % vl;
+    const std::size_t sh = (shift >= 0)
+        ? (static_cast<std::size_t>(shift) % vl)
+        : ((vl - (static_cast<std::size_t>(-static_cast<std::int64_t>(shift)) % vl)) % vl);
 
     if (sh == 0) return x;
     auto r = x;
@@ -46,7 +48,9 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> rotate_right_(riscv_
 template <arch::ISA ISA, arithmetic_type T, rvv_sizeless_type V>
 raze_nodiscard raze_always_inline V rotate_right_(riscv_tag, V x, i32 shift, std::size_t vl) noexcept {
     if (vl <= 1) return x;
-    const std::size_t sh = static_cast<std::size_t>(shift) % vl;
+    const std::size_t sh = (shift >= 0)
+        ? (static_cast<std::size_t>(shift) % vl)
+        : ((vl - (static_cast<std::size_t>(-static_cast<std::int64_t>(shift)) % vl)) % vl);
     if (sh == 0) return x;
 
     const std::size_t down = vl - sh;

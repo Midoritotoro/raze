@@ -48,6 +48,7 @@ struct configurable_reverse_t: options::conditional_callable<configurable_revers
 
     template <vla_simd_type V>
     raze_nodiscard static raze_always_inline V deferred_call([[maybe_unused]] auto opts, const V& x) noexcept {
+        static_assert(!options::complete_mask<options::fetch_t<options::condition_key, Options>>, "Not supported. ");
         return reverse_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, x);
     }
 
@@ -58,6 +59,7 @@ struct configurable_reverse_t: options::conditional_callable<configurable_revers
 
     template <simd_type V>
     raze_nodiscard static raze_always_inline auto deferred_call([[maybe_unused]] auto opts, const V& x) noexcept {
+        static_assert(!options::complete_mask<options::fetch_t<options::condition_key, Options>>, "Not supported. ");
         if constexpr (homogeneous_simd_chunks<V>) {
             using Tuple = typename V::tuple_type;
             constexpr sizetype K = meta::size_v<Tuple>;

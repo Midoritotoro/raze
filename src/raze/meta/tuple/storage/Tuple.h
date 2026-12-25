@@ -792,7 +792,7 @@ __RAZE_DT_SPEC(16, 15, 15)
 #define __RAZE_RETURN_TUPLE_BRACED(RET_T, ...) \
     if constexpr (sizeof...(Is) == 0) return tuple<>{}; \
     else if constexpr (RET_T::is_direct_flat) return RET_T{ (__VA_ARGS__)... }; \
-    else if constexpr (requires { typename RET_T::storage_type::is_leaf_storage; }) \
+    else if constexpr (requires { RET_T::storage_type::is_leaf_storage; }) \
         return RET_T{ typename RET_T::storage_type{ leaf<Is, std::tuple_element_t<Is, RET_T>>{ (__VA_ARGS__) }... } }; \
     else return RET_T{ { (__VA_ARGS__)... } };
 
@@ -800,7 +800,7 @@ template <class ... Us, class Src, sizetype ... Is>
 raze_always_inline constexpr tuple<Us...> tuple_convert_impl(std::index_sequence<Is...>, Src&& src) {
     using ret_t = tuple<Us...>;
     if constexpr (ret_t::is_direct_flat) return ret_t{ static_cast<Us>(std::forward<Src>(src).template get<Is>())... };
-    else if constexpr (requires { typename ret_t::storage_type::is_leaf_storage; })
+    else if constexpr (requires { ret_t::storage_type::is_leaf_storage; })
         return ret_t{ typename ret_t::storage_type{ leaf<Is, Us>{ static_cast<Us>(std::forward<Src>(src).template get<Is>()) }... } };
     else return ret_t{ { static_cast<Us>(std::forward<Src>(src).template get<Is>())... } };
 }
@@ -1019,7 +1019,7 @@ raze_nodiscard raze_always_inline constexpr tuple<Ts...> make_tuple_exact(Args&&
 {
     if constexpr (sizeof...(Ts) == 0) return tuple<>{};
     else if constexpr (tuple<Ts...>::is_direct_flat) return tuple<Ts...>{ std::forward<Args>(args)... };
-    else if constexpr (requires { typename tuple<Ts...>::storage_type::is_leaf_storage; })
+    else if constexpr (requires { tuple<Ts...>::storage_type::is_leaf_storage; })
         return make_leaf_tuple<Ts...>(std::index_sequence_for<Ts...>{}, std::forward<Args>(args)...);
     else return tuple<Ts...>{ { std::forward<Args>(args)... } };
 }

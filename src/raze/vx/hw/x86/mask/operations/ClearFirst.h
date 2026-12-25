@@ -18,7 +18,13 @@ raze_always_inline M clear_first_(x86_tag, M x) noexcept {
 	}
 	else if constexpr (std::integral<M>) {
 		if constexpr (has_bmi2<ISA>) {
-			if constexpr (N == 64) return _blsr_u64(x);
+			if constexpr (N == 64) {
+#if defined(raze_processor_x86_64)
+				return _blsr_u64(x);
+#else
+				return x & (x - 1);
+#endif
+			}
 			else return _blsr_u32(x);
 		}
 		else return x & (x - 1);

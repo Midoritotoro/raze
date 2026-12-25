@@ -36,6 +36,54 @@
 #include <src/raze/math/Sin.h>
 #include <src/raze/math/Cos.h>
 #include <src/raze/math/Tan.h>
+#include <src/raze/math/Cot.h>
+#include <src/raze/math/Asin.h>
+#include <src/raze/math/Acos.h>
+#include <src/raze/math/Atan.h>
+#include <src/raze/math/Atan2.h>
+#include <src/raze/math/Exp.h>
+#include <src/raze/math/Exp2.h>
+#include <src/raze/math/Exp10.h>
+#include <src/raze/math/Expm1.h>
+#include <src/raze/math/Log.h>
+#include <src/raze/math/Log2.h>
+#include <src/raze/math/Log10.h>
+#include <src/raze/math/Log1p.h>
+#include <src/raze/math/Sinh.h>
+#include <src/raze/math/Cosh.h>
+#include <src/raze/math/Tanh.h>
+#include <src/raze/math/Asinh.h>
+#include <src/raze/math/Acosh.h>
+#include <src/raze/math/Atanh.h>
+#include <src/raze/math/Cbrt.h>
+#include <src/raze/math/Pow.h>
+#include <src/raze/math/Hypot.h>
+#include <src/raze/math/Erf.h>
+#include <src/raze/math/Erfc.h>
+#include <src/raze/math/Lgamma.h>
+#include <src/raze/math/Tgamma.h>
+#include <src/raze/math/SincPi.h>
+#include <src/raze/math/Fmod.h>
+#include <src/raze/math/Remainder.h>
+#include <src/raze/math/Fdim.h>
+#include <src/raze/math/Lerp.h>
+#include <src/raze/math/Midpoint.h>
+#include <src/raze/math/Sign.h>
+#include <src/raze/math/SinPi.h>
+#include <src/raze/math/CosPi.h>
+#include <src/raze/math/TanPi.h>
+#include <src/raze/math/Sinc.h>
+#include <src/raze/math/Deg2Rad.h>
+#include <src/raze/math/Rad2Deg.h>
+#include <src/raze/math/Ldexp.h>
+#include <src/raze/math/Logb.h>
+#include <src/raze/math/Ilogb.h>
+#include <src/raze/math/Fract.h>
+#include <src/raze/math/Nextafter.h>
+#include <src/raze/math/Powm1.h>
+#include <src/raze/math/Log1pmx.h>
+#include <src/raze/math/Sqrt1pm1.h>
+#include <src/raze/math/Ipow.h>
 
 __RAZE_META_NAMESPACE_BEGIN
 
@@ -142,6 +190,62 @@ raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::fnms_op) n
 raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::sin_op) noexcept { return (math::sin); }
 raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::cos_op) noexcept { return (math::cos); }
 raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::tan_op) noexcept { return (math::tan); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::cot_op) noexcept { return (math::cot); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::asin_op) noexcept { return (math::asin); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::acos_op) noexcept { return (math::acos); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::atan_op) noexcept { return (math::atan); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::atan2_op) noexcept { return (math::atan2); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::exp_op) noexcept { return (math::exp); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::exp2_op) noexcept { return (math::exp2); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::exp10_op) noexcept { return (math::exp10); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::expm1_op) noexcept { return (math::expm1); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::log_op) noexcept { return (math::log); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::log2_op) noexcept { return (math::log2); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::log10_op) noexcept { return (math::log10); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::log1p_op) noexcept { return (math::log1p); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::sinh_op) noexcept { return (math::sinh); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::cosh_op) noexcept { return (math::cosh); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::tanh_op) noexcept { return (math::tanh); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::asinh_op) noexcept { return (math::asinh); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::acosh_op) noexcept { return (math::acosh); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::atanh_op) noexcept { return (math::atanh); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::cbrt_op) noexcept { return (math::cbrt); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::pow_op) noexcept { return (math::pow); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::hypot_op) noexcept { return (math::hypot); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::erf_op) noexcept { return (math::erf); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::erfc_op) noexcept { return (math::erfc); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::lgamma_op) noexcept { return (math::lgamma); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::tgamma_op) noexcept { return (math::tgamma); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::sinc_pi_op) noexcept { return (math::sinc_pi); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::fmod_op) noexcept { return (math::fmod); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::remainder_op) noexcept { return (math::remainder); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::fdim_op) noexcept { return (math::fdim); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::lerp_op) noexcept { return (math::lerp); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::midpoint_op) noexcept { return (math::midpoint); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::sign_op) noexcept { return (math::sign); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::sinpi_op) noexcept { return (math::sinpi); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::cospi_op) noexcept { return (math::cospi); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::tanpi_op) noexcept { return (math::tanpi); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::sinc_op) noexcept { return (math::sinc); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::deg2rad_op) noexcept { return (math::deg2rad); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::rad2deg_op) noexcept { return (math::rad2deg); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::ldexp_op) noexcept { return (math::ldexp); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::logb_op) noexcept { return (math::logb); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::ilogb_op) noexcept { return (math::ilogb); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::fract_op) noexcept { return (math::fract); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::nextafter_op) noexcept { return (math::nextafter); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::powm1_op) noexcept { return (math::powm1); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::log1pmx_op) noexcept { return (math::log1pmx); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::sqrt1pm1_op) noexcept { return (math::sqrt1pm1); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::ipow_op) noexcept { return (math::ipow); }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::add_sat_op) noexcept { return vx::add[vx::saturated]; }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::sub_sat_op) noexcept { return vx::sub[vx::saturated]; }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::mul_sat_op) noexcept { return vx::mul[vx::saturated]; }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::div_sat_op) noexcept { return vx::div[vx::saturated]; }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::neg_sat_op) noexcept { return vx::neg[vx::saturated]; }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::abs_sat_op) noexcept { return math::abs[vx::saturated]; }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::fma_sat_op) noexcept { return math::fma[vx::saturated]; }
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::fms_sat_op) noexcept { return math::fms[vx::saturated]; }
 raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::bit_not_op) noexcept { return (vx::bit_not); }
 raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::bit_and_op) noexcept { return (vx::bit_and); }
 raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::bit_or_op) noexcept { return (vx::bit_or); }
@@ -197,6 +301,16 @@ raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::convert_op
 template <sizetype Idx>
 raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::splat_op<Idx>) noexcept {
     return (vx::splat<Idx>);
+}
+
+template <long long N>
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::pow_n_op<N>) noexcept {
+    return (math::pow_n<N>);
+}
+
+template <class BaseOp>
+raze_always_inline constexpr decltype(auto) resolve_functor(expr_ops::fast_math_op<BaseOp>) noexcept {
+    return resolve_functor(BaseOp{})[math::fast];
 }
 
 } // namespace expr_detail

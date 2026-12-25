@@ -146,8 +146,8 @@ struct copy_t : Traits, dispatchable<copy_t<Traits>> {
 			_out_iterator = std::move(res.out);
 		}
 
-		constexpr raze_always_inline std::ranges::in_out_result<iterator_type, out_iterator_type> result() const {
-			return { _source.wrap(_in_iterator), _dest.wrap(_out_iterator) };
+		constexpr raze_always_inline std::ranges::in_out_result<iterator_type, out_iterator_type> result() {
+			return { _source.wrap(std::move(_in_iterator)), _dest.wrap(std::move(_out_iterator)) };
 		}
 
 		raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size()

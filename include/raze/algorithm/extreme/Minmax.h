@@ -119,7 +119,7 @@ struct minmax_t : Traits, dispatchable<minmax_t<Traits>> {
 
             const sizetype len = last - first;
 
-            raze_vectorize for (sizetype i = 0; i < len; ++i) {
+            for (sizetype i = 0; i < len; ++i) {
                 const auto& cur = first[i];
                 best_min = algorithm::invoke(comp, algorithm::invoke(proj, cur), algorithm::invoke(proj, best_min)) ? cur : best_min;
                 best_max = !algorithm::invoke(comp, algorithm::invoke(proj, cur), algorithm::invoke(proj, best_max)) ? cur : best_max;
@@ -162,36 +162,77 @@ struct minmax_t : Traits, dispatchable<minmax_t<Traits>> {
                 auto vmax = vmin;
                 ptr += Tag::size();
 
-                raze_disable_unrolling
-                while (ptr != aligned_end) {
-                    const auto loaded = vx::load<Tag>[alignment](ptr);
-                    vmin = vx::vertical_min(loaded, vmin);
-                    vmax = vx::vertical_max(vmax, loaded);
-                    ptr += Tag::size();
-                }
+                if constexpr (std::floating_point<value_type>) {
+                    raze_disable_unrolling
+                    while (ptr != aligned_end) {
+                        const auto loaded = vx::load<Tag>[alignment](ptr);
+#if defined(raze_processor_x86)
+                        vmin = vx::vertical_min(loaded, vmin);
+#else
+                        vmin = vx::select(loaded < vmin, loaded, vmin);
+#endif
+                        vmax = vx::select(vmax <= loaded, loaded, vmax);
+                        ptr += Tag::size();
+                    }
 
-                merge_value({ vx::horizontal_min(vmin), vx::horizontal_max(vmax) });
+                    for (sizetype i = 0; i < Tag::size(); ++i)
+                        merge_value({ vmin[i], vmax[i] });
+                }
+                else {
+                    raze_disable_unrolling
+                    while (ptr != aligned_end) {
+                        const auto loaded = vx::load<Tag>[alignment](ptr);
+                        vmin = vx::vertical_min(loaded, vmin);
+                        vmax = vx::vertical_max(vmax, loaded);
+                        ptr += Tag::size();
+                    }
+
+                    merge_value({ vx::horizontal_min(vmin), vx::horizontal_max(vmax) });
+                }
             }
             else if constexpr (is_greater_comparator<Comp, value_type> && identity_proj) {
                 auto vmin = vx::load<Tag>[alignment](ptr);
                 auto vmax = vmin;
                 ptr += Tag::size();
 
-                raze_disable_unrolling
-                while (ptr != aligned_end) {
-                    const auto loaded = vx::load<Tag>[alignment](ptr);
-                    vmin = vx::vertical_max(loaded, vmin);
-                    vmax = vx::vertical_min(vmax, loaded);
-                    ptr += Tag::size();
-                }
+                if constexpr (std::floating_point<value_type>) {
+                    raze_disable_unrolling
+                    while (ptr != aligned_end) {
+                        const auto loaded = vx::load<Tag>[alignment](ptr);
+#if defined(raze_processor_x86)
+                        vmin = vx::vertical_max(loaded, vmin);
+#else
+                        vmin = vx::select(vmin < loaded, loaded, vmin);
+#endif
+                        vmax = vx::select(loaded <= vmax, loaded, vmax);
+                        ptr += Tag::size();
+                    }
 
-                merge_value({ vx::horizontal_max(vmin), vx::horizontal_min(vmax) });
+                    for (sizetype i = 0; i < Tag::size(); ++i)
+                        merge_value({ vmin[i], vmax[i] });
+                }
+                else {
+                    raze_disable_unrolling
+                    while (ptr != aligned_end) {
+                        const auto loaded = vx::load<Tag>[alignment](ptr);
+                        vmin = vx::vertical_max(loaded, vmin);
+                        vmax = vx::vertical_min(vmax, loaded);
+                        ptr += Tag::size();
+                    }
+
+                    merge_value({ vx::horizontal_max(vmin), vx::horizontal_min(vmax) });
+                }
             }
             else {
                 auto vmin = vx::load<Tag>[alignment](ptr);
                 auto vmax = vmin;
                 auto pmin = _proj(vmin);
                 auto pmax = pmin;
+                using idx_vec_t = vx::simd<u64, vx::resize_abi_t<vx::abi_t<Tag>, Tag::size()>>;
+                auto vmin_idx = vx::zero<idx_vec_t>();
+                auto vmax_idx = vx::zero<idx_vec_t>();
+                auto vcurr_idx = vx::broadcast<idx_vec_t>(u64(1));
+                const auto vone = vx::broadcast<idx_vec_t>(u64(1));
                 ptr += Tag::size();
 
                 raze_disable_unrolling
@@ -202,21 +243,38 @@ struct minmax_t : Traits, dispatchable<minmax_t<Traits>> {
                     const auto better_min = _comp(ploaded, pmin);
                     vmin = vx::select(vx::convert<value_type>(better_min), loaded, vmin);
                     pmin = vx::select(better_min, ploaded, pmin);
+                    vmin_idx = vx::select(vx::convert<u64>(better_min), vcurr_idx, vmin_idx);
 
                     const auto keep_max = _comp(ploaded, pmax);
                     vmax = vx::select(vx::convert<value_type>(keep_max), vmax, loaded);
                     pmax = vx::select(keep_max, pmax, ploaded);
+                    vmax_idx = vx::select(vx::convert<u64>(keep_max), vmax_idx, vcurr_idx);
 
+                    vcurr_idx += vone;
                     ptr += Tag::size();
                 }
 
-                auto cand_min = vx::fold(vmin, [comp = _comp, proj = _proj](const auto& x, const auto& y) raze_always_inline_lambda {
-                    return vx::select(vx::convert<value_type>(comp(proj(y), proj(x))), y, x);
-                });
-                auto cand_max = vx::fold(vmax, [comp = _comp, proj = _proj](const auto& x, const auto& y) raze_always_inline_lambda {
-                    return vx::select(vx::convert<value_type>(comp(proj(y), proj(x))), x, y);
-                });
-                merge_value({ std::move(cand_min), std::move(cand_max) });
+                using proj_value_type = typename decltype(pmin)::value_type;
+                sizetype min_lane = 0, max_lane = 0;
+                u64 min_chunk = vmin_idx[0], max_chunk = vmax_idx[0];
+                proj_value_type min_p = pmin[0], max_p = pmax[0];
+                for (sizetype i = 1; i < Tag::size(); ++i) {
+                    const proj_value_type cp_min = pmin[i];
+                    const u64 cc_min = vmin_idx[i];
+                    if (static_cast<bool>(algorithm::invoke(_comp, cp_min, min_p)) ||
+                        (!static_cast<bool>(algorithm::invoke(_comp, min_p, cp_min)) && cc_min < min_chunk))
+                    {
+                        min_lane = i; min_chunk = cc_min; min_p = cp_min;
+                    }
+                    const proj_value_type cp_max = pmax[i];
+                    const u64 cc_max = vmax_idx[i];
+                    if (!static_cast<bool>(algorithm::invoke(_comp, cp_max, max_p)) &&
+                        (static_cast<bool>(algorithm::invoke(_comp, max_p, cp_max)) || cc_max >= max_chunk))
+                    {
+                        max_lane = i; max_chunk = cc_max; max_p = cp_max;
+                    }
+                }
+                merge_value({ vmin[min_lane], vmax[max_lane] });
             }
 
             source_type::from_ptr(_iterator, ptr);
@@ -283,7 +341,7 @@ struct minmax_t : Traits, dispatchable<minmax_t<Traits>> {
                 merge_value({ std::move(cand_min), std::move(cand_max) });
             }
 
-            source_type::from_ptr(_iterator, algorithm::to_address(_sentinel));
+            source_type::from_ptr(_iterator, algorithm::to_address(_iterator) + static_cast<sizetype>(algorithm::iter_distance(_iterator, _sentinel)));
         }
 
         raze_nodiscard constexpr raze_always_inline std::optional<result_type> result() const {

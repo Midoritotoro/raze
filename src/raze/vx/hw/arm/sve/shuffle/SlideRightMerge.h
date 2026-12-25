@@ -35,6 +35,8 @@ template <simd_type V>
 raze_nodiscard raze_always_inline V slide_right_merge_(armsve_tag, const V& x, const V& y, i32 sh) noexcept 
     requires (sve_native_simd<V>)
 {
+    if constexpr (!RAZE_SVE_FIXED_VLEN) return slide_right_merge_(armneon_tag{}, x, y, sh);
+
     using T = typename V::value_type;
     using Abi = abi_t<V>;
 

@@ -140,8 +140,8 @@ struct mismatch_t : Traits, dispatchable<mismatch_t<Traits>> {
             return math::min(_source1.size(), _source2.size());
         }
 
-        raze_nodiscard constexpr raze_always_inline std::ranges::in_in_result<iterator1_type, iterator2_type> result() const {
-            return { _source1.wrap(_iterator1), _source2.wrap(_iterator2) };
+        raze_nodiscard constexpr raze_always_inline std::ranges::in_in_result<iterator1_type, iterator2_type> result() {
+            return { _source1.wrap(std::move(_iterator1)), _source2.wrap(std::move(_iterator2)) };
         }
     };
 

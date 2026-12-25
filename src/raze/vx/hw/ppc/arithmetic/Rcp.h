@@ -12,7 +12,13 @@ raze_nodiscard raze_always_inline V rcp_(ppc_tag, V x) noexcept {
         const auto a = ppc_f32(x);
         if constexpr (Raw) {
             const auto e = vec_re(a);
-            return as<V>(vec_mul(e, vec_nmsub(a, e, vec_splats(2.0f))));
+            const auto factor = vec_nmsub(a, e, vec_splats(2.0f));
+            traits::ppc_f32_t refined;
+            if constexpr (has_vsx<ISA>) refined = vec_mul(e, factor);
+            else refined = vec_madd(e, factor, vec_splats(0.0f));
+            const auto finite_nz = vec_and(vec_cmpeq(e, e), vec_cmpgt(vec_abs(a), vec_splats(0.0f)));
+            const auto not_inf = vec_cmplt(vec_abs(a), vec_splats(__builtin_huge_valf()));
+            return as<V>(vec_sel(e, refined, vec_and(finite_nz, not_inf)));
         }
         else if constexpr (has_vsx<ISA>) return as<V>(vec_div(vec_splats(1.0f), a));
         else return as<V>(traits::ppc_f32_t{ 1.0f / a[0], 1.0f / a[1], 1.0f / a[2], 1.0f / a[3] });
@@ -22,7 +28,9 @@ raze_nodiscard raze_always_inline V rcp_(ppc_tag, V x) noexcept {
         const auto a = ppc_f64(x);
         if constexpr (Raw) {
             const auto e = vec_re(a);
-            return as<V>(vec_mul(e, vec_nmsub(a, e, vec_splats(2.0))));
+            const auto refined = vec_mul(e, vec_nmsub(a, e, vec_splats(2.0)));
+            const auto finite_nz = vec_and(vec_cmpgt(vec_abs(a), vec_splats(0.0)), vec_cmplt(vec_abs(a), vec_splats(__builtin_huge_val())));
+            return as<V>(vec_sel(e, refined, finite_nz));
         }
         else return as<V>(vec_div(vec_splats(1.0), a));
 #else

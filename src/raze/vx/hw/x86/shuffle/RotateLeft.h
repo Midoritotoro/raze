@@ -38,32 +38,35 @@ raze_always_inline auto make_rotate_left_idx_(V, i32 sh) noexcept {
     constexpr auto vector_bytes = sizeof(V);
     constexpr auto element_bytes = sizeof(T);
     using IdxType = typename IntegerForSizeof<T>::Unsigned;
+    const u32 idx = static_cast<u32>(sh) & static_cast<u32>((vector_bytes / element_bytes) - 1);
 
     alignas(sizeof(V)) static constexpr auto table_u8 = make_rotate_left_shuffle_table_<vector_bytes, element_bytes, u8>();
     alignas(sizeof(V)) static constexpr auto table = make_rotate_left_shuffle_table_<vector_bytes, element_bytes, IdxType>();
 
-    if constexpr (sizeof(V) == 16) return rotate_indices<V, u8> { load_<ISA, V>(x86_tag{}, table_u8[sh].data(), aligned_policy{}) };
+    if constexpr (sizeof(V) == 16) return rotate_indices<V, u8> { load_<ISA, V>(x86_tag{}, table_u8[idx].data(), aligned_policy{}) };
     else if constexpr (vector_bytes == 32) {
         if constexpr (has_avx2<ISA> && !(has_avx512bw<ISA> && has_avx512vl<ISA>)) {
             if constexpr (sizeof(IdxType) >= 4) {
                 alignas(sizeof(V)) static constexpr auto table_u32 = make_rotate_left_shuffle_table_<vector_bytes, element_bytes, u32>();
-                return rotate_indices<V, u32>{ load_<ISA, V>(x86_tag{}, table_u32[sh].data(), aligned_policy{}) };
+                return rotate_indices<V, u32>{ load_<ISA, V>(x86_tag{}, table_u32[idx].data(), aligned_policy{}) };
             }
-            else return rotate_indices<V, u8>{ load_<ISA, V>(x86_tag{}, table_u8[sh].data(), aligned_policy{}) };
+            else return rotate_indices<V, u8>{ load_<ISA, V>(x86_tag{}, table_u8[idx].data(), aligned_policy{}) };
         }
-        else return rotate_indices<V, IdxType>{ load_<ISA, V>(x86_tag{}, table[sh].data(), aligned_policy{}) };
+        else return rotate_indices<V, IdxType>{ load_<ISA, V>(x86_tag{}, table[idx].data(), aligned_policy{}) };
     }
-    else if constexpr (vector_bytes == 64) return rotate_indices<V, IdxType>{ load_<ISA, V>(x86_tag{}, table[sh].data(), aligned_policy{}) };
+    else if constexpr (vector_bytes == 64) return rotate_indices<V, IdxType>{ load_<ISA, V>(x86_tag{}, table[idx].data(), aligned_policy{}) };
 }
 
 template <simd_type V, class Int>
 raze_always_inline V rotate_left_fallback_(const V& x, Int sh) noexcept {
-    alignas(sizeof(V)) typename V::value_type arr[V::size() * 2];
+    alignas(alignof(V)) typename V::value_type arr[V::size() * 2];
 
     vx::store[vx::aligned](arr, x);
-    vx::store[vx::aligned](arr + V::size(), x);
+    vx::store(arr + V::size(), x);
 
-    return vx::load<V>(arr + sh);
+    constexpr i32 n = static_cast<i32>(V::size());
+    const i32 idx = ((n & (n - 1)) == 0) ? (static_cast<i32>(sh) & (n - 1)) : (((static_cast<i32>(sh) % n) + n) % n);
+    return vx::load<V>(arr + idx);
 }
 
 template <class Pattern>

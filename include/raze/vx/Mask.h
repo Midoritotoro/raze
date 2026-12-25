@@ -150,7 +150,7 @@ public:
 		using Unwrapped = traits::unwrapped_iterator_type<FwdIt>;
 		using Value = std::iter_value_t<Unwrapped>;
 
-		if constexpr (sizeof(Value) == 1 && std::contiguous_iterator<Unwrapped>) {
+		if constexpr (std::contiguous_iterator<Unwrapped> && std::same_as<std::remove_cv_t<Value>, bool>) {
 			auto current = reinterpret_cast<const bool*>(std::to_address(it));
 
 			meta::for_each([&] <class Chunk> (Chunk& chunk) raze_always_inline_lambda {
@@ -175,22 +175,23 @@ public:
 	 * @param policy   Access policy.
 	*/
 	template <class OutIt, class Policy = unaligned_policy>
-	raze_always_inline void copy_to(OutIt out, Policy policy = {}) noexcept {
+	raze_always_inline void copy_to(OutIt out, Policy policy = {}) const noexcept {
 		using Unwrapped = traits::unwrapped_iterator_type<OutIt>;
-		using Value = std::iter_value_t<Unwrapped>;
 
-		if constexpr (sizeof(Value) == 1 && std::contiguous_iterator<Unwrapped>) {
-			auto current = reinterpret_cast<bool*>(std::to_address(out));
+		if constexpr (std::contiguous_iterator<Unwrapped>) {
+			using Value = std::iter_value_t<Unwrapped>;
+			if constexpr (std::same_as<std::remove_cv_t<Value>, bool>) {
+				auto current = reinterpret_cast<bool*>(std::to_address(out));
 
-			meta::for_each([&current, policy] <class Chunk> (const Chunk& chunk) raze_always_inline_lambda {
-				store_mask_<abi_type::isa, Chunk::size, value_type>(arch_tag<abi_type::isa>, current, chunk.data(), policy);
-				current += Chunk::size;
-			}, static_cast<const storage_type&>(*this));
+				meta::for_each([&current, policy] <class Chunk> (const Chunk& chunk) raze_always_inline_lambda {
+					store_mask_<abi_type::isa, Chunk::size, value_type>(arch_tag<abi_type::isa>, current, chunk.data(), policy);
+					current += Chunk::size;
+				}, static_cast<const storage_type&>(*this));
+				return;
+			}
 		}
-		else {
-			for (auto i = 0; i < size(); ++i)
-				*out++ = __extract(i);
-		}
+		for (auto i = 0; i < size(); ++i)
+			*out++ = __extract(i);
 	}
 
 	/**

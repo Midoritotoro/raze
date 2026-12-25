@@ -89,21 +89,21 @@ public:
 		return { _reference, _index };
 	}
 
-	raze_always_inline friend void swap(simd_mask_reference& left, simd_mask_reference& right) noexcept {
-		value_type temp = static_cast<simd_mask_reference&&>(left);
-		static_cast<simd_mask_reference&&>(left) = static_cast<value_type>(right);
-		static_cast<simd_mask_reference&&>(right) = std::move(temp);
+	raze_always_inline friend void swap(simd_mask_reference left, simd_mask_reference right) noexcept {
+		value_type temp = left.read();
+		left.write(right.read());
+		right.write(std::move(temp));
 	}
 
-	raze_always_inline friend void swap(simd_mask_reference& left, value_type& right) noexcept {
-		value_type temp = static_cast<simd_mask_reference&&>(left);
-		static_cast<simd_mask_reference&&>(left) = std::move(right);
+	raze_always_inline friend void swap(simd_mask_reference left, value_type& right) noexcept {
+		value_type temp = left.read();
+		left.write(std::move(right));
 		right = std::move(temp);
 	}
 
-	raze_always_inline friend void swap(value_type& left, simd_mask_reference& right) noexcept {
-		value_type temp = static_cast<simd_mask_reference&&>(right);
-		static_cast<simd_mask_reference&&>(right) = std::move(left);
+	raze_always_inline friend void swap(value_type& left, simd_mask_reference right) noexcept {
+		value_type temp = right.read();
+		right.write(std::move(left));
 		left = std::move(temp);
 	}
 private:

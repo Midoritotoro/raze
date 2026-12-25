@@ -1,6 +1,5 @@
 #ifndef RAZE_GUARD_SRC_RAZE_ALGORITHM_MEMORY_MEMCPY_H_
 #define RAZE_GUARD_SRC_RAZE_ALGORITHM_MEMORY_MEMCPY_H_
-
 #include <src/raze/algorithm/memory/MemoryCommon.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -60,5 +59,4 @@ __RAZE_ALGORITHM_NAMESPACE_END
 #  include <src/raze/arch/AutoMultiTarget.h>
 #  undef  RAZE_ALGO_CORE_ALREADY_INCLUDED
 #endif
-
 #endif

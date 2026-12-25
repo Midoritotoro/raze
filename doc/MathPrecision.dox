@@ -20,12 +20,28 @@
  * | `rcp[math::raw]` | `T(1) / x` | Hardware reciprocal estimate (`rcpps` ~12-bit, `rcp14*` ~14-bit, NEON/SVE `recpe` + 1 NR step, RVV `vfrec7`) | Approximate on SIMD only; scalar remains exact `1 / x`. |
  * | `rsqrt` | `T(1) / std::sqrt(x)` | Hardware `sqrt` + division | Full precision (`1 / sqrt(x)`). |
  * | `rsqrt[math::raw]` | `T(1) / std::sqrt(x)` | Hardware estimate (`rsqrtps` ~12-bit, `rsqrt14*` ~14-bit, NEON/SVE `rsqrte` + 1 NR step, RVV `vfrsqrt7` + NR step) | Approximate on SIMD only; scalar remains `1 / std::sqrt(x)`. |
- * | `fma`, `fms`, `fnma`, `fnms` | `std::fma` (runtime FP), modulo `2^N` (integral) | Hardware FMA on FMA3, AVX-512, NEON, SVE/SVE2, RVV, VSX; separate `mul` + `add`/`sub` on SSE2–AVX without FMA3 | Single rounding on FMA hardware; **two roundings** on x86 SIMD passes without FMA3. |
- * | `sin`, `cos`, `tan` | `std::sin`, `std::cos`, `std::tan` | Element-wise `std::sin` / `std::cos` / `std::tan` across lanes | Matches host `libm` accuracy, range reduction, and IEEE-754 edge cases. |
+ * | `fma`, `fms`, `fnma`, `fnms` | `std::fma` (runtime FP), modulo `2^N` (integral) | Hardware FMA on FMA3, AVX-512, NEON, SVE/SVE2, RVV, VSX; separate `mul` + `add`/`sub` on SSE2–AVX without FMA3 | Single rounding on FMA hardware; **two roundings** on x86 SIMD passes without FMA3. With `[math::saturated]` on `fma`/`fms`, integral ops use exact intermediate width (128-bit for `i64`/`u64`) and saturate once to `[min, max]`. |
+ * | `sin`, `cos`, `tan`, `cot`, `sincos` | `std::sin`, `std::cos`, `std::tan`, `cos/sin` | Native SIMD Cody–Waite reduction + Payne–Hanek fallback for huge angles + minimax polynomial | High-throughput native kernels in platform backends (`x86`, `NEON`, `SVE`; RVV delegates where applicable). Preserves `±0.0` sign for `sin`/`tan`/`cot`/`sincos`. |
+ * | `sinc_pi` | `sin(x)/x` with Taylor near `0` | Native SIMD `sin(x)/x` with `1 - x^2/6 + x^4/120` near `0` | ≤ **2 ULP** (x86 `f32`/`f64`). Returns `1.0` at `±0.0`, `0.0` at `±Inf`, propagates `NaN`. |
+ * | `asin`, `acos`, `atan`, `atan2` | `std::asin`, `std::acos`, `std::atan`, `std::atan2` | Native SIMD range reduction + minimax polynomial | Full IEEE-754 quadrant and domain rules (`NaN` for `|x| > 1` on `asin`/`acos`). |
+ * | `exp`, `exp2`, `expm1` | `std::exp`, `std::exp2`, `std::expm1` | Native SIMD Cody–Waite reduction + polynomial (`expm1` avoids cancellation near `0`) | Exact powers of 2 for integral `exp2` exponents; `+Inf` on overflow, `+0.0` on underflow. |
+ * | `exp10` | `std::pow(10, x)` | Native SIMD Cody–Waite reduction to `2^k * exp(r)` | ≤ **1 ULP** (x86 `f32`/`f64`). `+Inf` on overflow (`x > ~38.53f` / `~308.25`), `+0.0` on underflow. |
+ * | `log`, `log2`, `log10`, `log1p` | `std::log`, `std::log2`, `std::log10`, `std::log1p` | Native SIMD normalization to `[√½, √2]` + polynomial (`log1p` accurate near `0`) | Exact integers for powers of 2 in `log2`; `-Inf` at `±0.0`, `NaN` for negative inputs (`x < -1` for `log1p`). |
+ * | `sinh`, `cosh`, `tanh` | `std::sinh`, `std::cosh`, `std::tanh` | Native SIMD `expm1`/scaled-`exp` kernels | Preserves `±0.0` and saturates `tanh` cleanly to `±1.0` for large `|x|`. |
+ * | `asinh`, `acosh`, `atanh` | `std::asinh`, `std::acosh`, `std::atanh` | Native SIMD `log`/`log1p`/`sqrt` identities avoiding cancellation and overflow | ≤ **2 ULP** (x86 `f32`/`f64`). Preserves `±0.0` on `asinh`/`atanh`. |
+ * | `cbrt` | `std::cbrt` | Native SIMD Kahan bit-hack + Newton–Raphson/Halley with extreme-exponent scaling | Valid for negative inputs, subnormals, and `FLT_MAX`/`DBL_MAX`. |
+ * | `pow` | `std::pow` | Native SIMD Dekker `TwoProd` `log2(x)*y` + `exp2` with slow-path fallback | Slow path guarantees `pow(1.0, huge) == 1.0`, negative bases, subnormals, and non-finite IEEE-754 parity. |
+ * | `hypot(x, y)` / `hypot(x, y, z)` | `std::hypot` | Native SIMD exponent-scaled Euclidean norm | Overflow/underflow-safe across `1e±38f` / `1e±300`; ≤ **4 ULP** for 3-arg `hypot`. |
+ * | `erf`, `erfc` | `std::erf`, `std::erfc` | Native x86 Cody (1969) Chebyshev rational approximations (`cpu_tag` delegate on NEON, buffer map on SVE) | `erf` ≤ **4 ULP** (`f32` ≤ 3, `f64` ≤ 4); `erfc` ≤ **8 ULP** (x86 SSE2/AVX2/AVX-512). |
+ * | `lgamma`, `tgamma` | `std::lgamma`, `std::tgamma` | Native x86 Stirling series + shift (`cpu_tag` delegate on NEON, buffer map on SVE) | `lgamma`: ≤ **128 ULP** on `[2.5, 10)` due to cancellation (`f32` ≤ 116, `f64` ≤ 94; ≤ 3 ULP on `[10, ∞)`), exact slow path for `x < 2.5`. `tgamma`: ≤ **24 ULP** (`f32`), ≤ **70 ULP** (`f64` on `[0.5, 100]`). |
+ * | `fmod`, `remainder`, `fdim` | `std::fmod`, `std::remainder`, `std::fdim` | Native SIMD `TwoProd` quotient reduction (`fmod`/`remainder`) with slow path for huge/subnormal/non-finite inputs | Exact (**0 ULP**) on tested finite ranges; preserves IEEE-754 sign of `x` on zero remainder. |
+ * | `lerp(a, b, t)` | `std::lerp` | Native SIMD exact-endpoint formulation with slow path for non-finite inputs | ≤ **2 ULP**; exact at `t = 0`, `t = 1`, and `a == b`. |
+ * | `midpoint(a, b)` | `std::midpoint` | Native SIMD overflow/underflow-safe FP; branchless C++20 integral (`(a & b) + ((a ^ b) >> 1)` + odd adjust) | ≤ **1 ULP** (FP); **exact** rounding toward `a` (integral, no overflow). |
+ * | `sign(x)` | Branchless `-1` / `0` / `+1` (preserves `±0.0`/`NaN` for FP) | Native SIMD FP and signed/unsigned integral kernels | Exact (`0` for unsigned `0`, `1` for positive). |
  * | `floor`, `ceil`, `trunc` | `std::floor`, `std::ceil`, `std::trunc` | Hardware rounding (`roundps`, `vrndmq`, `frintm/p/z`, `svrint*`, `vfcvt`...) | Exact integer result representable in the same floating-point type. |
  * | `round` | `std::round(x)` | Hardware/emulated half-away-from-zero | Exact rounding; ties (`±0.5`, `±1.5`) round **away from zero**. |
  * | `nearest` | `std::nearbyint(x)` | Hardware round-to-nearest-even (`_MM_FROUND_TO_NEAREST_INT`, `vrndnq`, `frintn`) | Uses IEEE-754 round-to-nearest-even (ties to even); scalar avoids `FE_INEXACT`. |
- * | `abs`, `copysign`, `clamp` | Exact sign/comparison operations | Bitwise sign-mask / hardware min-max blend | Integer `abs(INT_MIN)` wraps in two's complement; floating-point `abs` clears the sign bit. |
+ * | `abs`, `copysign`, `clamp` | Exact sign/comparison operations | Bitwise sign-mask / hardware min-max blend | Integer `abs(INT_MIN)` wraps in two's complement; **`abs[math::saturated](INT_MIN)`** clamps to `INT_MAX`. Floating-point `abs` clears the sign bit. |
  * | `min`, `max` *(scalar only)* | `std::cmp_less` / `std::cmp_greater` for strict integers | Not vectorized (use `vx::vertical_min` / `vx::vertical_max`) | Immune to signed/unsigned comparison wraparound (`min(-5, 3u) == -5`). |
  * | `saturating_cast<R>` *(scalar only)* | Bounds-checked clamping cast | Not vectorized (use `vx::convert<To>[vx::saturated]`) | Clamps out-of-range inputs; FP `NaN` → `0` for integral targets, `qNaN` for narrower FP. |
  * | `is_nan`, `is_inf`, `is_finite`, `is_not_finite`, `is_normal`, `is_subnormal`, `is_zero`, `signbit`, `is_unordered` | Predicate bit checks (`bool`) | Vector classification (`simd_mask` / `dmask`) | Zero-masking (`[m]`, `[cond]`) only; does not accept `[m, src]` fallback. |
@@ -56,13 +72,22 @@
  * | `sqrt(x)` | `+0.0` / `-0.0` | `+Inf` | `NaN` | `NaN` |
  * | `rcp(x)` | `+Inf` / `-Inf` | `+0.0` | `-0.0` | `NaN` |
  * | `rsqrt(x)` | `+Inf` / `-Inf` | `+0.0` | `NaN` | `NaN` |
- * | `sin(x)`, `tan(x)` | `+0.0` / `-0.0` | `NaN` | `NaN` | `NaN` |
+ * | `sin(x)`, `tan(x)`, `sincos(x)` | `±0.0` / `cos: 1.0` | `NaN` | `NaN` | `NaN` |
  * | `cos(x)` | `1.0` | `NaN` | `NaN` | `NaN` |
+ * | `cot(x)` | `+Inf` / `-Inf` | `NaN` | `NaN` | `NaN` |
+ * | `sinc_pi(x)` | `1.0` | `+0.0` | `+0.0` | `NaN` |
+ * | `exp(x)`, `exp2(x)`, `exp10(x)` | `1.0` | `+Inf` | `+0.0` | `NaN` |
+ * | `log(x)`, `log2(x)`, `log10(x)` | `-Inf` | `+Inf` | `NaN` | `NaN` |
+ * | `erf(x)` | `±0.0` | `+1.0` | `-1.0` | `NaN` |
+ * | `erfc(x)` | `1.0` | `+0.0` | `+2.0` | `NaN` |
+ * | `sign(x)` | `±0.0` (FP) / `0` (int) | `+1.0` | `-1.0` | `NaN` |
  * | `floor`, `ceil`, `trunc`, `round`, `nearest` | preserves `±0.0` | `+Inf` | `-Inf` | `NaN` |
  *
- * - **Integral `abs(INT_MIN)`:** Signed integer `math::abs` wraps `std::numeric_limits<Signed>::min()`
- *   in two's complement (matching hardware vector `vpabsd` / `svabs`), and `fma`/`fms`/`fnma`/`fnms`
- *   on integers wrap modulo `2^N`.
+ * - **Integral `abs(INT_MIN)` and `[math::saturated]`:** By default, signed integer `math::abs` wraps
+ *   `std::numeric_limits<Signed>::min()` in two's complement (matching hardware vector `vpabsd` / `svabs`),
+ *   and `fma`/`fms`/`fnma`/`fnms` on integers wrap modulo `2^N`. Attaching `[raze::math::saturated]` clamps
+ *   `abs(INT_MIN)` to `INT_MAX` and computes `fma`/`fms` with exact intermediate width (128-bit for
+ *   64-bit integers, including a portable `constexpr` software fallback on MSVC) with a single final saturation.
  * - **`math::saturating_cast<R>`:**
  *   - Floating-point → integral: `NaN` yields `0`; values outside `[min, max]` clamp to `min` / `max`.
  *   - Narrowing floating-point (`sizeof(R) < sizeof(T)`): `NaN` yields `std::numeric_limits<R>::quiet_NaN()`;

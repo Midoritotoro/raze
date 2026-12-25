@@ -5,6 +5,7 @@
 #include <src/raze/vx/hw/x86/arithmetic/Mul.h>
 #include <src/raze/vx/hw/x86/arithmetic/Sub.h>
 #include <src/raze/vx/hw/x86/arithmetic/Negate.h>
+#include <cmath>
 
 
 __RAZE_VX_NAMESPACE_BEGIN 
@@ -25,6 +26,9 @@ raze_always_inline V fnma_(x86_tag, V x, V y, V z) noexcept {
 	if constexpr (sizeof(V) == 64) {
 		if constexpr (pd<T>) return _mm512_fnmadd_pd(x, y, z);
 		else if constexpr (ps<T>) return _mm512_fnmadd_ps(x, y, z);
+	}
+	else if constexpr (arithmetic_type<V> && std::floating_point<T> && has_fma3<ISA>) {
+		return std::fma(-x, y, z);
 	}
 
 	return sub_<ISA, T>(x86_tag{}, z, mul_<ISA, T>(x86_tag{}, x, y));

@@ -14,9 +14,9 @@ raze_always_inline bool subrange_verify_middle(
 
     if constexpr (vx::vla_tag_type<Tag>) {
         return algorithm::for_each_predicated<Tag>(mid_len, [&](sizetype off, const typename Tag::mask_type& pg) raze_always_inline_lambda -> bool {
-            const auto mask = algorithm::invoke_pred(pred,
+            const auto mask = vx::convert<Value>(algorithm::invoke_pred(pred,
                 algorithm::invoke_pred(proj1, vx::load<Tag>[vx::safe][pg](cand_mid + off)),
-                algorithm::invoke_pred(proj2, vx::load<Tag>[vx::safe][pg](needle_mid + off)));
+                algorithm::invoke_pred(proj2, vx::load<Tag>[vx::safe][pg](needle_mid + off))));
             return vx::all_of[pg](mask);
         });
     }
@@ -39,9 +39,9 @@ raze_always_inline bool subrange_verify_middle(
 
         if (mid_len > 0) {
             const auto pg = vx::first_n(mid_len, options::as<typename SingleTag::mask_type>());
-            const auto mask = pred(
+            const auto mask = vx::convert<Value>(pred(
                 proj1(vx::load<SingleTag>[vx::safe][pg](cand_mid)),
-                proj2(vx::load<SingleTag>[vx::safe][pg](needle_mid)));
+                proj2(vx::load<SingleTag>[vx::safe][pg](needle_mid))));
             return vx::all_of[pg](mask);
         }
 

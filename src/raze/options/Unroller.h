@@ -285,7 +285,8 @@ struct unroller_t {
 				constexpr auto shift = std::countr_zero(sizeof(typename Tag::value_type));
 
 				if constexpr (vx::native_conditional_memory_access<vx::abi_t<Tag>::isa, typename Tag::value_type> && can_process_tail<F>()) {
-					f(Tag{ uninitialized }, algorithm::tail_mask(tail_size, make_mask_generator(static_cast<i32>(tail_size >> shift))));
+					if (tail_size != 0)
+						f(Tag{ uninitialized }, algorithm::tail_mask(tail_size, make_mask_generator(static_cast<i32>(tail_size >> shift))));
 				}
 				else {
 					f();

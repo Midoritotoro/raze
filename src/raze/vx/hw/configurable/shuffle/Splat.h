@@ -43,6 +43,7 @@ struct configurable_splat_t {
 
         template <vla_simd_type V>
         raze_nodiscard static raze_always_inline V deferred_call([[maybe_unused]] auto opts, const V& x) noexcept {
+            static_assert(!options::complete_mask<options::fetch_t<options::condition_key, Options>>, "Not supported. ");
             return splat_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, x, std::integral_constant<sizetype, Index>{});
         }
 
@@ -53,6 +54,7 @@ struct configurable_splat_t {
 
         template <simd_type V>
         raze_nodiscard static raze_always_inline auto deferred_call([[maybe_unused]] auto opts, const V& x) noexcept {
+            static_assert(!options::complete_mask<options::fetch_t<options::condition_key, Options>>, "Not supported. ");
             return splat_(arch_tag<abi_t<V>::isa>, x, make_splat_pattern<V, Index>{});
         }
     };

@@ -209,17 +209,17 @@ convert_static_cast_semantics_(V x) noexcept {
                             _mm512_cvtepu8_epi16(_mm256_inserti128_si256(as<__m256i>(x2), x3, 1)));
                 }
                 else if constexpr (x_to_y && has_s41) {
-                    if constexpr (frm_sgn) return meta::make_tuple(_mm_cvtepi8_epi16(x), _mm_cvtepi8_epi16(_mm_srli_si128(x, 8)));
-                    else return meta::make_tuple(_mm_cvtepu8_epi16(x), _mm_cvtepu8_epi16(_mm_srli_si128(x, 8)));
+                    if constexpr (frm_sgn) return pack_or_tuple<ISA>(_mm_cvtepi8_epi16(x), _mm_cvtepi8_epi16(_mm_srli_si128(x, 8)));
+                    else return pack_or_tuple<ISA>(_mm_cvtepu8_epi16(x), _mm_cvtepu8_epi16(_mm_srli_si128(x, 8)));
                 }
                 else if constexpr (x_to_y) {
                     const auto z = _mm_setzero_si128();
                     if constexpr (frm_sgn) {
                         const auto s = _mm_cmpgt_epi8(z, x);
-                        return meta::make_tuple(_mm_unpacklo_epi8(x, s), _mm_unpackhi_epi8(x, s));
+                        return pack_or_tuple<ISA>(_mm_unpacklo_epi8(x, s), _mm_unpackhi_epi8(x, s));
                     }
                     else {
-                        return meta::make_tuple(_mm_unpacklo_epi8(x, z), _mm_unpackhi_epi8(x, z));
+                        return pack_or_tuple<ISA>(_mm_unpacklo_epi8(x, z), _mm_unpackhi_epi8(x, z));
                     }
                 }
                 else return scalar_fallback_convert_<ISA, false, From, To>(x);
@@ -1142,7 +1142,7 @@ convert_static_cast_semantics_(V x) noexcept {
                         if constexpr (sizeof(V) == 64 && sizeof(R) == 128 && has_zmm) return meta::make_tuple(
                             _mm512_cvtepu32_pd(as<__m256i>(x)), _mm512_cvtepu32_pd(_mm512_extracti64x4_epi64(x, 1)));
                         else if constexpr (x_to_y && has_zmm && has_vl) return _mm256_cvtepu32_pd(x);
-                        else if constexpr (x_to_y && has_ymm_v && has_avx2_v) {
+                        else if constexpr (x_to_y && has_ymm_v) {
                             const auto u = _mm_xor_si128(x, _mm_set1_epi32(static_cast<i32>(0x80000000u)));
                             return _mm256_add_pd(_mm256_cvtepi32_pd(u), _mm256_set1_pd(2147483648.0));
                         }
@@ -1293,7 +1293,7 @@ convert_saturated_(V x) noexcept {
                         return pack32_to_16(x, _mm_setzero_si128());
                     }
                     else if constexpr (y_to_x && ((frm_sgn && to_sgn) || has_s41)) {
-                        return pack32_to_16(_mm256_castsi256_si128(x), _mm256_extracti128_si256(x, 1));
+                        return pack32_to_16(_mm256_castsi256_si128(x), _mm256_extractf128_si256(x, 1));
                     }
                     else if constexpr (z_to_y && has_zmm) {
                         const auto lo = _mm512_castsi512_si256(x);
@@ -1328,7 +1328,7 @@ convert_saturated_(V x) noexcept {
                         return pack16_to_8(x, _mm_setzero_si128());
                     }
                     else if constexpr (y_to_x && (frm_sgn || has_s41)) {
-                        return pack16_to_8(_mm256_castsi256_si128(x), _mm256_extracti128_si256(x, 1));
+                        return pack16_to_8(_mm256_castsi256_si128(x), _mm256_extractf128_si256(x, 1));
                     }
                     else if constexpr (z_to_y && has_bw) {
                         const auto lo = _mm512_castsi512_si256(x);

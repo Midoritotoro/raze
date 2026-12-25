@@ -124,7 +124,7 @@ struct partition_copy_t : Traits, dispatchable<partition_copy_t<Traits>> {
 		}
 
 		raze_always_inline void operator()(predicated_tag) {
-			source_type::from_ptr(_in, algorithm::to_address(_sent));
+			source_type::from_ptr(_in, algorithm::to_address(_in) + static_cast<sizetype>(algorithm::iter_distance(_in, _sent)));
 		}
 
 		raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size()

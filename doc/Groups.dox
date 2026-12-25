@@ -246,7 +246,7 @@
  * | `raze::vx::unsafe` | `compress_store` | Allows overwriting trailing lanes up to `V::size()` for speed. |
  * | `raze::vx::not_null` | `find_first_set`, `find_first_not_set`, `find_last_set`, `find_last_not_set`, `find_next_set`, `clear_first`, `clear_last` | Assumes at least one matching lane exists, skipping empty-mask checks (UB if violated). |
  * | `raze::vx::uniform` | `fold` | Returns a SIMD vector with the reduced value broadcast to all lanes. |
- * | `raze::vx::saturated` | `convert` | Performs clamping (saturating) conversion instead of truncation. |
+ * | `raze::vx::saturated` | `add`, `sub`, `mul`, `div`, `neg`, `bit_shl`, `convert`, `math::abs`, `math::fma`, `math::fms` | Performs clamping (saturating) integer arithmetic/shifts/conversions instead of wrapping modulo `2^N` or truncating. |
  * | `raze::vx::ignore_unsupported` | `convert` | Returns input unchanged when `T` is not an arithmetic type. |
  */
 
@@ -355,13 +355,17 @@
  *
  * | Category | Functions / Helpers |
  * | :--- | :--- |
- * | **Basic & Clamping** | `abs`, `min`, `max`, `clamp`, `copysign`, `saturating_cast` |
- * | **Fused Multiply-Add** | `fma`, `fms`, `fnma`, `fnms` |
- * | **Roots & Reciprocals** | `sqrt`, `rsqrt`, `rcp` (supports `math::raw`) |
- * | **Rounding** | `floor`, `ceil`, `trunc`, `round`, `nearest` |
- * | **Trigonometry** | `sin`, `cos`, `tan` |
+ * | **Basic & Clamping** | `abs`, `sign`, `min`, `max`, `clamp`, `copysign`, `fdim`, `lerp`, `midpoint`, `saturating_cast` |
+ * | **Fused Multiply-Add** | `fma`, `fms`, `fnma`, `fnms` (`fma`/`fms` support `math::saturated`) |
+ * | **Roots, Powers & Reciprocals** | `sqrt`, `rsqrt`, `rcp` (support `math::raw`), `cbrt`, `pow`, `hypot` (2-arg & 3-arg) |
+ * | **Rounding & Remainder** | `floor`, `ceil`, `trunc`, `round`, `nearest`, `fmod`, `remainder` |
+ * | **Trigonometry & Inverse Trig** | `sin`, `cos`, `tan`, `cot`, `sincos`, `sinc_pi`, `asin`, `acos`, `atan`, `atan2` |
+ * | **Exponential & Logarithmic** | `exp`, `exp2`, `exp10`, `expm1`, `log`, `log2`, `log10`, `log1p` |
+ * | **Hyperbolic** | `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` |
+ * | **Special Functions** | `erf`, `erfc`, `lgamma`, `tgamma` |
+ * | **Mathematical Constants** | `e_v`, `log2e_v`, `log10e_v`, `pi_v`, `two_pi_v`, `half_pi_v`, `quarter_pi_v`, `inv_pi_v`, `inv_sqrtpi_v`, `ln2_v`, `ln10_v`, `sqrt2_v`, `sqrt3_v`, `inv_sqrt2_v`, `inv_sqrt3_v`, `egamma_v`, `phi_v` (+ `double` aliases) |
  * | **IEEE-754 Classification** | `is_nan`, `is_inf`, `is_finite`, `is_not_finite`, `is_normal`, `is_subnormal`, `is_zero`, `signbit`, `is_unordered` |
- * | **Options & Bit Utilities** | `raw`, `bit_cast`, `pointer_to_integral` |
+ * | **Options & Bit Utilities** | `raw`, `saturated`, `bit_cast`, `bit_test`, `pointer_to_integral` |
  *
  * @see @ref math_precision
  * @see @ref mask_semantics

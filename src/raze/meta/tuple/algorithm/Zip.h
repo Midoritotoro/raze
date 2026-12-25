@@ -1,6 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_META_TUPLE_ALGORITHM_ZIP_H_
 #define RAZE_GUARD_SRC_RAZE_META_TUPLE_ALGORITHM_ZIP_H_
 #include <src/raze/meta/tuple/storage/Traits.h>
+#include <src/raze/meta/tuple/algorithm/Reorder.h>
 
 __RAZE_META_NAMESPACE_BEGIN
 

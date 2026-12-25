@@ -376,8 +376,10 @@ struct compare_bin_base : options::conditional_callable<Self, Options> {
         using Mask = options::fetch_t<options::condition_key, Options>;
         using Elem = vla_value_type_t<V>;
         constexpr auto isa = target_isa();
-        if constexpr (options::complete_mask<Mask>)
+        if constexpr (options::complete_mask<Mask>) {
+            static_assert(!Mask::has_alternative, "Not supported. ");
             return Kernel{}.template operator()<isa, Elem>(x, y, opts[options::condition_key].mask());
+        }
         else
             return Kernel{}.template operator()<isa, Elem>(x, y);
     }
@@ -412,17 +414,29 @@ struct compare_bin_base : options::conditional_callable<Self, Options> {
         auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
             chunk = Kernel{}.template operator()<Abi::isa, Value>(ustorage<Args>(args)...);
         };
-        if constexpr (options::complete_mask<Mask>)
+        if constexpr (options::complete_mask<Mask>) {
+            static_assert(!Mask::has_alternative, "Not supported. ");
             meta::for_each(chunk_op, r, x, y, opts[options::condition_key].mask());
+        }
         else
             meta::for_each(chunk_op, r, x, y);
         return r;
     }
 };
 
-template <template <class> class Self, class Kernel, class ExprOp, class Options>
-struct arithmetic_bin_base : options::conditional_callable<Self, Options> {
-    __RAZE_ELEMWISE_LAZY_BINARY(ExprOp)
+template <class Kernel, class Options, class DefaultOp>
+struct __resolve_arith_expr_op { using type = DefaultOp; };
+
+template <class Kernel, class Options, class DefaultOp>
+    requires requires { typename Kernel::template expr_op_t<Options>; }
+struct __resolve_arith_expr_op<Kernel, Options, DefaultOp> {
+    using type = typename Kernel::template expr_op_t<Options>;
+};
+
+template <template <class> class Self, class Kernel, class ExprOp, class Options, class ... AllowedOptions>
+struct arithmetic_bin_base : options::conditional_callable<Self, Options, AllowedOptions...> {
+    using __resolved_expr_op = typename __resolve_arith_expr_op<Kernel, Options, ExprOp>::type;
+    __RAZE_ELEMWISE_LAZY_BINARY(__resolved_expr_op)
 
     template <scalar_arithmetic_type A, scalar_arithmetic_type B>
     raze_nodiscard raze_always_inline constexpr auto operator()(const A& x, const B& y) const noexcept {
@@ -433,7 +447,10 @@ struct arithmetic_bin_base : options::conditional_callable<Self, Options> {
     template <scalar_arithmetic_type T>
     static raze_always_inline constexpr T deferred_call(auto opts, const T& x, const T& y) noexcept {
         return apply_scalar_options<Options, T>(opts, [&]() raze_always_inline_lambda {
-            return Kernel::scalar(x, y);
+            if constexpr (requires { Kernel::template scalar<Options>(x, y); })
+                return Kernel::template scalar<Options>(x, y);
+            else
+                return Kernel::scalar(x, y);
         });
     }
 
@@ -459,15 +476,21 @@ struct arithmetic_bin_base : options::conditional_callable<Self, Options> {
         using Mask = options::fetch_t<options::condition_key, Options>;
         using Elem = vla_value_type_t<V>;
         constexpr auto isa = target_isa();
+        auto invoke = [&]<class ... Args>(Args&& ... args) raze_always_inline_lambda {
+            if constexpr (requires { Kernel{}.template operator()<isa, Elem, Options>(std::forward<Args>(args)...); })
+                return Kernel{}.template operator()<isa, Elem, Options>(std::forward<Args>(args)...);
+            else
+                return Kernel{}.template operator()<isa, Elem>(std::forward<Args>(args)...);
+        };
         if constexpr (options::complete_mask<Mask>) {
             const auto& condition = opts[options::condition_key];
             if constexpr (Mask::has_alternative)
-                return Kernel{}.template operator()<isa, Elem>(x, y, condition.mask(), vla_cast_alt<V>(condition.alternative()));
+                return invoke(x, y, condition.mask(), vla_cast_alt<V>(condition.alternative()));
             else
-                return Kernel{}.template operator()<isa, Elem>(x, y, condition.mask());
+                return invoke(x, y, condition.mask());
         }
         else {
-            return Kernel{}.template operator()<isa, Elem>(x, y);
+            return invoke(x, y);
         }
     }
 
@@ -493,7 +516,10 @@ struct arithmetic_bin_base : options::conditional_callable<Self, Options> {
         using Abi = typename V::abi_type;
         V r(uninitialized);
         auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            chunk = Kernel{}.template operator()<Abi::isa, Value>(ustorage<Args>(args)...);
+            if constexpr (requires { Kernel{}.template operator()<Abi::isa, Value, Options>(ustorage<Args>(args)...); })
+                chunk = Kernel{}.template operator()<Abi::isa, Value, Options>(ustorage<Args>(args)...);
+            else
+                chunk = Kernel{}.template operator()<Abi::isa, Value>(ustorage<Args>(args)...);
         };
         if constexpr (options::complete_mask<Mask>) {
             auto condition = opts[options::condition_key];

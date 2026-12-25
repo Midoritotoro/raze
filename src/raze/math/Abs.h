@@ -7,30 +7,54 @@
 #include <cmath>
 
 #include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/configurable/arithmetic/SaturatedOption.h>
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
 #if defined(raze_processor_arm_64)
 #  if RAZE_HAS_NEON_SUPPORT
 #    include <src/raze/vx/hw/arm/neon/arithmetic/Abs.h>
+#    include <src/raze/vx/hw/arm/neon/arithmetic/Saturated.h>
 #  endif
 #  if __RAZE_CUR_HAS_SVE
 #    include <src/raze/vx/hw/arm/sve/arithmetic/Abs.h>
+#    include <src/raze/vx/hw/arm/sve/arithmetic/Saturated.h>
 #  endif
 #elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
 #  include <src/raze/vx/hw/ppc/arithmetic/Abs.h>
+#  include <src/raze/vx/hw/ppc/arithmetic/Saturated.h>
 #elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
 #  include <src/raze/vx/hw/riscv/arithmetic/Abs.h>
+#  include <src/raze/vx/hw/riscv/arithmetic/Saturated.h>
 #elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
 #  include <src/raze/vx/hw/wasm/arithmetic/Abs.h>
+#  include <src/raze/vx/hw/wasm/arithmetic/Saturated.h>
 #elif defined(raze_processor_x86)
 #  include <src/raze/vx/hw/x86/arithmetic/Abs.h>
+#  include <src/raze/vx/hw/x86/arithmetic/Saturated.h>
 #endif
 
 
 __RAZE_MATH_NAMESPACE_BEGIN
 
 template <class Options>
-struct configurable_abs_t: options::conditional_callable<configurable_abs_t, Options> {
-    RAZE_LAZY_UNARY_OP(abs_op)
+struct configurable_abs_t: options::conditional_callable<configurable_abs_t, Options, vx::saturated_option> {
+    using expr_op = std::conditional_t<Options::contains(vx::saturated), ::raze::meta::expr_ops::abs_sat_op, ::raze::meta::expr_ops::abs_op>;
+    template <::raze::meta::expr_node E>
+    raze_nodiscard raze_always_inline constexpr auto operator()(const E& x) const noexcept {
+        return ::raze::meta::make_expr<expr_op>(x);
+    }
+
+    template <vx::vla_ref_type R>
+    raze_nodiscard raze_always_inline auto operator()(const R& x) const noexcept {
+        if constexpr (vx::is_rvv_vla_active_v) {
+            using _raze_opts_t = std::remove_cvref_t<decltype(this->options())>;
+            if constexpr (!options::complete_mask<options::fetch_t<options::condition_key, _raze_opts_t>>) {
+                const auto _raze_pg = vx::vla_extract_pg(x);
+                if constexpr (requires { (*this)[_raze_pg](x._raw); })
+                    return (*this)[_raze_pg](x._raw);
+            }
+        }
+        return (*this)(x._raw);
+    }
 
     template <vx::scalar_arithmetic_type T>
     raze_nodiscard raze_always_inline constexpr T operator()(const T& x) const noexcept {
@@ -47,16 +71,18 @@ struct configurable_abs_t: options::conditional_callable<configurable_abs_t, Opt
         using Mask = options::fetch_t<options::condition_key, Options>;
         using Elem = vx::vla_value_type_t<V>;
         constexpr auto isa = vx::target_isa();
+        auto call = [&]<class ... Args>(Args&& ... args) raze_always_inline_lambda {
+            if constexpr (Options::contains(vx::saturated)) return vx::abs_sat_<isa, Elem>(vx::arch_tag<isa>, std::forward<Args>(args)...);
+            else return vx::abs_<isa, Elem>(vx::arch_tag<isa>, std::forward<Args>(args)...);
+        };
         if constexpr (options::complete_mask<Mask>) {
             const auto& condition = opts[options::condition_key];
             if constexpr (Mask::has_alternative)
-                return vx::abs_<isa, Elem>(vx::arch_tag<isa>, x, condition.mask(), vx::vla_cast_alt<V>(condition.alternative()));
+                return call(x, condition.mask(), vx::vla_cast_alt<V>(condition.alternative()));
             else
-                return vx::abs_<isa, Elem>(vx::arch_tag<isa>, x, condition.mask());
+                return call(x, condition.mask());
         }
-        else {
-            return vx::abs_<isa, Elem>(vx::arch_tag<isa>, x);
-        }
+        else return call(x);
     }
 
     template <vx::simd_type V>
@@ -65,14 +91,10 @@ struct configurable_abs_t: options::conditional_callable<configurable_abs_t, Opt
     }
 
     template <vx::scalar_arithmetic_type T>
-    static raze_always_inline constexpr T scalar_abs(const T& x) noexcept {
-        return vx::cpu_scalar_ops<T>::abs(x);
-    }
-
-    template <vx::scalar_arithmetic_type T>
     static raze_always_inline constexpr T deferred_call(auto opts, const T& x) noexcept {
         return vx::apply_scalar_options<Options, T>(opts, [&]() raze_always_inline_lambda {
-            return vx::cpu_scalar_ops<T>::abs(x);
+            if constexpr (Options::contains(vx::saturated)) return vx::cpu_scalar_ops<T>::abs_sat(x);
+            else return vx::cpu_scalar_ops<T>::abs(x);
         });
     }
 
@@ -85,7 +107,8 @@ struct configurable_abs_t: options::conditional_callable<configurable_abs_t, Opt
         V r = x;
 
         auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            chunk = vx::abs_<Abi::isa, Value>(vx::arch_tag<Abi::isa>, vx::ustorage(chunk), vx::ustorage<Args>(args)...);
+            if constexpr (Options::contains(vx::saturated)) chunk = vx::abs_sat_<Abi::isa, Value>(vx::arch_tag<Abi::isa>, vx::ustorage(chunk), vx::ustorage<Args>(args)...);
+            else chunk = vx::abs_<Abi::isa, Value>(vx::arch_tag<Abi::isa>, vx::ustorage(chunk), vx::ustorage<Args>(args)...);
         };
 
         if constexpr (options::complete_mask<Mask>) {
@@ -123,6 +146,10 @@ struct configurable_abs_t: options::conditional_callable<configurable_abs_t, Opt
  *
  * ### Parameters
  * - `x` — Arithmetic scalar (excluding `bool`) or SIMD vector.
+ *
+ * ### Options
+ * - `raze::math::saturated` — Clamps signed integer `abs(INT_MIN)` to `INT_MAX` instead of
+ *   wrapping in two's complement. Floating-point and unsigned integer inputs are unaffected.
  *
  * ### Mask semantics
  * Supports vector masks (`[m]`, `[m, src]`) and scalar boolean conditions (`[cond]`, `[cond, fallback]`).

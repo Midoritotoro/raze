@@ -376,9 +376,9 @@ struct search_t : Traits, dispatchable<search_t<Traits>> {
                 });
 
                 if (completed) {
-                    source1_type::from_ptr(_match_begin, algorithm::to_address(_sentinel1));
-                    source1_type::from_ptr(_match_end, algorithm::to_address(_sentinel1));
-                    source1_type::from_ptr(_iterator1, algorithm::to_address(_sentinel1));
+                    source1_type::from_ptr(_match_begin, algorithm::to_address(_iterator1) + static_cast<sizetype>(algorithm::iter_distance(_iterator1, _sentinel1)));
+                    source1_type::from_ptr(_match_end, algorithm::to_address(_iterator1) + static_cast<sizetype>(algorithm::iter_distance(_iterator1, _sentinel1)));
+                    source1_type::from_ptr(_iterator1, algorithm::to_address(_iterator1) + static_cast<sizetype>(algorithm::iter_distance(_iterator1, _sentinel1)));
                 }
                 return;
             }
@@ -439,9 +439,9 @@ struct search_t : Traits, dispatchable<search_t<Traits>> {
             });
 
             if (completed) {
-                source1_type::from_ptr(_match_begin, algorithm::to_address(_sentinel1));
-                source1_type::from_ptr(_match_end, algorithm::to_address(_sentinel1));
-                source1_type::from_ptr(_iterator1, algorithm::to_address(_sentinel1));
+                source1_type::from_ptr(_match_begin, algorithm::to_address(_iterator1) + static_cast<sizetype>(algorithm::iter_distance(_iterator1, _sentinel1)));
+                source1_type::from_ptr(_match_end, algorithm::to_address(_iterator1) + static_cast<sizetype>(algorithm::iter_distance(_iterator1, _sentinel1)));
+                source1_type::from_ptr(_iterator1, algorithm::to_address(_iterator1) + static_cast<sizetype>(algorithm::iter_distance(_iterator1, _sentinel1)));
             }
         }
 

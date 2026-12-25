@@ -1,6 +1,7 @@
 #ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_UNINITIALIZED_UNINITIALIZEDMOVE_H_
 #define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_UNINITIALIZED_UNINITIALIZEDMOVE_H_
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
+#include <src/raze/algorithm/memory/Memmove.h>
 #include <raze/algorithm/uninitialized/DestroyAt.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -20,10 +21,20 @@ struct uninitialized_move_t : Traits, dispatchable<uninitialized_move_t<Traits>>
 		using unchecked_iterator2_type = typename source2_type::unchecked_iterator_type;
 		using unchecked_sentinel2_type = typename source2_type::unchecked_sentinel_type;
 
+		using in_t = std::iter_value_t<unchecked_iterator1_type>;
+		using out_t = std::iter_value_t<unchecked_iterator2_type>;
 		using vector_value_type = void;
 
 		static consteval bool vectorizable() noexcept {
 			return false;
+		}
+
+		static consteval bool native() noexcept {
+			return contiguous_source<source1_type> && contiguous_source<source2_type>
+				&& !traits::is_iterator_volatile_v<iterator1_type>
+				&& !traits::is_iterator_volatile_v<iterator2_type>
+				&& std::same_as<in_t, out_t>
+				&& std::is_trivially_copyable_v<in_t>;
 		}
 
 		raze_no_unique_address source1_type _source1;
@@ -49,6 +60,17 @@ struct uninitialized_move_t : Traits, dispatchable<uninitialized_move_t<Traits>>
 			for (; _in != _in_sent && _out != _out_sent; ++_in, ++_out)
 				std::construct_at(std::addressof(*_out), algorithm::iter_move(_in));
 			guard.active = false;
+		}
+
+		raze_always_inline void operator()(native_tag) requires(native()) {
+			auto* in_ptr = algorithm::to_address(_in);
+			auto* out_ptr = algorithm::to_address(_out);
+			const auto n1 = static_cast<sizetype>(algorithm::iter_distance(_in, _in_sent));
+			const auto n2 = static_cast<sizetype>(algorithm::iter_distance(_out, _out_sent));
+			const auto count = n1 < n2 ? n1 : n2;
+			if (count != 0) __raze_memmove(out_ptr, in_ptr, count * sizeof(in_t));
+			source1_type::from_ptr(_in, in_ptr + count);
+			source2_type::from_ptr(_out, out_ptr + count);
 		}
 
 		raze_nodiscard constexpr raze_always_inline

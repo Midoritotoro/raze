@@ -1,6 +1,9 @@
-#ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_SET_INCLUDES_H_
-#define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_SET_INCLUDES_H_
-#include <src/raze/algorithm/UncheckedAlgorithms.h>
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_SET_INCLUDES_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_INCLUDES_H_))
+#if !defined(__RAZE_IN_FOREACH_PASS)
+#  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_SET_INCLUDES_H_ 1
+#endif
+#include <src/raze/algorithm/set/SetCommon.h>
 #include <raze/options/Options.h>
 #include <utility>
 #include <functional>
@@ -19,10 +22,12 @@ struct includes_t : Traits, dispatchable<includes_t<Traits>> {
 		using unchecked_iterator2_type = typename source2_type::unchecked_iterator_type;
 		using unchecked_sentinel2_type = typename source2_type::unchecked_sentinel_type;
 
-		using vector_value_type = void;
+		using value_type = std::iter_value_t<unchecked_iterator1_type>;
+		using vector_value_type = value_type;
+		static constexpr bool is_greater = is_greater_comparator<Comp, value_type>;
 
 		static consteval bool vectorizable() noexcept {
-			return false;
+			return set_vectorizable_inputs<source1_type, source2_type, Comp, Proj1, Proj2>();
 		}
 
 		raze_no_unique_address source1_type _source1;
@@ -58,6 +63,56 @@ struct includes_t : Traits, dispatchable<includes_t<Traits>> {
 				++_in1;
 			}
 			_result = true;
+		}
+
+		template <vectorizable_tag Tag>
+		raze_always_inline bool operator()(Tag, sizetype) requires(vx::native<Tag>) {
+			using WorkTag = set_allpairs_tag_t<Tag>;
+			constexpr sizetype W = WorkTag::size();
+			const auto* p1 = algorithm::to_address(_in1);
+			const auto* e1 = p1 + static_cast<sizetype>(algorithm::iter_distance(_in1, _sent1));
+			const auto* p2 = algorithm::to_address(_in2);
+			const auto* e2 = p2 + static_cast<sizetype>(algorithm::iter_distance(_in2, _sent2));
+
+			while (static_cast<sizetype>(e1 - p1) > W && static_cast<sizetype>(e2 - p2) > W) {
+				if (set_cmp_lt<is_greater>(*p2, *p1)) { _result = false; return false; }
+				if (set_cmp_lt<is_greater>(p1[W - 1], *p2)) { set_gallop_skip<is_greater>(p1, e1, *p2, W); continue; }
+				if constexpr (sizeof(value_type) >= 2) {
+					const auto vb = vx::load<WorkTag>(p2);
+					if (set_is_strictly_monotone<is_greater>(p2, vb)) {
+						typename WorkTag::mask_type matched(false);
+						const auto b_last = p2[W - 1];
+						bool covered = false;
+						while (static_cast<sizetype>(e1 - p1) > W && !set_cmp_lt<is_greater>(b_last, *p1)) {
+							const auto va = vx::load<WorkTag>(p1);
+							if (!set_is_strictly_monotone<is_greater>(p1, va)) break;
+							matched = vx::bit_or(matched, set_block_in_set(vb, va));
+							if (!set_cmp_lt<is_greater>(b_last, p1[W - 1])) p1 += W;
+							else { covered = true; break; }
+						}
+						if (covered || p1 == e1 || set_cmp_lt<is_greater>(b_last, *p1)) {
+							if (!vx::all_of(matched)) { _result = false; return false; }
+							p2 += W;
+							continue;
+						}
+						const auto pref = set_cmp_lt<is_greater>(vb, vx::broadcast<WorkTag>(*p1));
+						if (!vx::all_of(vx::bit_or(matched, vx::bit_not(pref)))) { _result = false; return false; }
+						p2 += static_cast<sizetype>(vx::count_set(pref));
+						if (!set_includes_scalar_steps<is_greater>(p1, e1, p2, e2, W)) { _result = false; return false; }
+						continue;
+					}
+				}
+				if (!set_includes_scalar_steps<is_greater>(p1, e1, p2, e2, W)) { _result = false; return false; }
+			}
+
+			source1_type::from_ptr(_in1, p1);
+			source2_type::from_ptr(_in2, p2);
+			return true;
+		}
+
+		raze_nodiscard constexpr raze_always_inline auto size() const {
+			const auto s1 = _source1.size(), s2 = _source2.size();
+			return s1 > s2 ? s1 : s2;
 		}
 
 		raze_nodiscard constexpr raze_always_inline bool result() const noexcept {
@@ -171,4 +226,11 @@ struct includes_t : Traits, dispatchable<includes_t<Traits>> {
 constexpr inline auto includes = options::function_with_traits<includes_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
+#endif
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_INCLUDES_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/set/Includes.h>
+#  define RAZE_ALGO_TPL    includes_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_INCLUDES_H_ 1
 #endif

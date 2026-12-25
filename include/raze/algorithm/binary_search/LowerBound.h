@@ -42,14 +42,25 @@ struct lower_bound_t : Traits, dispatchable<lower_bound_t<Traits>> {
 
 		raze_always_inline constexpr void operator()() {
 			auto len = iter_distance(_first, _sent);
-			while (len > 0) {
-				const auto half = len >> 1;
-				auto mid = algorithm::next_iter(_first, half);
-				if (algorithm::invoke(_comp, algorithm::invoke(_proj, *mid), _value)) {
-					_first = algorithm::next_iter(mid);
-					len -= half + 1;
+			if constexpr (std::random_access_iterator<unchecked_iterator_type>) {
+				while (len > 1) {
+					const auto half = len >> 1;
+					const auto mid = _first + half;
+					len -= half;
+					_first = static_cast<bool>(algorithm::invoke(_comp, algorithm::invoke(_proj, *mid), _value)) ? mid : _first;
 				}
-				else len = half;
+				if (len == 1 && static_cast<bool>(algorithm::invoke(_comp, algorithm::invoke(_proj, *_first), _value))) ++_first;
+			}
+			else {
+				while (len > 0) {
+					const auto half = len >> 1;
+					auto mid = algorithm::next_iter(_first, half);
+					if (algorithm::invoke(_comp, algorithm::invoke(_proj, *mid), _value)) {
+						_first = algorithm::next_iter(mid);
+						len -= half + 1;
+					}
+					else len = half;
+				}
 			}
 		}
 

@@ -11,6 +11,9 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, u32 N, sve_any_mask_type M, arithmetic_type T>
 raze_nodiscard raze_always_inline M first_n_(armsve_tag, u64 elements) noexcept {
+    if constexpr (sve_mask_type<M>) {
+        if (elements > N) elements = N;
+    }
     return sve_from_pred<M, T>(sve_whilelt_for<M, T>(0ull, elements));
 }
 

@@ -12,15 +12,15 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, u32 N, rvv_mask_type M, arithmetic_type T, class Policy = unaligned_policy>
 raze_nodiscard raze_always_inline M load_mask_(riscv_tag, const bool* mem, Policy = Policy{}) noexcept {
     constexpr std::size_t vl = static_cast<std::size_t>(N);
-    const auto raw = __riscv_vle8_v_u8m1(reinterpret_cast<const u8*>(mem), vl);
+    const auto raw = __riscv_vle8_v_u8m1_tu(__riscv_vmv_v_x_u8m1(0, rvv_bytes_vl()), reinterpret_cast<const u8*>(mem), vl);
 
-    if constexpr (sizeof(T) == 1) return rvv_from_pred<M, T>(__riscv_vmsne_vx_u8m1_b8(raw, 0, vl));
+    if constexpr (sizeof(T) == 1) return rvv_from_pred<M, T>(__riscv_vmsne_vx_u8m1_b8(raw, 0, rvv_vl<T>()));
     else if constexpr (sizeof(T) == 2) return rvv_from_pred<M, T>(__riscv_vmsne_vx_u16m1_b16(
-        __riscv_vzext_vf2_u16m1(__riscv_vlmul_trunc_v_u8m1_u8mf2(raw), vl), 0, vl));
+        __riscv_vzext_vf2_u16m1(__riscv_vlmul_trunc_v_u8m1_u8mf2(raw), rvv_vl<T>()), 0, rvv_vl<T>()));
     else if constexpr (sizeof(T) == 4) return rvv_from_pred<M, T>(__riscv_vmsne_vx_u32m1_b32(
-        __riscv_vzext_vf4_u32m1(__riscv_vlmul_trunc_v_u8m1_u8mf4(raw), vl), 0, vl));
+        __riscv_vzext_vf4_u32m1(__riscv_vlmul_trunc_v_u8m1_u8mf4(raw), rvv_vl<T>()), 0, rvv_vl<T>()));
     else return rvv_from_pred<M, T>(__riscv_vmsne_vx_u64m1_b64(__riscv_vzext_vf8_u64m1(
-        __riscv_vlmul_trunc_v_u8m1_u8mf8(raw), vl), 0, vl));
+        __riscv_vlmul_trunc_v_u8m1_u8mf8(raw), rvv_vl<T>()), 0, rvv_vl<T>()));
 }
 
 __RAZE_VX_NAMESPACE_END

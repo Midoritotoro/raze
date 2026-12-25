@@ -164,7 +164,6 @@ struct configurable_compress_store_t : options::conditional_callable<configurabl
  * ### Example
  * ```cpp
  * #include <array>
- * #include <cstddef>
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
@@ -178,16 +177,14 @@ struct configurable_compress_store_t : options::conditional_callable<configurabl
  *     const auto* end = raze::vx::compress_store(out.data(), vx, skip);
  *
  *     std::cout << "written: " << (end - out.data()) << '\n';
- *     std::cout << "buffer : ";
- *     for (std::size_t i = 0; i < out.size(); ++i)
- *         std::cout << out[i] << (i + 1 < out.size() ? ' ' : '\n');
+ *     std::cout << "buffer : " << raze::vx::load<V>(out.data()) << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
  * written: 2
- * buffer : 10 30 -1 -1
+ * buffer : [10, 30, -1, -1]
  * ```
  *
  * ### See also

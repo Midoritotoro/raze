@@ -133,8 +133,16 @@ struct iter_data_source {
 
     raze_nodiscard raze_always_inline constexpr auto size() const {
         if constexpr (std::input_iterator<unchecked_iterator_type> &&
-                      (std::sized_sentinel_for<unchecked_sentinel_type, unchecked_iterator_type> ||
-                       std::forward_iterator<unchecked_iterator_type>))
+                      std::sized_sentinel_for<unchecked_sentinel_type, unchecked_iterator_type>)
+        {
+            if constexpr (std::copy_constructible<iterator_type>)
+                return bytes_distance(ubegin(), uend());
+            else if constexpr (std::sized_sentinel_for<sentinel_type, iterator_type>)
+                return (_sent - _it) * sizeof(std::iter_value_t<iterator_type>);
+            else return sizetype(0);
+        }
+        else if constexpr (std::input_iterator<unchecked_iterator_type> &&
+                           std::forward_iterator<unchecked_iterator_type>)
             return bytes_distance(ubegin(), uend());
         else return sizetype(0);
     }
@@ -187,7 +195,10 @@ struct iter_data_source {
     raze_nodiscard raze_always_inline constexpr iterator_type
         wrap(unchecked_iterator_type uit) const
     {
-        return algorithm::wrap_iter(_it, std::move(uit));
+        if constexpr (!std::copy_constructible<iterator_type> && std::same_as<iterator_type, unchecked_iterator_type>)
+            return std::move(uit);
+        else
+            return algorithm::wrap_iter(_it, std::move(uit));
     }
 
     template <class I, class Ptr>

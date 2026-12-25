@@ -18,7 +18,7 @@ raze_always_inline constexpr T min_limit() noexcept {
 	}
 }
 
-template <class T>
+template <std::integral T>
 raze_always_inline constexpr T max_limit() noexcept {
 	if constexpr (std::same_as<T, bool>) {
 		return true;

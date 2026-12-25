@@ -20,6 +20,14 @@ struct expr_slot {
 };
 
 template <sizetype Slot, class T>
+struct expr_slot<Slot, T&, false> {
+    T& _value;
+    constexpr explicit expr_slot(T& v) noexcept : _value(v) {}
+    raze_always_inline constexpr T& get() const& noexcept { return _value; }
+    raze_always_inline constexpr T& get() && noexcept { return _value; }
+};
+
+template <sizetype Slot, class T>
 struct expr_slot<Slot, T, true> {
     constexpr expr_slot() noexcept = default;
     constexpr explicit expr_slot(const T&) noexcept {}

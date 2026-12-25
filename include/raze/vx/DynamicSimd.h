@@ -3,18 +3,63 @@
 #include <raze/vx/Simd.h>
 #include <raze/vx/Mask.h>
 #include <src/raze/vx/VlaTypes.h>
+#include <iosfwd>
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <class T, arch::ISA ISA = target_isa()>
 using dabi = runtime_abi<ISA, (default_width<ISA> / 8) / sizeof(T)>;
 
+/**
+ * @ingroup raze_vx
+ * @razeheader{raze/vx/DynamicSimd.h}
+ * @brief Native-width runtime SIMD vector alias for the active ISA.
+ *
+ * Resolves to `simd<T, dabi<T, ISA>>` on fixed-width targets and to the native
+ * sizeless vector type (`svfloat32_t`, `vint32m1_t`, etc.) on true ARM SVE /
+ * RISC-V RVV VLA targets. Supports direct `std::basic_ostream` output (`operator<<`)
+ * formatted as `[v0, v1, ...]` on both fixed-width and VLA backends.
+ *
+ * ### Example
+ * ```cpp
+ * #include <iostream>
+ * #include <raze/vx/Algorithm.h>
+ *
+ * int main() {
+ *     using V = raze::vx::capped_dsimd<int, 16>;
+ *     using M = raze::vx::capped_dmask<int, 16>;
+ *     const V v = raze::vx::broadcast<V>(5);
+ *     const M m = (v > 0);
+ *     std::cout << std::boolalpha << v << ' ' << m << '\n';
+ * }
+ * ```
+ *
+ * Possible output:
+ * ```text
+ * [5, 5, 5, 5] [true, true, true, true]
+ * ```
+ * @see raze::vx::dmask, raze::vx::capped_dsimd, raze::vx::size
+ */
 template <class T, arch::ISA ISA = target_isa()>
 using dsimd = std::conditional_t<
     is_vla_isa_v<ISA>() && !std::is_void_v<vla_raw_simd_t<T>>,
     vla_raw_simd_t<T>,
     simd<T, dabi<T, ISA>>>;
 
+/**
+ * @ingroup raze_vx
+ * @razeheader{raze/vx/DynamicSimd.h}
+ * @brief Paired runtime SIMD mask alias for `dsimd<T, ISA>`.
+ *
+ * Resolves to `simd_mask<T, dabi<T, ISA>>` on fixed-width targets and to the native
+ * sizeless predicate/mask type (`svbool_t`, `vbool*_t`) on true ARM SVE / RISC-V RVV
+ * VLA targets. Supports direct `std::basic_ostream` output (`operator<<`) formatted
+ * as `[m0, m1, ...]` respecting `std::boolalpha`.
+ *
+ * On ARM SVE, `svbool_t` is element-width-agnostic, so `std::cout << dmask<T>` prints
+ * byte-predicate lanes, whereas `vla_pred<T>` prints lanes at `T` element granularity.
+ * @see raze::vx::dsimd, raze::vx::capped_dmask
+ */
 template <class T, arch::ISA ISA = target_isa()>
 using dmask = std::conditional_t<
     is_vla_isa_v<ISA>() && !std::is_void_v<vla_raw_mask_t<T>>,
@@ -24,10 +69,22 @@ using dmask = std::conditional_t<
 template <class T, arch::ISA ISA = target_isa()>
 using dsimd_mask = dmask<T, ISA>;
 
+/**
+ * @ingroup raze_vx
+ * @razeheader{raze/vx/DynamicSimd.h}
+ * @brief Fixed-width `simd` alias capped at `MaxBytes` bytes for `ISA`.
+ * @see raze::vx::dsimd, raze::vx::capped_dmask
+ */
 template <class T, sizetype MaxBytes, arch::ISA ISA = target_isa()>
 using capped_dsimd = simd<T, runtime_abi<ISA,
     ((default_width<ISA> / 8 < MaxBytes) ? (default_width<ISA> / 8) : MaxBytes) / sizeof(T)>>;
 
+/**
+ * @ingroup raze_vx
+ * @razeheader{raze/vx/DynamicSimd.h}
+ * @brief Fixed-width `simd_mask` alias paired with `capped_dsimd<T, MaxBytes, ISA>`.
+ * @see raze::vx::dmask, raze::vx::capped_dsimd
+ */
 template <class T, sizetype MaxBytes, arch::ISA ISA = target_isa()>
 using capped_dmask = simd_mask<T, runtime_abi<ISA,
     ((default_width<ISA> / 8 < MaxBytes) ? (default_width<ISA> / 8) : MaxBytes) / sizeof(T)>>;
@@ -197,4 +254,116 @@ raze_nodiscard raze_always_inline auto vla_all_true() noexcept {
 }
 
 __RAZE_VX_NAMESPACE_END
+
+#if (__RAZE_SVE_VLA_ACTIVE || __RAZE_RVV_VLA_ACTIVE) && !defined(RAZE_TARGET_NAMESPACE)
+template <class CharT, class Traits, ::raze::vx::vla_simd_type V>
+inline std::basic_ostream<CharT, Traits>& operator<<(
+    std::basic_ostream<CharT, Traits>& os, V v)
+{
+    using Elem = ::raze::vx::vla_value_type_t<V>;
+    using CElem = ::raze::vx::vla_c_elem_t<Elem>;
+
+    os.put(os.widen('['));
+#if __RAZE_SVE_VLA_ACTIVE
+    const auto n = static_cast<::raze::sizetype>(svcntb() / sizeof(Elem));
+    alignas(16) CElem buf[256 / sizeof(Elem)]{};
+    svst1_u8(svptrue_b8(), reinterpret_cast<std::uint8_t*>(buf),
+        ::raze::vx::vla_reinterpret<::raze::u8>(v));
+    for (::raze::sizetype i = 0; i < n; ++i) {
+        if (i > 0) {
+            os.put(os.widen(','));
+            os.put(os.widen(' '));
+        }
+        if constexpr (sizeof(Elem) == 1 && std::integral<Elem>) os << +buf[i];
+        else os << buf[i];
+    }
+#elif __RAZE_RVV_VLA_ACTIVE
+    const auto n = ::raze::vx::size<V>();
+    constexpr ::raze::sizetype Lmul = ::raze::vx::vla_lmul_v<V>;
+    auto store_lane = [&](::raze::sizetype idx) raze_always_inline_lambda -> CElem {
+        CElem elem{};
+        if constexpr (sizeof(Elem) == 1) {
+            const auto raw = ::raze::vx::vla_reinterpret<::raze::u8>(v);
+            auto sl = __riscv_vslidedown(raw, static_cast<std::size_t>(idx), n);
+            __riscv_vse8(reinterpret_cast<std::uint8_t*>(&elem), sl, 1);
+        }
+        else if constexpr (sizeof(Elem) == 2) {
+            const auto raw = ::raze::vx::vla_reinterpret<::raze::u16>(v);
+            auto sl = __riscv_vslidedown(raw, static_cast<std::size_t>(idx), n);
+            __riscv_vse16(reinterpret_cast<std::uint16_t*>(&elem), sl, 1);
+        }
+        else if constexpr (sizeof(Elem) == 4) {
+            const auto raw = ::raze::vx::vla_reinterpret<::raze::u32>(v);
+            auto sl = __riscv_vslidedown(raw, static_cast<std::size_t>(idx), n);
+            __riscv_vse32(reinterpret_cast<std::uint32_t*>(&elem), sl, 1);
+        }
+        else {
+#  if !defined(__riscv_v_elen) || (__riscv_v_elen >= 64)
+            const auto raw = ::raze::vx::vla_reinterpret<::raze::u64>(v);
+            auto sl = __riscv_vslidedown(raw, static_cast<std::size_t>(idx), n);
+            __riscv_vse64(reinterpret_cast<std::uint64_t*>(&elem), sl, 1);
+#  endif
+        }
+        (void)Lmul;
+        return elem;
+    };
+    for (::raze::sizetype i = 0; i < n; ++i) {
+        if (i > 0) {
+            os.put(os.widen(','));
+            os.put(os.widen(' '));
+        }
+        const CElem elem = store_lane(i);
+        if constexpr (sizeof(Elem) == 1 && std::integral<Elem>) os << +elem;
+        else os << elem;
+    }
+#endif
+    os.put(os.widen(']'));
+    return os;
+}
+
+template <class CharT, class Traits, ::raze::vx::vla_mask_type M>
+inline std::basic_ostream<CharT, Traits>& operator<<(
+    std::basic_ostream<CharT, Traits>& os, M m)
+{
+    os.put(os.widen('['));
+#if __RAZE_SVE_VLA_ACTIVE
+    const auto n = static_cast<::raze::sizetype>(svcntb());
+    std::uint8_t buf[256]{};
+    svst1_u8(svptrue_b8(), buf, svdup_n_u8_z(m, 1u));
+    for (::raze::sizetype i = 0; i < n; ++i) {
+        if (i > 0) {
+            os.put(os.widen(','));
+            os.put(os.widen(' '));
+        }
+        os << static_cast<bool>(buf[i] != 0);
+    }
+#elif __RAZE_RVV_VLA_ACTIVE
+    const auto n = ::raze::vx::size<M>();
+    auto to_u8 = [&]() raze_always_inline_lambda {
+        if constexpr (std::is_same_v<M, vbool1_t>)       return __riscv_vmerge_vxm_u8m8(__riscv_vmv_v_x_u8m8(0u, n), 1u, m, n);
+        else if constexpr (std::is_same_v<M, vbool2_t>)  return __riscv_vmerge_vxm_u8m4(__riscv_vmv_v_x_u8m4(0u, n), 1u, m, n);
+        else if constexpr (std::is_same_v<M, vbool4_t>)  return __riscv_vmerge_vxm_u8m2(__riscv_vmv_v_x_u8m2(0u, n), 1u, m, n);
+        else if constexpr (std::is_same_v<M, vbool8_t>)  return __riscv_vmerge_vxm_u8m1(__riscv_vmv_v_x_u8m1(0u, n), 1u, m, n);
+        else if constexpr (std::is_same_v<M, vbool16_t>) return __riscv_vmerge_vxm_u8mf2(__riscv_vmv_v_x_u8mf2(0u, n), 1u, m, n);
+        else if constexpr (std::is_same_v<M, vbool32_t>) return __riscv_vmerge_vxm_u8mf4(__riscv_vmv_v_x_u8mf4(0u, n), 1u, m, n);
+#  if !defined(__riscv_v_elen) || (__riscv_v_elen >= 64)
+        else                                             return __riscv_vmerge_vxm_u8mf8(__riscv_vmv_v_x_u8mf8(0u, n), 1u, m, n);
+#  endif
+    };
+    const auto bytes = to_u8();
+    for (::raze::sizetype i = 0; i < n; ++i) {
+        if (i > 0) {
+            os.put(os.widen(','));
+            os.put(os.widen(' '));
+        }
+        std::uint8_t b = 0;
+        auto sl = __riscv_vslidedown(bytes, static_cast<std::size_t>(i), n);
+        __riscv_vse8(&b, sl, 1);
+        os << static_cast<bool>(b != 0);
+    }
+#endif
+    os.put(os.widen(']'));
+    return os;
+}
+#endif
 #endif

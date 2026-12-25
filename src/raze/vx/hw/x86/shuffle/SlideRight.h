@@ -15,7 +15,7 @@ consteval auto make_slide_right_pshufb_table_() noexcept {
     constexpr sizetype num_indices = VectorBytes / idx_bytes;
 
     constexpr sizetype chunks_per_element = ElementBytes / idx_bytes;
-    constexpr sizetype num_shifts = num_elements;
+    constexpr sizetype num_shifts = num_elements + 1;
 
     std::array<std::array<IdxType, num_indices>, num_shifts> table{};
 
@@ -40,17 +40,21 @@ consteval auto make_slide_right_pshufb_table_() noexcept {
 template <arch::ISA ISA, arithmetic_type T, intrin_type V>
 raze_nodiscard raze_always_inline auto make_pshufb_slide_right_idx_(V, i32 sh) noexcept {
     alignas(sizeof(V)) static constexpr auto table_u8 = make_slide_right_pshufb_table_<sizeof(V), sizeof(T), u8>();
-    return rotate_indices<V, u8>{ load_<ISA, V>(x86_tag{}, table_u8[sh].data(), aligned_policy{}) };
+    constexpr u32 max_sh = static_cast<u32>(sizeof(V) / sizeof(T));
+    const u32 idx = static_cast<u32>(sh) < max_sh ? static_cast<u32>(sh) : max_sh;
+    return rotate_indices<V, u8>{ load_<ISA, V>(x86_tag{}, table_u8[idx].data(), aligned_policy{}) };
 }
 
 template <simd_type V, class Int>
 raze_nodiscard raze_always_inline V slide_right_fallback_(const V& x, Int sh) noexcept {
-    alignas(sizeof(V)) typename V::value_type arr[V::size() * 2];
+    alignas(alignof(V)) typename V::value_type arr[V::size() * 2];
 
     vx::store[vx::aligned](arr, zero<V>());
-    vx::store[vx::aligned](arr + V::size(), x);
+    vx::store(arr + V::size(), x);
 
-    return vx::load<V>(arr + (V::size() - sh));
+    const sizetype idx = static_cast<u32>(sh) < static_cast<u32>(V::size())
+        ? static_cast<sizetype>(sh) : static_cast<sizetype>(V::size());
+    return vx::load<V>(arr + (V::size() - idx));
 }
 
 template <intrin_type V, class Pattern>

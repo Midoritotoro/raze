@@ -15,7 +15,9 @@ raze_nodiscard raze_always_inline V to_vector_(riscv_tag, M mask) noexcept {
 }
 
 template <arch::ISA ISA, rvv_intrin_type V, arithmetic_type T, std::unsigned_integral M>
-raze_nodiscard raze_always_inline V to_vector_(riscv_tag, M mask) noexcept {
+raze_nodiscard raze_always_inline V to_vector_(riscv_tag, M mask) noexcept
+    requires ((sizeof(V) / sizeof(T)) <= 64)
+{
     constexpr std::size_t vl = rvv_vl<T>();
     alignas(8) u8 buf[8]{};
 

@@ -44,6 +44,7 @@ struct configurable_swap_adjacent_t : options::conditional_callable<configurable
     static raze_always_inline V deferred_call([[maybe_unused]] const auto& opts,
         const V& x, std::integral_constant<sizetype, GroupSize>) noexcept
     {
+        static_assert(!options::complete_mask<options::fetch_t<options::condition_key, Options>>, "Not supported. ");
         return swap_adjacent_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, x, GroupSize);
     }
 
@@ -56,6 +57,7 @@ struct configurable_swap_adjacent_t : options::conditional_callable<configurable
     static raze_always_inline auto deferred_call([[maybe_unused]] const auto& opts,
         const V& x, std::integral_constant<sizetype, GroupSize>) noexcept
     {
+        static_assert(!options::complete_mask<options::fetch_t<options::condition_key, Options>>, "Not supported. ");
         return shuffle_(arch_tag<abi_t<V>::isa>, x, make_swap_adjacent_pattern<V, GroupSize>{});
     }
 };

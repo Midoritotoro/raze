@@ -99,6 +99,8 @@ struct for_each_t : Traits, dispatchable<for_each_t<Traits>> {
 
 		template <vectorizable_tag Tag>
 		raze_always_inline void operator()(Tag, tail_mask_type auto const& ignore) {
+			if (ignore.tail_bytes() == 0) return;
+
 			constexpr auto alignment = align::template policy_for<0, Tag>;
 			auto* ptr = algorithm::to_address(_iterator);
 

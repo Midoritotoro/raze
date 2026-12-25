@@ -254,7 +254,7 @@ raze_nodiscard raze_always_inline std::size_t rvv_vl_for() noexcept {
 template <class V>
 raze_nodiscard raze_always_inline std::size_t rvv_bytes_vl_for() noexcept {
     if constexpr (rvv_sizeless_type<V> || rvv_bool_type<V> || vla_pred_type<V>)
-        return rvv_vlmax<u8>();
+        return rvv_vlmax<u8, rvv_lmul_v<V>>();
     else
         return rvv_bytes_vl();
 }
@@ -379,10 +379,27 @@ raze_nodiscard raze_always_inline vuint8m1_t rvv_zero_u8() noexcept {
 
 template <rvv_any_vec_type V, arithmetic_type T>
 raze_nodiscard raze_always_inline V rvv_zero(std::size_t vl) noexcept {
-    if constexpr (sizeof(T) == 1)      return rvv_ret<V>(__riscv_vmv_v_x_u8m1(0, vl));
-    else if constexpr (sizeof(T) == 2) return rvv_ret<V>(__riscv_vmv_v_x_u16m1(0, vl));
-    else if constexpr (sizeof(T) == 4) return rvv_ret<V>(__riscv_vmv_v_x_u32m1(0, vl));
-    else                               return rvv_ret<V>(__riscv_vmv_v_x_u64m1(0, vl));
+    if constexpr (rvv_sizeless_type<V>) {
+        constexpr sizetype L = rvv_lmul_v<V>;
+#define RAZE_RVV_ZERO_CASE(LM) \
+        if constexpr (L == LM) { \
+            if constexpr (sizeof(T) == 1)      return rvv_ret<V>(__riscv_vmv_v_x_u8m##LM(0, vl)); \
+            else if constexpr (sizeof(T) == 2) return rvv_ret<V>(__riscv_vmv_v_x_u16m##LM(0, vl)); \
+            else if constexpr (sizeof(T) == 4) return rvv_ret<V>(__riscv_vmv_v_x_u32m##LM(0, vl)); \
+            else                               return rvv_ret<V>(__riscv_vmv_v_x_u64m##LM(0, vl)); \
+        }
+        RAZE_RVV_ZERO_CASE(1)
+        else RAZE_RVV_ZERO_CASE(2)
+        else RAZE_RVV_ZERO_CASE(4)
+        else RAZE_RVV_ZERO_CASE(8)
+#undef RAZE_RVV_ZERO_CASE
+    }
+    else {
+        if constexpr (sizeof(T) == 1)      return rvv_ret<V>(__riscv_vmv_v_x_u8m1(0, vl));
+        else if constexpr (sizeof(T) == 2) return rvv_ret<V>(__riscv_vmv_v_x_u16m1(0, vl));
+        else if constexpr (sizeof(T) == 4) return rvv_ret<V>(__riscv_vmv_v_x_u32m1(0, vl));
+        else                               return rvv_ret<V>(__riscv_vmv_v_x_u64m1(0, vl));
+    }
 }
 
 raze_nodiscard raze_always_inline vuint8m1_t rvv_allones_u8(std::size_t byte_vl) noexcept {
@@ -420,17 +437,8 @@ raze_nodiscard raze_always_inline auto rvv_to_pred(M mask, std::size_t vl) noexc
         return mask;
     }
     else if constexpr (vla_pred_type<M>) {
-        if (static_cast<std::size_t>(mask.vl) >= vl) {
-            if constexpr (sizeof(T) == 1)      return __riscv_vmset_m_b8(vl);
-            else if constexpr (sizeof(T) == 2) return __riscv_vmset_m_b16(vl);
-            else if constexpr (sizeof(T) == 4) return __riscv_vmset_m_b32(vl);
-            else                               return __riscv_vmset_m_b64(vl);
-        }
-
-        if constexpr (sizeof(T) == 1)      return __riscv_vmsltu_vx_u8m1_b8(__riscv_vid_v_u8m1(vl), static_cast<std::uint8_t>(mask.vl), vl);
-        else if constexpr (sizeof(T) == 2) return __riscv_vmsltu_vx_u16m1_b16(__riscv_vid_v_u16m1(vl), static_cast<std::uint16_t>(mask.vl), vl);
-        else if constexpr (sizeof(T) == 4) return __riscv_vmsltu_vx_u32m1_b32(__riscv_vid_v_u32m1(vl), static_cast<std::uint32_t>(mask.vl), vl);
-        else                               return __riscv_vmsltu_vx_u64m1_b64(__riscv_vid_v_u64m1(vl), static_cast<std::uint64_t>(mask.vl), vl);
+        (void)vl;
+        return vla_to_raw_mask(mask);
     }
     else {
         if constexpr (sizeof(T) == 1)      return __riscv_vmslt_vx_i8m1_b8(rvv_s8(mask), 0, vl);
@@ -500,9 +508,10 @@ raze_nodiscard raze_always_inline V rvv_select_raw(V x, V src, M mask, std::size
 template <arithmetic_type T, rvv_any_vec_type V, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline V rvv_selectz_raw(V x, M mask, std::size_t vl) noexcept {
     if constexpr (vla_pred_type<M>) {
-        (void)mask;
-        (void)vl;
-        return x;
+        const std::size_t mvl = static_cast<std::size_t>(mask.vl);
+        if (mvl >= vl) return x;
+        const auto z = rvv_zero<V, T>(vl);
+        return rvv_select_raw<T>(x, z, mask, vl);
     }
     else if constexpr (rvv_bool_type<M>) {
         if constexpr (sizeof(T) == 1)      return rvv_ret<V>(__riscv_vmerge_vvm_u8m1(__riscv_vmv_v_x_u8m1(0, vl), rvv_u8(x), mask, vl));

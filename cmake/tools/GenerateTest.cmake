@@ -570,6 +570,7 @@ function(raze_glob_unit root relative pattern)
     set(main_source "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp")
 
     file(GLOB files
+        CONFIGURE_DEPENDS
         RELATIVE ${relative}
         ${pattern}
     )

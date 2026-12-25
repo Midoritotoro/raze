@@ -1,6 +1,7 @@
 #ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_ORDER_SHIFTLEFT_H_
 #define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_ORDER_SHIFTLEFT_H_
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
+#include <src/raze/algorithm/memory/Memmove.h>
 #include <raze/options/Options.h>
 #include <utility>
 #include <iterator>
@@ -17,10 +18,18 @@ struct shift_left_t : Traits, dispatchable<shift_left_t<Traits>> {
 		using unchecked_sentinel_type = typename source_type::unchecked_sentinel_type;
 		using difference_type = std::iter_difference_t<unchecked_iterator_type>;
 
+		using value_type = std::iter_value_t<unchecked_iterator_type>;
 		using vector_value_type = void;
 
 		static consteval bool vectorizable() noexcept {
 			return false;
+		}
+
+		static consteval bool native() noexcept {
+			return contiguous_source<source_type>
+				&& !traits::is_iterator_volatile_v<iterator_type>
+				&& std::is_trivially_copyable_v<value_type>
+				&& std::is_trivially_move_assignable_v<value_type>;
 		}
 
 		raze_no_unique_address source_type _source;
@@ -60,6 +69,17 @@ struct shift_left_t : Traits, dispatchable<shift_left_t<Traits>> {
 
 			_res_begin = _first;
 			_res_end = out;
+		}
+
+		raze_always_inline void operator()(native_tag) requires(native()) {
+			auto* first = algorithm::to_address(_first);
+			const auto count = static_cast<difference_type>(algorithm::iter_distance(_first, _sent));
+			if (_n <= 0) { _res_begin = _first; source_type::from_ptr(_res_end, first + count); return; }
+			if (_n >= count) { _res_begin = _first; _res_end = _first; return; }
+			const auto keep = static_cast<sizetype>(count - _n);
+			__raze_memmove(first, first + _n, keep * sizeof(value_type));
+			_res_begin = _first;
+			source_type::from_ptr(_res_end, first + keep);
 		}
 
 		raze_nodiscard constexpr raze_always_inline std::ranges::subrange<iterator_type> result() {

@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_ARITHMETIC_CONVERT_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_CONFIGURABLE_ARITHMETIC_CONVERT_H_
+#include <src/raze/meta/tuple/algorithm/Cat.h>
+#include <src/raze/meta/tuple/storage/Apply.h>
 #include <src/raze/options/DispatchCall.h>
 #include <src/raze/options/Functor.h>
 #include <src/raze/utility/UninitializedTag.h>
@@ -10,6 +12,8 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/configurable/Elementwise.h>
+#include <src/raze/vx/hw/configurable/arithmetic/SaturatedOption.h>
+#include <src/raze/vx/hw/configurable/merge/Select.h>
 #include <src/raze/vx/hw/cpu/Convert.h>
 #include <src/raze/vx/hw/cpu/Mask.h>
 #if defined(raze_processor_arm_64)
@@ -58,22 +62,6 @@ struct ignore_unsupported_mode {};
 */
 inline constexpr auto ignore_unsupported = options::flag(ignore_unsupported_mode{});
 struct ignore_unsupported_option : options::exact_option<ignore_unsupported> {};
-
-struct saturated_mode {};
-
-/**
- * @ingroup raze_vx_arith
- * @razeheader{raze/vx/Algorithm.h}
- * @memberof raze::vx
- * @hideinitializer
- * @brief Option for `convert` enabling saturating numeric conversions.
- *
- * Clamps out-of-range values to the representable bounds of destination type `T` (and converts `NaN`
- * to `0` when converting floating-point to integer) instead of using wrapping/truncating `static_cast` semantics.
- * @see convert
-*/
-inline constexpr auto saturated = options::flag(saturated_mode{});
-struct saturated_option : options::exact_option<saturated> {};
 
 template <class R>
 struct reg_count {
@@ -214,7 +202,8 @@ struct configurable_convert_t {
         }
 
         template <simd_type V>
-        static raze_always_inline auto deferred_call(const auto&, const V& x) noexcept {
+        static raze_always_inline auto deferred_call(const auto& opts, const V& x) noexcept {
+            using Mask = options::fetch_t<options::condition_key, Options>;
             using Abi = typename V::abi_type;
             using ResultSimd = simd<T, Abi>;
 
@@ -236,11 +225,52 @@ struct configurable_convert_t {
                 }
             }
 
+            if constexpr (options::complete_mask<Mask>) {
+                const auto& condition = opts[options::condition_key];
+                const auto raw_m = condition.mask();
+                using RawM = std::remove_cvref_t<decltype(raw_m)>;
+                if constexpr (simd_mask_type<RawM>) {
+                    using TargetMask = simd_mask<T, Abi>;
+                    TargetMask tm = [&]() raze_always_inline_lambda -> TargetMask {
+                        if constexpr (std::same_as<RawM, TargetMask>) return raw_m;
+                        else return convert<options::options<>>::deferred_call(opts, raw_m);
+                    }();
+                    if constexpr (Mask::has_alternative) {
+                        const auto alt = condition.alternative();
+                        using AltT = std::remove_cvref_t<decltype(alt)>;
+                        ResultSimd alt_v = [&]() raze_always_inline_lambda -> ResultSimd {
+                            if constexpr (std::same_as<AltT, ResultSimd>) return alt;
+                            else return ResultSimd(static_cast<T>(alt));
+                        }();
+                        return select(tm, res, alt_v);
+                    }
+                    else {
+                        return select(tm, res);
+                    }
+                }
+                else {
+                    if constexpr (Mask::has_alternative) {
+                        const auto alt = condition.alternative();
+                        using AltT = std::remove_cvref_t<decltype(alt)>;
+                        ResultSimd alt_v = [&]() raze_always_inline_lambda -> ResultSimd {
+                            if constexpr (std::same_as<AltT, ResultSimd>) return alt;
+                            else return ResultSimd(static_cast<T>(alt));
+                        }();
+                        return raw_m ? res : alt_v;
+                    }
+                    else {
+                        return raw_m ? res : ResultSimd(T(0));
+                    }
+                }
+            }
+
             return res;
         }
 
         template <simd_mask_type M>
         static raze_always_inline auto deferred_call(const auto&, const M& x) noexcept {
+            using Mask = options::fetch_t<options::condition_key, Options>;
+            static_assert(!options::complete_mask<Mask>, "Not supported. ");
             using From = typename M::value_type;
             using Abi = typename M::abi_type;
             using ResultMask = simd_mask<T, Abi>;

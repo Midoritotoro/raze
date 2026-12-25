@@ -1,6 +1,14 @@
-#ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_FINDFIRSTOF_H_
-#define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_FINDFIRSTOF_H_
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_FINDFIRSTOF_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_FINDFIRSTOF_H_))
+#if !defined(__RAZE_IN_FOREACH_PASS)
+#  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_FIND_FINDFIRSTOF_H_ 1
+#endif
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
+#include <src/raze/vx/hw/configurable/bitwise/Or.h>
+#include <src/raze/vx/hw/configurable/construct/Broadcast.h>
+#include <src/raze/vx/hw/configurable/mask/AnyOf.h>
+#include <src/raze/vx/hw/configurable/mask/FindFirstSet.h>
+#include <src/raze/vx/hw/configurable/memory/Load.h>
 #include <raze/options/Options.h>
 #include <utility>
 #include <functional>
@@ -21,10 +29,19 @@ struct find_first_of_t : Traits, dispatchable<find_first_of_t<Traits>> {
 		using unchecked_iterator2_type = typename source2_type::unchecked_iterator_type;
 		using unchecked_sentinel2_type = typename source2_type::unchecked_sentinel_type;
 
-		using vector_value_type = void;
+		using value_type = std::iter_value_t<unchecked_iterator1_type>;
+		using vector_value_type = value_type;
 
 		static consteval bool vectorizable() noexcept {
-			return false;
+			return contiguous_source<source1_type> && contiguous_source<source2_type>
+				&& !traits::is_iterator_volatile_v<iterator1_type>
+				&& !traits::is_iterator_volatile_v<typename source2_type::iterator_type>
+				&& std::same_as<value_type, std::iter_value_t<unchecked_iterator2_type>>
+				&& vectorizable_projection<Proj1, unchecked_iterator1_type>
+				&& vectorizable_projection<Proj2, unchecked_iterator2_type>
+				&& vectorizable_binary_predicate<Predicate,
+					projected_simd_t<unchecked_iterator1_type, Proj1>,
+					projected_simd_t<unchecked_iterator2_type, Proj2>>;
 		}
 
 		raze_no_unique_address source1_type _source1;
@@ -55,6 +72,44 @@ struct find_first_of_t : Traits, dispatchable<find_first_of_t<Traits>> {
 					if (algorithm::invoke(_pred, algorithm::invoke(_proj1, *_it1), algorithm::invoke(_proj2, *it2))) return;
 				}
 			}
+		}
+
+		template <vectorizable_tag Tag>
+		raze_always_inline bool operator()(Tag, sizetype aligned_size) requires(vx::native<Tag>) {
+			const auto* p2 = algorithm::to_address(_first2);
+			const sizetype n2 = static_cast<sizetype>(algorithm::iter_distance(_first2, _sent2));
+			if (n2 == 0) { _it1 = algorithm::next_iter(_it1, _sent1); return false; }
+			if (n2 > 16) return true;
+
+			using p2_val_t = std::decay_t<std::invoke_result_t<Proj2&, std::iter_reference_t<unchecked_iterator2_type>>>;
+			using p2_simd_t = vx::simd<p2_val_t, vx::resize_abi_t<vx::abi_t<Tag>, Tag::size()>>;
+			p2_simd_t needles[16]{};
+			for (sizetype k = 0; k < n2; ++k)
+				needles[k] = vx::broadcast<p2_simd_t>(algorithm::invoke(_proj2, p2[k]));
+
+			const auto* p1 = algorithm::to_address(_it1);
+			const auto* aligned_end = bytes_pointer_offset(p1, aligned_size);
+
+			raze_disable_unrolling
+			while (p1 != aligned_end) {
+				const auto pv = _proj1(vx::load<Tag>(p1));
+				auto mask = _pred(pv, needles[0]);
+				for (sizetype k = 1; k < n2; ++k)
+					mask = vx::bit_or(mask, _pred(pv, needles[k]));
+				if (vx::any_of(mask)) {
+					p1 += static_cast<sizetype>(vx::find_first_set[vx::not_null](mask));
+					source1_type::from_ptr(_it1, p1);
+					return false;
+				}
+				advance_bytes(p1, sizeof(Tag));
+			}
+
+			source1_type::from_ptr(_it1, p1);
+			return true;
+		}
+
+		raze_nodiscard constexpr raze_always_inline auto size() const {
+			return _source1.size();
 		}
 
 		raze_nodiscard constexpr raze_always_inline iterator1_type result() {
@@ -174,4 +229,11 @@ struct find_first_of_t : Traits, dispatchable<find_first_of_t<Traits>> {
 constexpr inline auto find_first_of = options::function_with_traits<find_first_of_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
+#endif
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_FINDFIRSTOF_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/find/FindFirstOf.h>
+#  define RAZE_ALGO_TPL    find_first_of_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_FINDFIRSTOF_H_ 1
 #endif

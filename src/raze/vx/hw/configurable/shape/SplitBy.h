@@ -89,6 +89,7 @@ struct configurable_split_by_t {
 
         template <simd_type V>
         static raze_always_inline auto deferred_call(auto, const V& x) noexcept  {
+            static_assert(!options::complete_mask<options::fetch_t<options::condition_key, Options>>, "Not supported. ");
             return impl_split<Chunks>(x);
         }
     };

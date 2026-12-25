@@ -5,30 +5,44 @@
 #include <src/raze/vx/hw/configurable/Elementwise.h>
 
 #include <src/raze/vx/hw/ArchTag.h>
+#include <src/raze/vx/hw/configurable/arithmetic/SaturatedOption.h>
 #include <src/raze/vx/hw/cpu/Arithmetic.h>
 #if defined(raze_processor_arm_64)
 #  if RAZE_HAS_NEON_SUPPORT
 #    include <src/raze/vx/hw/arm/neon/arithmetic/Div.h>
+#    include <src/raze/vx/hw/arm/neon/arithmetic/Saturated.h>
 #  endif
 #  if __RAZE_CUR_HAS_SVE
 #    include <src/raze/vx/hw/arm/sve/arithmetic/Div.h>
+#    include <src/raze/vx/hw/arm/sve/arithmetic/Saturated.h>
 #  endif
 #elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
 #  include <src/raze/vx/hw/ppc/arithmetic/Div.h>
+#  include <src/raze/vx/hw/ppc/arithmetic/Saturated.h>
 #elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
 #  include <src/raze/vx/hw/riscv/arithmetic/Div.h>
+#  include <src/raze/vx/hw/riscv/arithmetic/Saturated.h>
 #elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
 #  include <src/raze/vx/hw/wasm/arithmetic/Div.h>
+#  include <src/raze/vx/hw/wasm/arithmetic/Saturated.h>
 #elif defined(raze_processor_x86)
 #  include <src/raze/vx/hw/x86/arithmetic/Div.h>
+#  include <src/raze/vx/hw/x86/arithmetic/Saturated.h>
 #endif
 
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
-struct configurable_div_t : options::conditional_callable<configurable_div_t, Options> {
-    RAZE_LAZY_BINARY_OP(div_op)
+struct configurable_div_t : options::conditional_callable<configurable_div_t, Options, saturated_option> {
+    using expr_op = std::conditional_t<Options::contains(saturated), ::raze::meta::expr_ops::div_sat_op, ::raze::meta::expr_ops::div_op>;
+    template <class A, class B>
+        requires (::raze::meta::any_expr_node_v<A, B> &&
+                  !::raze::vx::simd_or_mask_type<A> && !::raze::vx::simd_or_mask_type<B> &&
+                  !::raze::vx::vla_simd_or_mask_type<A> && !::raze::vx::vla_simd_or_mask_type<B>)
+    raze_nodiscard raze_always_inline constexpr auto operator()(const A& x, const B& y) const noexcept {
+        return ::raze::meta::make_expr<expr_op>(x, y);
+    }
 
     template <scalar_arithmetic_type A, scalar_arithmetic_type B>
     raze_nodiscard raze_always_inline constexpr auto operator()(const A& x, const B& y) const noexcept {
@@ -39,7 +53,8 @@ struct configurable_div_t : options::conditional_callable<configurable_div_t, Op
     template <scalar_arithmetic_type T>
     static raze_always_inline constexpr T deferred_call(auto opts, const T& x, const T& y) noexcept {
         return apply_scalar_options<Options, T>(opts, [&]() raze_always_inline_lambda {
-            return cpu_scalar_ops<T>::div(x, y);
+            if constexpr (Options::contains(saturated)) return cpu_scalar_ops<T>::div_sat(x, y);
+            else return cpu_scalar_ops<T>::div(x, y);
         });
     }
 
@@ -63,16 +78,18 @@ struct configurable_div_t : options::conditional_callable<configurable_div_t, Op
         using Mask = options::fetch_t<options::condition_key, Options>;
         using Elem = vla_value_type_t<V>;
         constexpr auto isa = target_isa();
+        auto call = [&]<class ... Args>(Args&& ... args) raze_always_inline_lambda {
+            if constexpr (Options::contains(saturated)) return div_sat_<isa, Elem>(arch_tag<isa>, std::forward<Args>(args)...);
+            else return div_<isa, Elem>(arch_tag<isa>, std::forward<Args>(args)...);
+        };
         if constexpr (options::complete_mask<Mask>) {
             const auto& condition = opts[options::condition_key];
             if constexpr (Mask::has_alternative)
-                return div_<isa, Elem>(arch_tag<isa>, x, y, condition.mask(), vla_cast_alt<V>(condition.alternative()));
+                return call(x, y, condition.mask(), vla_cast_alt<V>(condition.alternative()));
             else
-                return div_<isa, Elem>(arch_tag<isa>, x, y, condition.mask());
+                return call(x, y, condition.mask());
         }
-        else {
-            return div_<isa, Elem>(arch_tag<isa>, x, y);
-        }
+        else return call(x, y);
     }
 
     template <simd_type V>
@@ -97,7 +114,8 @@ struct configurable_div_t : options::conditional_callable<configurable_div_t, Op
         using Abi = typename V::abi_type;
 
         auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            chunk = div_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk), y, ustorage(std::forward<Args>(args))...);
+            if constexpr (Options::contains(saturated)) chunk = div_sat_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk), y, ustorage(std::forward<Args>(args))...);
+            else chunk = div_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk), y, ustorage(std::forward<Args>(args))...);
         };
 
         V r = x;
@@ -124,7 +142,8 @@ struct configurable_div_t : options::conditional_callable<configurable_div_t, Op
         using Abi = typename V::abi_type;
 
         auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            chunk = div_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk), ustorage(std::forward<Args>(args))...);
+            if constexpr (Options::contains(saturated)) chunk = div_sat_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk), ustorage(std::forward<Args>(args))...);
+            else chunk = div_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk), ustorage(std::forward<Args>(args))...);
         };
 
         V r = x;
@@ -201,7 +220,9 @@ struct configurable_div_t : options::conditional_callable<configurable_div_t, Op
  * for every selected lane.
  *
  * ### Notes
- * - For integral operands, division by `0` evaluates to `0` and signed `min() / -1` evaluates to `min()`.
+ * - Masked-out lanes (and masked vector-scalar calls with a `0` divisor on all-false masks) do not trap.
+ * - Unmasked integral division by `0` or signed `min() / -1` is domain-restricted on hardware SIMD backends
+ *   (the pure scalar/CPU backend returns `0` and `min()` respectively).
  *
  * ### Example
  * ```cpp

@@ -84,13 +84,14 @@
  *   runtime scalar arguments pack directly in registers (`movd` + `punpckl*`) without stack spills.
  *
  * ### Stream Formatting (`operator<<`)
- * Both `raze::vx::simd<T, Abi>` and `raze::vx::simd_mask<T, Abi>` overload
- * `operator<<` for any `std::basic_ostream<CharT, Traits>` and print lanes as
- * `[v0, v1, ...]`:
+ * `raze::vx::simd`, `raze::vx::simd_mask`, `raze::vx::dsimd`, `raze::vx::dmask`,
+ * `raze::vx::capped_dsimd`, `raze::vx::capped_dmask`, and `raze::vx::vla_pred` all support
+ * `operator<<` for any `std::basic_ostream<CharT, Traits>`, printing lanes as `[v0, v1, ...]`:
  * - 1-byte integers (`i8`, `u8`) are promoted to numeric values (`+v[i]`) instead of ASCII characters.
- * - `simd_mask` respects `std::boolalpha` / `std::noboolalpha` (`[true, false, ...]` vs `[1, 0, ...]`).
+ * - Masks and predicates (`simd_mask`, `dmask`, `vla_pred`) respect `std::boolalpha` / `std::noboolalpha` (`[true, false, ...]` vs `[1, 0, ...]`).
  * - Floating-point and integer manipulators (`std::fixed`, `std::setprecision`, `std::hex`, etc.) apply per lane.
- * - Declared as hidden `friend` via `<iosfwd>`, preserving `std::is_trivial_v<simd<T, Abi>> == true` and zero `<ostream>` header bloat.
+ * - Fixed-width `dsimd` / `dmask` alias `simd` / `simd_mask` (hidden `friend` via `<iosfwd>`, preserving `std::is_trivial_v<simd<T, Abi>> == true`).
+ * - On true ARM SVE / RISC-V RVV VLA targets, `<raze/vx/DynamicSimd.h>` provides constrained global `operator<<` overloads for native sizeless vectors and masks (`vla_simd_type`, `vla_mask_type`), and `vla_pred` provides a hidden `friend operator<<` (on ARM SVE, `dmask<T>` / `svbool_t` prints byte-predicate lanes while `vla_pred<T>` prints `T`-granularity lanes).
  *
  * ### Example
  * ```cpp
@@ -98,11 +99,14 @@
  * #include <iostream>
  * #include <type_traits>
  * #include <raze/vx/Algorithm.h>
+ * #include <raze/vx/DynamicSimd.h>
  *
  * int main() {
  *     using V4 = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *     using V5 = raze::vx::simd<int, raze::vx::fixed_abi<5>>;
  *     using M4 = typename V4::mask_type;
+ *     using DV = raze::vx::capped_dsimd<int, 16>;
+ *     using DM = raze::vx::capped_dmask<int, 16>;
  *
  *     // Triviality & compile-time arity checks
  *     static_assert(std::is_trivial_v<V4>);
@@ -114,6 +118,8 @@
  *     const V4 bcast{42};               // single-arg broadcast -> [42, 42, 42, 42]
  *     const V5 odd_lanes{10, 20, 30};   // non-power-of-2 multi-chunk ABI -> [10, 20, 30, 0, 0]
  *     const M4 empty_mask;              // default-constructs to all-false
+ *     const DV dyn = raze::vx::broadcast<DV>(5);
+ *     const DM dmask = (dyn > 0);
  *
  *     std::cout << std::boolalpha;
  *     std::cout << "full   : " << full << '\n';
@@ -121,6 +127,8 @@
  *     std::cout << "bcast  : " << bcast << '\n';
  *     std::cout << "odd5   : " << odd_lanes << '\n';
  *     std::cout << "mask   : " << empty_mask << '\n';
+ *     std::cout << "dsimd  : " << dyn << '\n';
+ *     std::cout << "dmask  : " << dmask << '\n';
  * }
  * ```
  *
@@ -131,5 +139,7 @@
  * bcast  : [42, 42, 42, 42]
  * odd5   : [10, 20, 30, 0, 0]
  * mask   : [false, false, false, false]
+ * dsimd  : [5, 5, 5, 5]
+ * dmask  : [true, true, true, true]
  * ```
  */

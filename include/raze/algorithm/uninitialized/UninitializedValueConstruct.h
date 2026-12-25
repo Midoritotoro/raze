@@ -1,6 +1,7 @@
 #ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_UNINITIALIZED_UNINITIALIZEDVALUECONSTRUCT_H_
 #define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_UNINITIALIZED_UNINITIALIZEDVALUECONSTRUCT_H_
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
+#include <src/raze/algorithm/memory/Memset.h>
 #include <raze/algorithm/uninitialized/DestroyAt.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -14,10 +15,17 @@ struct uninitialized_value_construct_t : Traits, dispatchable<uninitialized_valu
 		using unchecked_iterator_type = typename source_type::unchecked_iterator_type;
 		using unchecked_sentinel_type = typename source_type::unchecked_sentinel_type;
 
+		using value_type = std::iter_value_t<unchecked_iterator_type>;
 		using vector_value_type = void;
 
 		static consteval bool vectorizable() noexcept {
 			return false;
+		}
+
+		static consteval bool native() noexcept {
+			return contiguous_source<source_type>
+				&& !traits::is_iterator_volatile_v<iterator_type>
+				&& (std::is_arithmetic_v<value_type> || std::is_enum_v<value_type> || std::is_pointer_v<value_type>);
 		}
 
 		raze_no_unique_address source_type _source;
@@ -37,6 +45,13 @@ struct uninitialized_value_construct_t : Traits, dispatchable<uninitialized_valu
 			for (; _cur != _sent; ++_cur)
 				std::construct_at(std::addressof(*_cur));
 			guard.active = false;
+		}
+
+		raze_always_inline void operator()(native_tag) requires(native()) {
+			auto* ptr = algorithm::to_address(_first);
+			const auto count = static_cast<sizetype>(algorithm::iter_distance(_first, _sent));
+			if (count != 0) __raze_memset(ptr, 0, count * sizeof(value_type));
+			source_type::from_ptr(_cur, ptr + count);
 		}
 
 		raze_nodiscard constexpr raze_always_inline iterator_type result() {

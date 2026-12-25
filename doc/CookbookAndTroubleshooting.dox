@@ -71,7 +71,7 @@
  * }
  * ```
  *
- * If the destination buffer is guaranteed to have at least `V::size()` scratch slots past the
+ * If the destination buffer is guaranteed to have at least `raze::vx::size<V>()` scratch slots past the
  * end of the written elements, attach `[raze::vx::unsafe]` to allow wider unmasked vector stores.
  *
  * ### Recipe 3: Compile-Time Vectorizability Verification

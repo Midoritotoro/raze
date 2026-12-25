@@ -102,6 +102,7 @@ raze_nodiscard raze_always_inline V rem_(x86_tag, V x, V y, M mask) noexcept {
 
 template <arch::ISA ISA, std::integral T, intrin_type V, raw_mask_type M>
 raze_nodiscard raze_always_inline V rem_(x86_tag, V x, T y, M mask) noexcept {
+    if (y == T(0)) return broadcast_<ISA, V>(x86_tag{}, T(0));
     return select_<ISA, T>(x86_tag{}, rem_<ISA, T>(x86_tag{}, x, y), mask);
 }
 
@@ -118,6 +119,7 @@ raze_nodiscard raze_always_inline V rem_(x86_tag, V x, V y, M mask, V src) noexc
 
 template <arch::ISA ISA, std::integral T, intrin_type V, raw_mask_type M>
 raze_nodiscard raze_always_inline V rem_(x86_tag, V x, T y, M mask, V src) noexcept {
+    if (y == T(0)) return select_<ISA, T>(x86_tag{}, broadcast_<ISA, V>(x86_tag{}, T(0)), src, mask);
     return select_<ISA, T>(x86_tag{}, rem_<ISA, T>(x86_tag{}, x, y), src, mask);
 }
 

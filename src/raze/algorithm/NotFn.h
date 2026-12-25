@@ -3,6 +3,7 @@
 #include <src/raze/compatibility/Compatibility.h>
 #include <src/raze/traits/FunctionPass.h>
 #include <src/raze/algorithm/AdvanceBytes.h>
+#include <src/raze/vx/hw/configurable/bitwise/Not.h>
 #include <concepts>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -24,18 +25,26 @@ struct not_fn {
 
     template <class ... Args>
     raze_always_inline constexpr decltype(auto) operator()(Args&& ... args)
-        noexcept(noexcept(!algorithm::invoke(_fn, std::forward<Args>(args)...)))
+        noexcept(noexcept(algorithm::invoke(_fn, std::forward<Args>(args)...)))
             requires (std::invocable<Fn&, Args...>)
     {
-        return !algorithm::invoke(_fn, std::forward<Args>(args)...);
+        auto r = algorithm::invoke(_fn, std::forward<Args>(args)...);
+        if constexpr (vx::vla_mask_or_pred_type<std::remove_cvref_t<decltype(r)>>)
+            return vx::bit_not(r);
+        else
+            return !r;
     }
 
     template <class ... Args>
     raze_always_inline constexpr decltype(auto) operator()(Args&& ... args) const 
-        noexcept(noexcept(!algorithm::invoke(_fn, std::forward<Args>(args)...)))
+        noexcept(noexcept(algorithm::invoke(_fn, std::forward<Args>(args)...)))
             requires (std::invocable<const storage_type&, Args...>)
     {
-        return !algorithm::invoke(_fn, std::forward<Args>(args)...); 
+        auto r = algorithm::invoke(_fn, std::forward<Args>(args)...);
+        if constexpr (vx::vla_mask_or_pred_type<std::remove_cvref_t<decltype(r)>>)
+            return vx::bit_not(r);
+        else
+            return !r;
     }
 };
 

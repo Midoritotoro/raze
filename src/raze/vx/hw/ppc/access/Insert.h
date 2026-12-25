@@ -24,6 +24,10 @@ raze_always_inline void insert_(ppc_tag, V& v, u8 i, T x) noexcept {
     else {
 #if RAZE_HAS_VSX_SUPPORT
         v = as<V>(vec_insert(static_cast<unsigned long long>(math::bit_cast<u64>(x)), ppc_u64(v), static_cast<int>(i & 1u)));
+#else
+        auto arr = cpu_unpack<T>(v);
+        arr[i & 1u] = x;
+        v = cpu_pack<V>(arr);
 #endif
     }
 }

@@ -45,6 +45,11 @@ raze_always_inline M load_mask_(x86_tag, const bool* mem, Policy policy = Policy
 			else if constexpr (N == 16) {
 				raw8 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(mem));
 			}
+			else if constexpr (sizeof(M) == 64 && sizeof(T) == 2) {
+				return to_vector_<ISA, M, T>(x86_tag{}, static_cast<u32>(_mm256_movemask_epi8(
+					_mm256_xor_si256(_mm256_cmpeq_epi8(_mm256_loadu_si256(reinterpret_cast<const __m256i*>(mem)),
+						_mm256_setzero_si256()), _mm256_set1_epi8(-1)))));
+			}
 			else {
 				alignas(16) u8 buf[16]{};
 				std::memcpy(buf, mem, N);
@@ -77,18 +82,28 @@ raze_always_inline M load_mask_(x86_tag, const bool* mem, Policy policy = Policy
 				else if constexpr (sizeof(T) == 4) return as<M>(_mm256_cvtepi8_epi32(nz8));
 				else return as<M>(_mm256_cvtepi8_epi64(nz8));
 			}
+			else if constexpr (sizeof(M) == 64 && sizeof(T) == 2) {
+				const auto raw = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(mem));
+				const auto nz = _mm256_xor_si256(_mm256_cmpeq_epi8(raw, _mm256_setzero_si256()), _mm256_set1_epi8(-1));
+				const auto bitmask = static_cast<u32>(_mm256_movemask_epi8(nz));
+				return to_vector_<ISA, M, T>(x86_tag{}, bitmask);
+			}
 			else {
 				const auto bitmask = _mm_movemask_epi8(nz8) & ((N >= 16) ? 0xFFFF : ((1 << N) - 1));
 				return to_vector_<ISA, M, T>(x86_tag{}, bitmask);
 			}
 		}
 	}
-	else if constexpr (has_avx512bw<ISA> && (N == 16 || N == 32 || N == 64)) {
+	else if constexpr (has_avx512bw<ISA> && N == 64) {
+		using Vec = traits::deduce_simd_vector_type<i8, N * 8>;
+		const auto raw = load_<ISA, Vec>(x86_tag{}, mem, policy);
+		return static_cast<M>(_mm512_test_epi8_mask(raw, raw));
+	}
+	else if constexpr (has_avx512bw<ISA> && has_avx512vl<ISA> && (N == 16 || N == 32)) {
 		using Vec = traits::deduce_simd_vector_type<i8, N * 8>;
 		const auto raw = load_<ISA, Vec>(x86_tag{}, mem, policy);
 		if constexpr (N == 16) return static_cast<M>(_mm_test_epi8_mask(raw, raw));
-		else if constexpr (N == 32) return static_cast<M>(_mm256_test_epi8_mask(raw, raw));
-		else return static_cast<M>(_mm512_test_epi8_mask(raw, raw));
+		else return static_cast<M>(_mm256_test_epi8_mask(raw, raw));
 	}
 	else if constexpr ((N == 16 && has_sse2<ISA>) || (N == 32 && has_avx2<ISA>)) {
 		using Vec = traits::deduce_simd_vector_type<i8, N * 8>;

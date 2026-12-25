@@ -183,8 +183,10 @@ template <arch::ISA ISA, sizetype Bits, bool Unsafe>
 struct ctz_not_n_bits_implementation {
     template <std::unsigned_integral T>
     constexpr raze_always_inline i32 operator()(T v) const noexcept {
-        constexpr auto sent = Bits == raze_sizeof_in_bits(T) ? 0 : T(1ull << Bits);
-        constexpr auto mask = T(sent - 1);
+        constexpr auto mask = []() consteval noexcept -> T {
+            if constexpr (Bits >= raze_sizeof_in_bits(T)) return static_cast<T>(~T(0));
+            else return static_cast<T>((u64(1) << Bits) - 1ull);
+        }();
 
         return ctz_bits_window<ISA, Bits, Unsafe>(static_cast<T>(v ^ mask));
     }

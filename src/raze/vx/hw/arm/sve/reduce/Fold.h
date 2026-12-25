@@ -12,37 +12,61 @@ template <arch::ISA ISA, arithmetic_type T, sve_any_vec_type V, class Reduce>
 raze_nodiscard raze_always_inline T mirror_fold_(armsve_tag, V x, Reduce reduce) noexcept {
     if constexpr (sve_sizeless_type<V>) {
         const sizetype bytes = static_cast<sizetype>(svcntb());
-        if constexpr (sizeof(T) <= 128) {
-            if (bytes >= 256)
-                x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 128)));
+        if ((bytes & (bytes - 1)) == 0) {
+            if constexpr (sizeof(T) <= 128) {
+                if (bytes >= 256)
+                    x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 128)));
+            }
+            if constexpr (sizeof(T) <= 64) {
+                if (bytes >= 128)
+                    x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 64)));
+            }
+            if constexpr (sizeof(T) <= 32) {
+                if (bytes >= 64)
+                    x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 32)));
+            }
+            if constexpr (sizeof(T) <= 16) {
+                if (bytes >= 32)
+                    x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 16)));
+            }
+            if constexpr (sizeof(T) <= 8) {
+                if (bytes >= 16)
+                    x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 8)));
+            }
+            if constexpr (sizeof(T) <= 4) {
+                if (bytes >= 8)
+                    x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 4)));
+            }
+            if constexpr (sizeof(T) <= 2) {
+                if (bytes >= 4)
+                    x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 2)));
+            }
+            if constexpr (sizeof(T) <= 1) {
+                if (bytes >= 2)
+                    x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 1)));
+            }
         }
-        if constexpr (sizeof(T) <= 64) {
-            if (bytes >= 128)
-                x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 64)));
-        }
-        if constexpr (sizeof(T) <= 32) {
-            if (bytes >= 64)
-                x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 32)));
-        }
-        if constexpr (sizeof(T) <= 16) {
-            if (bytes >= 32)
-                x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 16)));
-        }
-        if constexpr (sizeof(T) <= 8) {
-            if (bytes >= 16)
-                x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 8)));
-        }
-        if constexpr (sizeof(T) <= 4) {
-            if (bytes >= 8)
-                x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 4)));
-        }
-        if constexpr (sizeof(T) <= 2) {
-            if (bytes >= 4)
-                x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 2)));
-        }
-        if constexpr (sizeof(T) <= 1) {
-            if (bytes >= 2)
-                x = reduce(x, sve_reinterpret<T>(svext_u8(sve_reinterpret<u8>(x), sve_reinterpret<u8>(x), 1)));
+        else {
+            const svbool_t pg = sve_vla_ptrue<T>();
+            auto shift_down = [&](V v, sizetype sh) raze_always_inline_lambda -> V {
+                if constexpr (sizeof(T) == 1)
+                    return sve_reinterpret<T>(svtbl_u8(sve_reinterpret<u8>(v), svadd_n_u8_x(pg, svindex_u8(0, 1), static_cast<u8>(sh))));
+                else if constexpr (sizeof(T) == 2)
+                    return sve_reinterpret<T>(svtbl_u16(sve_reinterpret<u16>(v), svadd_n_u16_x(pg, svindex_u16(0, 1), static_cast<u16>(sh))));
+                else if constexpr (sizeof(T) == 4)
+                    return sve_reinterpret<T>(svtbl_u32(sve_reinterpret<u32>(v), svadd_n_u32_x(pg, svindex_u32(0, 1), static_cast<u32>(sh))));
+                else
+                    return sve_reinterpret<T>(svtbl_u64(sve_reinterpret<u64>(v), svadd_n_u64_x(pg, svindex_u64(0, 1), static_cast<u64>(sh))));
+            };
+            sizetype rem = bytes / sizeof(T);
+            while (rem > 1) {
+                const sizetype half = rem / 2;
+                const V orig = x;
+                x = reduce(orig, shift_down(orig, half));
+                if ((rem & 1) != 0)
+                    x = reduce(x, shift_down(orig, rem - 1));
+                rem = half;
+            }
         }
         return extract_<ISA, T>(armsve_tag{}, x, std::integral_constant<sizetype, 0>{});
     } else if constexpr (!RAZE_SVE_FIXED_VLEN) {

@@ -28,6 +28,35 @@ constexpr Diff uniform_bounded_index(Gen& g, Diff bound) {
 
 		if (ub <= 1) return Diff(0);
 
+		if (grange != static_cast<Wide>(-1) && ub > grange + 1) {
+			const Wide radix = grange + 1;
+			Wide acc_range = radix;
+			while (acc_range < ub) {
+				if (acc_range > static_cast<Wide>(-1) / radix) {
+					acc_range = static_cast<Wide>(-1);
+					break;
+				}
+				acc_range *= radix;
+			}
+			const Wide total_max = (acc_range == static_cast<Wide>(-1)) ? acc_range : (acc_range - 1);
+			const Wide limit = (total_max == static_cast<Wide>(-1))
+				? (static_cast<Wide>(-1) - (static_cast<Wide>(-1) % ub + 1) % ub)
+				: (total_max - ((total_max + 1) % ub));
+
+			for (;;) {
+				Wide r = 0;
+				Wide cur = 1;
+				for (;;) {
+					const Wide d = static_cast<Wide>(g()) - gmin;
+					r = r * radix + d;
+					if (cur > static_cast<Wide>(-1) / radix) break;
+					cur *= radix;
+					if (cur >= acc_range) break;
+				}
+				if (r <= limit) return static_cast<Diff>(r % ub);
+			}
+		}
+
 		const Wide limit = (grange == static_cast<Wide>(-1))
 			? (static_cast<Wide>(-1) - (static_cast<Wide>(-1) % ub + 1) % ub)
 			: (grange - ((grange + 1) % ub));

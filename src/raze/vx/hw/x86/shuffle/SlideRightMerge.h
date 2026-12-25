@@ -13,10 +13,10 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <simd_type V, class Int>
 raze_always_inline V slide_right_merge_fallback_(const V& x, const V& y, Int sh) noexcept {
-    alignas(sizeof(V)) typename V::value_type arr[V::size() * 2];
+    alignas(alignof(V)) typename V::value_type arr[V::size() * 2];
 
     vx::store[vx::aligned](arr, y);
-    vx::store[vx::aligned](arr + V::size(), x);
+    vx::store(arr + V::size(), x);
 
     return vx::load<V>(arr + (V::size() - sh));
 }
@@ -142,7 +142,7 @@ raze_always_inline V slide_right_merge_(x86_tag, const V& x, const V& y, std::in
     using T = typename V::value_type;
 
     if constexpr (Slide == 0) return x;
-    else if constexpr (Slide == V::size()) return y;
+    else if constexpr (Slide >= V::size()) return y;
     else if constexpr (native<V>) {
         auto r = x;
 
@@ -157,6 +157,8 @@ raze_always_inline V slide_right_merge_(x86_tag, const V& x, const V& y, std::in
 
 template <simd_type V>
 raze_always_inline V slide_right_merge_(x86_tag, const V& x, const V& y, i32 sh) noexcept {
+	if (sh <= 0) return x;
+	if (sh >= static_cast<i32>(V::size())) return y;
 	return slide_right_merge_fallback_(x, y, sh);
 }
 

@@ -4,6 +4,7 @@
 #include <array>
 #include <atomic>
 #include <bit>
+#include <concepts>
 #include <type_traits>
 #include <utility>
 
@@ -14,6 +15,25 @@ template <class Ptr> struct mt_ptr_dest  { Ptr out; };
 template <class Ptr> struct mt_ptr_iter  { Ptr it; };
 template <class Ptr> struct mt_subrange  { Ptr first; Ptr last; };
 template <class T>   struct mt_optional  { T value{}; bool has_value = false; };
+
+template <class In, class Out>
+struct unhex_result {
+    raze_no_unique_address In in;
+    raze_no_unique_address Out out;
+    bool ok;
+
+    template <class In2, class Out2>
+        requires std::convertible_to<const In&, In2> && std::convertible_to<const Out&, Out2>
+    constexpr operator unhex_result<In2, Out2>() const& {
+        return { in, out, ok };
+    }
+
+    template <class In2, class Out2>
+        requires std::convertible_to<In, In2> && std::convertible_to<Out, Out2>
+    constexpr operator unhex_result<In2, Out2>() && {
+        return { std::move(in), std::move(out), ok };
+    }
+};
 
 enum class mt_cmp_kind : u8 { eq, ne, lt, gt, le, ge };
 template <mt_cmp_kind K, class T> struct mt_bound_cmp { T value; };

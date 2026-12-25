@@ -29,8 +29,12 @@ raze_always_inline V broadcast_(x86_tag, WrappedType value) noexcept
 
 	if constexpr (sizeof(V) == 16) {
 		if constexpr (epi64<T> || epu64<T>) {
+#if defined(raze_processor_x86_64)
 			if constexpr (has_avx2<ISA>) return as<V>(_mm_broadcastq_epi64(_mm_cvtsi64_si128(math::pointer_to_integral(value))));
 			else return as<V>(_mm_set1_epi64x(math::pointer_to_integral(value)));
+#else
+			return as<V>(_mm_set1_epi64x(math::pointer_to_integral(value)));
+#endif
 		}
 		else if constexpr (epi32<T> || epu32<T>) {
 			if constexpr (has_avx2<ISA>) return as<V>(_mm_broadcastd_epi32(_mm_cvtsi32_si128(math::pointer_to_integral(value))));
@@ -55,8 +59,12 @@ raze_always_inline V broadcast_(x86_tag, WrappedType value) noexcept
 	}
 	else if constexpr (sizeof(V) == 32) {
 		if constexpr (epi64<T> || epu64<T>) {
+#if defined(raze_processor_x86_64)
 			if constexpr (has_avx2<ISA>) return as<V>(_mm256_broadcastq_epi64(_mm_cvtsi64_si128(math::pointer_to_integral(value))));
 			else return as<V>(_mm256_set1_epi64x(math::pointer_to_integral(value)));
+#else
+			return as<V>(_mm256_set1_epi64x(math::pointer_to_integral(value)));
+#endif
 		}
 		else if constexpr (epi32<T> || epu32<T>) {
 			if constexpr (has_avx2<ISA>) return as<V>(_mm256_broadcastd_epi32(_mm_cvtsi32_si128(math::pointer_to_integral(value))));
@@ -109,14 +117,24 @@ raze_always_inline V broadcast_(x86_tag, WrappedType value, Mask mask) noexcept
 	using T = typename unwrap_int<WrappedType>::type;
 
 	if constexpr (sizeof(V) == 16) {
-		if constexpr ((epi64<T> || epu64<T>) && has_avx512f<ISA> && has_avx512vl<ISA>) return as<V>(_mm_maskz_broadcastq_epi64(mask, _mm_cvtsi64_si128(math::pointer_to_integral(value))));
+		if constexpr ((epi64<T> || epu64<T>) && has_avx512f<ISA> && has_avx512vl<ISA>)
+#if defined(raze_processor_x86_64)
+			return as<V>(_mm_maskz_broadcastq_epi64(mask, _mm_cvtsi64_si128(math::pointer_to_integral(value))));
+#else
+			return as<V>(_mm_maskz_broadcastq_epi64(mask, _mm_set1_epi64x(math::pointer_to_integral(value))));
+#endif
 		else if constexpr ((epi32<T> || epu32<T>) && has_avx512f<ISA> && has_avx512vl<ISA>) return as<V>(_mm_maskz_broadcastd_epi32(mask, _mm_cvtsi32_si128(math::pointer_to_integral(value))));
 		else if constexpr ((epi16<T> || epu16<T>) && has_avx512bw<ISA> && has_avx512vl<ISA>) return as<V>(_mm_maskz_broadcastw_epi16(mask, _mm_cvtsi32_si128(value)));
 		else if constexpr ((epi8<T> || epu8<T>) && has_avx512bw<ISA> && has_avx512vl<ISA>) return as<V>(_mm_maskz_broadcastb_epi8(mask, _mm_cvtsi32_si128(value)));
 		else if constexpr (ps<T> && has_avx512f<ISA> && has_avx512vl<ISA>) return as<V>(_mm_maskz_broadcastss_ps(mask, _mm_set_ss(value)));
 	}
 	else if constexpr (sizeof(V) == 32) {
-		if constexpr ((epi64<T> || epu64<T>) && has_avx512f<ISA> && has_avx512vl<ISA>) return as<V>(_mm256_maskz_broadcastq_epi64(mask, _mm_cvtsi64_si128(math::pointer_to_integral(value))));
+		if constexpr ((epi64<T> || epu64<T>) && has_avx512f<ISA> && has_avx512vl<ISA>)
+#if defined(raze_processor_x86_64)
+			return as<V>(_mm256_maskz_broadcastq_epi64(mask, _mm_cvtsi64_si128(math::pointer_to_integral(value))));
+#else
+			return as<V>(_mm256_maskz_broadcastq_epi64(mask, _mm_set1_epi64x(math::pointer_to_integral(value))));
+#endif
 		else if constexpr ((epi32<T> || epu32<T>) && has_avx512f<ISA> && has_avx512vl<ISA>) return as<V>(_mm256_maskz_broadcastd_epi32(mask, _mm_cvtsi32_si128(math::pointer_to_integral(value))));
 		else if constexpr ((epi16<T> || epu16<T>) && has_avx512bw<ISA> && has_avx512vl<ISA>) return as<V>(_mm256_maskz_broadcastw_epi16(mask, _mm_cvtsi32_si128(value)));
 		else if constexpr ((epi8<T> || epu8<T>) && has_avx512bw<ISA> && has_avx512vl<ISA>) return as<V>(_mm256_maskz_broadcastb_epi8(mask, _mm_cvtsi32_si128(value)));
@@ -124,7 +142,12 @@ raze_always_inline V broadcast_(x86_tag, WrappedType value, Mask mask) noexcept
 		else if constexpr (pd<T> && has_avx512f<ISA> && has_avx512vl<ISA>) return as<V>(_mm256_maskz_broadcastsd_pd(mask, _mm_set_sd(value)));
 	}
 	else if constexpr (sizeof(V) == 64) {
-		if constexpr (epi64<T> || epu64<T>) return as<V>(_mm512_maskz_broadcastq_epi64(mask, _mm_cvtsi64_si128(math::pointer_to_integral(value))));
+		if constexpr (epi64<T> || epu64<T>)
+#if defined(raze_processor_x86_64)
+			return as<V>(_mm512_maskz_broadcastq_epi64(mask, _mm_cvtsi64_si128(math::pointer_to_integral(value))));
+#else
+			return as<V>(_mm512_maskz_broadcastq_epi64(mask, _mm_set1_epi64x(math::pointer_to_integral(value))));
+#endif
 		else if constexpr (epi32<T> || epu32<T>) return as<V>(_mm512_maskz_broadcastd_epi32(mask, _mm_cvtsi32_si128(math::pointer_to_integral(value))));
 		else if constexpr ((epi16<T> || epu16<T>) && has_avx512bw<ISA>) return as<V>(_mm512_maskz_broadcastw_epi16(mask, _mm_cvtsi32_si128(value)));
 		else if constexpr ((epi8<T> || epu8<T>) && has_avx512bw<ISA>) return as<V>(_mm512_maskz_broadcastb_epi8(mask, _mm_cvtsi32_si128(value)));
@@ -142,14 +165,24 @@ raze_always_inline V broadcast_(x86_tag, WrappedType value, Mask mask, Src src) 
 	using T = typename unwrap_int<WrappedType>::type;
 
 	if constexpr (sizeof(V) == 16) {
-		if constexpr ((epi64<T> || epu64<T>) && has_avx512f<ISA> && has_avx512vl<ISA>) return as<V>(_mm_mask_broadcastq_epi64(as<__m128i>(src), mask, _mm_cvtsi64_si128(math::pointer_to_integral(value))));
+		if constexpr ((epi64<T> || epu64<T>) && has_avx512f<ISA> && has_avx512vl<ISA>)
+#if defined(raze_processor_x86_64)
+			return as<V>(_mm_mask_broadcastq_epi64(as<__m128i>(src), mask, _mm_cvtsi64_si128(math::pointer_to_integral(value))));
+#else
+			return as<V>(_mm_mask_broadcastq_epi64(as<__m128i>(src), mask, _mm_set1_epi64x(math::pointer_to_integral(value))));
+#endif
 		else if constexpr ((epi32<T> || epu32<T>) && has_avx512f<ISA> && has_avx512vl<ISA>) return as<V>(_mm_mask_broadcastd_epi32(as<__m128i>(src), mask, _mm_cvtsi32_si128(math::pointer_to_integral(value))));
 		else if constexpr ((epi16<T> || epu16<T>) && has_avx512bw<ISA> && has_avx512vl<ISA>) return as<V>(_mm_mask_broadcastw_epi16(as<__m128i>(src), mask, _mm_cvtsi32_si128(value)));
 		else if constexpr ((epi8<T> || epu8<T>) && has_avx512bw<ISA> && has_avx512vl<ISA>) return as<V>(_mm_mask_broadcastb_epi8(as<__m128i>(src), mask, _mm_cvtsi32_si128(value)));
 		else if constexpr (ps<T> && has_avx512f<ISA> && has_avx512vl<ISA>) return as<V>(_mm_mask_broadcastss_ps(as<__m128>(src), mask, _mm_set_ss(value)));
 	}
 	else if constexpr (sizeof(V) == 32) {
-		if constexpr ((epi64<T> || epu64<T>) && has_avx512f<ISA> && has_avx512vl<ISA>) return as<V>(_mm256_mask_broadcastq_epi64(as<__m256i>(src), mask, _mm_cvtsi64_si128(math::pointer_to_integral(value))));
+		if constexpr ((epi64<T> || epu64<T>) && has_avx512f<ISA> && has_avx512vl<ISA>)
+#if defined(raze_processor_x86_64)
+			return as<V>(_mm256_mask_broadcastq_epi64(as<__m256i>(src), mask, _mm_cvtsi64_si128(math::pointer_to_integral(value))));
+#else
+			return as<V>(_mm256_mask_broadcastq_epi64(as<__m256i>(src), mask, _mm_set1_epi64x(math::pointer_to_integral(value))));
+#endif
 		else if constexpr ((epi32<T> || epu32<T>) && has_avx512f<ISA> && has_avx512vl<ISA>) return as<V>(_mm256_mask_broadcastd_epi32(as<__m256i>(src), mask, _mm_cvtsi32_si128(math::pointer_to_integral(value))));
 		else if constexpr ((epi16<T> || epu16<T>) && has_avx512bw<ISA> && has_avx512vl<ISA>) return as<V>(_mm256_mask_broadcastw_epi16(as<__m256i>(src), mask, _mm_cvtsi32_si128(value)));
 		else if constexpr ((epi8<T> || epu8<T>) && has_avx512bw<ISA> && has_avx512vl<ISA>) return as<V>(_mm256_mask_broadcastb_epi8(as<__m256i>(src), mask, _mm_cvtsi32_si128(value)));
@@ -157,7 +190,12 @@ raze_always_inline V broadcast_(x86_tag, WrappedType value, Mask mask, Src src) 
 		else if constexpr (pd<T> && has_avx512f<ISA> && has_avx512vl<ISA>) return as<V>(_mm256_mask_broadcastsd_pd(as<__m256d>(src), mask, _mm_set_sd(value)));
 	}
 	else if constexpr (sizeof(V) == 64) {
-		if constexpr (epi64<T> || epu64<T>) return as<V>(_mm512_mask_broadcastq_epi64(as<__m512i>(src), mask, _mm_cvtsi64_si128(math::pointer_to_integral(value))));
+		if constexpr (epi64<T> || epu64<T>)
+#if defined(raze_processor_x86_64)
+			return as<V>(_mm512_mask_broadcastq_epi64(as<__m512i>(src), mask, _mm_cvtsi64_si128(math::pointer_to_integral(value))));
+#else
+			return as<V>(_mm512_mask_broadcastq_epi64(as<__m512i>(src), mask, _mm_set1_epi64x(math::pointer_to_integral(value))));
+#endif
 		else if constexpr (epi32<T> || epu32<T>) return as<V>(_mm512_mask_broadcastd_epi32(as<__m512i>(src), mask, _mm_cvtsi32_si128(math::pointer_to_integral(value))));
 		else if constexpr ((epi16<T> || epu16<T>) && has_avx512bw<ISA>) return as<V>(_mm512_mask_broadcastw_epi16(as<__m512i>(src), mask, _mm_cvtsi32_si128(value)));
 		else if constexpr ((epi8<T> || epu8<T>) && has_avx512bw<ISA>) return as<V>(_mm512_mask_broadcastb_epi8(as<__m512i>(src), mask, _mm_cvtsi32_si128(value)));

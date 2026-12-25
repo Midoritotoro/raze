@@ -54,11 +54,13 @@ struct configurable_slide_left_t : options::conditional_callable<configurable_sl
     static raze_always_inline V deferred_call(auto, const V& x,
         std::integral_constant<sizetype, Elements> i) noexcept
     {
+        static_assert(!options::complete_mask<options::fetch_t<options::condition_key, Options>>, "Not supported. ");
         return slide_left_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, x, i);
     }
 
     template <vla_simd_type V>
     static raze_always_inline V deferred_call(auto, const V& x, i32 i) noexcept {
+        static_assert(!options::complete_mask<options::fetch_t<options::condition_key, Options>>, "Not supported. ");
         return slide_left_<target_isa(), vla_value_type_t<V>>(arch_tag<target_isa()>, x, i);
     }
 
@@ -76,11 +78,13 @@ struct configurable_slide_left_t : options::conditional_callable<configurable_sl
     static raze_always_inline auto deferred_call(auto, const V& x,
         std::integral_constant<sizetype, Elements> i) noexcept 
     {
+        static_assert(!options::complete_mask<options::fetch_t<options::condition_key, Options>>, "Not supported. ");
         return slide_left_(arch_tag<abi_t<V>::isa>, x, make_slide_left_pattern<V, i>{});
     }
 
     template <simd_type V>
     static raze_always_inline auto deferred_call(auto, const V& x, i32 i) noexcept {
+        static_assert(!options::complete_mask<options::fetch_t<options::condition_key, Options>>, "Not supported. ");
         return slide_left_(arch_tag<abi_t<V>::isa>, x, i);
     }
 };

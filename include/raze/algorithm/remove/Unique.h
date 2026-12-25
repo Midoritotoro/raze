@@ -72,7 +72,7 @@ struct unique_t : Traits, dispatchable<unique_t<Traits>> {
 				const auto curr = vx::load<Tag>(read_ptr);
 				const auto prev = vx::load<Tag>(read_ptr - 1);
 				const auto eq_mask = vx::convert<vector_value_type>(_pred(_proj(prev), _proj(curr)));
-				write_ptr = algorithm::compact_store<Traits, Tag>(write_ptr, curr, eq_mask);
+				write_ptr = algorithm::compact_store<Traits, Tag, true>(write_ptr, curr, eq_mask);
 				advance_bytes(read_ptr, sizeof(Tag));
 			} while (read_ptr != aligned_end);
 
@@ -95,7 +95,7 @@ struct unique_t : Traits, dispatchable<unique_t<Traits>> {
 		}
 
 		raze_always_inline void operator()(predicated_tag) {
-			source_type::from_ptr(_read, algorithm::to_address(_sent));
+			source_type::from_ptr(_read, algorithm::to_address(_read) + static_cast<sizetype>(algorithm::iter_distance(_read, _sent)));
 			++_write;
 		}
 
@@ -119,6 +119,12 @@ struct unique_t : Traits, dispatchable<unique_t<Traits>> {
 
 		raze_nodiscard constexpr raze_always_inline std::ranges::subrange<iterator_type> result() {
 			return { _source.wrap(std::move(_write)), _source.wrap(std::move(_read)) };
+		}
+
+		raze_nodiscard constexpr raze_always_inline ::raze::algorithm::mt_subrange<iterator_type> mt_result() const
+			requires(std::same_as<iterator_type, unchecked_iterator_type>)
+		{
+			return { _write, _read };
 		}
 	};
 

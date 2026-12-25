@@ -193,10 +193,21 @@ raze_always_inline decltype(auto) rewrap_mt_result(RawRet&& raw, OrigArgsTuple&&
             return wrap_ptr_to_iter(src0, raw);
         }
     }
+    else if constexpr (requires { raw.in; raw.out; raw.ok; }) {
+        auto& src0 = nth_matching_arg<0, is_source_trait>(orig_args);
+        auto& dest0 = nth_matching_arg<0, is_destination_trait>(orig_args);
+        return ExpectedRet{ wrap_ptr_to_iter(src0, raw.in), wrap_ptr_to_iter(dest0, raw.out), raw.ok };
+    }
     else if constexpr (requires { raw.in; raw.out; }) {
         auto& src0 = nth_matching_arg<0, is_source_trait>(orig_args);
         auto& dest0 = nth_matching_arg<0, is_destination_trait>(orig_args);
         return ExpectedRet{ wrap_ptr_to_iter(src0, raw.in), wrap_ptr_to_iter(dest0, raw.out) };
+    }
+    else if constexpr (requires { raw.in; raw.out1; raw.out2; }) {
+        auto& src0 = nth_matching_arg<0, is_source_trait>(orig_args);
+        auto& dest0 = nth_matching_arg<0, is_destination_trait>(orig_args);
+        auto& dest1 = nth_matching_arg<1, is_destination_trait>(orig_args);
+        return ExpectedRet{ wrap_ptr_to_iter(src0, raw.in), wrap_ptr_to_iter(dest0, raw.out1), wrap_ptr_to_iter(dest1, raw.out2) };
     }
     else if constexpr (requires { raw.in1; raw.in2; raw.out; }) {
         auto& src0 = nth_matching_arg<0, is_source_trait>(orig_args);
@@ -209,13 +220,17 @@ raze_always_inline decltype(auto) rewrap_mt_result(RawRet&& raw, OrigArgsTuple&&
         auto& src1 = nth_matching_arg<1, is_source_trait>(orig_args);
         return ExpectedRet{ wrap_ptr_to_iter(src0, raw.in1), wrap_ptr_to_iter(src1, raw.in2) };
     }
-    else if constexpr (requires { raw.min; raw.max; } && std::is_pointer_v<std::remove_cvref_t<decltype(raw.min)>>) {
+    else if constexpr (requires { raw.min; raw.max; requires std::is_pointer_v<std::remove_cvref_t<decltype(raw.min)>>; }) {
         auto& src0 = nth_matching_arg<0, is_source_trait>(orig_args);
         return ExpectedRet{ wrap_ptr_to_iter(src0, raw.min), wrap_ptr_to_iter(src0, raw.max) };
     }
     else if constexpr (requires { raw.in; raw.fun; }) {
         auto& src0 = nth_matching_arg<0, is_source_trait>(orig_args);
         return ExpectedRet{ wrap_ptr_to_iter(src0, raw.in), std::move(raw.fun) };
+    }
+    else if constexpr (requires { raw.out; raw.value; requires std::is_pointer_v<std::remove_cvref_t<decltype(raw.out)>>; }) {
+        auto& src0 = nth_matching_arg<0, is_source_trait>(orig_args);
+        return ExpectedRet{ wrap_ptr_to_iter(src0, raw.out), std::move(raw.value) };
     }
     else return std::forward<RawRet>(raw);
 }

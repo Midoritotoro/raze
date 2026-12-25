@@ -168,11 +168,6 @@ struct configurable_store_t : options::conditional_callable<configurable_store_t
  * #include <iostream>
  * #include <raze/vx/Algorithm.h>
  *
- * void print_arr(const char* label, const std::array<int, 4>& a) {
- *     std::cout << label << ": ";
- *     for (std::size_t i = 0; i < a.size(); ++i) std::cout << a[i] << (i + 1 < a.size() ? ' ' : '\n');
- * }
- *
  * int main() {
  *     using V = raze::vx::simd<int, raze::vx::fixed_abi<4>>;
  *
@@ -182,23 +177,23 @@ struct configurable_store_t : options::conditional_callable<configurable_store_t
  *
  *     alignas(alignof(V)) std::array<int, 4> dst{};
  *     raze::vx::store[raze::vx::aligned](dst.data(), val);
- *     print_arr("aligned", dst);
+ *     std::cout << "aligned: " << raze::vx::load<V>(dst.data()) << '\n';
  *
  *     std::array<int, 4> masked_dst{99, 99, 99, 99};
  *     raze::vx::store[m][raze::vx::safe](masked_dst.data(), val);
- *     print_arr("maskz  ", masked_dst);
+ *     std::cout << "maskz  : " << raze::vx::load<V>(masked_dst.data()) << '\n';
  *
  *     std::array<int, 4> merged_dst{};
  *     raze::vx::store[m, src](merged_dst.data(), val);
- *     print_arr("merged ", merged_dst);
+ *     std::cout << "merged : " << raze::vx::load<V>(merged_dst.data()) << '\n';
  * }
  * ```
  *
  * Possible output:
  * ```text
- * aligned: 1 2 3 4
- * maskz  : 99 99 3 4
- * merged : 10 20 3 4
+ * aligned: [1, 2, 3, 4]
+ * maskz  : [99, 99, 3, 4]
+ * merged : [10, 20, 3, 4]
  * ```
  *
  * ### See also

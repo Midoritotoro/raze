@@ -39,10 +39,23 @@ raze_always_inline constexpr auto map_index_reversed_impl(std::index_sequence<Is
     __RAZE_RETURN_TUPLE_BRACED(ret_t, map_index_step<N - 1 - Is>(f, std::forward<T>(t), std::forward<Ts>(ts)...))
 }
 
+template <sizetype I, sizetype N, class F, class T>
+raze_always_inline constexpr decltype(auto) adjacent_map_step(F& f, T&& t) {
+    if constexpr (I == 0 && I + 1 == N - 1)
+        return invoke(f, adl_get<I>(std::forward<T>(t)), adl_get<I + 1>(std::forward<T>(t)));
+    else if constexpr (I == 0)
+        return invoke(f, adl_get<I>(std::forward<T>(t)), adl_get<I + 1>(t));
+    else if constexpr (I + 1 == N - 1)
+        return invoke(f, adl_get<I>(t), adl_get<I + 1>(std::forward<T>(t)));
+    else
+        return invoke(f, adl_get<I>(t), adl_get<I + 1>(t));
+}
+
 template <class F, class T, sizetype ... Is>
 raze_always_inline constexpr auto adjacent_map_impl(std::index_sequence<Is...>, F& f, T&& t) {
-    using ret_t = tuple<std::unwrap_ref_decay_t<decltype(invoke(f, adl_get<Is>(std::forward<T>(t)), adl_get<Is + 1>(std::forward<T>(t))))>...>;
-    __RAZE_RETURN_TUPLE_BRACED(ret_t, invoke(f, adl_get<Is>(std::forward<T>(t)), adl_get<Is + 1>(std::forward<T>(t))))
+    constexpr sizetype N = sizeof...(Is) + 1;
+    using ret_t = tuple<std::unwrap_ref_decay_t<decltype(adjacent_map_step<Is, N>(f, std::forward<T>(t)))>...>;
+    __RAZE_RETURN_TUPLE_BRACED(ret_t, adjacent_map_step<Is, N>(f, std::forward<T>(t)))
 }
 
 template <class Target, class T, sizetype ... Is>

@@ -72,7 +72,7 @@ raze_nodiscard raze_always_inline bool disjoint_or_same(It1 first, It2 out, size
 			ov == concurrency::memory_overlap::same_element_wise;
 	}
 	else {
-		return true;
+		return false;
 	}
 }
 

@@ -68,7 +68,7 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> generic_shuffle_(arm
                 }();
 
                 const svuint8_t lane_idx = svindex_u8(0, 1);
-                const svuint8_t mb = svtbl_u8(svld1_u8(sve_ptrue<u8>(), oob_tbl.data()), svlsr_n_u8_x(sve_ptrue<u8>(), lane_idx, 3));
+                const svuint8_t mb = svtbl_u8(svld1_u8(svwhilelt_b8_u32(0u, 32u), oob_tbl.data()), svlsr_n_u8_x(sve_ptrue<u8>(), lane_idx, 3));
                 const svbool_t ok = svcmpne_n_u8(sve_ptrue<u8>(), svand_u8_x(sve_ptrue<u8>(), mb, svlsl_u8_x(sve_ptrue<u8>(),
                     svdup_n_u8(1u), svand_n_u8_x(sve_ptrue<u8>(), lane_idx, 7u))), 0u);
                 s = sve_ret<Intrin>(svand_u8_z(ok, raw_res, raw_res));

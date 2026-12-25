@@ -49,7 +49,7 @@ struct configurable_find_next_set_t : options::conditional_callable<configurable
         using Mask = options::fetch_t<options::condition_key, Options>;
         constexpr auto isa = target_isa();
         constexpr bool is_unsafe = Options::contains(not_null);
-        const u32 shift = from < 0 ? 0u : static_cast<u32>(from + 1);
+        const u32 shift = from < 0 ? 0u : (static_cast<u32>(from) + 1u);
         if constexpr (options::complete_mask<Mask>) {
             static_assert(!Mask::has_alternative, "Not supported. ");
             const auto& condition = opts[options::condition_key];
@@ -57,14 +57,14 @@ struct configurable_find_next_set_t : options::conditional_callable<configurable
             using Elem = std::conditional_t<
                 !std::is_void_v<vla_value_type_t<M>>, vla_value_type_t<M>, vla_value_type_t<CondT>>;
             static_assert(!std::is_void_v<Elem>, "find_next_set on VLA svbool_t requires a typed predicate mask");
-            const sizetype vl = vla_ptrue_cnt<Elem>();
+            const sizetype vl = vla_ptrue_cnt<Elem, vla_lmul_v<M>>();
             if (static_cast<sizetype>(shift) >= vl) return static_cast<i32>(vl);
             return find_next_set_<isa, 0, Elem, is_unsafe>(arch_tag<isa>, mask_and_<isa, Elem>(arch_tag<isa>, x, condition.mask()), shift);
         }
         else {
             using Elem = vla_value_type_t<M>;
             static_assert(!std::is_void_v<Elem>, "unmasked find_next_set on VLA svbool_t requires typed predicate");
-            const sizetype vl = vla_ptrue_cnt<Elem>();
+            const sizetype vl = vla_ptrue_cnt<Elem, vla_lmul_v<M>>();
             if (static_cast<sizetype>(shift) >= vl) return static_cast<i32>(vl);
             return find_next_set_<isa, 0, Elem, is_unsafe>(arch_tag<isa>, x, shift);
         }
@@ -81,15 +81,18 @@ struct configurable_find_next_set_t : options::conditional_callable<configurable
 
     template <simd_mask_type M>
     static raze_always_inline auto deferred_call([[maybe_unused]] const auto& opts, const M& x, i32 from) noexcept {
+        using Mask = options::fetch_t<options::condition_key, Options>;
+        static_assert(!options::complete_mask<Mask>, "Not supported. ");
+
         using Value = typename M::value_type;
         using Abi = typename M::abi_type;
 
         constexpr auto is_unsafe = Options::contains(not_null) && meta::size_v<M> == 1;
-        i32 shift = from < 0 ? 0u : u32(from + 1);
+        u32 shift = from < 0 ? 0u : (static_cast<u32>(from) + 1u);
 
         if constexpr (meta::size_v<M> == 1) {
             const auto& chunk = meta::front(x);
-            if (shift >= i32(M::size()))
+            if (shift >= static_cast<u32>(M::size()))
                 return i32(M::size());
             return find_next_set_<Abi::isa, M::size(), Value, is_unsafe>(arch_tag<Abi::isa>, ustorage(chunk), shift);
         }
@@ -97,9 +100,9 @@ struct configurable_find_next_set_t : options::conditional_callable<configurable
             i32 index = 0;
 
             auto chunk_op = [&] <class Chunk> (const Chunk& chunk) raze_always_inline_lambda {
-                if (shift >= i32(Chunk::size)) {
+                if (shift >= static_cast<u32>(Chunk::size)) {
                     index += Chunk::size;
-                    shift -= Chunk::size;
+                    shift -= static_cast<u32>(Chunk::size);
                     return true;
                 }
 

@@ -4,6 +4,7 @@
 #include <src/raze/compatibility/Inline.h>
 #include <src/raze/compatibility/Nodiscard.h>
 #include <cstdint>
+#include <iosfwd>
 #include <type_traits>
 
 #undef __RAZE_SVE_VLA_ACTIVE
@@ -29,6 +30,9 @@ template <class V> struct vla_value_type { using type = void; };
 template <class T> struct vla_lmul : std::integral_constant<sizetype, 1> {};
 template <class T> constexpr inline sizetype vla_lmul_v = vla_lmul<std::remove_cvref_t<T>>::value;
 
+template <class Elem, sizetype Lmul = 1>
+raze_nodiscard raze_always_inline std::size_t vla_ptrue_cnt() noexcept;
+
 template <class T, sizetype Lmul = 1>
 struct vla_pred {
     using value_type = T;
@@ -38,6 +42,39 @@ struct vla_pred {
 #else
     sizetype vl = 0;
 #endif
+
+    template <class CharT, class Traits>
+    friend std::basic_ostream<CharT, Traits>& operator<<(
+        std::basic_ostream<CharT, Traits>& os, const vla_pred& p)
+    {
+        os.put(os.widen('['));
+#if __RAZE_SVE_VLA_ACTIVE
+        constexpr sizetype elem_bytes = sizeof(T);
+        const auto n = static_cast<sizetype>(svcntb() / elem_bytes);
+        std::uint8_t buf[256]{};
+        svst1_u8(svptrue_b8(), buf, svdup_n_u8_z(p.raw, 1u));
+        for (sizetype i = 0; i < n; ++i) {
+            if (i > 0) {
+                os.put(os.widen(','));
+                os.put(os.widen(' '));
+            }
+            os << static_cast<bool>(buf[i * elem_bytes] != 0);
+        }
+#elif __RAZE_RVV_VLA_ACTIVE
+        const auto n = static_cast<sizetype>(vla_ptrue_cnt<T, Lmul>());
+        for (sizetype i = 0; i < n; ++i) {
+            if (i > 0) {
+                os.put(os.widen(','));
+                os.put(os.widen(' '));
+            }
+            os << static_cast<bool>(i < p.vl);
+        }
+#else
+        (void)p;
+#endif
+        os.put(os.widen(']'));
+        return os;
+    }
 };
 
 template <class P> struct is_vla_pred : std::false_type {};
@@ -443,7 +480,7 @@ raze_nodiscard raze_always_inline auto vla_reinterpret(Vec v) noexcept {
 #endif
 }
 
-template <class Elem, sizetype Lmul = 1>
+template <class Elem, sizetype Lmul>
 raze_nodiscard raze_always_inline std::size_t vla_ptrue_cnt() noexcept {
     using Norm [[maybe_unused]] = vla_norm_t<Elem>;
 #if __RAZE_SVE_VLA_ACTIVE
@@ -480,7 +517,17 @@ raze_nodiscard raze_always_inline auto vla_to_raw_mask(const MP& mp) noexcept {
         const std::size_t clamped = (static_cast<std::size_t>(mp.vl) > vlmax) ? vlmax : static_cast<std::size_t>(mp.vl);
         if constexpr ((sizeof(Elem) * 8) / Lmul == 1) {
             if (clamped >= vlmax) return __riscv_vmset_m_b1(vlmax);
-            return __riscv_vmsltu_vx_u8m8_b1(__riscv_vid_v_u8m8(vlmax), static_cast<std::uint8_t>(clamped), vlmax);
+            const std::size_t vl16 = __riscv_vsetvlmax_e16m1();
+            const std::size_t full_words = clamped >> 4;
+            const std::size_t rem_bits = clamped & 15u;
+            const auto wid = __riscv_vid_v_u16m1(vl16);
+            const auto full_m = __riscv_vmsltu_vx_u16m1_b16(wid, static_cast<std::uint16_t>(full_words), vl16);
+            const auto part_m = __riscv_vmseq_vx_u16m1_b16(wid, static_cast<std::uint16_t>(full_words), vl16);
+            const auto tail_val = static_cast<std::uint16_t>((1u << rem_bits) - 1u);
+            auto words = __riscv_vmv_v_x_u16m1(0u, vl16);
+            words = __riscv_vmerge_vxm_u16m1(words, static_cast<std::uint16_t>(0xFFFFu), full_m, vl16);
+            words = __riscv_vmerge_vxm_u16m1(words, tail_val, part_m, vl16);
+            return __riscv_vreinterpret_v_u8m1_b1(__riscv_vreinterpret_v_u16m1_u8m1(words));
         }
         else if constexpr (sizeof(Elem) == 1) {
             constexpr sizetype ratio = 8 / Lmul;

@@ -15,23 +15,29 @@ template <class T>
 raze_always_inline constexpr void strict_fp_barrier(T& value) noexcept {
 	if constexpr (std::floating_point<std::remove_cvref_t<T>>) {
 		if (!std::is_constant_evaluated()) {
+			if constexpr (sizeof(std::remove_cvref_t<T>) <= 8) {
 #if defined(raze_cpp_clang) || defined(raze_cpp_gnu)
 #  if defined(raze_processor_x86)
-			__asm__ __volatile__("" : "+x"(value));
+				__asm__ __volatile__("" : "+x"(value));
 #  elif defined(raze_processor_arm_64)
-			__asm__ __volatile__("" : "+w"(value));
+				__asm__ __volatile__("" : "+w"(value));
 #  elif defined(raze_processor_riscv)
-			__asm__ __volatile__("" : "+f"(value));
+				__asm__ __volatile__("" : "+f"(value));
 #  elif defined(raze_processor_power)
-			__asm__ __volatile__("" : "+d"(value));
+				__asm__ __volatile__("" : "+d"(value));
 #  else
-			volatile T tmp = value;
-			value = tmp;
+				volatile T tmp = value;
+				value = tmp;
 #  endif
 #else
-			volatile T tmp = value;
-			value = tmp;
+				volatile T tmp = value;
+				value = tmp;
 #endif
+			}
+			else {
+				volatile T tmp = value;
+				value = tmp;
+			}
 		}
 	}
 }
@@ -60,14 +66,15 @@ namespace __detail {
 template <class T, class Rhs, class BinaryOp>
 raze_always_inline T strict_combine(T init, Rhs rhs, BinaryOp& op) {
 	constexpr bool is_fp             = std::floating_point<std::remove_cvref_t<T>>;
+	constexpr bool same_rhs          = std::same_as<std::remove_cvref_t<T>, std::remove_cvref_t<Rhs>>;
 	constexpr auto kind              = classify_reduce_op<BinaryOp, T>();
 
 	strict_fp_barrier(rhs);
 	strict_fp_barrier(init);
 
-	if constexpr (is_fp && kind == reduce_op::add) init = static_cast<T>(init + static_cast<T>(rhs));
-	else if constexpr (is_fp && kind == reduce_op::mul) init = static_cast<T>(init * static_cast<T>(rhs));
-	else init = algorithm::invoke(op, std::move(init), rhs);
+	if constexpr (is_fp && same_rhs && kind == reduce_op::add) init = static_cast<T>(init + rhs);
+	else if constexpr (is_fp && same_rhs && kind == reduce_op::mul) init = static_cast<T>(init * rhs);
+	else init = static_cast<T>(algorithm::invoke(op, std::move(init), rhs));
 
 	strict_fp_barrier(init);
 	return init;
@@ -80,10 +87,12 @@ raze_always_inline T strict_dot_combine(
 	strict_fp_barrier(a);
 	strict_fp_barrier(b);
 
-	if constexpr (std::floating_point<std::remove_cvref_t<T>> &&
+	constexpr bool same_ab = std::same_as<std::remove_cvref_t<T>, std::remove_cvref_t<A>> &&
+	                         std::same_as<std::remove_cvref_t<T>, std::remove_cvref_t<B>>;
+	if constexpr (std::floating_point<std::remove_cvref_t<T>> && same_ab &&
 	              is_dot_product<ReduceOp, TransformOp, T>())
 	{
-		T prod = static_cast<T>(static_cast<T>(a) * static_cast<T>(b));
+		T prod = static_cast<T>(a * b);
 		strict_fp_barrier(prod);
 		init = static_cast<T>(init + prod);
 		strict_fp_barrier(init);

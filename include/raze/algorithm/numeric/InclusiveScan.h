@@ -1,5 +1,8 @@
-#ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_INCLUSIVESCAN_H_
-#define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_INCLUSIVESCAN_H_
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_INCLUSIVESCAN_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_INCLUSIVESCAN_H_))
+#if !defined(__RAZE_IN_FOREACH_PASS)
+#  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_INCLUSIVESCAN_H_ 1
+#endif
 #include <raze/algorithm/numeric/PartialSum.h>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -7,7 +10,7 @@ __RAZE_ALGORITHM_NAMESPACE_BEGIN
 template <class Traits>
 struct inclusive_scan_t : Traits, dispatchable<inclusive_scan_t<Traits>> {
 	template <source Source, destination Destination, class BinaryOp, class T>
-	struct init_kernel {
+	struct kernel {
 		using source_type = std::remove_cvref_t<Source>;
 		using dest_type = std::remove_cvref_t<Destination>;
 
@@ -18,10 +21,17 @@ struct inclusive_scan_t : Traits, dispatchable<inclusive_scan_t<Traits>> {
 		using unchecked_sentinel_type = typename source_type::unchecked_sentinel_type;
 		using unchecked_out_iterator_type = typename dest_type::unchecked_iterator_type;
 
-		using vector_value_type = void;
+		using value_type = std::iter_value_t<unchecked_iterator_type>;
+		using vector_value_type = value_type;
+		static constexpr reduce_op op_kind = classify_reduce_op<BinaryOp, value_type>();
 
 		static consteval bool vectorizable() noexcept {
-			return false;
+			return contiguous_source<source_type> && contiguous_destination<dest_type>
+				&& !traits::is_iterator_volatile_v<iterator_type>
+				&& !traits::is_iterator_volatile_v<out_iterator_type>
+				&& std::same_as<T, value_type>
+				&& std::same_as<value_type, destination_value_t<dest_type>>
+				&& scan_op_vectorizable<Traits, value_type, BinaryOp>();
 		}
 
 		raze_no_unique_address source_type _source;
@@ -32,7 +42,7 @@ struct inclusive_scan_t : Traits, dispatchable<inclusive_scan_t<Traits>> {
 		raze_no_unique_address BinaryOp _op;
 		T _init;
 
-		constexpr explicit init_kernel(Source&& src, Destination&& dst, BinaryOp op, T init)
+		constexpr explicit kernel(Source&& src, Destination&& dst, BinaryOp op, T init)
 			: _source(std::forward<Source>(src)),
 			  _dest(std::forward<Destination>(dst)),
 			  _in(_source.ubegin()),
@@ -49,14 +59,35 @@ struct inclusive_scan_t : Traits, dispatchable<inclusive_scan_t<Traits>> {
 			}
 		}
 
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(Tag, sizetype aligned_size) requires(vx::native<Tag>) {
+			const auto* in_ptr = algorithm::to_address(_in);
+			auto* out_ptr = algorithm::to_address(_out);
+			const auto* aligned_end = bytes_pointer_offset(in_ptr, aligned_size);
+			auto carry_v = vx::broadcast<Tag>(_init);
+
+			raze_disable_unrolling
+			while (in_ptr != aligned_end) {
+				const auto out_v = simd_scan_combine<op_kind>(carry_v, simd_prefix_scan<op_kind>(vx::load<Tag>(in_ptr)));
+				vx::store(out_ptr, out_v);
+				carry_v = vx::splat<Tag::size() - 1>(out_v);
+				advance_bytes(in_ptr, out_ptr, sizeof(Tag));
+			}
+
+			_init = carry_v[0];
+			source_type::from_ptr(_in, in_ptr);
+			dest_type::from_ptr(_out, out_ptr);
+		}
+
+		raze_nodiscard constexpr raze_always_inline auto size() const {
+			return _source.size();
+		}
+
 		raze_nodiscard constexpr raze_always_inline
 		std::ranges::in_out_result<iterator_type, out_iterator_type> result() {
 			return { _source.wrap(std::move(_in)), _dest.wrap(std::move(_out)) };
 		}
 	};
-
-	template <class... Args>
-	struct kernel;
 
 	template <std::input_iterator It, std::sentinel_for<It> Sent, std::weakly_incrementable Out,
 		class BinaryOp = std::plus<>>
@@ -86,12 +117,8 @@ struct inclusive_scan_t : Traits, dispatchable<inclusive_scan_t<Traits>> {
 		requires(std::indirectly_writable<Out, const T&> &&
 			std::invocable<BinaryOp&, T, std::iter_reference_t<It>>)
 	{
-		auto src = get_source(std::move(first), std::move(last));
-		auto dst = get_destination(std::move(result));
-		auto work = init_kernel<decltype(src), decltype(dst), decltype(traits::fwd_fn(op)), T>(
-			std::move(src), std::move(dst), traits::fwd_fn(op), std::move(init));
-		work();
-		return work.result();
+		return this->dispatch(get_source(std::move(first), std::move(last)),
+			get_destination(std::move(result)), traits::fwd_fn(op), std::move(init));
 	}
 
 	template <std::ranges::input_range R, std::weakly_incrementable Out,
@@ -101,12 +128,8 @@ struct inclusive_scan_t : Traits, dispatchable<inclusive_scan_t<Traits>> {
 		requires(std::indirectly_writable<Out, const T&> &&
 			std::invocable<BinaryOp&, T, std::ranges::range_reference_t<R>>)
 	{
-		auto src = get_source(std::forward<R>(r));
-		auto dst = get_destination(std::move(result));
-		auto work = init_kernel<decltype(src), decltype(dst), decltype(traits::fwd_fn(op)), T>(
-			std::move(src), std::move(dst), traits::fwd_fn(op), std::move(init));
-		work();
-		return work.result();
+		return this->dispatch(get_source(std::forward<R>(r)),
+			get_destination(std::move(result)), traits::fwd_fn(op), std::move(init));
 	}
 };
 
@@ -197,4 +220,11 @@ struct inclusive_scan_t : Traits, dispatchable<inclusive_scan_t<Traits>> {
 constexpr inline auto inclusive_scan = options::function_with_traits<inclusive_scan_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
+#endif
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_INCLUSIVESCAN_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/numeric/InclusiveScan.h>
+#  define RAZE_ALGO_TPL    inclusive_scan_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_INCLUSIVESCAN_H_ 1
 #endif

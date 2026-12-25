@@ -17,6 +17,7 @@ raze_always_inline pattern_vector_t<Pattern> shuffle_(x86_tag, const pattern_vec
 		return reverse_(x86_tag{}, x, p);
 	}
 	else if constexpr (is_splat(p)) {
+		if constexpr (p.template at<0>() == shuffle_zero) return zero<pattern_vector_t<Pattern>>();
 		return splat_(x86_tag{}, x, p);
 	}
 	else {

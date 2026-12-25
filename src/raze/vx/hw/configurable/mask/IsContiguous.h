@@ -34,7 +34,7 @@ struct configurable_is_contiguous_t: options::conditional_callable<configurable_
     template <vla_mask_or_pred_type M>
     raze_nodiscard raze_always_inline bool operator()(const M& x, i32 n, i32 k) const noexcept {
         if constexpr (!std::is_void_v<vla_value_type_t<M>>) {
-            raze_debug_assert(n >= 0 && n <= k && k <= static_cast<i32>(vla_ptrue_cnt<vla_value_type_t<M>>()));
+            raze_debug_assert(n >= 0 && n <= k && k <= static_cast<i32>(vla_ptrue_cnt<vla_value_type_t<M>, vla_lmul_v<M>>()));
         }
         else {
             raze_debug_assert(n >= 0 && n <= k);
@@ -53,7 +53,7 @@ struct configurable_is_contiguous_t: options::conditional_callable<configurable_
             using Elem = std::conditional_t<
                 !std::is_void_v<vla_value_type_t<M>>, vla_value_type_t<M>, vla_value_type_t<CondT>>;
             static_assert(!std::is_void_v<Elem>, "is_contiguous on VLA svbool_t requires a typed predicate mask");
-            raze_debug_assert(k <= static_cast<i32>(vla_ptrue_cnt<Elem>()));
+            raze_debug_assert(k <= static_cast<i32>(vla_ptrue_cnt<Elem, vla_lmul_v<M>>()));
             return is_contiguous_<isa, 0, Elem>(arch_tag<isa>, x, n, k);
         }
         else {

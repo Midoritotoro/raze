@@ -14,7 +14,10 @@ raze_nodiscard raze_always_inline M mask_zero_(riscv_tag) noexcept {
         return M{ 0 };
     }
     else if constexpr (rvv_bool_type<M>) {
-        if constexpr (std::same_as<M, vbool8_t>)       return __riscv_vmclr_m_b8(__riscv_vsetvlmax_e8m1());
+        if constexpr (std::same_as<M, vbool1_t>)       return __riscv_vmclr_m_b1(__riscv_vsetvlmax_e8m8());
+        else if constexpr (std::same_as<M, vbool2_t>)  return __riscv_vmclr_m_b2(__riscv_vsetvlmax_e8m4());
+        else if constexpr (std::same_as<M, vbool4_t>)  return __riscv_vmclr_m_b4(__riscv_vsetvlmax_e8m2());
+        else if constexpr (std::same_as<M, vbool8_t>)  return __riscv_vmclr_m_b8(__riscv_vsetvlmax_e8m1());
         else if constexpr (std::same_as<M, vbool16_t>) return __riscv_vmclr_m_b16(__riscv_vsetvlmax_e16m1());
         else if constexpr (std::same_as<M, vbool32_t>) return __riscv_vmclr_m_b32(__riscv_vsetvlmax_e32m1());
         else                                           return __riscv_vmclr_m_b64(__riscv_vsetvlmax_e64m1());

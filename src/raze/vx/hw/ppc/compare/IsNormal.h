@@ -20,9 +20,11 @@ raze_nodiscard raze_always_inline ppc_mask_vec_t<T> is_normal_(ppc_tag, V x) noe
 #if RAZE_HAS_VSX_SUPPORT
         const auto shifted = left_shift_<ISA, u64>(ppc_tag{}, ppc_u64(x), u32(1));
         const auto bias = vec_splats(0x0020000000000000ull);
-        const traits::ppc_u64_t sum = has_vsx_p8<ISA>
-            ? vec_add(shifted, bias)
-            : traits::ppc_u64_t{ shifted[0] + 0x0020000000000000ull, shifted[1] + 0x0020000000000000ull };
+        traits::ppc_u64_t sum;
+        if constexpr (has_vsx_p8<ISA>)
+            sum = vec_add(shifted, bias);
+        else
+            sum = traits::ppc_u64_t{ shifted[0] + 0x0020000000000000ull, shifted[1] + 0x0020000000000000ull };
         return as<R>(greater_equal_<ISA, u64>(ppc_tag{}, sum, vec_splats(0x0040000000000000ull)));
 #else
         return R{};

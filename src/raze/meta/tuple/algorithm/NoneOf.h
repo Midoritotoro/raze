@@ -1,6 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_META_TUPLE_ALGORITHM_NONEOF_H_
 #define RAZE_GUARD_SRC_RAZE_META_TUPLE_ALGORITHM_NONEOF_H_
 #include <src/raze/meta/tuple/storage/Traits.h>
+#include <src/raze/meta/tuple/algorithm/AnyOf.h>
 
 __RAZE_META_NAMESPACE_BEGIN
 

@@ -13,6 +13,7 @@
 #    include <src/raze/vx/hw/arm/neon/mask/operations/ClearFirst.h>
 #  endif
 #  if __RAZE_CUR_HAS_SVE
+#    include <src/raze/vx/hw/arm/sve/mask/operations/MaskAnd.h>
 #    include <src/raze/vx/hw/arm/sve/mask/operations/AnyOf.h>
 #    include <src/raze/vx/hw/arm/sve/mask/operations/ClearFirst.h>
 #  endif
@@ -20,6 +21,7 @@
 #  include <src/raze/vx/hw/ppc/mask/operations/AnyOf.h>
 #  include <src/raze/vx/hw/ppc/mask/operations/ClearFirst.h>
 #elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
+#  include <src/raze/vx/hw/riscv/mask/operations/MaskAnd.h>
 #  include <src/raze/vx/hw/riscv/mask/operations/AnyOf.h>
 #  include <src/raze/vx/hw/riscv/mask/operations/ClearFirst.h>
 #elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
@@ -53,7 +55,7 @@ struct configurable_clear_first_t: options::conditional_callable<configurable_cl
             using Elem = std::conditional_t<
                 !std::is_void_v<vla_value_type_t<M>>, vla_value_type_t<M>, vla_value_type_t<CondT>>;
             static_assert(!std::is_void_v<Elem>, "clear_first on VLA svbool_t requires a typed predicate mask");
-            return clear_first_<isa, Elem, 0, is_unsafe>(arch_tag<isa>, x);
+            return clear_first_<isa, Elem, 0, is_unsafe>(arch_tag<isa>, mask_and_<isa, Elem>(arch_tag<isa>, x, condition.mask()));
         }
         else {
             using Elem = vla_value_type_t<M>;
@@ -73,6 +75,9 @@ struct configurable_clear_first_t: options::conditional_callable<configurable_cl
 
     template <simd_mask_type M>
     static raze_always_inline auto deferred_call([[maybe_unused]] auto opts, const M& x) noexcept {
+        using Mask = options::fetch_t<options::condition_key, Options>;
+        static_assert(!options::complete_mask<Mask>, "Not supported. ");
+
         using Value = typename M::value_type;
         using Abi = typename M::abi_type;
 

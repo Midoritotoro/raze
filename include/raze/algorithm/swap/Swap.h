@@ -116,8 +116,8 @@ struct swap_ranges_t : Traits, dispatchable<swap_ranges_t<Traits>> {
 			source2_type::from_ptr(_in2_iterator, algorithm::to_address(_in2_iterator) + count);
 		}
 
-		constexpr raze_always_inline std::ranges::swap_ranges_result<iterator1_type, iterator2_type> result() const {
-			return { _source1.wrap(_in1_iterator), _source2.wrap(_in2_iterator) };
+		constexpr raze_always_inline std::ranges::swap_ranges_result<iterator1_type, iterator2_type> result() {
+			return { _source1.wrap(std::move(_in1_iterator)), _source2.wrap(std::move(_in2_iterator)) };
 		}
 
 		raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size()

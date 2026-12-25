@@ -52,10 +52,16 @@ raze_nodiscard raze_always_inline pattern_vector_t<Pattern> generic_shuffle_(ris
         auto& s = ustorage(meta::get<0>(r));
         using Intrin = std::remove_cvref_t<decltype(s)>;
 
-        if constexpr (sizeof(T) == 1) {
+        if constexpr (sizeof(T) == 1 && vl < 256) {
             const auto idx = __riscv_vle8_v_u8m1(tbl.data(), vl);
             s = rvv_ret<Intrin>(__riscv_vrgather_vv_u8m1_mu(__riscv_vmsltu_vx_u8m1_b8(idx,
                 static_cast<u8>(vl), vl), rvv_zero_u8(), rvv_u8(s), idx, vl));
+        }
+        else if constexpr (sizeof(T) == 1) {
+            alignas(64) static constexpr auto tbl16 = rvv_make_shuffle_indices_<Pattern, u16>();
+            const auto idx = __riscv_vle16_v_u16m2(tbl16.data(), vl);
+            s = rvv_ret<Intrin>(__riscv_vrgatherei16_vv_u8m1_mu(__riscv_vmsltu_vx_u16m2_b8(idx,
+                static_cast<u16>(vl), vl), rvv_zero_u8(), rvv_u8(s), idx, vl));
         }
         else if constexpr (sizeof(T) == 2) {
             const auto idx = __riscv_vle16_v_u16m1(tbl.data(), vl);
@@ -91,9 +97,14 @@ raze_nodiscard raze_always_inline V generic_shuffle_(riscv_tag, const V& x, cons
     auto& dst = ustorage(meta::get<0>(r));
     using Intrin = std::remove_cvref_t<decltype(dst)>;
 
-    if constexpr (sizeof(T) == 1) {
+    if constexpr (sizeof(T) == 1 && vl < 256) {
         dst = rvv_ret<Intrin>(__riscv_vrgather_vv_u8m1_mu(__riscv_vmsltu_vx_u8m1_b8(rvv_u8(sidx),
             static_cast<u8>(vl), vl), rvv_zero_u8(), rvv_u8(sx), rvv_u8(sidx), vl));
+    }
+    else if constexpr (sizeof(T) == 1) {
+        const auto idx16 = __riscv_vzext_vf2_u16m2(rvv_u8(sidx), vl);
+        dst = rvv_ret<Intrin>(__riscv_vrgatherei16_vv_u8m1_mu(__riscv_vmsltu_vx_u16m2_b8(idx16,
+            static_cast<u16>(vl), vl), rvv_zero_u8(), rvv_u8(sx), idx16, vl));
     }
     else if constexpr (sizeof(T) == 2) {
         dst = rvv_ret<Intrin>(__riscv_vrgather_vv_u16m1_mu(__riscv_vmsltu_vx_u16m1_b16(rvv_u16(sidx),

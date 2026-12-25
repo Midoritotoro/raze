@@ -14,7 +14,7 @@
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
 
-template <class Traits, class Tag, class OutPtr, class Vec, class Mask>
+template <class Traits, class Tag, bool Unsafe = false, class OutPtr, class Vec, class Mask>
 raze_always_inline OutPtr compact_store(
 	OutPtr out_ptr, const Vec& loaded, const Mask& mask)
 {
@@ -25,7 +25,8 @@ raze_always_inline OutPtr compact_store(
 		}
 		if (vx::all_of(mask)) return out_ptr;
 	}
-	return vx::compress_store(out_ptr, loaded, mask);
+	if constexpr (Unsafe) return vx::compress_store[vx::unsafe](out_ptr, loaded, mask);
+	else return vx::compress_store(out_ptr, loaded, mask);
 }
 
 template <class Traits, class Tag, class OutPtr, class Vec, class Mask, class Pred>

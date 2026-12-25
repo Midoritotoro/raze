@@ -1,5 +1,7 @@
 #ifndef RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_ARITHMETIC_CONVERT_H_
 #define RAZE_GUARD_SRC_RAZE_VX_HW_ARM_SVE_ARITHMETIC_CONVERT_H_
+#include <src/raze/meta/tuple/algorithm/Cat.h>
+#include <src/raze/meta/tuple/storage/Apply.h>
 #include <src/raze/vx/hw/arm/sve/SveCommon.h>
 #include <src/raze/vx/hw/arm/neon/arithmetic/Convert.h>
 #include <src/raze/vx/hw/cpu/Convert.h>
@@ -510,7 +512,7 @@ raze_nodiscard raze_always_inline deduce_convert_return_type<ISA, From, To, V> c
     alignas(64) From buf[16 / sizeof(From)];
     vst1q_u8(reinterpret_cast<uint8_t*>(buf), neon_u8(x));
 
-    const traits::sve_u8_t s = svld1_u8(sve_ptrue<u8>(), reinterpret_cast<const uint8_t*>(buf));
+    const traits::sve_u8_t s = svld1_u8(svptrue_pat_b8(SV_VL16), reinterpret_cast<const uint8_t*>(buf));
     using R = deduce_convert_return_type<ISA, From, To, V>;
     constexpr sizetype total_bytes = (16 / sizeof(From)) * sizeof(To);
 

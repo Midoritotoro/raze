@@ -84,7 +84,7 @@ struct configurable_fold_t : options::conditional_callable<configurable_fold_t, 
         using Norm = vla_value_type_t<V>;
         constexpr auto isa = target_isa();
         x = select[opts](x);
-        const sizetype vl = vla_ptrue_cnt<Norm>();
+        const sizetype vl = vla_ptrue_cnt<Norm, vla_lmul_v<V>>();
         for (sizetype step = 1; step < vl; step <<= 1) {
             x = f(x, swap_adjacent_<isa, Norm>(arch_tag<isa>, x, step));
         }

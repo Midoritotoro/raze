@@ -11,8 +11,8 @@ __RAZE_VX_NAMESPACE_BEGIN
 template <arch::ISA ISA, u32 N, arithmetic_type T, rvv_any_mask_type M>
 raze_nodiscard raze_always_inline i32 count_set_(riscv_tag, M x, std::size_t vl) noexcept {
     if constexpr (vla_pred_type<M>) {
-        (void)vl;
-        return static_cast<i32>(x.vl);
+        const std::size_t xv = static_cast<std::size_t>(x.vl);
+        return static_cast<i32>(xv < vl ? xv : vl);
     }
     else {
         return static_cast<i32>(__riscv_vcpop(rvv_to_pred<T>(x, vl), vl));

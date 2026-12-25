@@ -367,8 +367,9 @@ raze_nodiscard raze_always_inline M clear_last_(cpu_tag, M x) noexcept {
             if (bits == 0)
                 return mask_zero_<ISA, M>(cpu_tag{});
         }
-        const auto pos = static_cast<u32>(find_last_set_<ISA, N, T, Unsafe>(cpu_tag{}, static_cast<mmask_for_elements_t<N>>(bits)));
-        return cpu_pack_mask<M, T, N>(bits & (~(u64(1) << pos)));
+        const auto lead = static_cast<u32>(find_last_set_<ISA, N, T, Unsafe>(cpu_tag{}, static_cast<mmask_for_elements_t<N>>(bits)));
+        const auto lane = (static_cast<u32>(N) - 1u) - lead;
+        return cpu_pack_mask<M, T, N>(bits & (~(u64(1) << lane)));
     }
 }
 

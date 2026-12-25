@@ -24,11 +24,14 @@
 #include <src/raze/algorithm/NotFn.h>
 #include <src/raze/algorithm/numeric/ReduceHelpers.h>
 #include <src/raze/algorithm/numeric/ReduceTraits.h>
+#include <src/raze/algorithm/numeric/ScanCommon.h>
 #include <src/raze/algorithm/Prefetch.h>
 #include <src/raze/algorithm/ProjectedValue.h>
 #include <src/raze/algorithm/RangesSize.h>
+#include <src/raze/algorithm/set/SetCommon.h>
 #include <src/raze/algorithm/StrategyBuilder.h>
 #include <src/raze/algorithm/StrictFp.h>
 #include <src/raze/algorithm/TailMask.h>
+#include <src/raze/algorithm/transform/HexCommon.h>
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
 #include <src/raze/algorithm/VectorizablePredicate.h>

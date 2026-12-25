@@ -13,30 +13,32 @@ raze_nodiscard raze_always_inline V swap_adjacent_(riscv_tag, V x, sizetype grou
     if (group_size == 0 || group_size >= vl)
         return x;
 
-    const std::size_t mask_bits = vl - 1u;
-
     if constexpr (sizeof(T) == 1) {
-        const auto idx = __riscv_vand_vx_u16m2(
-            __riscv_vxor_vx_u16m2(__riscv_vid_v_u16m2(vl), static_cast<std::uint16_t>(group_size), vl),
-            static_cast<std::uint16_t>(mask_bits), vl);
+        const auto base = __riscv_vid_v_u16m2(vl);
+        const auto swapped = __riscv_vxor_vx_u16m2(base, static_cast<std::uint16_t>(group_size), vl);
+        const auto ok = __riscv_vmsltu_vx_u16m2_b8(swapped, static_cast<std::uint16_t>(vl), vl);
+        const auto idx = __riscv_vmerge_vvm_u16m2(base, swapped, ok, vl);
         return rvv_ret<V>(__riscv_vrgatherei16_vv_u8m1(rvv_u8(x), idx, vl));
     }
     else if constexpr (sizeof(T) == 2) {
-        const auto idx = __riscv_vand_vx_u16m1(
-            __riscv_vxor_vx_u16m1(__riscv_vid_v_u16m1(vl), static_cast<std::uint16_t>(group_size), vl),
-            static_cast<std::uint16_t>(mask_bits), vl);
+        const auto base = __riscv_vid_v_u16m1(vl);
+        const auto swapped = __riscv_vxor_vx_u16m1(base, static_cast<std::uint16_t>(group_size), vl);
+        const auto ok = __riscv_vmsltu_vx_u16m1_b16(swapped, static_cast<std::uint16_t>(vl), vl);
+        const auto idx = __riscv_vmerge_vvm_u16m1(base, swapped, ok, vl);
         return rvv_ret<V>(__riscv_vrgather_vv_u16m1(rvv_u16(x), idx, vl));
     }
     else if constexpr (sizeof(T) == 4) {
-        const auto idx = __riscv_vand_vx_u32m1(
-            __riscv_vxor_vx_u32m1(__riscv_vid_v_u32m1(vl), static_cast<std::uint32_t>(group_size), vl),
-            static_cast<std::uint32_t>(mask_bits), vl);
+        const auto base = __riscv_vid_v_u32m1(vl);
+        const auto swapped = __riscv_vxor_vx_u32m1(base, static_cast<std::uint32_t>(group_size), vl);
+        const auto ok = __riscv_vmsltu_vx_u32m1_b32(swapped, static_cast<std::uint32_t>(vl), vl);
+        const auto idx = __riscv_vmerge_vvm_u32m1(base, swapped, ok, vl);
         return rvv_ret<V>(__riscv_vrgather_vv_u32m1(rvv_u32(x), idx, vl));
     }
     else {
-        const auto idx = __riscv_vand_vx_u64m1(
-            __riscv_vxor_vx_u64m1(__riscv_vid_v_u64m1(vl), static_cast<std::uint64_t>(group_size), vl),
-            static_cast<std::uint64_t>(mask_bits), vl);
+        const auto base = __riscv_vid_v_u64m1(vl);
+        const auto swapped = __riscv_vxor_vx_u64m1(base, static_cast<std::uint64_t>(group_size), vl);
+        const auto ok = __riscv_vmsltu_vx_u64m1_b64(swapped, static_cast<std::uint64_t>(vl), vl);
+        const auto idx = __riscv_vmerge_vvm_u64m1(base, swapped, ok, vl);
         return rvv_ret<V>(__riscv_vrgather_vv_u64m1(rvv_u64(x), idx, vl));
     }
 }

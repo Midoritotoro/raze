@@ -12,7 +12,13 @@ __RAZE_VX_NAMESPACE_BEGIN
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V>
 raze_always_inline V negate_(x86_tag, V x) noexcept {
-	if constexpr (arithmetic_type<V>) return -x;
+	if constexpr (arithmetic_type<V>) {
+		if constexpr (std::signed_integral<V>) {
+			using U = std::make_unsigned_t<V>;
+			return static_cast<V>(U(0) - static_cast<U>(x));
+		}
+		else return -x;
+	}
 	else if constexpr (std::floating_point<T>) return bit_xor_<ISA, T>(x86_tag{}, x, broadcast_<ISA, V>(x86_tag{}, 
 		math::sign_bit<typename IntegerForSizeof<T>::Signed>()));
 	else return sub_<ISA, T>(x86_tag{}, zero_<ISA, V, T>(x86_tag{}), x);
@@ -20,7 +26,14 @@ raze_always_inline V negate_(x86_tag, V x) noexcept {
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
 raze_always_inline V negate_(x86_tag, V x, M mask) noexcept {
-	if constexpr (arithmetic_type<V>) return mask ? -x : 0;
+	if constexpr (arithmetic_type<V>) {
+		if (!mask) return V(0);
+		if constexpr (std::signed_integral<V>) {
+			using U = std::make_unsigned_t<V>;
+			return static_cast<V>(U(0) - static_cast<U>(x));
+		}
+		else return -x;
+	}
 	else if constexpr (std::floating_point<T>) return bit_xor_<ISA, T>(x86_tag{}, x, broadcast_<ISA, V>(x86_tag{}, 
 		math::sign_bit<typename IntegerForSizeof<T>::Signed>()), mask);
 	else return sub_<ISA, T>(x86_tag{}, zero_<ISA, V, T>(x86_tag{}), x, mask);
@@ -28,7 +41,14 @@ raze_always_inline V negate_(x86_tag, V x, M mask) noexcept {
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
 raze_always_inline V negate_(x86_tag, V x, M mask, V src) noexcept {
-	if constexpr (arithmetic_type<V>) return mask ? -x : src;
+	if constexpr (arithmetic_type<V>) {
+		if (!mask) return src;
+		if constexpr (std::signed_integral<V>) {
+			using U = std::make_unsigned_t<V>;
+			return static_cast<V>(U(0) - static_cast<U>(x));
+		}
+		else return -x;
+	}
 	else if constexpr (std::floating_point<T>) return bit_xor_<ISA, T>(x86_tag{}, x, broadcast_<ISA, V>(x86_tag{}, 
 		math::sign_bit<typename IntegerForSizeof<T>::Signed>()), mask, src);
 	else return sub_<ISA, T>(x86_tag{}, zero_<ISA, V, T>(x86_tag{}), x, mask, src);

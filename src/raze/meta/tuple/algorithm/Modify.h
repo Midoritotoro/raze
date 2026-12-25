@@ -11,7 +11,7 @@ raze_always_inline constexpr auto push_front_impl(std::index_sequence<Is...>, T&
     using ret_t = tuple<std::unwrap_ref_decay_t<V>, element_t<Is, T>...>;
 
     if constexpr (ret_t::is_direct_flat) return ret_t{ std::forward<V>(v), adl_get<Is>(std::forward<T>(t))... };
-    else if constexpr (requires { typename ret_t::storage_type::is_leaf_storage; }) {
+    else if constexpr (requires { ret_t::storage_type::is_leaf_storage; }) {
         return ret_t{ typename ret_t::storage_type{
             leaf<0, std::unwrap_ref_decay_t<V>>{ std::forward<V>(v) },
             leaf<Is + 1, element_t<Is, T>>{ adl_get<Is>(std::forward<T>(t)) }...
@@ -25,7 +25,7 @@ raze_always_inline constexpr auto push_back_impl(std::index_sequence<Is...>, T&&
     using ret_t = tuple<element_t<Is, T>..., std::unwrap_ref_decay_t<V>>;
 
     if constexpr (ret_t::is_direct_flat) return ret_t{ adl_get<Is>(std::forward<T>(t))..., std::forward<V>(v) };
-    else if constexpr (requires { typename ret_t::storage_type::is_leaf_storage; }) {
+    else if constexpr (requires { ret_t::storage_type::is_leaf_storage; }) {
         return ret_t{ typename ret_t::storage_type{
             leaf<Is, element_t<Is, T>>{ adl_get<Is>(std::forward<T>(t)) }...,
             leaf<sizeof...(Is), std::unwrap_ref_decay_t<V>>{ std::forward<V>(v) }

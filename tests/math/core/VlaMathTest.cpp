@@ -1,4 +1,5 @@
 #include <tests/rts/rts.h>
+#include <raze/vx/Algorithm.h>
 #include <raze/vx/DynamicSimd.h>
 #include <raze/math/Math.h>
 
@@ -71,6 +72,27 @@ void test_vla_math_fp() {
     check_unary(math::sin, [](T v) { return std::sin(v); }, tol);
     check_unary(math::cos, [](T v) { return std::cos(v); }, tol);
     check_unary(math::tan, [](T v) { return std::tan(v); }, tol);
+    check_unary(math::cot, [](T v) { return v == T(0) ? std::copysign(std::numeric_limits<T>::infinity(), v) : std::cos(v) / std::sin(v); }, tol);
+    check_unary(math::atan, [](T v) { return std::atan(v); }, tol);
+    check_unary(math::exp, [](T v) { return std::exp(v); }, tol);
+    check_unary(math::exp2, [](T v) { return std::exp2(v); }, tol);
+    check_unary(math::expm1, [](T v) { return std::expm1(v); }, tol);
+    check_unary(math::sinh, [](T v) { return std::sinh(v); }, tol);
+    check_unary(math::cosh, [](T v) { return std::cosh(v); }, tol);
+    check_unary(math::tanh, [](T v) { return std::tanh(v); }, tol);
+    check_unary(math::cbrt, [](T v) { return std::cbrt(v); }, tol);
+    check_unary(math::log1p, [](T v) { return v <= T(-1) ? std::numeric_limits<T>::quiet_NaN() : std::log1p(v); }, tol);
+    {
+        std::vector<T> os(n), oc(n);
+        decltype(vx_) sc_s, sc_c;
+        math::sincos(vx_, sc_s, sc_c);
+        vx::store(os.data(), sc_s);
+        vx::store(oc.data(), sc_c);
+        for (std::size_t i = 0; i < n; ++i) {
+            check_fp_near(os[i], std::sin(x[i]), tol);
+            check_fp_near(oc[i], std::cos(x[i]), tol);
+        }
+    }
 
     // Reciprocal & reciprocal sqrt (only on positive values for rsqrt)
     vx::store(out.data(), math::rcp(vy_));

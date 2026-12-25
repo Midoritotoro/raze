@@ -96,11 +96,11 @@ struct remove_copy_if_t : Traits, dispatchable<remove_copy_if_t<Traits>> {
 		}
 
 		raze_always_inline void operator()(predicated_tag) {
-			source_type::from_ptr(_in_it, algorithm::to_address(_in_sent));
+			source_type::from_ptr(_in_it, algorithm::to_address(_in_it) + static_cast<sizetype>(algorithm::iter_distance(_in_it, _in_sent)));
 		}
 
-		constexpr raze_always_inline std::ranges::in_out_result<iterator_type, out_iterator_type> result() const {
-			return std::ranges::in_out_result<iterator_type, out_iterator_type> { _source.wrap(_in_it), _dest.wrap(_out_it) };
+		constexpr raze_always_inline std::ranges::in_out_result<iterator_type, out_iterator_type> result() {
+			return std::ranges::in_out_result<iterator_type, out_iterator_type> { _source.wrap(std::move(_in_it)), _dest.wrap(std::move(_out_it)) };
 		}
 
 		raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size() requires(constexpr_sized_source<Source>) {

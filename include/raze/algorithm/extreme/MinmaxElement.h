@@ -261,7 +261,7 @@ struct minmax_element_t : Traits, dispatchable<minmax_element_t<Traits>> {
                 }
             }
 
-            source_type::from_ptr(_iterator, algorithm::to_address(_sentinel));
+            source_type::from_ptr(_iterator, algorithm::to_address(_iterator) + static_cast<sizetype>(algorithm::iter_distance(_iterator, _sentinel)));
             source_type::from_ptr(_min, min_ptr);
             source_type::from_ptr(_max, max_ptr);
         }

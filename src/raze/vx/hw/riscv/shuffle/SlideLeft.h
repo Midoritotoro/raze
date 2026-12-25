@@ -26,10 +26,11 @@ raze_nodiscard raze_always_inline V slide_left_(riscv_tag, const V& x, i32 shift
     }
 
     const std::size_t sh = static_cast<std::size_t>(shift);
-    if constexpr (sizeof(T) == 1) s = rvv_ret<Intrin>(__riscv_vslidedown_vx_u8m1(rvv_u8(s), sh, vl));
-    else if constexpr (sizeof(T) == 2) s = rvv_ret<Intrin>(__riscv_vslidedown_vx_u16m1(rvv_u16(s), sh, vl));
-    else if constexpr (sizeof(T) == 4) s = rvv_ret<Intrin>(__riscv_vslidedown_vx_u32m1(rvv_u32(s), sh, vl));
-    else s = rvv_ret<Intrin>(__riscv_vslidedown_vx_u64m1(rvv_u64(s), sh, vl));
+    const std::size_t valid = vl - sh;
+    if constexpr (sizeof(T) == 1) s = rvv_ret<Intrin>(__riscv_vslidedown_vx_u8m1_tu(__riscv_vmv_v_x_u8m1(0, vl), rvv_u8(s), sh, valid));
+    else if constexpr (sizeof(T) == 2) s = rvv_ret<Intrin>(__riscv_vslidedown_vx_u16m1_tu(__riscv_vmv_v_x_u16m1(0, vl), rvv_u16(s), sh, valid));
+    else if constexpr (sizeof(T) == 4) s = rvv_ret<Intrin>(__riscv_vslidedown_vx_u32m1_tu(__riscv_vmv_v_x_u32m1(0, vl), rvv_u32(s), sh, valid));
+    else s = rvv_ret<Intrin>(__riscv_vslidedown_vx_u64m1_tu(__riscv_vmv_v_x_u64m1(0, vl), rvv_u64(s), sh, valid));
 
     return r;
 }
@@ -52,10 +53,11 @@ raze_nodiscard raze_always_inline V slide_left_(riscv_tag, V x, i32 shift, std::
     const std::size_t sh = static_cast<std::size_t>(shift);
     if (sh >= vl) return rvv_ret<V>(rvv_zero_u8(vl * sizeof(T)));
 
-    if constexpr (sizeof(T) == 1) return rvv_ret<V>(__riscv_vslidedown_vx_u8m1(rvv_u8(x), sh, vl));
-    else if constexpr (sizeof(T) == 2) return rvv_ret<V>(__riscv_vslidedown_vx_u16m1(rvv_u16(x), sh, vl));
-    else if constexpr (sizeof(T) == 4) return rvv_ret<V>(__riscv_vslidedown_vx_u32m1(rvv_u32(x), sh, vl));
-    else return rvv_ret<V>(__riscv_vslidedown_vx_u64m1(rvv_u64(x), sh, vl));
+    const std::size_t valid = vl - sh;
+    if constexpr (sizeof(T) == 1) return rvv_ret<V>(__riscv_vslidedown_vx_u8m1_tu(__riscv_vmv_v_x_u8m1(0, vl), rvv_u8(x), sh, valid));
+    else if constexpr (sizeof(T) == 2) return rvv_ret<V>(__riscv_vslidedown_vx_u16m1_tu(__riscv_vmv_v_x_u16m1(0, vl), rvv_u16(x), sh, valid));
+    else if constexpr (sizeof(T) == 4) return rvv_ret<V>(__riscv_vslidedown_vx_u32m1_tu(__riscv_vmv_v_x_u32m1(0, vl), rvv_u32(x), sh, valid));
+    else return rvv_ret<V>(__riscv_vslidedown_vx_u64m1_tu(__riscv_vmv_v_x_u64m1(0, vl), rvv_u64(x), sh, valid));
 }
 
 template <arch::ISA ISA, arithmetic_type T, rvv_sizeless_type V>

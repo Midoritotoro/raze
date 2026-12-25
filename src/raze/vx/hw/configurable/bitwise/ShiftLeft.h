@@ -5,30 +5,37 @@
 
 #include <src/raze/vx/hw/ArchTag.h>
 #include <src/raze/vx/hw/configurable/Elementwise.h>
+#include <src/raze/vx/hw/configurable/arithmetic/SaturatedOption.h>
 #include <src/raze/vx/hw/cpu/Bitwise.h>
 #if defined(raze_processor_arm_64)
 #  if RAZE_HAS_NEON_SUPPORT
 #    include <src/raze/vx/hw/arm/neon/bitwise/LeftShift.h>
+#    include <src/raze/vx/hw/arm/neon/arithmetic/Saturated.h>
 #  endif
 #  if __RAZE_CUR_HAS_SVE
 #    include <src/raze/vx/hw/arm/sve/bitwise/LeftShift.h>
+#    include <src/raze/vx/hw/arm/sve/arithmetic/Saturated.h>
 #  endif
 #elif defined(raze_processor_power) && RAZE_HAS_VMX_SUPPORT
 #  include <src/raze/vx/hw/ppc/bitwise/LeftShift.h>
+#  include <src/raze/vx/hw/ppc/arithmetic/Saturated.h>
 #elif defined(raze_processor_riscv) && RAZE_HAS_RVV_SUPPORT
 #  include <src/raze/vx/hw/riscv/bitwise/LeftShift.h>
+#  include <src/raze/vx/hw/riscv/arithmetic/Saturated.h>
 #elif defined(raze_processor_wasm) && RAZE_HAS_WASM_SIMD128_SUPPORT
 #  include <src/raze/vx/hw/wasm/bitwise/LeftShift.h>
+#  include <src/raze/vx/hw/wasm/arithmetic/Saturated.h>
 #elif defined(raze_processor_x86)
 #  include <src/raze/vx/hw/x86/bitwise/LeftShift.h>
+#  include <src/raze/vx/hw/x86/arithmetic/Saturated.h>
 #endif
 
 
 __RAZE_VX_NAMESPACE_BEGIN
 
 template <class Options>
-struct configurable_shl_t: options::conditional_callable<configurable_shl_t, Options> {
-    using expr_op = ::raze::meta::expr_ops::shl_op;
+struct configurable_shl_t: options::conditional_callable<configurable_shl_t, Options, saturated_option> {
+    using expr_op = std::conditional_t<Options::contains(saturated), ::raze::meta::expr_ops::shl_sat_op, ::raze::meta::expr_ops::shl_op>;
     template <::raze::meta::expr_node E>
     raze_nodiscard raze_always_inline constexpr auto operator()(const E& x, u32 shift) const noexcept {
         return ::raze::meta::make_expr<expr_op>(x, shift);
@@ -42,7 +49,8 @@ struct configurable_shl_t: options::conditional_callable<configurable_shl_t, Opt
     template <scalar_arithmetic_type T>
     static raze_always_inline constexpr T deferred_call(auto opts, const T& x, u32 shift) noexcept {
         return apply_scalar_options<Options, T>(opts, [&]() raze_always_inline_lambda {
-            return cpu_shl_elem(x, shift);
+            if constexpr (Options::contains(saturated)) return cpu_shl_sat_elem(x, shift);
+            else return cpu_shl_elem(x, shift);
         });
     }
 
@@ -57,16 +65,18 @@ struct configurable_shl_t: options::conditional_callable<configurable_shl_t, Opt
         using Mask = options::fetch_t<options::condition_key, Options>;
         using Elem = vla_value_type_t<V>;
         constexpr auto isa = target_isa();
+        auto call = [&]<class ... Args>(Args&& ... args) raze_always_inline_lambda {
+            if constexpr (Options::contains(saturated)) return left_shift_sat_<isa, Elem>(arch_tag<isa>, std::forward<Args>(args)...);
+            else return left_shift_<isa, Elem>(arch_tag<isa>, std::forward<Args>(args)...);
+        };
         if constexpr (options::complete_mask<Mask>) {
             const auto& condition = opts[options::condition_key];
             if constexpr (Mask::has_alternative)
-                return left_shift_<isa, Elem>(arch_tag<isa>, x, shift, condition.mask(), vla_cast_alt<V>(condition.alternative()));
+                return call(x, shift, condition.mask(), vla_cast_alt<V>(condition.alternative()));
             else
-                return left_shift_<isa, Elem>(arch_tag<isa>, x, shift, condition.mask());
+                return call(x, shift, condition.mask());
         }
-        else {
-            return left_shift_<isa, Elem>(arch_tag<isa>, x, shift);
-        }
+        else return call(x, shift);
     }
 
     template <simd_type V>
@@ -76,7 +86,8 @@ struct configurable_shl_t: options::conditional_callable<configurable_shl_t, Opt
         using Value = typename V::value_type;
 
         auto chunk_op = [&] <class Chunk, class ... Args> (Chunk& chunk, Args&& ... args) raze_always_inline_lambda {
-            chunk = left_shift_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk), shift, ustorage<Args>(args)...);
+            if constexpr (Options::contains(saturated)) chunk = left_shift_sat_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk), shift, ustorage<Args>(args)...);
+            else chunk = left_shift_<Abi::isa, Value>(arch_tag<Abi::isa>, ustorage(chunk), shift, ustorage<Args>(args)...);
         };
 
         V r = x;

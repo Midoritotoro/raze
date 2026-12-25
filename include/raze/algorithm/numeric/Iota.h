@@ -1,9 +1,17 @@
-#ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_IOTA_H_
-#define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_IOTA_H_
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_IOTA_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_IOTA_H_))
+#if !defined(__RAZE_IN_FOREACH_PASS)
+#  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_IOTA_H_ 1
+#endif
 #include <src/raze/algorithm/UncheckedAlgorithms.h>
+#include <src/raze/vx/hw/configurable/memory/Load.h>
+#include <src/raze/vx/hw/configurable/memory/Store.h>
+#include <src/raze/vx/hw/configurable/construct/Broadcast.h>
+#include <src/raze/vx/hw/configurable/arithmetic/Add.h>
 #include <raze/options/Options.h>
 #include <iterator>
 #include <numeric>
+#include <type_traits>
 #include <utility>
 
 __RAZE_ALGORITHM_NAMESPACE_BEGIN
@@ -43,10 +51,25 @@ struct iota_t : Traits, dispatchable<iota_t<Traits>> {
 		using unchecked_iterator_type = typename source_type::unchecked_iterator_type;
 		using unchecked_sentinel_type = typename source_type::unchecked_sentinel_type;
 
-		using vector_value_type = void;
+		template <class It>
+		static consteval auto deduce_vec_val() noexcept {
+			if constexpr (std::indirectly_readable<It>) {
+				using V = std::iter_value_t<It>;
+				if constexpr (vectorizable_value_type<V> && std::integral<V> && std::same_as<V, std::remove_cvref_t<T>>)
+					return std::type_identity<std::make_unsigned_t<V>>{};
+				else
+					return std::type_identity<void>{};
+			}
+			else
+				return std::type_identity<void>{};
+		}
+
+		using vector_value_type = typename decltype(deduce_vec_val<unchecked_iterator_type>())::type;
 
 		static consteval bool vectorizable() noexcept {
-			return false;
+			return contiguous_source<source_type> &&
+				!traits::is_iterator_volatile_v<iterator_type> &&
+				!std::is_void_v<vector_value_type>;
 		}
 
 		raze_no_unique_address source_type _source;
@@ -64,6 +87,43 @@ struct iota_t : Traits, dispatchable<iota_t<Traits>> {
 		raze_always_inline constexpr void operator()() {
 			for (; _it != _sent; ++_it, ++_value)
 				*_it = std::as_const(_value);
+		}
+
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(Tag, sizetype aligned_size) requires(vectorizable()) {
+			using U = vector_value_type;
+			auto* ptr = algorithm::to_address(_it);
+			const auto* const aligned_end = bytes_pointer_offset(ptr, aligned_size);
+			constexpr sizetype W = Tag::size();
+
+			alignas(64) U ramp[W];
+			U cur = static_cast<U>(_value);
+			for (sizetype i = 0; i < W; ++i)
+				ramp[i] = static_cast<U>(cur + static_cast<U>(i));
+
+			using UTag = vx::rebind_simd_lanes_t<U, Tag>;
+			auto v = vx::load<UTag>(ramp);
+			const auto step = vx::broadcast<UTag>(static_cast<U>(W));
+
+			raze_disable_unrolling
+			do {
+				vx::store(reinterpret_cast<U*>(ptr), v);
+				v = vx::add(v, step);
+				ptr += W;
+			} while (ptr != aligned_end);
+
+			_value = static_cast<T>(static_cast<U>(_value) + static_cast<U>(aligned_size / sizeof(U)));
+			source_type::from_ptr(_it, ptr);
+		}
+
+		raze_nodiscard static constexpr raze_always_inline decltype(auto) static_size()
+			requires(constexpr_sized_source<source_type>)
+		{
+			return source_type::static_size();
+		}
+
+		raze_nodiscard constexpr raze_always_inline auto size() const {
+			return _source.size();
 		}
 
 		raze_nodiscard constexpr raze_always_inline iota_result<iterator_type, T> result() {
@@ -153,10 +213,18 @@ struct iota_t : Traits, dispatchable<iota_t<Traits>> {
  * - @ref raze_options
  * - @ref dynamic_dispatch
  * - @ref vectorization_semantics
+ * - `raze::algorithm::iota_n`
  * - `raze::algorithm::fill`
  * - `raze::algorithm::generate`
  */
-constexpr inline auto iota = options::function_with_traits<iota_t>;
+constexpr inline auto iota = options::function_with_traits<iota_t>[options::unroll<4>];
 
 __RAZE_ALGORITHM_NAMESPACE_END
+#endif
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_IOTA_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/numeric/Iota.h>
+#  define RAZE_ALGO_TPL    iota_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_IOTA_H_ 1
 #endif

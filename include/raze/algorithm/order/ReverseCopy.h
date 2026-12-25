@@ -92,16 +92,16 @@ struct reverse_copy_t : Traits, dispatchable<reverse_copy_t<Traits>> {
 
         template <predicated_vector_tag Tag>
         raze_always_inline auto operator()(backward_tag::load, Tag, sizetype offset) const noexcept
-            requires(reverse_copy_supported_tag<Tag, in_t, out_t, vtype_out>)
+            requires(vx::vla_tag_type<Tag> && reverse_copy_supported_tag<Tag, in_t, out_t, vtype_out>)
         {
             return vx::load<Tag>(algorithm::to_address(_front) + offset);
         }
 
         template <predicated_vector_tag Tag>
         raze_always_inline void operator()(backward_tag::store, Tag, sizetype offset, auto&& v) const noexcept
-            requires(reverse_copy_supported_tag<Tag, in_t, out_t, vtype_out>)
+            requires(vx::vla_tag_type<Tag> && reverse_copy_supported_tag<Tag, in_t, out_t, vtype_out>)
         {
-            const sizetype count = size() / sizeof(in_t);
+            const sizetype count = static_cast<sizetype>(algorithm::to_address(_end) - algorithm::to_address(_front));
             auto* out_base = algorithm::to_address(_out);
             auto* dst = out_base + (count - offset - vx::size<Tag>());
             const auto rev = vx::reverse(v);
@@ -112,6 +112,27 @@ struct reverse_copy_t : Traits, dispatchable<reverse_copy_t<Traits>> {
         raze_always_inline void operator()(backward_tag, sizetype processed) noexcept {
             source_type::from_ptr(_back, algorithm::to_address(_back) - processed);
             destination_type::from_ptr(_out, algorithm::to_address(_out) + processed);
+        }
+
+        template <vectorizable_tag Tag>
+        raze_always_inline void operator()(Tag, sizetype aligned_size) noexcept
+            requires(reverse_copy_supported_tag<Tag, in_t, out_t, vtype_out>)
+        {
+            const auto* in_ptr = algorithm::to_address(_back);
+            auto* out_ptr = algorithm::to_address(_out);
+            const auto* aligned_end = bytes_pointer_offset(out_ptr, aligned_size);
+
+            raze_disable_unrolling
+            do {
+                rewind_bytes(in_ptr, sizeof(Tag));
+                const auto rev = vx::reverse(vx::load<Tag>(in_ptr));
+                if constexpr (std::same_as<vtype_in, vtype_out>) vx::store(out_ptr, rev);
+                else vx::store(out_ptr, vx::convert<vtype_out>(rev));
+                advance_bytes(out_ptr, sizeof(Tag));
+            } while (out_ptr != aligned_end);
+
+            source_type::from_ptr(_back, in_ptr);
+            destination_type::from_ptr(_out, out_ptr);
         }
 
         constexpr raze_always_inline std::ranges::in_out_result<iterator_type, out_iterator_type> result() const {

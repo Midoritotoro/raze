@@ -5,6 +5,7 @@
 #include <src/raze/vx/hw/cpu/Merge.h>
 #include <src/raze/vx/hw/x86/bitwise/emulated/Ternarylogic.h>
 #include <src/raze/vx/hw/cpu/Construct.h>
+#include <limits>
 #include <type_traits>
 
 __RAZE_VX_NAMESPACE_BEGIN
@@ -148,6 +149,50 @@ raze_nodiscard raze_always_inline V left_shift_(cpu_tag, V x, u32 shift, M mask)
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
 raze_nodiscard raze_always_inline V left_shift_(cpu_tag, V x, u32 shift, M mask, V src) noexcept {
     return select_<ISA, T>(cpu_tag{}, left_shift_<ISA, T>(cpu_tag{}, x, shift), src, mask);
+}
+
+template <arithmetic_type T>
+raze_nodiscard raze_always_inline constexpr T cpu_shl_sat_elem(T a, u32 shift) noexcept {
+    if constexpr (std::floating_point<T>) return cpu_shl_elem(a, shift);
+    else {
+        constexpr u32 bits = sizeof(T) * 8;
+        if (shift == 0) return a;
+        if constexpr (std::is_unsigned_v<T>) {
+            constexpr T hi = std::numeric_limits<T>::max();
+            if (shift >= bits) return a == 0 ? T(0) : hi;
+            return a > static_cast<T>(hi >> shift) ? hi : static_cast<T>(a << shift);
+        }
+        else {
+            using U = std::make_unsigned_t<T>;
+            constexpr T lo = std::numeric_limits<T>::min();
+            constexpr T hi = std::numeric_limits<T>::max();
+            if (shift >= bits) return a > 0 ? hi : (a < 0 ? lo : T(0));
+            const T max_in = static_cast<T>(hi >> shift);
+            const T min_in = static_cast<T>(-max_in - T(1));
+            if (a > max_in) return hi;
+            if (a < min_in) return lo;
+            return static_cast<T>(static_cast<U>(a) << shift);
+        }
+    }
+}
+
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V>
+raze_nodiscard raze_always_inline V left_shift_sat_(cpu_tag, V x, u32 shift) noexcept {
+    constexpr sizetype N = cpu_lanes_v<T, V>;
+    auto ax = cpu_unpack<T>(x);
+    for (sizetype i = 0; i < N; ++i)
+        ax[i] = cpu_shl_sat_elem(ax[i], shift);
+    return cpu_pack<V>(ax);
+}
+
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
+raze_nodiscard raze_always_inline V left_shift_sat_(cpu_tag, V x, u32 shift, M mask) noexcept {
+    return select_<ISA, T>(cpu_tag{}, left_shift_sat_<ISA, T>(cpu_tag{}, x, shift), mask);
+}
+
+template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V, raw_mask_type M>
+raze_nodiscard raze_always_inline V left_shift_sat_(cpu_tag, V x, u32 shift, M mask, V src) noexcept {
+    return select_<ISA, T>(cpu_tag{}, left_shift_sat_<ISA, T>(cpu_tag{}, x, shift), src, mask);
 }
 
 template <arch::ISA ISA, arithmetic_type T, intrin_or_arithmetic_type V>

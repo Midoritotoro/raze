@@ -14,7 +14,7 @@ raze_nodiscard raze_always_inline V rsqrt_(riscv_tag, V x, std::size_t vl) noexc
         if constexpr (Raw) {
             const auto e = __riscv_vfrsqrt7_v_f32m1(fx, vl);
             const auto refined = __riscv_vfmul_vv_f32m1(e, __riscv_vfnmsac_vv_f32m1(__riscv_vfmv_v_f_f32m1(1.5f, vl),
-                __riscv_vfmul_vf_f32m1(fx, 0.5f, vl), __riscv_vfmul_vv_f32m1(e, e, vl), vl), vl);
+                __riscv_vfmul_vv_f32m1(fx, e, vl), __riscv_vfmul_vf_f32m1(e, 0.5f, vl), vl), vl);
             return rvv_ret<V>(__riscv_vmerge_vvm_f32m1(refined, e, __riscv_vmsne_vx_u32m1_b32(__riscv_vand_vx_u32m1(
                 __riscv_vfclass_v_u32m1(fx, vl), 0x39Fu, vl), 0u, vl), vl));
         }
@@ -26,8 +26,8 @@ raze_nodiscard raze_always_inline V rsqrt_(riscv_tag, V x, std::size_t vl) noexc
         if constexpr (Raw) {
             const auto e = __riscv_vfrsqrt7_v_f64m1(dx, vl);
             return rvv_ret<V>(__riscv_vmerge_vvm_f64m1(__riscv_vfmul_vv_f64m1(e, __riscv_vfnmsac_vv_f64m1(
-                __riscv_vfmv_v_f_f64m1(1.5, vl), __riscv_vfmul_vf_f64m1(dx, 0.5, vl), 
-                __riscv_vfmul_vv_f64m1(e, e, vl), vl), vl), e, __riscv_vmsne_vx_u64m1_b64(
+                __riscv_vfmv_v_f_f64m1(1.5, vl), __riscv_vfmul_vv_f64m1(dx, e, vl),
+                __riscv_vfmul_vf_f64m1(e, 0.5, vl), vl), vl), e, __riscv_vmsne_vx_u64m1_b64(
                     __riscv_vand_vx_u64m1(__riscv_vfclass_v_u64m1(dx, vl), 0x39Fu, vl), 0u, vl), vl));
         }
         else return rvv_ret<V>(__riscv_vfrdiv_vf_f64m1(__riscv_vfsqrt_v_f64m1(dx, vl), 1.0, vl));

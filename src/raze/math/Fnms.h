@@ -32,7 +32,8 @@ struct configurable_fnms_t: options::conditional_callable<configurable_fnms_t, O
     RAZE_LAZY_TERNARY_OP(fnms_op)
 
     template <class A, class B, class C>
-        requires (vx::vla_simd_type<A> || vx::vla_simd_type<B> || vx::vla_simd_type<C>)
+        requires ((vx::vla_simd_type<A> || vx::vla_simd_type<B> || vx::vla_simd_type<C>) &&
+                  !vx::vla_ref_type<A> && !vx::vla_ref_type<B> && !vx::vla_ref_type<C>)
     raze_nodiscard raze_always_inline auto operator()(const A& x, const B& y, const C& z) const noexcept {
         using V = std::conditional_t<vx::vla_simd_type<A>, std::remove_cvref_t<A>,
             std::conditional_t<vx::vla_simd_type<B>, std::remove_cvref_t<B>,
@@ -65,13 +66,15 @@ struct configurable_fnms_t: options::conditional_callable<configurable_fnms_t, O
     }
 
     template <class A, class B, class C>
-        requires (vx::simd_type<A> || vx::simd_type<B> || vx::simd_type<C>)
+        requires (vx::__valid_elementwise_args<false, vx::any_element, A, B, C> &&
+                  !vx::vla_simd_type<A> && !vx::vla_simd_type<B> && !vx::vla_simd_type<C> &&
+                  !vx::vla_ref_type<A> && !vx::vla_ref_type<B> && !vx::vla_ref_type<C>)
     raze_nodiscard raze_always_inline auto operator()(const A& x, const B& y, const C& z) const noexcept {
-        using V = std::conditional_t<vx::simd_type<A>, std::remove_cvref_t<A>,
-            std::conditional_t<vx::simd_type<B>, std::remove_cvref_t<B>,
-            std::remove_cvref_t<C>>>;
-
-        return options::dispatch_call(*this, V(x), V(y), V(z));
+        using V = vx::__first_vector_t<false, A, B, C>;
+        return options::dispatch_call(*this,
+            vx::__normalize_arg<V>(x),
+            vx::__normalize_arg<V>(y),
+            vx::__normalize_arg<V>(z));
     }
 
     template <vx::scalar_arithmetic_type T1, vx::scalar_arithmetic_type T2, vx::scalar_arithmetic_type T3>

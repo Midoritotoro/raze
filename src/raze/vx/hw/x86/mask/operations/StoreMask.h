@@ -87,13 +87,14 @@ raze_always_inline void store_mask_(x86_tag, bool* mem, M mask, Policy policy = 
 			}
 		}
 	}
-	else if constexpr (has_avx512bw<ISA> && (N == 16 || N == 32 || N == 64)) {
+	else if constexpr (has_avx512bw<ISA> && N == 64) {
+		_mm512_storeu_si512(reinterpret_cast<__m512i*>(mem), _mm512_maskz_set1_epi8(static_cast<__mmask64>(mask), 1));
+	}
+	else if constexpr (has_avx512bw<ISA> && has_avx512vl<ISA> && (N == 16 || N == 32)) {
 		if constexpr (N == 16)
 			_mm_storeu_si128(reinterpret_cast<__m128i*>(mem), _mm_maskz_set1_epi8(static_cast<__mmask16>(mask), 1));
-		else if constexpr (N == 32)
-			_mm256_storeu_si256(reinterpret_cast<__m256i*>(mem), _mm256_maskz_set1_epi8(static_cast<__mmask32>(mask), 1));
 		else
-			_mm512_storeu_si512(reinterpret_cast<__m512i*>(mem), _mm512_maskz_set1_epi8(static_cast<__mmask64>(mask), 1));
+			_mm256_storeu_si256(reinterpret_cast<__m256i*>(mem), _mm256_maskz_set1_epi8(static_cast<__mmask32>(mask), 1));
 	}
 	else if constexpr (N >= 16) {
 		store_(x86_tag{}, mem, negate_<ISA, char>(x86_tag{}, to_vector_<ISA,

@@ -35,15 +35,27 @@ raze_always_inline constexpr void for_each_index_reversed_impl(std::index_sequen
     (for_each_index_step<N - 1 - Is>(f, std::forward<T>(t), std::forward<Ts>(ts)...), ...);
 }
 
+template <sizetype I, sizetype N, class F, class T>
+raze_always_inline constexpr void adjacent_for_each_step(F& f, T&& t) {
+    if constexpr (I == 0 && I + 1 == N - 1)
+        static_cast<void>(invoke(f, adl_get<I>(std::forward<T>(t)), adl_get<I + 1>(std::forward<T>(t))));
+    else if constexpr (I == 0)
+        static_cast<void>(invoke(f, adl_get<I>(std::forward<T>(t)), adl_get<I + 1>(t)));
+    else if constexpr (I + 1 == N - 1)
+        static_cast<void>(invoke(f, adl_get<I>(t), adl_get<I + 1>(std::forward<T>(t))));
+    else
+        static_cast<void>(invoke(f, adl_get<I>(t), adl_get<I + 1>(t)));
+}
+
 template <class F, class T, sizetype ... Is>
 raze_always_inline constexpr void adjacent_for_each_impl(std::index_sequence<Is...>, F& f, T&& t) {
-    (static_cast<void>(invoke(f, adl_get<Is>(std::forward<T>(t)), adl_get<Is + 1>(std::forward<T>(t)))), ...);
+    constexpr sizetype N = sizeof...(Is) + 1;
+    (adjacent_for_each_step<Is, N>(f, std::forward<T>(t)), ...);
 }
 
 template <sizetype N, class F, class T, sizetype ... Is>
 raze_always_inline constexpr void adjacent_for_each_reversed_impl(std::index_sequence<Is...>, F& f, T&& t) {
-    (static_cast<void>(invoke(f, adl_get<N - 2 - Is>(std::forward<T>(t)),
-        adl_get<N - 1 - Is>(std::forward<T>(t)))), ...);
+    (adjacent_for_each_step<N - 2 - Is, N>(f, std::forward<T>(t)), ...);
 }
 /// @endcond
 

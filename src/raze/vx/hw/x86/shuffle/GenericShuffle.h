@@ -108,7 +108,9 @@ generic_shuffle_scalar_fallback_(const pattern_vector_t<Pattern>& x, Pattern p) 
 
 	[&] <sizetype ... I> (std::integer_sequence<sizetype, I...>) raze_always_inline_lambda {
 		([&](auto i) raze_always_inline_lambda{
-			dst[i] = (p[i] == shuffle_zero) ? typename V::value_type(0) : src[p[i]];
+			constexpr auto idx = p.template at<i>();
+			if constexpr (idx == shuffle_zero) dst[i] = typename V::value_type(0);
+			else dst[i] = src[idx];
 		}(std::integral_constant<sizetype, I>{}), ...);
 	}(std::make_integer_sequence<sizetype, V::size()>{});
 
@@ -691,24 +693,59 @@ raze_always_inline auto unwrap_fallback(const MaybeWrapped& x) noexcept {
 }
 
 template <class Pattern>
+consteval bool pattern_has_zero_(Pattern p) noexcept {
+	for (sizetype i = 0; i < p.size(); ++i)
+		if (p[i] == shuffle_zero) return true;
+	return false;
+}
+
+template <class Pattern, sizetype... Is>
+constexpr auto sanitize_zero_pattern_impl_(std::index_sequence<Is...>) noexcept {
+	return shuffle_pattern<pattern_vector_t<Pattern>,
+		((Pattern::template __at<Is>() == shuffle_zero) ? sizetype(0) : Pattern::template __at<Is>())...>{};
+}
+
+template <class Pattern>
+constexpr auto sanitize_zero_pattern_(Pattern) noexcept {
+	return sanitize_zero_pattern_impl_<Pattern>(std::make_index_sequence<Pattern::size()>{});
+}
+
+template <class Pattern>
 raze_always_inline auto generic_shuffle_native_size_(const pattern_vector_t<Pattern>& x, Pattern p) noexcept {
 	using V = pattern_vector_t<Pattern>;
-	V result = x;
-
-	auto& storage = meta::get<0>(result);
-	using Ret = decltype(generic_shuffle_native_<abi_t<V>::isa, typename V::value_type>(ustorage(storage), p));
-
-	if constexpr (is_fallback<Ret>) {
-#if defined(raze_cpp_clang) || defined(raze_cpp_gnu)
-		storage = Pattern::builtin_shufflevector(ustorage(storage));
-#else
-		storage = generic_shuffle_native_<abi_t<V>::isa, typename V::value_type>(ustorage(storage), p)._data;
-#endif
-		return fallback_result{ result };
+	if constexpr (pattern_has_zero_(p)) {
+		constexpr auto clean_p = sanitize_zero_pattern_(p);
+		auto clean_r = generic_shuffle_native_size_(x, clean_p);
+		const auto keep = p.to_mask([](auto idx) { return idx != shuffle_zero; });
+		if constexpr (is_fallback<decltype(clean_r)>) {
+			auto& st = meta::get<0>(clean_r._data);
+			st = select_<abi_t<V>::isa, typename V::value_type>(x86_tag{}, ustorage(st), ustorage(meta::get<0>(keep)));
+			return clean_r;
+		}
+		else {
+			auto& st = meta::get<0>(clean_r);
+			st = select_<abi_t<V>::isa, typename V::value_type>(x86_tag{}, ustorage(st), ustorage(meta::get<0>(keep)));
+			return clean_r;
+		}
 	}
 	else {
-		storage = generic_shuffle_native_<abi_t<V>::isa, typename V::value_type>(ustorage(storage), p);
-		return result;
+		V result = x;
+
+		auto& storage = meta::get<0>(result);
+		using Ret = decltype(generic_shuffle_native_<abi_t<V>::isa, typename V::value_type>(ustorage(storage), p));
+
+		if constexpr (is_fallback<Ret>) {
+#if defined(raze_cpp_clang) || defined(raze_cpp_gnu)
+			storage = Pattern::builtin_shufflevector(ustorage(storage));
+#else
+			storage = generic_shuffle_native_<abi_t<V>::isa, typename V::value_type>(ustorage(storage), p)._data;
+#endif
+			return fallback_result{ result };
+		}
+		else {
+			storage = generic_shuffle_native_<abi_t<V>::isa, typename V::value_type>(ustorage(storage), p);
+			return result;
+		}
 	}
 }
 
@@ -738,6 +775,13 @@ raze_always_inline auto generic_shuffle_(x86_tag, const pattern_vector_t<Pattern
 	if constexpr (is_identity(p)) return x;
 	else if constexpr (native<V>) return generic_shuffle_native_size_(x, p);
 	else if constexpr (!has_any_scalar_chunks<V> && meta::size_v<V> == 2 && trivially_chunk_swappable<V>) {
+		if constexpr (pattern_has_zero_(p)) {
+			constexpr auto clean_p = sanitize_zero_pattern_(p);
+			auto r = generic_shuffle_(x86_tag{}, x, clean_p);
+			const auto keep = p.to_mask([](auto idx) { return idx != shuffle_zero; });
+			return vx::select[keep](r);
+		}
+		else {
 #if defined (raze_cpp_clang) || defined(raze_cpp_gnu)
 		const auto& storage1 = meta::get<0>(x);
 		const auto& storage2 = meta::get<1>(x);
@@ -785,6 +829,7 @@ raze_always_inline auto generic_shuffle_(x86_tag, const pattern_vector_t<Pattern
 		const auto mask = p.to_mask([](auto idx) { return idx >= (V::size() / 2); });
 		return vx::select[mask][dup_1](dup_2);
 #endif
+		}
 	}
 	else return generic_shuffle_scalar_fallback_(x, p);
 }

@@ -1,6 +1,9 @@
-#ifndef RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_ADJACENTDIFFERENCE_H_
-#define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_ADJACENTDIFFERENCE_H_
-#include <src/raze/algorithm/UncheckedAlgorithms.h>
+#if (!defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_ADJACENTDIFFERENCE_H_)) || \
+    ( defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_ADJACENTDIFFERENCE_H_))
+#if !defined(__RAZE_IN_FOREACH_PASS)
+#  define RAZE_GUARD_INCLUDE_RAZE_ALGORITHM_NUMERIC_ADJACENTDIFFERENCE_H_ 1
+#endif
+#include <src/raze/algorithm/numeric/ScanCommon.h>
 #include <raze/options/Options.h>
 #include <algorithm>
 #include <functional>
@@ -22,10 +25,17 @@ struct adjacent_difference_t : Traits, dispatchable<adjacent_difference_t<Traits
 		using unchecked_sentinel_type = typename source_type::unchecked_sentinel_type;
 		using unchecked_out_iterator_type = typename dest_type::unchecked_iterator_type;
 
-		using vector_value_type = void;
+		using value_type = std::iter_value_t<unchecked_iterator_type>;
+		using vector_value_type = value_type;
 
 		static consteval bool vectorizable() noexcept {
-			return false;
+			return contiguous_source<source_type> && contiguous_destination<dest_type>
+				&& !traits::is_iterator_volatile_v<iterator_type>
+				&& !traits::is_iterator_volatile_v<out_iterator_type>
+				&& std::same_as<value_type, destination_value_t<dest_type>>
+				&& vectorizable_value_type<value_type>
+				&& (is_adj_diff_std_op<BinaryOp, value_type>()
+					|| std::invocable<BinaryOp&, vx::simd<value_type, vx::default_abi>, vx::simd<value_type, vx::default_abi>>);
 		}
 
 		raze_no_unique_address source_type _source;
@@ -55,6 +65,60 @@ struct adjacent_difference_t : Traits, dispatchable<adjacent_difference_t<Traits
 				*_out = algorithm::invoke(_op, val, std::move(acc));
 				acc = std::move(val);
 			}
+		}
+
+		template <vectorizable_tag Tag>
+		raze_always_inline void operator()(Tag, sizetype aligned_size) requires(vx::native<Tag>) {
+			const auto* in_ptr = algorithm::to_address(_in);
+			const auto* end_ptr = in_ptr + static_cast<sizetype>(algorithm::iter_distance(_in, _sent));
+			auto* out_ptr = algorithm::to_address(_out);
+
+			value_type first_val = *in_ptr;
+			*out_ptr = first_val;
+			++in_ptr; ++out_ptr;
+
+			const auto* aligned_end = bytes_pointer_offset(in_ptr, aligned_size);
+			value_type tail_acc = first_val;
+
+			if (out_ptr >= end_ptr || out_ptr + (end_ptr - in_ptr) <= in_ptr - 1) {
+				raze_disable_unrolling
+				while (in_ptr != aligned_end) {
+					const auto cur = vx::load<Tag>(in_ptr);
+					const auto prev = vx::load<Tag>(in_ptr - 1);
+					vx::store(out_ptr, adj_diff_combine<BinaryOp, value_type>(_op, cur, prev));
+					advance_bytes(in_ptr, out_ptr, sizeof(Tag));
+				}
+				tail_acc = *(in_ptr - 1);
+			}
+			else {
+				auto prev_v = vx::broadcast<Tag>(first_val);
+				raze_disable_unrolling
+				while (in_ptr != aligned_end) {
+					const auto cur = vx::load<Tag>(in_ptr);
+					const auto shifted = vx::slide_right_merge(cur, prev_v, std::integral_constant<sizetype, 1>{});
+					vx::store(out_ptr, adj_diff_combine<BinaryOp, value_type>(_op, cur, shifted));
+					prev_v = cur;
+					advance_bytes(in_ptr, out_ptr, sizeof(Tag));
+				}
+				tail_acc = prev_v[Tag::size() - 1];
+			}
+
+			if (in_ptr != end_ptr) {
+				value_type acc = std::move(tail_acc);
+				for (; in_ptr != end_ptr; ++in_ptr, ++out_ptr) {
+					value_type val = *in_ptr;
+					*out_ptr = algorithm::invoke(_op, val, std::move(acc));
+					acc = std::move(val);
+				}
+			}
+
+			source_type::from_ptr(_in, in_ptr);
+			dest_type::from_ptr(_out, out_ptr);
+		}
+
+		raze_nodiscard constexpr raze_always_inline auto size() const {
+			const auto total = _source.size();
+			return total > sizeof(value_type) ? total - sizeof(value_type) : sizetype(0);
 		}
 
 		raze_nodiscard constexpr raze_always_inline
@@ -155,4 +219,11 @@ struct adjacent_difference_t : Traits, dispatchable<adjacent_difference_t<Traits
 constexpr inline auto adjacent_difference = options::function_with_traits<adjacent_difference_t>;
 
 __RAZE_ALGORITHM_NAMESPACE_END
+#endif
+
+#if RAZE_AUTO_MULTITARGET_ENABLED && !defined(__RAZE_IN_FOREACH_PASS) && !defined(RAZE_MT_ADJACENTDIFFERENCE_H_)
+#  define RAZE_ALGO_HEADER <raze/algorithm/numeric/AdjacentDifference.h>
+#  define RAZE_ALGO_TPL    adjacent_difference_t
+#  include <src/raze/arch/AutoMultiTarget.h>
+#  define RAZE_MT_ADJACENTDIFFERENCE_H_ 1
 #endif
